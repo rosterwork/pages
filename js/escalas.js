@@ -823,6 +823,12 @@
         nomeUnidade: function (id) { var u = (unidades || []).filter(function (x) { return +x.unidade_id === +id; })[0]; return u ? u.nome : ''; }
       });
     }
+    /* a lista das alterações não salvas do rodapé largo: o pelotão no título de cada dia */
+    if (RosterWork.escalasRodapeAlteracoes) {
+      RosterWork.escalasRodapeAlteracoes.ligar({
+        nomeUnidade: function (id) { var u = (unidades || []).filter(function (x) { return +x.unidade_id === +id; })[0]; return u ? u.nome : ''; }
+      });
+    }
     /* a volta de férias ou de afastamento sem guarnição, no alto: a nota amarela com o Simular a escala (no Mês, no
        Militares e no Colunas; não nas páginas filtradas) */
     if (RosterWork.escalasPainelVolta) {

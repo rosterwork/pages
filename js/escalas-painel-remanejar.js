@@ -311,7 +311,7 @@
             dados: function () { return o.e.dados; },
             periodos: function () { return o.e.item.janelas.map(function (j) { return { hi: j.hi, hf: j.hf }; }); },
             cpf: function () { return o.e.item.cpf; },
-            refaz: true,   // o dia é refeito ao salvar: quem está em volta aparece na nota O que mudou da lista
+            refaz: true,   // o dia é refeito ao salvar: quem está em volta aparece na lista das alterações do rodapé largo
             aoMudar: atualizar
           });
         }

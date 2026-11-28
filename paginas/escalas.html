@@ -144,10 +144,21 @@
 
   <!-- o Salvar das mudanças do painel do dia (as abas Funções, Militares, Guarnições e Extrajornada;
        escalas-painel-salvar.js), na largura toda (embaixo do painel direito também): aparece com mudança não salva (a
-       frase vem do JS) e enquanto há o que refazer; o Desfazer e o Refazer da aba aberta (também Ctrl+Z e Ctrl+Y) à
-       esquerda do Cancelar -->
+       frase vem do JS) e enquanto há o que refazer; a frase é o botão que abre, acima dela, a lista das alterações
+       (escalas-rodape-alteracoes.js; os grupos vêm do JS); o Desfazer e o Refazer da aba aberta (também Ctrl+Z e Ctrl+Y)
+       à esquerda do Cancelar -->
   <div class="rodape rodape-linha rodape--largo escala-rodape-salvar oculto">
-    <span class="rodape-texto escala-rodape-salvar-texto"></span>
+    <div class="dropdown escala-rodape-lista oculto">
+      <button type="button" class="botao-discreto escala-rodape-lista-botao">
+        <span class="rodape-texto escala-rodape-salvar-texto"></span>
+        <svg class="icone escala-rodape-lista-seta" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+      </button>
+      <div class="dropdown-menu dropdown-menu--largo escala-rodape-lista-menu">
+        <div class="dropdown-menu-rolagem">
+          <div class="escala-rodape-lista-itens"></div>
+        </div>
+      </div>
+    </div>
     <span class="espacador-flex"></span>
     <div class="rodape-historico">
       <button type="button" class="botao botao--quadrado escala-painel-desfazer" aria-label="Desfazer" data-dica="Desfazer" disabled>

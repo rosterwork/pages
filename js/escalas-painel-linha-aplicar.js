@@ -72,7 +72,7 @@
     });
   }
 
-  /* o atalho da nota O que mudou: quem saiu e ficou sem função vai para o lugar que quem entrou deixou (só daqui). Sem
+  /* o atalho no topo da lista do dia: quem saiu e ficou sem função vai para o lugar que quem entrou deixou (só daqui). Sem
      atalho quando quem entrou é o Chefe de Socorro ou o Oficial de Área: o sistema refaz o dia em volta dele */
   function sugestao(cfg, c, textos) {
     var api = ed(), m = cfg.militar;

@@ -3834,21 +3834,24 @@
     </span>
   </template>
 
-  <!-- O que mudou na última gravação: uma frase por militar (do JS) e o atalho de pôr quem ficou sem função no
-       lugar que o outro deixou (o texto do botão vem do JS) -->
-  <template id="tpl-escala-edicao-mudou">
-    <div class="nota escala-edicao-mudou">
-      <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-historico"/></svg>
-      <div class="escala-edicao-mudou-corpo">
-        <span class="escala-edicao-mudou-titulo">O que mudou</span>
-        <ul class="escala-edicao-mudou-lista"></ul>
-        <button type="button" class="botao escala-edicao-mudou-atalho oculto"></button>
-      </div>
+  <!-- o atalho no topo da lista do dia, depois da troca que deixou alguém sem função: pôr quem saiu no lugar que o
+       outro deixou (o texto do botão vem do JS, escalas-painel-editar.js › atalhoDaTroca) -->
+  <template id="tpl-escala-edicao-atalho">
+    <button type="button" class="botao escala-edicao-atalho"></button>
+  </template>
+
+  <!-- a lista das alterações não salvas, no botão da conta do rodapé largo da Escala (escalas-rodape-alteracoes.js): um
+       grupo por dia, com o título (o dia e o pelotão) e uma linha por frase, e o grupo sem título do fim (a
+       Extrajornada e os afastamentos); os textos vêm do JS -->
+  <template id="tpl-escala-rodape-grupo">
+    <div class="escala-rodape-lista-grupo">
+      <span class="escala-rodape-lista-titulo"></span>
+      <ul class="escala-rodape-lista-linhas"></ul>
     </div>
   </template>
 
-  <template id="tpl-escala-edicao-mudou-item">
-    <li class="escala-edicao-mudou-item"></li>
+  <template id="tpl-escala-rodape-linha">
+    <li class="escala-rodape-lista-linha"></li>
   </template>
 
   <!-- o lápis da linha e o menu dela (escalas-painel-linha-menu.js): na aba Funções, o que é desta função e, depois do

@@ -1295,7 +1295,7 @@
         tirarPontualTexto: function (militar, horas) { return 'Este pontual somou +' + horas + ' ao banco de horas do ' + militar + '. No banco de horas:'; },
         tirarPontualSim: function (horas) { return 'Tirar as ' + horas; },
         tirarPontualNao: 'Manter as horas',
-        /* O que mudou: uma frase por militar e o atalho */
+        /* a lista das alterações do rodapé largo: uma frase por militar; e o atalho no topo da lista do dia */
         mudouEntrou: function (militar, depois) { return 'O ' + militar + ' entrou ' + lista('no', depois) + '.'; },
         mudouPassou: function (militar, antes, depois) { return 'O ' + militar + ' passou ' + lista('do', antes) + ' para ' + lista('o', depois) + '.'; },
         mudouSemFuncao: function (militar, antes) { return 'O ' + militar + ' saiu ' + lista('do', antes) + ' e ficou sem função.'; },
@@ -1507,6 +1507,19 @@
       alteracoesNaoSalvas: function (n) { return n === 1 ? '1 alteração não salva' : n + ' alterações não salvas'; },
       /* com o rascunho em mais de um dia, depois da conta: "5 alterações não salvas em 3 dias" */
       emDias: function (n) { return 'em ' + n + ' dias'; },
+      /* a lista das alterações não salvas, no botão da conta do rodapé largo (escalas-rodape-alteracoes.js): o título de
+         cada dia, a linha de cada parte com a conta e a do dia ainda sem as frases */
+      rodapeLista: {
+        dia: function (data, unidade) { return unidade ? data + ' · ' + unidade : data; },
+        parte: function (nome, n) { return nome + ': ' + (n === 1 ? '1 alteração' : n + ' alterações'); },
+        guarnicoes: 'Guarnições',
+        sobreaviso: 'Sobreaviso',
+        extrajornada: 'Extrajornada',
+        afastamentos: 'Afastamentos',
+        semMudarNinguem: function (n) { return (n === 1 ? '1 alteração' : n + ' alterações') + ', e todos continuam nas mesmas funções.'; },
+        abrirDia: function (n) { return (n === 1 ? '1 alteração' : n + ' alterações') + '. Abra o dia para ver as mudanças.'; },
+        diaAberto: function (n) { return (n === 1 ? '1 alteração' : n + ' alterações') + '. As mudanças aparecem aqui quando a lista do dia ficar pronta.'; }
+      },
       /* o Salvar do rodapé largo (as três abas do painel do dia de uma vez): o Cancelar e a recusa */
       painelDescartar: function (n) { return n === 1 ? 'Descartar a alteração não salva?' : 'Descartar as ' + n + ' alterações não salvas?'; },
       painelRecusado: function (erro) { return 'Nada foi salvo. ' + erro; },

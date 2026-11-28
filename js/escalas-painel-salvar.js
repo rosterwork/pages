@@ -11,7 +11,10 @@
    trocar de dia também: o rascunho de cada dia fica guardado na gaveta
    (escalas-rascunho-dias.js). O rodapé largo da página
    (.escala-rodape-salvar) mostra "N alterações não
-   salvas" (com mais de um dia, "em M dias"), o Desfazer e o Refazer
+   salvas" (com mais de um dia, "em M dias"), no botão que abre a
+   lista delas (escalas-rodape-alteracoes.js; desligado enquanto
+   grava ou mostra as etapas, e aceso por um instante quando a conta
+   cresce), o Desfazer e o Refazer
    (nas Funções, na Estagiários e na célula, os passos do Dia e do
    Sobreaviso de todos os dias e os dos afastamentos mexidos na grade
    numa ordem só; nas Guarnições e na
@@ -58,7 +61,8 @@
    API: RosterWork.escalasPainelSalvar.rodape(rodape) limpa e
    esconde o rodapé do painel ao entrar numa aba;
    .atualizar() redesenha o rodapé da página; .contar() soma as
-   mudanças de todos os dias e da Extrajornada; .pendente() diz se há
+   mudanças de todos os dias e da Extrajornada; .partes() dá cada
+   parte da conta ({ dias, extra, afastamentos }); .pendente() diz se há
    mudança em algum dia; .descartar() tira o rascunho carregado em cada
    parte; .descartarTudo() tira também o dos dias guardados;
    .paraPrevia(ate) dá o rascunho para a prévia das
@@ -131,6 +135,9 @@
   }
 
   function contar() { return (G() ? G().contar() : 0) + (contexto() && X() ? X().contar() : 0) + (F() ? F().contar() : 0); }
+  /* as partes da conta, para a lista do rodapé (escalas-rodape-alteracoes.js): os dias com mudança (dias()) e as contas da
+     Extrajornada e dos afastamentos */
+  function partes() { return { dias: dias(), extra: contexto() && X() ? X().contar() : 0, afastamentos: F() ? F().contar() : 0 }; }
   /* o Dia, o Ciclo e o Sobreaviso de todos os dias e os afastamentos (trocar de dia não perde nada; trocar de mês e sair da
      página perguntam antes); a Extrajornada é do mês */
   function pendente() { return (!!G() && G().contar() > 0) || (!!F() && F().contar() > 0); }
@@ -276,6 +283,17 @@
     return el;
   }
 
+  /* a conta que cresceu acende o botão por um instante (o sinal do dia salvo); a que diminui, não */
+  var contaVista = 0;
+  function acender(botao, n) {
+    if (n > contaVista && !salvando) {
+      botao.classList.remove('escala-rodape-lista-botao--nova');
+      void botao.offsetWidth;   // a animação recomeça, também no meio da anterior
+      botao.classList.add('escala-rodape-lista-botao--nova');
+    }
+    contaVista = n;
+  }
+
   /* depois de uma mudança em qualquer aba: o rodapé da página mostra a conta ou some */
   function atualizar() {
     var el = rodapePagina();
@@ -303,8 +321,15 @@
       texto.classList.toggle('extrajornada-painel-rodape-erro', !!passou || !!af);
       texto.classList.toggle('extrajornada-painel-rodape-alerta', !!frase && !af);
     }
+    /* o botão da lista: some sem texto (só o Refazer à vista) e espera enquanto grava ou mostra as etapas */
+    var lista = el.querySelector('.escala-rodape-lista'), botao = el.querySelector('.escala-rodape-lista-botao');
+    lista.classList.toggle('oculto', !el.querySelector('.escala-rodape-salvar-texto').textContent);
+    botao.disabled = salvando || !!linhaNoRodape;
+    acender(botao, n);
     el.querySelector('.escala-painel-cancelar').disabled = salvando;
     el.querySelector('.escala-painel-salvar').disabled = salvando || !!passou || !!(E() && E().travado()) || afTravado;
+    /* a lista aberta acompanha a conta */
+    if (RW.escalasRodapeAlteracoes) RW.escalasRodapeAlteracoes.atualizar();
   }
 
   /* o que as telas mostram do rascunho (vazio sem mudança): o Dia e o Ciclo de cada dia com mudança (unidade|dia: { dia,
@@ -378,10 +403,12 @@
     linhaNoRodape = linhaDasEtapas(el, 'previaPeriodo');
   }
 
-  /* as etapas no lugar do texto do rodapé */
+  /* as etapas no lugar do texto do rodapé (o botão da lista espera, e a lista aberta fecha) */
   function linhaDasEtapas(el, chave, valores, opcoes) {
-    var texto = el.querySelector('.escala-rodape-salvar-texto');
+    var texto = el.querySelector('.escala-rodape-salvar-texto'), lista = el.querySelector('.escala-rodape-lista');
     texto.classList.remove('extrajornada-painel-rodape-erro', 'extrajornada-painel-rodape-alerta');
+    el.querySelector('.escala-rodape-lista-botao').disabled = true;
+    if (lista.classList.contains('dropdown--aberto') && RW.fecharDropdowns) RW.fecharDropdowns();
     return RW.etapas.linha(texto, chave, valores, opcoes);
   }
 
@@ -688,7 +715,7 @@
      tela: saindo dela, a mudança fica para trás, e a célula da grade começa limpa na volta) */
   if (RW.guardaSaida) RW.guardaSaida.registrar(function () { return !!document.querySelector('.conteudo #escala-modos') && pendente(); });
 
-  RW.escalasPainelSalvar = { rodape: rodape, atualizar: atualizar, contar: contar, pendente: pendente,
+  RW.escalasPainelSalvar = { rodape: rodape, atualizar: atualizar, contar: contar, partes: partes, pendente: pendente,
     descartar: descartar, descartarTudo: descartarTudo, paraPrevia: paraPrevia, marcado: marcado, tocaODia: tocaODia,
     mostrarRelendo: mostrarRelendo };
 })();

@@ -25,8 +25,12 @@
    rascunho: só sem mudança não salva.
    Cada mudança vai para o rascunho do dia, e a lista mostra o dia
    como vai ficar (a prévia, escala_previa, já com o Ciclo que
-   espera o Salvar), com a nota O que
-   mudou no topo; o desfazer/refazer anda no rascunho. Nada grava até
+   espera o Salvar); a prévia mostrada fica guardada com o rascunho
+   (vista), e a lista das alterações do rodapé largo
+   (escalas-rodape-alteracoes.js, pela gaveta.frases) compara com ela
+   o dia gravado. Depois da troca que deixa alguém sem função, o
+   atalho de pô-lo no lugar que o outro deixou fica no topo da lista.
+   O desfazer/refazer anda no rascunho. Nada grava até
    o Salvar do rodapé do painel (escalas-painel-salvar.js), que grava
    junto com o Ciclo. O rascunho fica ao trocar de
    aba e de dia: o do dia de antes fica guardado na gaveta
@@ -83,12 +87,14 @@
 
   var ctx = null;       // { corpo, rodape, unidadeId, iso, admin, comparar, dados, dadosAntes, chaveDados, emSub, comHistorico,
                         //   historico (o bloco das Alterações manuais, no fim do corpo), salvando,
-                        //   sugestao, ultima: { mudou, sugestao } (a nota O que mudou da última gravação),
+                        //   sugestao, atalho (a sugestão da linha que acabou de mudar, que a lista mostra no topo),
                         //   lugarNovo (o lugar que o Adicionar mais um militar neste posto abriu: o cartão dele abre quando a
                         //   lista volta), semLista (o dia da célula, com o painel fechado), aoMostrar (a célula recebe cada
                         //   leitura) }
   var base = null;      // o dia gravado (a última leitura): { dados, ajustes, pontuais }
   var rasc = null;      // a mudança em andamento, sobre o dia gravado
+  var vista = null;     // a última prévia mostrada do rascunho: { marca (o rascunho dela), dados, outra ({ antes, depois },
+                        //   as leituras da outra unidade do Mudar de unidade, ou null) }; vai para a gaveta com o dia
   var vivo = null;      // a sub-tela ou o lápis aberto: { foto (o rascunho do Dia quando abriu), ciclo (o do Ciclo),
                         //   mudou (o Dia mudou ao vivo), travado (pergunta pela metade ou conflito: o Salvar desliga) }
   var pilhaDesfazer = [];  // os rascunhos de antes de cada mudança ainda não salva (o Desfazer volta um passo)
@@ -112,9 +118,10 @@
 
   /* ---------- o rascunho de outro dia (guardado na gaveta) ---------- */
 
-  function exportar() { return { base: base, rasc: rasc, pilhaDesfazer: pilhaDesfazer, pilhaRefazer: pilhaRefazer, dono: dono }; }
+  function exportar() { return { base: base, rasc: rasc, pilhaDesfazer: pilhaDesfazer, pilhaRefazer: pilhaRefazer, dono: dono, vista: vista }; }
   function importar(est) {
     base = est.base; rasc = est.rasc; pilhaDesfazer = est.pilhaDesfazer; pilhaRefazer = est.pilhaRefazer; dono = est.dono;
+    vista = est.vista || null;
   }
   /* o rascunho de agora, com mudança ou passo, vai para a gaveta (antes de outro dia entrar) */
   function guardarAgora() {
@@ -219,13 +226,18 @@
       || rasc.remarcar_mudanca.length > 0;
   }
 
-  /* o rascunho mudou o dia gravado? (funções, pontuais, folgas dadas ou canceladas, observações, remanejados ou
-     devolvidos, a mudança de dia, ou o Voltar ao automático) */
-  function haMudanca() {
+  /* o rascunho muda a escala do dia? (funções, pontuais, folgas dadas ou canceladas, funções abertas, remanejados ou
+     devolvidos, a mudança de dia, ou o Voltar ao automático; as observações, não) */
+  function mudaAEscala() {
     if (!rasc || !base) return false;
     return !!rasc.automatico || !mesmosAjustes(base.ajustes, rasc.ajustes) || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0
-      || rasc.folgas_cancelar.length > 0 || rasc.observacoes.adicionar.length > 0 || rasc.observacoes.remover.length > 0
-      || rasc.abertas.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0 || comMudancaDeDia();
+      || rasc.folgas_cancelar.length > 0 || rasc.abertas.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0
+      || comMudancaDeDia();
+  }
+  /* o rascunho mudou o dia gravado? (a escala ou as observações) */
+  function haMudanca() {
+    if (!rasc || !base) return false;
+    return mudaAEscala() || rasc.observacoes.adicionar.length > 0 || rasc.observacoes.remover.length > 0;
   }
 
   /* o rascunho recomeça do dia gravado */
@@ -246,6 +258,7 @@
       estagio_onde: dados.estagio_onde || {}
     };
     novoRascunho();
+    vista = null;
     if (!ctx) return;
     dono = ctx.unidadeId + '|' + ctx.iso;
     ctx.dados = dados;
@@ -612,7 +625,7 @@
     return dias;
   }
 
-  /* quem passa o serviço daqui para outro dia no rascunho (a frase da nota O que mudou; quem vem de outro dia entra na
+  /* quem passa o serviço daqui para outro dia no rascunho (a frase da lista do rodapé largo; quem vem de outro dia entra na
      frase de quem entrou numa função): { cpf: { para: 'DD/MM', horas } } */
   function mapaMudancas() {
     var r = {};
@@ -845,25 +858,54 @@
     if (menu) menu.disabled = !!ctx.salvando;
   }
 
-  /* desenha o dia (o gravado ou a prévia); a nota O que mudou compara com o que estava na tela */
+  /* desenha o dia (o gravado ou a prévia); a prévia fica guardada com o rascunho (a lista do rodapé largo), e o atalho
+     da linha que acabou de mudar vale só para a prévia que veio dela */
   function exibir(dados) {
     pronta();
     var antes = ctx.dados, sugestao = ctx.sugestao || null;
     ctx.sugestao = null;
-    ctx.ultima = null;
-    if (antes && antes !== dados) {
-      /* com o Mudar de unidade que acabou de entrar no rascunho, a outra unidade também (a conta que o banco conferiu) */
-      var o = outraNaPrevia();
-      if (o) o.usada = true;
-      var mudou = o && o.depois ? diferenca([antes, o.antes], [dados, o.depois]) : diferenca(antes, dados);
-      if (mudou.length || sugestao) ctx.ultima = { mudou: mudou, sugestao: sugestao, mudancas: mapaMudancas() };
-    }
+    ctx.atalho = antes && antes !== dados ? sugestao : null;
+    guardarVista(dados);
     ctx.dadosAntes = antes || dados;   // o aviso de quem assume o Chefe de Socorro compara com o dia antes desta mudança
     ctx.dados = dados;
     ctx.chaveDados = JSON.stringify(paraPrevia());
+    /* a lista das alterações do rodapé largo, se estiver aberta, já com esta prévia */
+    if (RosterWork.escalasRodapeAlteracoes) RosterWork.escalasRodapeAlteracoes.atualizar();
     if (ctx.semLista) { avisarCelula(dados); return; }
     renderLista(dados);
     avisarCelula(dados);   // a caixa da célula aberta no mesmo dia, sobre a lista do painel (sub.ouvir)
+  }
+
+  /* a prévia mostrada do rascunho que muda a escala (sem mudança, nada) e, com o Mudar de unidade, as leituras da outra
+     unidade: as da conta que a conferência entregou para este rascunho; sem conta nova, as de antes continuam enquanto o
+     rascunho tiver o Mudar de unidade */
+  function guardarVista(dados) {
+    if (!base || !rasc || dados === base.dados || !mudaAEscala()) { vista = null; return; }
+    var o = outraNaPrevia();
+    if (o) o.usada = true;
+    var daOutra = o && o.depois ? { antes: o.antes, depois: o.depois }
+      : vista && vista.outra && (rasc.remanejar.length || rasc.devolver.length) ? vista.outra : null;
+    vista = { marca: JSON.stringify(paraPrevia()), dados: dados, outra: daOutra };
+  }
+
+  /* o que muda no dia, do dia gravado até a prévia vista (a lista do rodapé largo, escalas-rodape-alteracoes.js): a
+     frase de cada militar que muda de função, de horário ou de dia ([] quando a escala não muda: só as observações).
+     null: a prévia vista não é a do rascunho de agora (o Desfazer andou com o dia fechado, a sub-tela está aberta ou a
+     prévia ainda não chegou) */
+  function frasesDoDia() {
+    if (!mudaAEscala()) return [];
+    if (!vista || vista.marca !== JSON.stringify(paraPrevia())) return null;
+    var L = msg().linha, o = vista.outra, semFuncao = {}, mudancas = mapaMudancas(), frases = [];
+    var antes = o ? [base.dados, o.antes] : base.dados, depois = o ? [vista.dados, o.depois] : vista.dados;
+    var leituras = [vista.dados, base.dados].concat(o ? [o.depois, o.antes] : []).filter(Boolean);
+    ((vista.dados && vista.dados.sem_funcao) || []).forEach(function (m) { semFuncao[m.cpf] = true; });
+    diferenca(antes, depois).forEach(function (x) {
+      /* quem passou o serviço daqui para outro dia: a frase da mudança de dia */
+      var md = mudancas[x.cpf];
+      var frase = md ? L.mudouDia(x.nome, md.para, md.horas) : fraseMudou(x, leituras, semFuncao);
+      if (frase) frases.push(frase);
+    });
+    return frases;
   }
 
   /* as funções e os horários de cada militar numa leitura do dia, ou em várias juntas (as duas unidades do Mudar de
@@ -897,8 +939,8 @@
   }
 
   /* a conta da outra unidade do Mudar de unidade (a conferência, escalas-painel-remanejar-conferir.js): { iso, unidadeId (a do
-     painel), antes, depois (as leituras do dia dela, a gravada e a prévia), marca (o rascunho da conta), usada (a nota O que
-     mudou da lista já a mostrou) }. A nota da lista e a do Salvar acham nela os postos dela */
+     painel), antes, depois (as leituras do dia dela, a gravada e a prévia), marca (o rascunho da conta), usada (a prévia
+     vista já a levou) }. As frases da lista do rodapé largo acham nela os postos dela */
   var outra = null;
   function outraUnidade(antes, depois, marca) {
     if (!ctx) return;
@@ -910,12 +952,6 @@
   function outraNaPrevia() {
     if (!outra || outra.usada || !ctx || outra.iso !== ctx.iso || String(outra.unidadeId) !== String(ctx.unidadeId)) return null;
     return outra.marca && outra.marca === marcaDaPrevia() ? outra : null;
-  }
-  /* as leituras do dia onde achar os postos das frases: a desta unidade e, com o Mudar de unidade, as da outra */
-  function leiturasDoDia() {
-    var l = [ctx && ctx.dados];
-    if (outra && ctx && outra.iso === ctx.iso && String(outra.unidadeId) === String(ctx.unidadeId)) l.push(outra.depois, outra.antes);
-    return l.filter(Boolean);
   }
 
   function podeDesfazer() { return !!ctx && ctx.admin && !ctx.emSub && !!base && pilhaDesfazer.length > 0; }
@@ -1484,15 +1520,15 @@
      as da outra; cpf = de quem é a função, para o "Estagiário") */
   function lugarTexto(x, leituras, cpf) {
     var po = null;
-    (leituras || leiturasDoDia()).some(function (d) {
+    leituras.some(function (d) {
       po = ((d && d.postos) || []).filter(function (o) { return x.posto_id ? o.id === x.posto_id : o.nome === x.posto; })[0] || null;
       return !!po;
     });
     return po ? funcaoNoPosto(x.funcao, po, cpf) : [x.funcao, x.posto].filter(Boolean).join(' ');
   }
 
-  /* a frase de um militar no O que mudou (a nota da lista): x = { cpf, nome, antes,
-     depois, sem_funcao } (diferenca ou o banco); leituras = onde achar os postos; semFuncao = { cpf: true } de quem ficou
+  /* a frase de um militar na lista das alterações do rodapé largo: x = { cpf, nome, antes,
+     depois, sem_funcao } (a diferenca); leituras = onde achar os postos; semFuncao = { cpf: true } de quem ficou
      sem função. Só o que mudou: as funções que ele deixou e as que ganhou (as que continuam ficam de fora); null quando,
      juntando as horas, nada mudou para ele */
   function fraseMudou(x, leituras, semFuncao) {
@@ -1527,45 +1563,25 @@
       : L.mudouPassou(x.nome, textos(a, deixou), textos(d, ganhou));
   }
 
-  /* O que mudou na última gravação: uma frase por militar que mudou de lugar e, quando a troca deixou alguém sem
-     função, o atalho de pô-lo no lugar que o outro deixou */
-  function notaMudou(corpo) {
-    var u = ctx.ultima;
-    if (!u) return;
-    var nota = RosterWork.tpl('tpl-escala-edicao-mudou');
-    if (!nota) return;
-    var L = msg().linha, lista = nota.querySelector('.escala-edicao-mudou-lista');
-    var semFuncao = {}, leituras = leiturasDoDia();
-    ((ctx.dados && ctx.dados.sem_funcao) || []).forEach(function (m) { semFuncao[m.cpf] = true; });
-    u.mudou.forEach(function (x) {
-      /* quem passou o serviço para outro dia: a frase da mudança de dia */
-      var md = u.mudancas && u.mudancas[x.cpf];
-      if (md) {
-        var it = RosterWork.tpl('tpl-escala-edicao-mudou-item');
-        if (it) { it.textContent = L.mudouDia(x.nome, md.para, md.horas); lista.appendChild(it); }
-        return;
-      }
-      var frase = fraseMudou(x, leituras, semFuncao);
-      if (!frase) return;
-      var item = RosterWork.tpl('tpl-escala-edicao-mudou-item');
-      if (item) { item.textContent = frase; lista.appendChild(item); }
-    });
-    var s = u.sugestao, atalho = nota.querySelector('.escala-edicao-mudou-atalho');
-    if (s && semFuncao[s.cpf]) {
-      atalho.textContent = s.texto;
-      atalho.classList.remove('oculto');
-      atalho.addEventListener('click', function () {
-        if (!ctx || ctx.salvando) return;
-        mudar(function () {
-          s.lugares.forEach(function (l) {
-            var posto = acharPosto(vidPosto(l.posto), iidPosto(l.posto));
-            if (posto) aplicarColocacao({ cpf: s.cpf, posto: posto, funcao: l.funcao, periodos: l.periodos, sistema: false, pontual: null });
-          });
+  /* o atalho no topo da lista, depois da troca que deixou alguém sem função: pô-lo no lugar que o outro deixou (só na
+     prévia que veio da troca) */
+  function atalhoDaTroca(corpo) {
+    var s = ctx.atalho;
+    var semFuncao = !!s && ((ctx.dados && ctx.dados.sem_funcao) || []).some(function (m) { return m.cpf === s.cpf; });
+    if (!semFuncao) return;
+    var botao = RosterWork.tpl('tpl-escala-edicao-atalho');
+    if (!botao) return;
+    botao.textContent = s.texto;
+    botao.addEventListener('click', function () {
+      if (!ctx || ctx.salvando) return;
+      mudar(function () {
+        s.lugares.forEach(function (l) {
+          var posto = acharPosto(vidPosto(l.posto), iidPosto(l.posto));
+          if (posto) aplicarColocacao({ cpf: s.cpf, posto: posto, funcao: l.funcao, periodos: l.periodos, sistema: false, pontual: null });
         });
       });
-    }
-    if (!lista.children.length && atalho.classList.contains('oculto')) return;
-    corpo.appendChild(nota);
+    });
+    corpo.appendChild(botao);
   }
 
   /* os ajustes manuais que caem nos postos desta unidade (o Voltar o dia ao automático tira só esses) */
@@ -1600,7 +1616,7 @@
     corpo.textContent = '';
     p.anexarProblemas(dados);   // CNH, regra, exclusivo e grau de cada militar (do banco)
     if (ctx.antigo) notaAntigo(corpo);
-    if (editavel()) notaMudou(corpo);
+    if (editavel()) atalhoDaTroca(corpo);
     /* a aba Estagiários: o mesmo dia, só os estagiários, por pessoa (escalas-painel-militares.js) */
     var M = RosterWork.escalasPainelMilitares;
     if (ctx.visao === 'estagiarios' && M) {
@@ -1833,7 +1849,7 @@
     RosterWork.escalasPainelRemanejar.abrir(opcoes);
   }
 
-  /* o atalho que a próxima gravação mostra na nota O que mudou (a edição da linha pede antes de mudar) */
+  /* o atalho que a próxima prévia mostra no topo da lista (a edição da linha pede antes de mudar) */
   function sugerir(s) { if (ctx) ctx.sugestao = s || null; }
 
   /* ---------- ciclo de vida ---------- */
@@ -1859,7 +1875,7 @@
     ctx = { corpo: corpo, rodape: rodape, unidadeId: unidadeId, iso: iso, admin: !!opcoes.admin, antigo: !!opcoes.antigo,
       comparar: !!opcoes.comparar, consulta: !!opcoes.consulta, visao: visao,
       dados: null, dadosAntes: null, chaveDados: null, emSub: false, comHistorico: false, salvando: false,
-      sugestao: null, ultima: null, abrirMenuDe: opcoes.abrirMenuDe || null, fazerAcao: opcoes.fazerAcao || null,
+      sugestao: null, atalho: null, abrirMenuDe: opcoes.abrirMenuDe || null, fazerAcao: opcoes.fazerAcao || null,
       adicionar: opcoes.adicionar || null,
       semLista: !!opcoes.semLista, aoMostrar: opcoes.aoMostrar || null };
     /* voltou de outra aba ao mesmo dia: o rascunho continua; outro dia: o de agora vai para a gaveta e o novo começa do
@@ -1867,7 +1883,7 @@
     var mesmo = !!(base && rasc && dono === unidadeId + '|' + iso && haMudanca());
     if (!(mesmo && ctx.admin && !ctx.comparar)) {
       guardarAgora();
-      rasc = null; base = null; pilhaDesfazer = []; pilhaRefazer = []; dono = '';
+      rasc = null; base = null; pilhaDesfazer = []; pilhaRefazer = []; dono = ''; vista = null;
       if (ctx.admin && !ctx.comparar) trazerGuardado(unidadeId + '|' + iso);
     }
     vivo = null;
@@ -1918,25 +1934,22 @@
   function paraGravar() {
     var r = copiar(paraSalvar());
     r.antes = antesDoDia();
-    /* a frase da mudança de dia na nota O que mudou, depois de gravar (só a do dia na tela) */
-    if (ctx && dono === ctx.unidadeId + '|' + ctx.iso) ctx.mudancasGravando = mapaMudancas();
     return r;
   }
   /* o dia como a tela leu (o banco confere se mudou e, no Salvar de vários dias, junta a camada manual sobre ele) */
   function antesDoDia() { return { ajustes: base.ajustes, pontuais: base.pontuais }; }
-  /* gravou: o dia gravado vira a base, o rascunho e o desfazer recomeçam e a nota O que mudou vem do banco */
+  /* gravou: o dia gravado vira a base, e o rascunho e o desfazer recomeçam (o que foi gravado está no resumo) */
   function aposGravar(r) {
     fecharLinha('largar');
     vivo = null;
     pilhaDesfazer = []; pilhaRefazer = [];
     acenderLista();
-    if (!ctx || !ctx.admin || ctx.comparar || !r || !r.dia) { base = null; rasc = null; dono = ''; return; }
+    if (!ctx || !ctx.admin || ctx.comparar || !r || !r.dia) { base = null; rasc = null; dono = ''; vista = null; return; }
     var antes = ctx.dados;
     aceitar(r.dia);
     ctx.dadosAntes = antes || r.dia;
     ctx.sugestao = null;
-    ctx.ultima = (r.mudou || []).length ? { mudou: r.mudou, sugestao: null, mudancas: ctx.mudancasGravando || {} } : null;
-    ctx.mudancasGravando = null;
+    ctx.atalho = null;
     ctx.comHistorico = false;   // o fim do corpo relê o histórico, já com o que foi salvo
     ctx.emSub = false;
     ctx.carregando = false;
@@ -1954,7 +1967,7 @@
     fecharLinha('largar');
     vivo = null;
     pilhaDesfazer = []; pilhaRefazer = [];
-    base = null; rasc = null; dono = '';
+    base = null; rasc = null; dono = ''; vista = null;
     if (ctx && ctx.admin && !ctx.comparar) recarregar();
     avisarRascunho();
   }
@@ -2001,7 +2014,13 @@
         return andou;
       },
       limparRefazer: function (item) { item.estado.pilhaRefazer = []; },
-      soltar: function () {}
+      soltar: function () {},
+      /* a lista das alterações do rodapé largo (escalas-rodape-alteracoes.js): { frases (frasesDoDia; null sem a prévia
+         do rascunho de agora), aberto (o dia está aberto no painel ou na célula) } */
+      frases: function (item) {
+        var aberto = !!(item.vivo && ctx && ctx.admin && !ctx.comparar && dono === ctx.unidadeId + '|' + ctx.iso);
+        return { frases: item.vivo ? frasesDoDia() : comEstado(item.estado, frasesDoDia), aberto: aberto };
+      }
     },
     /* para a edição da linha (escalas-painel-linha.js: ao vivo, como as sub-telas), o Remover do dia (mudar põe a
        mudança no rascunho como um passo só) e as sub-telas (escalas-painel-adicionar.js, -remover.js, -remanejar.js,

@@ -61,34 +61,84 @@
   color: inherit;
 }
 
-/* O que mudou na última gravação: o título, uma frase por militar e o atalho */
-.escala-edicao-mudou {
-  align-items: flex-start;
+/* o atalho no topo da lista do dia, depois da troca que deixou alguém sem função: do tamanho do texto */
+.escala-edicao-atalho {
+  align-self: flex-start;
 }
 
-.escala-edicao-mudou-corpo {
+/* a lista das alterações não salvas, no rodapé largo da Escala (escalas-rodape-alteracoes.js): a conta é o botão
+   (discreto, com a seta para cima; aberta, para baixo) e a lista abre acima dela, na largura do painel */
+.escala-rodape-lista-botao {
+  gap: 4px;
+  margin-left: -4px;
+}
+
+.escala-rodape-lista-seta {
+  flex-shrink: 0;
+  transform: rotate(180deg);
+}
+
+.escala-rodape-lista.dropdown--aberto .escala-rodape-lista-seta {
+  transform: none;
+}
+
+/* enquanto grava ou mostra as etapas, a seta sai */
+.escala-rodape-lista-botao:disabled .escala-rodape-lista-seta {
+  display: none;
+}
+
+/* a conta que cresceu acende por um instante: o sinal do dia salvo (o keyframes do escalas-mes.css) */
+.escala-rodape-lista-botao--nova {
+  animation: escala-mes-celula-pronta 1.8s ease-out;
+}
+
+/* com a lista aberta, o rodapé sobe à camada dos menus (10): na camada dele (9), o painel aberto, que vem depois na
+   página, cobriria a lista (no celular, o painel ocupa a tela) */
+.escala-rodape-salvar:has(> .escala-rodape-lista.dropdown--aberto) {
+  z-index: 10;
+}
+
+.escala-rodape-lista-menu {
+  width: var(--painel-largura);
+  white-space: normal;
+}
+
+.escala-rodape-lista-menu .dropdown-menu-rolagem {
+  padding: 12px;
+}
+
+.escala-rodape-lista-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.escala-rodape-lista-grupo {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 0;
 }
 
-.escala-edicao-mudou-titulo {
+.escala-rodape-lista-titulo {
+  font-size: 12px;
   font-weight: 600;
   color: var(--texto-forte);
 }
 
-.escala-edicao-mudou-lista {
+.escala-rodape-lista-linhas {
   display: flex;
   flex-direction: column;
   gap: 2px;
   margin: 0;
   padding-left: 16px;
+  font-size: 12px;
+  color: var(--texto-suave);
 }
 
-.escala-edicao-mudou-atalho {
-  align-self: flex-start;
-  margin-top: 4px;
+@media (prefers-reduced-motion: reduce) {
+  .escala-rodape-lista-botao--nova {
+    animation-timing-function: steps(1, end);
+  }
 }
 
 /* uma função: o rótulo à esquerda, no meio da altura de todas as linhas dela (militares e horários sem
@@ -648,5 +698,11 @@
   /* a caixa da função vira a folha: na largura dela, com o título no alto da folha */
   html[data-celular] .escala-como-funcao {
     width: 100%;
+  }
+
+  /* com o painel aberto (o rodapé numa linha só), o botão da conta encolhe, e o texto dele fica com as reticências */
+  html[data-celular] .conteudo:has(> .painel-lateral--aberto) .escala-rodape-lista,
+  html[data-celular] .conteudo:has(> .painel-lateral--aberto) .escala-rodape-lista-botao {
+    min-width: 0;
   }
 }

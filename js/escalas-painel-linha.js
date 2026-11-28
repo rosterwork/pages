@@ -23,7 +23,7 @@
    fica; o X e o Esc (só o cartão: o painel fica) fecham, a mudança vira um passo do desfazer e a lista
    mostra o dia como vai ficar. Quem entra e já tem outra função no
    horário responde Onde ele já está: Sai de lá (o lugar fica vazio;
-   a nota O que mudou traz o atalho de pôr quem saiu nesse lugar) ou
+   o atalho no topo da lista põe quem saiu nesse lugar) ou
    Fica também lá; sem a resposta, nada muda e o Salvar espera. O
    acúmulo da cadeira (o Rancho do Efetivo do ABTR) vai junto com ela,
    pelo banco. O que cada mudança faz no rascunho fica em
@@ -34,7 +34,7 @@
 
   window.RosterWork = window.RosterWork || {};
 
-  var aberto = null;   // { el, esconder: [], sugestao }: o cartão aberto, o que ele esconde da lista e o atalho da nota O que mudou
+  var aberto = null;   // { el, esconder: [], sugestao }: o cartão aberto, o que ele esconde da lista e o atalho do topo da lista
   var conta = 0;       // nome único para o campo de cada cartão
 
   /* Chefe de Socorro e Oficial de Área: a função especial vai junto com quem a tem */

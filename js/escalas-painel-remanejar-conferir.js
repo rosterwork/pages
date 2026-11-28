@@ -5,9 +5,9 @@
    num ensaio (escala_previa): a prévia desta unidade, com a recusa,
    e a da outra. Enquanto confere, a linha Conferindo a mudança; a
    recusa fica em vermelho (quem chama desliga o Salvar). A conta da
-   outra unidade vai para o painel (sub.outraUnidade): a nota O que
-   mudou da lista e a do Salvar mostram a outra unidade e acham os
-   postos dela.
+   outra unidade vai para o painel (sub.outraUnidade): a lista das
+   alterações do rodapé largo mostra a outra unidade e acha os postos
+   dela.
    API: RosterWork.escalasPainelRemanejarConferir.criar(cfg) devolve
      { resultado(chave) (o que o banco conferiu desta resposta, ou null),
        mostrar(c) (o que o banco conferiu; c nulo, a espera),
