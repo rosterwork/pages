@@ -508,7 +508,7 @@
         unidade: function (nome, dias) { return nome + ', ' + dias + (dias === 1 ? ' dia' : ' dias'); },
         semMudanca: function (nomes) { return nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes[0]; },
         nadaMuda: 'Nada muda.',
-        /* "21/11, 3ºSgt. Meireles: Efetivo 4 no ABTR-14462, das 20h às 08h. Antes: Efetivo 3 na AA-0020, das 20h às 08h." */
+        /* "21/11, 3ºSgt. Meireles: Efetivo no ABTR-14462, das 20h às 08h. Antes: Efetivo na AA-0020, das 20h às 08h." */
         mudanca: function (data, quem, depois, antes) {
           return data + ', ' + quem + ': ' + (depois || 'fora da escala') + '. Antes: ' + (antes || 'fora da escala') + '.';
         },
@@ -1216,8 +1216,8 @@
       estagiariosSemNome: 'Estagiários',
       /* o Cabo de Dia sem ninguém na Central (só para quem administra) */
       semCaboDia: 'Sem cabo ou soldado de serviço',
-      /* a dica do selo Fixado (a pessoa fixada ou a função vazia de propósito): quem fixou */
-      fixadoPor: function (nome) { return 'Adm: ' + nome; },
+      /* a dica do cadeado do Fixado (a pessoa fixada ou a função vazia de propósito): quem fixou */
+      fixadoPor: function (nome) { return 'Fixado por ' + nome; },
       /* a lista Quem da vaga: quem é o mais antigo (assume o papel sozinho) e o motivo de quem não pode */
       seletorAssume: { chefe_socorro: 'Vai assumir o Chefe de Socorro', oficial_area: 'Vai assumir o Oficial de Área' },
       /* a edição da linha (o lápis e o menu dela), o campo de militar, o Adicionar militar e o Remover do dia, a nota O
@@ -1331,7 +1331,7 @@
         /* o item Escala da lista do que acontece com quem muda de guarnição (a data em DD/MM) */
         guarnicaoEscalaMudar: function (letra, data) { return 'Passa para a guarnição ' + (letra || 'deste dia') + ' a partir de ' + data + '.'; },
         ninguemDeServico: 'Ninguém de serviço nesse horário',
-        /* De quais funções: "Efetivo 3 da ABT-14935, das 13h às 20h"; e o que acontece com quem sai */
+        /* De quais funções: "Efetivo da ABT-14935, das 13h às 20h"; e o que acontece com quem sai */
         funcaoNoHorario: function (lugar, periodos) { return lugar + (periodos ? ', ' + periodos : ''); },
         lugarSaiSem: function (militar, funcoes, periodos) {
           return 'O ' + militar + ' sai ' + lista('do', funcoes) + ' e fica sem função' + (periodos ? ' ' + periodos : '') + '.';
@@ -1426,6 +1426,11 @@
         trocaSemSaldo: 'Não fica saldo de horas entre eles.',
         trocaBanco: function (quem, horas, negativo) { return 'O banco de horas do ' + quem + ' perde ' + horas + (negativo ? ' e fica negativo.' : '.'); },
         trocaSemMudanca: 'A troca continua valendo, sem saldo e sem desconto.',
+        /* quem sai está no dia duas vezes no mesmo horário: a folga do Banco de horas e do Nenhum o tiraria dos dois lugares
+           (a mesma frase da recusa do banco) */
+        trocaDuasVezes: function (militar) {
+          return 'O ' + militar + ' está neste dia duas vezes no mesmo horário, e a folga tiraria ele dos dois lugares. Para tirar só desta troca, use o Saldo de horas.';
+        },
         trocaConflito: function (tipo, quem, data) {
           var t = { ferias: 'está de férias', afastado: 'está de licença ou dispensa', duas_unidades: 'fica em duas unidades ao mesmo tempo',
             sobreposicao: 'fica com dois serviços no mesmo horário' };
@@ -1513,8 +1518,6 @@
       formBotaoAplicar: 'Aplicar',
       ninguemEncontrado: 'Ninguém encontrado.',
       novaFuncao: function (nome) { return 'Nova função: ' + nome; },
-      /* o lugar novo de uma função que o posto já tem (sem número): "Mais um Efetivo" */
-      maisUm: function (nome) { return 'Mais um ' + nome; },
       /* situação da função no horário (as listas do Onde) */
       itemVazia: 'vazia',
       itemSai: function (nomes) { return nomes.join(' e ') + (nomes.length > 1 ? ' saem' : ' sai'); },
@@ -1576,6 +1579,8 @@
           viagem: 'Sobreaviso, mas em viagem neste dia'
         },
         menuTitulo: function (nome, dia) { return nome + ' no sobreaviso de ' + dia; },
+        /* a dica do cadeado de quem o administrador pôs ou mudou (o sobreaviso não guarda quem foi) */
+        fixado: 'Fixado pelo adm',
         grupos: { vez: 'Na vez da fila', outros: 'Também podem', nao_podem: 'Não podem neste dia' },
         ultimo: function (dia) { return dia ? 'Último sobreaviso em ' + dia : 'Nunca esteve de sobreaviso'; },
         /* quem ficaria solto no dia (tem plantão perto, mas não no dia antes nem no depois) */
@@ -1736,7 +1741,7 @@
           var h = RosterWork.mensagens.escala.como.hora;
           return hi === hf ? 'o dia todo' : 'das ' + h(hi) + ' às ' + h(hf);
         },
-        /* "Efetivo 3 (ABTR-14462)"; vários: "Efetivo 3 (ABTR-14462) e Rancheiro (Rancho)" */
+        /* "Efetivo (ABTR-14462)"; vários: "Efetivo (ABTR-14462) e Rancheiro (Rancho)" */
         lugares: function (lista) {
           return (lista || []).map(function (o) { return o.funcao + ' (' + o.posto + ')'; }).join(' e ');
         },

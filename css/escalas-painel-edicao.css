@@ -142,9 +142,9 @@
   padding-left: 4px;
 }
 
-/* quem só lê: sem a coluna das ações */
+/* quem só lê: sem o lápis; a coluna das ações fica só com o lugar do cadeado do Fixado */
 .escala-edicao-linha--leitura {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto 14px;
 }
 
 .escala-edicao-funcao {
@@ -172,9 +172,43 @@
   min-width: 0;
 }
 
+/* a ponta direita da linha: o cadeado do Fixado e o lápis */
 .escala-edicao-acoes {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 4px;
+}
+
+/* o cadeado de quem o administrador fixou (o sistema não mexe nele), na cor do lápis; a dica diz quem fixou */
+.escala-edicao-fixado {
+  display: inline-flex;
+  align-items: center;
+  color: var(--texto-fraco);
+}
+
+/* o lápis aparece com o mouse na linha, com o foco do teclado nele e com o menu aberto; o lugar dele fica guardado (nada
+   pula). Aparece em 0,1 s e some um pouco mais rápido */
+.escala-edicao-linha .escala-edicao-lapis {
+  opacity: 0;
+  transition: opacity 0.08s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.escala-edicao-linha:hover .escala-edicao-lapis,
+.escala-edicao-linha .escala-edicao-lapis:focus-visible,
+.escala-edicao-linha .dropdown--aberto .escala-edicao-lapis {
+  opacity: 1;
+  transition: opacity 0.1s ease-out, background-color 0.15s ease, color 0.15s ease;
+}
+
+/* quem pediu menos movimento no sistema vê o lápis aparecer sem esmaecer */
+@media (prefers-reduced-motion: reduce) {
+  .escala-edicao-linha .escala-edicao-lapis,
+  .escala-edicao-linha:hover .escala-edicao-lapis,
+  .escala-edicao-linha .escala-edicao-lapis:focus-visible,
+  .escala-edicao-linha .dropdown--aberto .escala-edicao-lapis {
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
 }
 
 /* a linha que o admin edita (o lápis abre o menu dela, escalas-painel-linha-menu.js): ela inteira abre o menu e fica
@@ -594,6 +628,16 @@
   html[data-celular] .escala-edicao-opcoes .escala-edicao-lapis {
     min-width: var(--toque-altura-celular);
     min-height: var(--toque-altura-celular);
+  }
+
+  /* sem mouse, o lápis fica sempre à vista; na linha com o cadeado, a coluna das ações cresce (o lápis tem a área do
+     dedo) */
+  html[data-celular] .escala-edicao-linha .escala-edicao-lapis {
+    opacity: 1;
+  }
+
+  html[data-celular] .escala-edicao-linha:has(.escala-edicao-fixado):has(.escala-edicao-lapis) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
   }
 
   /* o Dia da folga do cartão: o dia com menos recuo, para "Serviço" caber (como a Minha escala) */

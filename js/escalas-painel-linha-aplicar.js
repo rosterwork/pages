@@ -24,10 +24,12 @@
     return periodos.some(function (p) { return !!H.cruza(f, H.faixa(p)); });
   }
 
-  /* quem está na função nesses horários (fora quem não conta): [{ m, x: [início, fim] }]. dados = a leitura do dia de
+  /* quem sai da função quando outro entra nesses horários (fora quem não conta): [{ m, x: [início, fim] }]. Na função
+     de vários lugares, ninguém (quem entra fica junto; só sai a pessoa que a ação diz). dados = a leitura do dia de
      outra unidade (o Remanejar); sem ela, a do painel */
   function ocupantes(posto, nomeFuncao, periodos, fora, dados) {
     var api = ed(), H = api.horas, r = [], f = api.acharFuncao(posto, nomeFuncao, dados);
+    if (RosterWork.escalasPainel.pecas.variosLugares(nomeFuncao)) return r;
     ((f && f.militares) || []).forEach(function (o) {
       if (fora && o.cpf === fora) return;
       (o.periodos || []).forEach(function (per) {
@@ -37,13 +39,15 @@
     return r;
   }
 
-  /* trocar: c = quem entra (o que o banco mandou, já de serviço no dia). Sai de lá: ele deixa as outras funções do
+  /* trocar: c = quem entra (o que o banco mandou, já de serviço no dia), no lugar da pessoa da linha (na vaga, a mais;
+     no lugar aberto, ele deixa de ser aberto). Sai de lá: ele deixa as outras funções do
      horário (o automático deixa de valer ali, acumula = false, e o que ele tinha fixado sai). fica (Fica também lá): ele
      fica fixado também nas outras funções do horário que a pergunta mostrou (as que o banco mandou, desta unidade),
      fora a função especial (vai junto com ele) e o que ele já tem fixado */
   function trocar(cfg, c, periodos, fica) {
     var api = ed(), H = api.horas, r = api.rascunho();
-    api.aplicarColocacao({ cpf: c.cpf, posto: cfg.posto, funcao: cfg.funcao, periodos: periodos, sistema: false, pontual: null });
+    api.aplicarColocacao({ cpf: c.cpf, posto: cfg.posto, funcao: cfg.funcao, periodos: periodos, sistema: false, pontual: null,
+      sai: cfg.militar ? cfg.militar.cpf : null, aberta: !!cfg.aberta });
     if (!(c.funcoes || []).length) return;
     if (fica) {
       c.funcoes.forEach(function (f) {
@@ -124,21 +128,26 @@
   /* o Acúmulo (o lápis e o Adicionar militar): as funções que o modelo acumula (acumulo) e que quem sai faz pelo sistema
      (sem fixado) nos horários; com a cadeira, elas vão para quem entra. saem = [cpf]; fora = as funções que não contam
      ({ posto, funcao }: a própria cadeira, ou as que quem entra já leva); dados = a leitura do dia (sem ela, a do painel).
-     [{ posto, funcao, periodos }] */
+     [{ posto, funcao, periodos, cpfs (de quem sai, as que ele faz) }] */
   function acumuladas(saem, periodos, fora, dados) {
     var api = ed(), H = api.horas, r = [], foras = [].concat(fora || []);
     ((dados || api.dados() || {}).postos || []).forEach(function (po) {
       (po.funcoes || []).forEach(function (f) {
         if (!f.acumulo || /^(chefe de socorro|oficial de área)$/i.test(f.nome)) return;
         if (foras.some(function (x) { return x.posto.id === po.id && x.funcao === f.nome; })) return;
-        var xs = [];
+        var xs = [], cpfs = [];
         (f.militares || []).forEach(function (m) {
           if (saem.indexOf(m.cpf) < 0 || m.fixado) return;
           (m.periodos || []).forEach(function (per) {
-            periodos.forEach(function (w) { var x = H.cruza(H.faixa(w), H.faixa(per)); if (x) xs.push(x); });
+            periodos.forEach(function (w) {
+              var x = H.cruza(H.faixa(w), H.faixa(per));
+              if (!x) return;
+              xs.push(x);
+              if (cpfs.indexOf(m.cpf) < 0) cpfs.push(m.cpf);
+            });
           });
         });
-        if (xs.length) r.push({ posto: po, funcao: f.nome, periodos: H.uniao(xs).map(H.periodo) });
+        if (xs.length) r.push({ posto: po, funcao: f.nome, periodos: H.uniao(xs).map(H.periodo), cpfs: cpfs });
       });
     });
     return r;
@@ -152,13 +161,17 @@
   }
 
   /* o Deixa vazio do Acúmulo: a função acumulada fica vazia de propósito no horário (o tirar sem militar, que vale para
-     quem estiver nela, e o sistema não passa o acúmulo para ninguém). acs = [{ posto, funcao, periodos }] */
+     quem estiver nela, e o sistema não passa o acúmulo para ninguém). Na função de vários lugares, só a parte de quem
+     sai fica vazia (o "no lugar de" dele). acs = [{ posto, funcao, periodos, cpfs }] */
   function deixarVazia(acs) {
     var r = ed().rascunho();
     acs.forEach(function (ac) {
-      ac.periodos.forEach(function (per) {
-        r.ajustes.push({ acao: 'tirar', cpf: '', nome_funcao: ac.funcao, viatura_id: ac.posto.tipo === 'viatura' ? ac.posto.id : null,
-          instalacao_id: ac.posto.tipo === 'instalacao' ? ac.posto.id : null, substitui: '', hi: per.hi, hf: per.hf, acumula: true });
+      var donos = RosterWork.escalasPainel.pecas.variosLugares(ac.funcao) ? (ac.cpfs || []) : [''];
+      donos.forEach(function (dono) {
+        ac.periodos.forEach(function (per) {
+          r.ajustes.push({ acao: 'tirar', cpf: '', nome_funcao: ac.funcao, viatura_id: ac.posto.tipo === 'viatura' ? ac.posto.id : null,
+            instalacao_id: ac.posto.tipo === 'instalacao' ? ac.posto.id : null, substitui: dono, hi: per.hi, hf: per.hf, acumula: true });
+        });
       });
     });
   }

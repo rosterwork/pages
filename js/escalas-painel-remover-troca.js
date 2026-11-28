@@ -10,7 +10,10 @@
        (desligada, com "Não há dia futuro.", quando não há) ou não;
      · Qual troca sai junto: as datas;
      · ou Para onde vão as horas: saldo de horas (quem sai fica
-       devendo), banco de horas (desconta de quem volta) ou nenhum;
+       devendo), banco de horas (desconta de quem volta) ou nenhum
+       (os dois últimos dão folga a quem sai: desligados, com a
+       frase, quando ele está no dia duas vezes no mesmo horário,
+       o duas_vezes do plano; o banco também recusa);
      · o Motivo (opcional), sempre.
    Embaixo, os documentos alterados (o sistema escolhe), a nota
    Como fica e o compromisso de quem volta (avisa, não trava).
@@ -53,7 +56,7 @@
       rw: q('.escala-remover-troca-rw'), dias: q('.escala-remover-troca-dias'),
       fazer: q('.escala-remover-troca-fazer'), semFuturo: q('.escala-remover-troca-sem-futuro'),
       junto: q('.escala-remover-troca-junto'), juntoLista: q('.escala-remover-troca-junto-lista'),
-      horas: q('.escala-remover-troca-horas'), horasTotal: q('.escala-remover-troca-horas-total'),
+      horas: q('.escala-remover-troca-horas'), horasTotal: q('.escala-remover-troca-horas-total'), duas: q('.escala-remover-troca-duas'),
       docs: q('.escala-remover-troca-docs'), docsLista: q('.escala-remover-troca-docs-lista'), motivo: q('.escala-remover-troca-motivo'),
       efeito: q('.escala-remover-troca-efeito'), conflito: q('.escala-remover-troca-conflito'), erro: q('.escala-remover-troca-erro')
     };
@@ -146,6 +149,12 @@
       marcarHoras(null);
       el.horasTotal.textContent = H().horasTexto(p.minutos);
       [].forEach.call(el.horas.querySelectorAll('.escala-remover-troca-sai'), function (s) { s.textContent = p.sai; });
+      /* ele está no dia duas vezes no mesmo horário: a folga do Banco de horas e do Nenhum o tiraria dos dois lugares (o
+         banco também recusa) */
+      var duas = !!p.duas_vezes;
+      ['banco', 'nenhum'].forEach(function (v) { el.horas.querySelector('input[value="' + v + '"]').disabled = duas; });
+      el.duas.textContent = duas ? L().trocaDuasVezes(p.sai) : '';
+      mostra(el.duas, duas);
       [].forEach.call(el.horas.querySelectorAll('.escala-remover-troca-volta'), function (s) { s.textContent = p.volta; });
       el.juntoLista.textContent = '';
       p.junto.forEach(function (j) {

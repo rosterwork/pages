@@ -171,9 +171,9 @@
     if (posto.tipo === 'viatura') return true;
     return /^(central|sala|base|casa|sede|guarita)/i.test(posto.nome || '') || /a$/i.test(posto.nome || '');
   }
-  /* "Efetivo da ABTR-14462": a função com o nome da tela (sem o número do lugar; o estagiário, "Estagiário") */
-  function funcaoNoPosto(funcao, posto) {
-    return msg().funcaoNoPosto(pecas().rotuloDaFuncao(posto, funcao), posto.nome, postoFeminino(posto));
+  /* "Efetivo da ABTR-14462": a função com o nome da tela (com a pessoa, cpf, o estagiário no Efetivo é "Estagiário") */
+  function funcaoNoPosto(funcao, posto, cpf) {
+    return msg().funcaoNoPosto(pecas().rotuloDaFuncao(posto, funcao, cpf), posto.nome, postoFeminino(posto));
   }
 
   /* chave de um ajuste (compara rascunho × salvo) */
@@ -308,6 +308,13 @@
     for (var i = 0; i < fs.length; i++) if (fs[i].nome === nomeFuncao) return fs[i];
     return null;
   }
+  /* as pessoas da função do posto (a de vários lugares vem em mais de uma entrada: a de quem está nela, as vagas sem
+     ninguém e a dos estagiários que vão junto) */
+  function pessoasDaFuncao(posto, nomeFuncao, dados) {
+    var po = posto && acharPosto(vidPosto(posto), iidPosto(posto), dados), r = [];
+    ((po && po.funcoes) || []).forEach(function (f) { if (f.nome === nomeFuncao) r = r.concat(f.militares || []); });
+    return r;
+  }
 
   /* as funções do militar no dia (prévia atual): [{ posto, funcao, periodos, fixado, bloqueado, m }] */
   function funcoesDoMilitar(cpf, dados) {
@@ -383,9 +390,11 @@
     rasc.ajustes = novos;
   }
 
-  /* põe o militar numa função nos horários escolhidos (formulário). Quem estava lá fica sem função naquele
-     trecho: o automático é substituído só naquela parte; a colocação manual é cortada.
-     c = { cpf, posto, funcao, periodos, sistema, refazer (o sistema refaz o dia do zero; o fixado fica),
+  /* põe o militar numa função nos horários escolhidos (formulário). Na função de um lugar, quem estava lá fica sem
+     função naquele trecho: o automático é substituído só naquela parte; a colocação manual é cortada. Na de vários
+     lugares, ele entra junto com quem já está, e só sai quem a ação diz (sai = o cpf da pessoa da linha, ou de quem ele
+     substitui). A função aberta em que ele entra (aberta) deixa de ser aberta.
+     c = { cpf, posto, funcao, periodos, sistema, refazer (o sistema refaz o dia do zero; o fixado fica), sai, aberta,
      pontual: { contabilizar, manter (o pontual gravado e contabilizado que muda as horas: o banco de horas fica como
      estava) } | null, dados (a leitura do dia da unidade do posto, quando não é a do painel) } */
   function aplicarColocacao(c) {
@@ -397,11 +406,13 @@
     }
     if (c.refazer) rasc.automatico = true;
     if (c.sistema) return;
+    if (c.aberta) tirarAberta({ viatura_id: vidPosto(c.posto), instalacao_id: iidPosto(c.posto), nome_funcao: c.funcao });
     var janelas = c.periodos.map(faixa);
-    var alvo = acharFuncao(c.posto, c.funcao, c.dados);
+    var varios = pecas().variosLugares(c.funcao);
+    var saem = pessoasDaFuncao(c.posto, c.funcao, c.dados).filter(function (m) { return !varios || m.cpf === c.sai; });
     janelas.forEach(function (w) {
       var resto = [w];
-      ((alvo && alvo.militares) || []).forEach(function (m) {
+      saem.forEach(function (m) {
         if (m.cpf === c.cpf) return;
         (m.periodos || []).forEach(function (per) {
           var x = cruza(w, faixa(per));
@@ -423,8 +434,7 @@
      manual é cortado; o automático ganha o "tirar" */
   function deixarFuncao(cpf, posto, nomeFuncao, per) {
     var x = faixa(per);
-    var alvo = acharFuncao(posto, nomeFuncao);
-    var m = ((alvo && alvo.militares) || []).filter(function (o) { return o.cpf === cpf; })[0];
+    var m = pessoasDaFuncao(posto, nomeFuncao).filter(function (o) { return o.cpf === cpf; })[0];
     if (m && m.fixado) { aparar(cpf, function (a) { return noLocal(a, posto, nomeFuncao); }, x); return; }
     var pr = periodo(x);
     rasc.ajustes.push({ acao: 'tirar', cpf: cpf, nome_funcao: nomeFuncao, viatura_id: vidPosto(posto), instalacao_id: iidPosto(posto), hi: pr.hi, hf: pr.hf });
@@ -1028,29 +1038,26 @@
     return { el: el, linhas: el.querySelector('.escala-edicao-linhas') };
   }
 
-  /* a linha vazia do molde; quem só lê não tem a coluna das ações */
+  /* a linha vazia do molde; quem só lê não tem o lápis (a coluna das ações dele fica só para o cadeado do Fixado) */
   function novaLinha() {
     var linha = RosterWork.tpl('tpl-escala-edicao-linha');
-    if (linha && !ctx.admin) {
-      linha.classList.add('escala-edicao-linha--leitura');
-      linha.querySelector('.escala-edicao-acoes').remove();
-    }
+    if (linha && !ctx.admin) linha.classList.add('escala-edicao-linha--leitura');
     return linha;
   }
 
-  /* a dica do Fixado (o selo ou o cadeado): quem fixou, "Adm: Fulano" */
-  function dicaFixado(el, nome) { if (el && nome) el.setAttribute('data-dica', msg().fixadoPor(nome)); }
+  /* o cadeado do Fixado, para quem edita e para quem lê: na ponta direita da linha, antes do lápis (na função vazia, o
+     lápis já está lá), com quem fixou na dica, "Fixado por Fulano" */
+  function porCadeado(linha, nome) {
+    var cad = RosterWork.tpl('tpl-escala-edicao-fixado');
+    if (!cad) return;
+    if (nome) cad.setAttribute('data-dica', msg().fixadoPor(nome));
+    var acoes = linha.querySelector('.escala-edicao-acoes');
+    acoes.insertBefore(cad, acoes.firstChild);
+  }
 
-  /* o Fixado da função vazia de propósito: para quem edita, o selo depois do texto; para quem lê, o cadeado */
+  /* o Fixado da função vazia de propósito */
   function fixadoNoVazio(linha, fv) {
-    if (!linha || !fv) return;
-    if (ctx.admin) {
-      var selo = RosterWork.tpl('tpl-escala-edicao-fixado');
-      if (selo) { dicaFixado(selo, fv.por); linha.querySelector('.escala-edicao-pessoa').appendChild(selo); }
-      return;
-    }
-    var cad = RosterWork.tpl('tpl-escala-mes-origem');
-    if (cad) { pecas().definirIcone(cad, 'icone-cadeado'); dicaFixado(cad, fv.por); linha.querySelector('.escala-edicao-pessoa').appendChild(cad); }
+    if (linha && fv) porCadeado(linha, fv.por);
   }
 
   /* uma linha do dia: militar · horário · ações (a função fica no bloco dela; o lápis entra depois, menuNaLinha).
@@ -1063,19 +1070,11 @@
     var icones = linha.querySelector('.escala-distribuicao-icones');
     var ic = p.iconeDaLinha(m, op.icone);
     if (ic) icones.appendChild(ic);
-    /* a colocação manual: para o admin, o selo Fixado depois do nome; para quem só lê, o cadeado (na linha com
-       "Novo" ele sai para caber) */
-    if (m.fixado && !op.novo && !ctx.admin) {
-      var cad = RosterWork.tpl('tpl-escala-mes-origem');
-      if (cad) { p.definirIcone(cad, 'icone-cadeado'); dicaFixado(cad, m.fixado_por); icones.appendChild(cad); }
-    }
+    /* a colocação manual: o cadeado do Fixado (na linha com "Novo", não) */
+    if (m.fixado && !op.novo) porCadeado(linha, m.fixado_por);
     if (!op.ghost && !op.folga) { p.marcarRegras(linha, m); p.marcarOutraUnidade(linha, m); }
     linha.querySelector('.escala-distribuicao-grad').textContent = m.grad || '';
     linha.querySelector('.escala-distribuicao-nome').textContent = m.nome || '';
-    if (m.fixado && !op.novo && ctx.admin) {
-      var fixado = RosterWork.tpl('tpl-escala-edicao-fixado');
-      if (fixado) { dicaFixado(fixado, m.fixado_por); linha.querySelector('.escala-edicao-pessoa').appendChild(fixado); }
-    }
     if (op.novo) {
       var selo = RosterWork.tpl('tpl-escala-edicao-novo');
       if (selo) linha.querySelector('.escala-edicao-pessoa').appendChild(selo);
@@ -1123,7 +1122,8 @@
     if (!aberta) linha.classList.add('escala-edicao-linha--vaga');
     var h = p.hora(per);
     if (h) linha.querySelector('.escala-distribuicao-horas').appendChild(h);
-    menuNaLinha(linha, { tipo: 'vaga', grupo: ancora, posto: posto, funcao: nomeFuncao, militar: null, periodos: [{ hi: per.hi, hf: per.hf }] });
+    menuNaLinha(linha, { tipo: 'vaga', grupo: ancora, posto: posto, funcao: nomeFuncao, militar: null, periodos: [{ hi: per.hi, hf: per.hf }],
+      aberta: !!aberta });
     var novo = ctx.lugarNovo;
     if (aberta && novo && novo.chave === posto.tipo + ':' + posto.id && novo.funcao === nomeFuncao) novo.linha = linha;
     return linha;
@@ -1146,9 +1146,9 @@
   }
 
   /* o bloco de uma função: militares e os horários sem ninguém, com a função no meio da altura de todas as linhas
-     (na comparação, também quem saiu, riscado). O grupo sem número ("Efetivo", "Rádio Operador", "Estagiário") junta os
-     lugares da mesma função (f.partes, do mesclarFuncoes): as pessoas na ordem de antiguidade, cada linha com o lápis do
-     lugar dela, e os lugares vazios no fim. No Chefe de Socorro com o Condutor (o mesmo militar), o menu é o do
+     (na comparação, também quem saiu, riscado). O grupo ("Efetivo", "Estagiário") junta as entradas com o mesmo nome na
+     tela (f.partes, do mesclarFuncoes): as pessoas na ordem de antiguidade, cada linha com o lápis da pessoa na função
+     dela, e as vagas sem ninguém no fim. No Chefe de Socorro com o Condutor (o mesmo militar), o menu é o do
      Condutor; o Chefe de Socorro e o Oficial de Área sozinhos têm o Mudar para outra função e a parte do dia (o papel
      é sempre do mais antigo do dia e vai junto com ele); o papel que já foi junto com ele para outra função do posto,
      só a parte do dia (o lugar dele muda pela linha dessa função) */
@@ -1188,7 +1188,7 @@
           return !BLOQUEADAS.test(o.nome) && (o.militares || []).some(function (x) { return x.cpf === m.cpf; });
         });
       } else if (f.partes) {
-        /* o grupo sem número: o cartão mostra o nome da tela; o estagiário, o menu dele (escalas-painel-linha-menu.js) */
+        /* o grupo: o cartão mostra o nome da tela; o estagiário, o menu dele (escalas-painel-linha-menu.js) */
         cfg.rotulo = rotulos[0];
         if (f.estagiario) cfg.estagiario = true;
       }
@@ -1256,15 +1256,24 @@
     return dd;
   }
 
-  /* a função sem ninguém aberta (ou fechada) no rascunho, com o Desfazer; salva vazia, a função some */
+  /* a função sem ninguém aberta (ou fechada) no rascunho, com o Desfazer; salva vazia, a função some. Cada abrir é mais
+     um lugar (a função de vários lugares pode ter mais de um aberto); o fechar tira um */
   function abrirOuFechar(posto, mudanca) {
     mudar(function () {
       var alvo = { viatura_id: vidPosto(posto), instalacao_id: iidPosto(posto), nome_funcao: mudanca.abrir || mudanca.fechar };
-      rasc.abertas = rasc.abertas.filter(function (a) {
-        return !(a.nome_funcao === alvo.nome_funcao && a.viatura_id === alvo.viatura_id && a.instalacao_id === alvo.instalacao_id);
-      });
       if (mudanca.abrir) rasc.abertas.push(alvo);
+      else tirarAberta(alvo);
     });
+  }
+  /* tira do rascunho um lugar aberto da função no posto (fechado, ou com quem entrou nele) */
+  function tirarAberta(alvo) {
+    for (var i = 0; i < rasc.abertas.length; i++) {
+      var a = rasc.abertas[i];
+      if (a.nome_funcao === alvo.nome_funcao && a.viatura_id === alvo.viatura_id && a.instalacao_id === alvo.instalacao_id) {
+        rasc.abertas.splice(i, 1);
+        return;
+      }
+    }
   }
 
   /* Adicionar mais um lugar neste posto (o menu da linha e o do nome da função): abre o próximo lugar livre do posto e,
@@ -1472,14 +1481,14 @@
   }
 
   /* "Condutor da ABT-01" (o posto pelo id ou pelo nome, nas leituras do dia: a desta unidade e, com o Mudar de unidade,
-     as da outra) */
-  function lugarTexto(x, leituras) {
+     as da outra; cpf = de quem é a função, para o "Estagiário") */
+  function lugarTexto(x, leituras, cpf) {
     var po = null;
     (leituras || leiturasDoDia()).some(function (d) {
       po = ((d && d.postos) || []).filter(function (o) { return x.posto_id ? o.id === x.posto_id : o.nome === x.posto; })[0] || null;
       return !!po;
     });
-    return po ? funcaoNoPosto(x.funcao, po) : [pecas().nomeSemNumero(x.funcao), x.posto].filter(Boolean).join(' ');
+    return po ? funcaoNoPosto(x.funcao, po, cpf) : [x.funcao, x.posto].filter(Boolean).join(' ');
   }
 
   /* a frase de um militar no O que mudou (a nota da lista): x = { cpf, nome, antes,
@@ -1492,7 +1501,7 @@
     function porLugar(lista) {
       var r = {};
       lista.forEach(function (l) {
-        var texto = lugarTexto(l, leituras), k = (l.posto_id || l.posto) + '|' + texto;
+        var texto = lugarTexto(l, leituras, x.cpf), k = (l.posto_id || l.posto) + '|' + texto;
         r[k] = r[k] || { texto: texto, faixas: [] };
         r[k].faixas.push(faixa(l));
       });

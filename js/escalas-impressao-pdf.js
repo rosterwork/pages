@@ -213,13 +213,19 @@
         var n = Math.max(1, (m.periodos || []).length);
         daFuncao.push({ n: n, celulas: [celulaMilitar(m, c, n), celulaHorario(m)] });
       });
-      /* o grupo sem número (f.partes, do mesclarFuncoes): as pessoas na ordem de antiguidade e depois os lugares sem
-         ninguém, com as horas em que fazem falta (vazio_periodos) */
+      /* as pessoas na ordem de antiguidade (no grupo, f.partes, do mesclarFuncoes) e depois as vagas sem ninguém: a
+         função inteira vazia, com as horas em que faz falta (vazio_periodos), e a vaga na função com gente (vao), uma
+         linha por horário */
       (f.partes || [f]).forEach(function (pt) {
-        if (!pt.vazio || (f.partes && (pt.militares || []).length) || !M.vagaVazia) return;
-        var horas = pt.vazio_periodos || [];
-        daFuncao.push({ n: Math.max(1, horas.length), celulas: [{ text: M.vagaVazia(pt.vazio_motivo), italics: true, color: c.suave },
-          horas.length ? celulaHorario({ periodos: horas }) : { text: '' }] });
+        if (!M.vagaVazia) return;
+        if (pt.vazio && !(f.partes && (pt.militares || []).length)) {
+          var horas = pt.vazio_periodos || [];
+          daFuncao.push({ n: Math.max(1, horas.length), celulas: [{ text: M.vagaVazia(pt.vazio_motivo), italics: true, color: c.suave },
+            horas.length ? celulaHorario({ periodos: horas }) : { text: '' }] });
+        }
+        (pt.vao || []).forEach(function (v) {
+          daFuncao.push({ n: 1, celulas: [{ text: M.vagaVazia('efetivo'), italics: true, color: c.suave }, celulaHorario({ periodos: [v] })] });
+        });
       });
       if (!daFuncao.length) return;
       var rotulos = (f.nomes && f.nomes.length) ? f.nomes : [f.nome];

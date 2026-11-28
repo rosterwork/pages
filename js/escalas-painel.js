@@ -75,17 +75,13 @@
     return hhmm.split(':')[0] + 'h';
   }
 
-  /* abrevia as funções longas, separando a base do número
-     ("Rádio Operador 2" → "Rádio Op. 2"); as demais ficam como estão */
+  /* abrevia as funções longas ("Rádio Operador" → "Rádio Op."); as demais ficam como estão */
   function abreviarFuncao(nome) {
-    var m = /^(.*?)\s+(\d+)$/.exec(nome || '');
-    var base = m ? m[1] : (nome || '');
-    var num = m ? (' ' + m[2]) : '';
-    var n = base.toLowerCase();
-    if (n === 'oficial de área' || n === 'oficial de area') return 'Of. Área' + num;
-    if (n === 'chefe de socorro') return 'Chef. Soc.' + num;
-    if (n === 'radio operador' || n === 'rádio operador') return 'Rádio Op.' + num;
-    return base + num;
+    var n = (nome || '').toLowerCase();
+    if (n === 'oficial de área' || n === 'oficial de area') return 'Of. Área';
+    if (n === 'chefe de socorro') return 'Chef. Soc.';
+    if (n === 'radio operador' || n === 'rádio operador') return 'Rádio Op.';
+    return nome || '';
   }
 
   /* a hora cabe na janela de disponibilidade [hi, hf]? (relógio circular; hi==hf = 24h) */
@@ -411,7 +407,7 @@
     } else if (tipo === 'regraGraduacao') {
       motivo = d.motivoRegraGraduacao || '';
     }
-    return preencher(d.linha, { pessoa: pessoa, funcao: nomeSemNumero(f.nome), motivo: motivo });
+    return preencher(d.linha, { pessoa: pessoa, funcao: f.nome, motivo: motivo });
   }
 
   /* seção amarela expansível: cabeçalho "Título (N)" + chevron que abre a lista de militares */
@@ -586,7 +582,7 @@
       function (p) { return { posto: p.posto || '' }; });
     /* a função vazia pela regra por graduação ("Se só houver [graduação], deixa vazio"), uma linha por função */
     porOcorrencia('regra_vazia', cat.regraGraduacaoVazia, function (p) { return p.posto_id + '|' + p.funcao; },
-      function (p) { return { funcao: (p.posto ? p.posto + ' · ' : '') + nomeSemNumero(p.funcao) }; });
+      function (p) { return { funcao: (p.posto ? p.posto + ' · ' : '') + p.funcao }; });
     if (tem('resolva_escala')) linha(cat.resolvaEscala);
     if (tem('sem_condutor')) linha(cat.semCondutor);
     /* a companhia sem Oficial de Área: uma linha, com os horários quando não é o dia todo */
@@ -630,11 +626,11 @@
     });
     /* o militar posto pelo administrador contra a regra dele (o "não pode"), com o posto */
     porOcorrencia('regra_proibida', cat.regraProibida, function (p) { return p.cpf + '|' + p.posto_id + '|' + p.funcao; },
-      function (p) { return { militar: militar(p), funcao: (p.posto ? p.posto + ' · ' : '') + nomeSemNumero(p.funcao) }; });
+      function (p) { return { militar: militar(p), funcao: (p.posto ? p.posto + ' · ' : '') + p.funcao }; });
     porOcorrencia('exclusivo_fora', cat.exclusivoFora, function (p) { return p.cpf + '|' + p.funcao; },
-      function (p) { return { militar: militar(p), funcao: nomeSemNumero(p.funcao) }; });
+      function (p) { return { militar: militar(p), funcao: p.funcao }; });
     porOcorrencia('grau_diferente', cat.grauDiferente, function (p) { return p.cpf + '|' + p.funcao; },
-      function (p) { return { militar: militar(p), funcao: nomeSemNumero(p.funcao) }; });
+      function (p) { return { militar: militar(p), funcao: p.funcao }; });
     /* o Chefe de Socorro posto de Condutor pelo administrador contra a regra da Distribuição (uma linha por viatura) */
     porOcorrencia('chefe_dirige_regra', cat.chefeDirigeRegra, function (p) { return p.cpf + '|' + p.posto_id; },
       function () { return {}; });
@@ -770,17 +766,28 @@
     return linha;
   }
 
-  /* o nome da função como a Escala mostra, sem o número do lugar ("Efetivo 3" vira "Efetivo", "Rádio Operador 2" vira
-     "Rádio Operador"): o número é só a etiqueta do lugar por dentro, e cada linha continua ligada ao lugar dela */
-  var COM_NUMERO = /^(Efetivo|Rádio Operador|Rancheiro|Almoxarife) \d+$/;
-  function nomeSemNumero(nome) { var m = COM_NUMERO.exec(nome || ''); return m ? m[1] : (nome || ''); }
-  /* a função só de estagiários no Efetivo da viatura (o ícone do livro) não é lugar da guarnição: na tela, "Estagiário" */
+  /* a linha só de estagiários no Efetivo da viatura (o ícone do livro) não é lugar da guarnição: na tela, "Estagiário" */
   function soEstagiarios(f) {
     var ms = (f && f.militares) || [];
-    return /^Efetivo \d+$/.test((f && f.nome) || '') && ms.length > 0 && ms.every(function (m) { return m.estagio; });
+    return ((f && f.nome) || '') === 'Efetivo' && ms.length > 0 && ms.every(function (m) { return m.estagio; });
   }
-  function rotuloDe(f) { return soEstagiarios(f) ? RosterWork.mensagens.escala.rotuloEstagiario : nomeSemNumero(f.nome); }
+  function rotuloDe(f) { return soEstagiarios(f) ? RosterWork.mensagens.escala.rotuloEstagiario : ((f && f.nome) || ''); }
   function antiguidadeDe(m) { return Number(m && m.antiguidade) || 0; }
+  /* a função de vários lugares (o Efetivo da viatura e o Rádio Operador da Central): quem entra nela fica junto com quem
+     já está, e só sai quem a ação diz (a pessoa da linha, ou quem ele substitui) */
+  function variosLugares(nome) { return nome === 'Efetivo' || nome === 'Rádio Operador'; }
+  /* o estagiário é marcado pela pessoa: no Efetivo, os estagiários de uma entrada que também tem gente da guarnição vão
+     para uma entrada só deles (o grupo "Estagiário"); a da guarnição fica com as vagas e os riscados */
+  function separarEstagiarios(lista) {
+    var r = [];
+    lista.forEach(function (f) {
+      var ms = f.militares || [], est = ms.filter(function (m) { return m.estagio; });
+      if (f.nome !== 'Efetivo' || !est.length || est.length === ms.length) { r.push(f); return; }
+      r.push(Object.assign({}, f, { militares: ms.filter(function (m) { return !m.estagio; }) }));
+      r.push(Object.assign({}, f, { militares: est, ghosts: [], vao: [], vazio: false, sobreposicao: false }));
+    });
+    return r;
+  }
 
   /* o Chefe (ou o Oficial de Área) que é também o Condutor só em parte do dia: três entradas no lugar das duas, na
      ordem do posto: o papel nas horas em que ele é só o Chefe, os dois rótulos nas horas em que ele dirige e o Condutor
@@ -812,10 +819,10 @@
   /* as funções do posto como a lista mostra (o painel, o PDF do dia e o modo Dia). Na viatura,
      o papel especial (Chefe/Of. Área) e o Condutor numa entrada de dois rótulos quando as duas funções têm as mesmas
      pessoas nos mesmos horários (quem é o Chefe dirige em todos eles); com o Chefe dirigindo só parte do dia, três
-     entradas (separarChefeQueDirige). Depois, os lugares da mesma função num grupo só, com o nome sem número
-     ("Efetivo", "Rádio Operador", "Estagiário"): partes = as funções guardadas do grupo (cada linha continua ligada ao lugar dela, e o lápis age nele);
-     militares = as pessoas de todas, na ordem de antiguidade, cada uma com a funcaoDoLugar (a guardada). Copia (não muta
-     o leitor) */
+     entradas (separarChefeQueDirige). O estagiário é marcado pela pessoa (separarEstagiarios). Depois, as entradas com
+     o mesmo nome na tela num grupo só ("Efetivo": quem está nele, as vagas sem ninguém e as abertas; "Estagiário"):
+     partes = as entradas do grupo (o lápis de cada linha age na função guardada dela); militares = as pessoas de todas,
+     na ordem de antiguidade, cada uma com a funcaoDoLugar (a guardada). Copia (não muta o leitor) */
   function mesclarFuncoesViatura(posto) {
     var lista = ((posto && posto.funcoes) || []).map(function (f) {
       var c = {}; for (var k in f) c[k] = f[k]; return c;   // cópia rasa
@@ -844,7 +851,7 @@
       }
     }
     var saida = [], grupos = {};
-    lista.forEach(function (f) {
+    separarEstagiarios(lista).forEach(function (f) {
       if (f.nomes && f.nomes.length) { saida.push(f); return; }
       var rotulo = rotuloDe(f);
       if (!grupos[rotulo]) { grupos[rotulo] = { rotulo: rotulo, partes: [] }; saida.push(grupos[rotulo]); }
@@ -870,10 +877,12 @@
     });
   }
 
-  /* o nome de uma função do posto como a tela mostra ("Efetivo", "Rádio Operador", "Estagiário") */
-  function rotuloDaFuncao(posto, nome) {
-    var f = posto ? ((posto.funcoes || []).filter(function (x) { return x.nome === nome; })[0]) : null;
-    return f ? rotuloDe(f) : nomeSemNumero(nome);
+  /* o nome de uma função do posto como a tela mostra; com a pessoa (cpf), o estagiário no Efetivo é "Estagiário" */
+  function rotuloDaFuncao(posto, nome, cpf) {
+    var estagiario = !!cpf && nome === 'Efetivo' && ((posto && posto.funcoes) || []).some(function (f) {
+      return f.nome === nome && (f.militares || []).some(function (m) { return m.cpf === cpf && m.estagio; });
+    });
+    return estagiario ? RosterWork.mensagens.escala.rotuloEstagiario : (nome || '');
   }
 
   /* um grupo: rótulo da função + as linhas dos militares daquela função */
@@ -899,7 +908,7 @@
         var msg = RosterWork.mensagens.escala || {};
         if (vtxt) vtxt.textContent = msg.vagaVazia ? msg.vagaVazia(funcao.vazio_motivo) : 'Vazio';
         if (funcao.vazio_motivo === 'aberta') vazio.classList.add('escala-vaga-vazia--aberta');
-        /* as horas em que o lugar faz falta (vazio_periodos, do banco; no grupo sem número, as de todos os lugares) */
+        /* as horas em que o lugar faz falta (vazio_periodos, do banco; no grupo, as de todas as entradas vazias) */
         var H = RosterWork.horario, faixas = [], horasVazio = vazio.querySelector('.escala-distribuicao-horas');
         (funcao.partes || [funcao]).forEach(function (pt) { (pt.vazio_periodos || []).forEach(function (p) { faixas.push(H.faixa(p)); }); });
         H.uniao(faixas).map(H.periodo).forEach(function (p) { var hora = montarHora(p); if (hora) horasVazio.appendChild(hora); });
@@ -1397,7 +1406,7 @@
       grupo: montarGrupoFuncao,
       mesclarFuncoes: mesclarFuncoesViatura,
       rotuloDaFuncao: rotuloDaFuncao,
-      nomeSemNumero: nomeSemNumero,
+      variosLugares: variosLugares,
       exibidas: exibidas,
       blocosDoDia: blocosDoDia,
       marcarConflito: marcarConflito,

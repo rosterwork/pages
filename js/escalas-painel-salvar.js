@@ -100,12 +100,22 @@
 
   /* os dias com mudança (o carregado em cada parte e os guardados na gaveta): [{ unidadeId, iso, dia, ciclo, sobreaviso }]
      (o item de cada parte, ou null). A conta é feita uma vez por vez de trabalho do navegador (a grade pergunta a borda de
-     cada célula) e de novo a cada mudança do rascunho */
+     cada célula) e de novo a cada mudança do rascunho e quando muda o dia carregado numa parte (abrir outro dia guarda o
+     de agora na gaveta, na mesma vez) */
   var diasNaVez = null;
+  var carregadosNaVez = '';   // o dia carregado em cada parte quando a conta foi feita
+  function carregados() {
+    return [E(), C(), S()].map(function (m) {
+      var v = m && m.gaveta ? m.gaveta.vivo() : null;
+      return v ? v.chave : '';
+    }).join('|');
+  }
   function dias() {
     if (!G()) return [];
-    if (!diasNaVez) {
+    var agora = carregados();
+    if (!diasNaVez || agora !== carregadosNaVez) {
       diasNaVez = G().porDia();
+      carregadosNaVez = agora;
       Promise.resolve().then(function () { diasNaVez = null; });
     }
     return diasNaVez;

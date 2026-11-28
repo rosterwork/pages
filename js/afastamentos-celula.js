@@ -31,7 +31,9 @@
    clicado), com o Abrir o painel do dia no lugar do painel do militar;
    e os dois Adicionar do pelotão (adicionarNaEscala, na caixa 2 da
    caixa do pelotão, escalas-celula-editar-acoes.js), com o Militar
-   primeiro, o efetivo da unidade (buscar_efetivo, lido uma vez). O
+   primeiro, o efetivo da unidade (buscar_efetivo, lido uma vez); no
+   nome de serviço e no do Fora da escala, os mesmos dois, já com ele,
+   sem a pergunta Militar. O
    rascunho é o da Escala (afastamentos-rascunho.js › naEscala).
    ============================================================ */
 (function () {
@@ -240,6 +242,10 @@
     if (!PARTES[acao]) return;
     if (a.tipo === 'bloco') { adicionarNoBloco(a, item); return; }
     if (NOVO.hasOwnProperty(acao)) novoDe(a, acao);
+    perguntasNaCaixa(a, item, acao);
+  }
+  /* as perguntas do item na caixa 2, com o foco na primeira */
+  function perguntasNaCaixa(a, item, acao) {
     var cartao = RW.tpl('tpl-afastamentos-cartao');
     if (!cartao) return;
     perguntas(a, cartao, acao);
@@ -462,13 +468,23 @@
      caixa 2 da caixa do pelotão (caixa): o mesmo do bloquinho da página Afastamentos, com o Militar primeiro e, escolhido
      ele, as outras perguntas embaixo, com o início e o fim no dia. A lista do Militar fica desligada até o efetivo chegar;
      se a leitura falha, o aviso com o Tentar de novo no lugar dela. d = { unidadeId, iso, unidadeNome }; acao = 'adicionar'
-     ou 'viagem' */
-  function adicionarNaEscala(caixa, item, d, acao) {
+     ou 'viagem'. militar = { cpf, grad, nome }: o nome clicado (o do dia ou o do Fora da escala), já escolhido, só com as
+     outras perguntas */
+  function adicionarNaEscala(caixa, item, d, acao, militar) {
     entrarNaEscala();
     fechar();
     var a = { tipo: 'pelotao', cpf: null, pessoa: null, dia: d.iso, unidadeId: String(d.unidadeId), unidadeNome: d.unidadeNome || '',
       chave: null, efetivo: [], caixa: caixa, lendo: true };
     aberto = a;
+    if (militar) {
+      a.cpf = String(militar.cpf);
+      a.pessoa = { usuario_id: a.cpf, grau_abreviacao: militar.grad || '', nome_de_guerra: militar.nome || '' };
+      a.lendo = false;
+      marcarNaEscala(a);
+      novoDe(a, acao);
+      perguntasNaCaixa(a, item, acao);
+      return;
+    }
     adicionarNoBloco(a, item, acao);
     lerEfetivo(a);
   }

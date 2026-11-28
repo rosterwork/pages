@@ -89,8 +89,10 @@
    Desfazer, o Voltar ao automático e o Remover desta função.
    Na célula da grade (visao 'celula', escalas-celula-editar.js), o
    mesmo menu vai para a caixa flutuante: os itens do dia da pessoa
-   (e do De folga, da saída e do remanejado), sem o Ver as funções, e
-   o Abrir o painel do dia em todos; quem faz cada item é a célula.
+   (e do De folga, da saída e do remanejado), sem o Ver as funções,
+   o Adicionar afastamento e o Adicionar autorização de viagem (quem é
+   da unidade, num grupo depois de um traço) e o Abrir o painel do dia
+   em todos; quem faz cada item é a célula.
    API: RosterWork.escalasPainelLinhaMenu.na(linha, cfg) põe o lápis e o
    menu na linha; fazer(linha, acao, opcoes) faz um item por código (o lugar
    novo do posto abre o cartão sozinho); abrir(linha) abre o menu dela
@@ -204,6 +206,13 @@
       var X = RosterWork.escalasCelulaExtra, m = cfg.militar;
       if (cfg.tipo === 'militar' && m && X && ed().mudancaNoRascunho(m.cpf) !== 'vem'
           && X.podeAbrir({ unidadeId: ed().unidadeId(), iso: ed().iso() }, m.cpf)) c['mudar-extra'] = true;
+      /* o Adicionar afastamento e o Adicionar autorização de viagem, já com ele: quem é da unidade, onde o pelotão também
+         tem os dois (escalas-celula-editar-acoes.js) */
+      var C = RosterWork.escalasCelulaAcoes;
+      if (cfg.tipo === 'militar' && m && C && ed().mudancaNoRascunho(m.cpf) !== 'vem' && C.podeAfastar(m.cpf)) {
+        c.afastamento = true;
+        c.viagem = true;
+      }
       return c;
     }
     var r = {}, m = cfg.militar, militares = cfg.visao === 'militares';
@@ -294,9 +303,10 @@
     dd.querySelector('.escala-edicao-opcoes-ver-funcoes').textContent = m ? L().verFuncoesDe(nome) : '';
     dd.querySelector('.escala-edicao-opcoes-ver-companhia').textContent = cfg.companhia ? L().verDiaNa(cfg.companhia.nome) : '';
     dd.querySelector('.escala-edicao-opcoes-devolver').textContent = cfg.origem ? L().devolverA(cfg.origem) : '';
-    /* o traço entre a parte do lugar e a do dia, só com as duas */
+    /* o traço entre a parte do lugar e a do dia, só com as duas; o do afastamento e o do Ver, só com algo em cima */
     dd.querySelector('.escala-edicao-opcoes-traco-dia').classList.toggle('oculto', !(tem.funcao && tem.dia));
-    dd.querySelector('.escala-edicao-opcoes-traco').classList.toggle('oculto', !(tem.ver && (tem.funcao || tem.dia)));
+    dd.querySelector('.escala-edicao-opcoes-traco-afastamento').classList.toggle('oculto', !(tem.afastamento && (tem.funcao || tem.dia)));
+    dd.querySelector('.escala-edicao-opcoes-traco').classList.toggle('oculto', !(tem.ver && (tem.funcao || tem.dia || tem.afastamento)));
     /* o Mudar de unidade depende das unidades da companhia (lidas uma vez): chegando com o menu aberto, ele se refaz */
     var R = RosterWork.escalasPainelRemanejar;
     if (R && !R.unidadesProntas()) {

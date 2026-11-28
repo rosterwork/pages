@@ -27,6 +27,9 @@
    - o Cancelar a troca da linha riscada, na caixa 2 dele
      (escalas-celula-cancelar-troca.js: os dias da troca, o Cancelar a
      troca ou o Cancelar todas, na hora, e o Mudar só alguns dias);
+   - o Adicionar afastamento e o Adicionar autorização de viagem do
+     nome (quem é da unidade) e do Fora da escala: os do pelotão, já
+     com ele, sem a pergunta Militar;
    - o painel do dia, já na tela do item: Registrar troca, o Remover
      deste dia de quem entrou de mais de um jeito ou por troca (também o
      Tirar do dia do remanejado nesses casos), Mudar a extrajornada e o
@@ -594,6 +597,9 @@
       c.fecharTudo('guardar');
       c.abrirPainel(null, { secao: 'extra' });
     },
+    /* os dois Adicionar do pelotão, já com ele */
+    afastamento: function (botao, c) { adicionarAfastamento(botao, c, 'afastamento', c.a.cpf); },
+    viagem: function (botao, c) { adicionarAfastamento(botao, c, 'viagem', c.a.cpf); },
     /* só o painel do dia, na aba Funções: o menu dele abre pelo lápis, se a pessoa quiser */
     'abrir-painel': function (botao, c) { c.fecharTudo('guardar'); c.abrirPainel(null, { secao: 'distribuicao' }); }
   };
@@ -709,14 +715,35 @@
     else if (acao === 'registrar-troca') { c.fecharTudo('guardar'); c.abrirPainel(null, { fazerAcao: 'registrar-troca' }); }
   }
 
-  /* o Adicionar afastamento e o Adicionar autorização de viagem: a caixa 2 da página Afastamentos (afastamentos-celula.js) */
-  function adicionarAfastamento(botao, c, acao) {
+  /* o Adicionar afastamento e o Adicionar autorização de viagem: a caixa 2 da página Afastamentos (afastamentos-celula.js).
+     cpf: o nome clicado (o do dia ou o do Fora da escala), que já vem escolhido, sem a pergunta Militar */
+  function adicionarAfastamento(botao, c, acao, cpf) {
     var a = c.a;
     if (!RW.afastamentosCelula) return;
     a.acao = 'afastamento';
     a.botao = botao;
     RW.afastamentosCelula.adicionarNaEscala(a.caixa, botao,
-      { unidadeId: a.unidadeId, iso: a.iso, unidadeNome: c.dia ? c.dia.unidadeNome : '' }, acao === 'viagem' ? 'viagem' : 'adicionar');
+      { unidadeId: a.unidadeId, iso: a.iso, unidadeNome: c.dia ? c.dia.unidadeNome : '' }, acao === 'viagem' ? 'viagem' : 'adicionar',
+      cpf ? militarDe(c, cpf) : null);
+  }
+  /* o posto e o nome de quem já vem escolhido: o do dia ou, sem ele, o da linha dele na célula */
+  function militarDe(c, cpf) {
+    var mil = api().militarDoDia(cpf);
+    if (mil) return { cpf: cpf, grad: mil.grad, nome: mil.nome };
+    var cel = document.querySelector('.conteudo .pagina-corpo .escala-mes-celula[data-unidade-id="' + c.a.unidadeId + '"][data-iso="' + c.a.iso + '"]');
+    var linha = cel && cel.querySelector('.linha-escalado[data-cpf="' + cpf + '"]');
+    var g = linha && linha.querySelector('.linha-escalado-grad'), n = linha && linha.querySelector('.linha-escalado-nome');
+    return { cpf: cpf, grad: g ? g.textContent.trim() : '', nome: n ? n.textContent.trim() : '' };
+  }
+  /* a página tem os dois Adicionar do afastamento? (os que a caixa do pelotão dela tem: a Escala, sim; os Estágios, não) */
+  function temAfastamento() {
+    var t = RW.afastamentosCelula && document.getElementById(moldeDoPelotao());
+    return !!t && !!t.content.querySelector('[data-acao="afastamento"]');
+  }
+  /* o nome de serviço tem os dois Adicionar? (quem é da unidade, na página que tem) */
+  function podeAfastar(cpf) {
+    var mil = api().militarDoDia(cpf);
+    return !!mil && mil.daUnidade && temAfastamento();
   }
 
   /* a lista do campo de militar da caixa 2 enquanto chega: o campo desligado e, se ela não chegou até a caixa 2 parar no
@@ -1006,6 +1033,9 @@
     naGuarnicao: naGuarnicao, nesteDia: nesteDia,
     /* o Mudar a entrada de quem tem a entrada marcada, na caixa 2 (o "Entra em" do Fora da escala) */
     mudarEntrada: function (botao, c, cpf) { ultimoServico(botao, c, 'mudar-entrada', { cpf: cpf }); },
+    /* os dois Adicionar do afastamento: no nome de serviço, quem tem (escalas-painel-linha-menu.js); no Fora da escala, se a
+       página tem e o item, já com ele */
+    podeAfastar: podeAfastar, temAfastamento: temAfastamento, adicionarAfastamento: adicionarAfastamento,
     /* e o que o Oficial de Área do título usa (escalas-celula-oficial.js) */ entrada: entrada, pergunta: pergunta, vivo: vivo
   };
 })();

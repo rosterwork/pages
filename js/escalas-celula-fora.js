@@ -27,7 +27,10 @@
    escalas-painel-linha-menu.js › cancelarSaida, na hora, com o
    Desfazer), com a entrada marcada o Mudar e o Cancelar a entrada no
    lugar do Adicionar à guarnição (os do primeiro serviço,
-   escalas-painel-mudar-entrada.js) e Abrir o painel do dia.
+   escalas-painel-mudar-entrada.js), o Adicionar afastamento e o
+   Adicionar autorização de viagem (os do pelotão, já com ele,
+   escalas-celula-editar-acoes.js › adicionarAfastamento) e Abrir o
+   painel do dia.
    Não cria HTML nem escreve estilo.
    RosterWork.escalasCelulaFora.{ preencher, menu }
    ============================================================ */
@@ -90,6 +93,8 @@
     el.querySelector('[data-acao="guarnicao"]').classList.toggle('oculto', entrada);
     el.querySelector('[data-acao="mudar-entrada"]').classList.toggle('oculto', !entrada);
     el.querySelector('[data-acao="cancelar-entrada"]').classList.toggle('oculto', !entrada);
+    /* os dois Adicionar do afastamento, onde o pelotão também tem */
+    el.querySelector('.escala-celula-fora-afastamento').classList.toggle('oculto', !RW.escalasCelulaAcoes.temAfastamento());
     [].forEach.call(el.querySelectorAll('[data-acao]'), function (b) {
       b.addEventListener('click', function () { fazer(b.getAttribute('data-acao'), b, c); });
     });
@@ -107,6 +112,7 @@
     else if (acao === 'neste-dia') A.nesteDia(botao, c, null, a.cpf);
     else if (acao === 'guarnicao') A.naGuarnicao(botao, c, a.cpf);
     else if (acao === 'mudar-entrada') A.mudarEntrada(botao, c, a.cpf);
+    else if (acao === 'afastamento' || acao === 'viagem') A.adicionarAfastamento(botao, c, acao, a.cpf);
     else if (acao === 'cancelar-entrada') {
       RW.escalasPainelMudarEntrada.cancelar({ cpf: a.cpf });
       c.fecharTudo();

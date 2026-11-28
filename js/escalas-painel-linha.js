@@ -46,10 +46,9 @@
   function L() { return RosterWork.mensagens.escala.linha; }
   function nomeDe(m) { return ((m.grad || '') + ' ' + (m.nome || '')).trim(); }
   function copiar(p) { return { hi: p.hi, hf: p.hf }; }
-  /* o nome da função como a Escala mostra (sem o número do lugar; o estagiário, "Estagiário") */
-  function nomeDaFuncao(posto, nome) {
-    var P = RosterWork.escalasPainel.pecas;
-    return posto ? P.rotuloDaFuncao(posto, nome) : P.nomeSemNumero(nome);
+  /* o nome da função como a Escala mostra (com a pessoa, cpf, o estagiário no Efetivo é "Estagiário") */
+  function nomeDaFuncao(posto, nome, cpf) {
+    return posto ? RosterWork.escalasPainel.pecas.rotuloDaFuncao(posto, nome, cpf) : (nome || '');
   }
   function mostra(no, sim) { no.classList.toggle('oculto', !sim); }
 
@@ -97,7 +96,7 @@
     var q = function (s) { return el.querySelector(s); };
 
     /* o topo: a própria linha da lista (a função, o militar e o horário) com o X */
-    q('.escala-linha-funcao').textContent = RosterWork.escalasPainel.pecas.abreviarFuncao(cfg.rotulo || nomeDaFuncao(cfg.posto, cfg.funcao));
+    q('.escala-linha-funcao').textContent = RosterWork.escalasPainel.pecas.abreviarFuncao(cfg.rotulo || nomeDaFuncao(cfg.posto, cfg.funcao, cfg.militar && cfg.militar.cpf));
     var pessoa = linhaLista.querySelector('.escala-edicao-pessoa'), horas = linhaLista.querySelector('.escala-distribuicao-horas');
     if (pessoa) q('.escala-linha-pessoa').appendChild(pessoa.cloneNode(true));
     if (horas) q('.escala-linha-horas').appendChild(horas.cloneNode(true));
@@ -301,7 +300,7 @@
     function lugaresDeQuemEntra() {
       if (peloCobrir() || !mudouQuem() || !est.c) return [];
       var deixa = (est.c.funcoes || []).filter(function (f) { return !PAPEL.test(f.funcao); });
-      return deixa.length ? RosterWork.escalasPainelQuem.lugares(deixa) : [];
+      return deixa.length ? RosterWork.escalasPainelQuem.lugares(deixa, est.c.cpf) : [];
     }
     function desenharDeixa() {
       var lugares = lugaresDeQuemEntra();
@@ -340,11 +339,11 @@
         return;
       }
       var papel = ((c && c.funcoes) || []).filter(function (f) { return PAPEL.test(f.funcao); })[0];
-      if (mudouQuem() && m && modo !== 'funcao') partes.push(L().efeitoSai(nomeDe(m), nomeDaFuncao(fa.posto, fa.funcao)));
+      if (mudouQuem() && m && modo !== 'funcao') partes.push(L().efeitoSai(nomeDe(m), nomeDaFuncao(fa.posto, fa.funcao, m.cpf)));
       if (papel) partes.push(L().papelJunto(nomeDe(c), papel.funcao));
       if (!mudouQuem() && m && mudouHora()) {
         var sai = H.menos(alvo.original.map(H.faixa), H.uniao(est.periodos.map(H.faixa)));
-        if (sai.length) partes.push(L().ficaVazioDas(nomeDaFuncao(fa.posto, fa.funcao), H.textoPeriodos(sai.map(H.periodo))));
+        if (sai.length) partes.push(L().ficaVazioDas(nomeDaFuncao(fa.posto, fa.funcao, m.cpf), H.textoPeriodos(sai.map(H.periodo))));
         var ocup = A().ocupantes(fa.posto, fa.funcao, est.periodos, m.cpf).map(function (o) {
           var pr = H.periodo(o.x);
           return msg().avisoSemFuncao(nomeDe(o.m), H.curta(pr.hi), H.curta(pr.hf));

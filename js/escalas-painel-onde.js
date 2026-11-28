@@ -12,7 +12,8 @@
      fixado fica);
    - Escolher a função: o posto e a função (escalas-painel-quem.js),
      cada função com a situação dela no horário; quem está nela sai
-     daquele horário;
+     daquele horário (na função de vários lugares, o Efetivo e o Rádio
+     Operador, ninguém sai: ele entra junto);
    - No lugar de outro militar: quem sai (de serviço no horário) e de
      quais funções, todas marcadas; quem fica sem nenhuma vai para
      Sem função.
@@ -143,7 +144,12 @@
     function situacao(posto, nf) {
       var nomes = ocupantes(posto, nf).map(function (o) { return nomeDe(o.m); });
       nomes = nomes.filter(function (n, i) { return nomes.indexOf(n) === i; });
-      return nomes.length ? msg().itemSai(nomes) : msg().itemVazia;
+      if (nomes.length) return msg().itemSai(nomes);
+      /* na função de vários lugares com gente, ninguém sai: sem situação */
+      var comGente = RosterWork.escalasPainel.pecas.variosLugares(nf) && (posto.funcoes || []).some(function (f) {
+        return f.nome === nf && (f.militares || []).length > 0;
+      });
+      return comGente ? '' : msg().itemVazia;
     }
 
     /* volta ao começo: o sistema distribui, sem função escolhida, sem vaga e sem quem sai */
@@ -187,7 +193,10 @@
           /* o lugar vazio, só nas horas em que ele faz falta (vazio_periodos); sem elas, o dia todo */
           var vazio = f.vazio ? (f.vazio_periodos ? H.uniao(f.vazio_periodos.map(H.faixa)) : [[0, 1440]]) : H.uniao((f.vao || []).map(H.faixa));
           if (!vazio.length || H.menos(horas, vazio).length) return;
-          lista.push({ chave: po.tipo + ':' + po.id + '|' + f.nome, posto: po, funcao: f.nome });
+          /* a função de vários lugares com mais de uma vaga: uma bolinha só */
+          var chave = po.tipo + ':' + po.id + '|' + f.nome;
+          if (lista.some(function (v) { return v.chave === chave; })) return;
+          lista.push({ chave: chave, posto: po, funcao: f.nome });
         });
       });
       return lista;
@@ -236,7 +245,7 @@
       if (!s) return;
       est.funcoes = s.funcoes.map(function () { return true; });
       Q.marcar(el.funcoesLista, s.funcoes.map(function (f) {
-        return { texto: L().funcaoNoHorario(api.funcaoNoPosto(f.funcao, f.posto), H.textoPeriodos(f.x.map(H.periodo))), marcado: true };
+        return { texto: L().funcaoNoHorario(api.funcaoNoPosto(f.funcao, f.posto, est.sai.cpf), H.textoPeriodos(f.x.map(H.periodo))), marcado: true };
       }), function (marcados) {
         est.funcoes = s.funcoes.map(function (f, i) { return marcados.indexOf(i) >= 0; });
         mudou();
@@ -276,7 +285,7 @@
           return !est.funcoes[i] && !juntas.some(function (a) { return a.posto.id === f.posto.id && a.funcao === f.funcao; });
         });
         var nomes = function (lista) {
-          var r = lista.map(function (f) { return api.funcaoNoPosto(f.funcao, f.posto); });
+          var r = lista.map(function (f) { return api.funcaoNoPosto(f.funcao, f.posto, est.sai.cpf); });
           return r.filter(function (n, i) { return r.indexOf(n) === i; });
         };
         return ficam.length
@@ -342,7 +351,8 @@
         api.aplicarColocacao({ cpf: cpf, periodos: periodos, sistema: true, pontual: pontual });
         est.sai.s.funcoes.forEach(function (f, i) {
           if (!est.funcoes[i]) return;
-          api.aplicarColocacao({ cpf: cpf, posto: f.posto, funcao: f.funcao, periodos: f.x.map(H.periodo), sistema: false, pontual: null, dados: dados });
+          api.aplicarColocacao({ cpf: cpf, posto: f.posto, funcao: f.funcao, periodos: f.x.map(H.periodo), sistema: false, pontual: null, dados: dados,
+            sai: est.sai.cpf });
         });
       } else {
         api.aplicarColocacao({ cpf: cpf, periodos: periodos, sistema: true, refazer: true, pontual: pontual });

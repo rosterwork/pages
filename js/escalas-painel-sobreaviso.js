@@ -229,7 +229,7 @@
 
   /* a linha de quem está de sobreaviso: o telefone, o nome, o horário e o lápis; "Novo" no que ainda não foi salvo; o nome
      em amarelo no dia em que ele não está livre, com o porquê na dica. O que o administrador pôs ou mudou, como a função
-     fixada: para quem mexe, o selo Fixado depois do nome; para quem só lê, o cadeado (na linha com "Novo" ele sai) */
+     fixada: o cadeado na ponta direita, antes do lápis, para quem mexe e para quem só lê (na linha com "Novo", não) */
   function linhaDe(m) {
     var el = RW.tpl('tpl-escala-edicao-linha');
     el.setAttribute('data-cpf', m.cpf);
@@ -242,8 +242,8 @@
       var novo = RW.tpl('tpl-escala-edicao-novo');
       if (novo) pessoa.appendChild(novo);
     } else if (a.origem === 'administrador') {
-      if (!tela.editavel) icone(el, 'icone-cadeado');
-      else { var selo = RW.tpl('tpl-escala-edicao-fixado'); if (selo) pessoa.appendChild(selo); }
+      var cad = RW.tpl('tpl-escala-edicao-fixado');
+      if (cad) { cad.setAttribute('data-dica', msg().fixado); el.querySelector('.escala-edicao-acoes').appendChild(cad); }
     }
     if (a && m.conflito) {
       el.classList.add('escala-sobreaviso-conflito');

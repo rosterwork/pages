@@ -110,7 +110,7 @@
     function ler() {
       p.erro.classList.add('oculto');
       RW.etapas.frase(p.dias, 'trocaDias');
-      RW.trocasDados.listar([]).then(function (lista) {
+      RW.trocasDados.listar([api().unidadeId()]).then(function (lista) {
         if (!vale()) return;
         var todas = Array.isArray(lista) ? lista : [];
         var esta = todas.filter(function (x) { return x.troca_id === t.troca_id; })[0];

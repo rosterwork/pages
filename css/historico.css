@@ -3,8 +3,8 @@
    Os eventos aparecem dentro da árvore de unidades
    (geral-arvore-unidades), agrupados por unidade. Cada evento é um
    cartão: cabeçalho (autor · ação · data-hora) + as mudanças pelo
-   componente geral-resumo. No sub-cabeçalho, o período e o botão
-   Filtros (tipo/autor). Lógica em js/historico.js.
+   componente geral-resumo. No sub-cabeçalho, o período, o botão
+   Filtros (tipo/autor) e a busca. Lógica em js/historico.js.
    ============================================================ */
 
 /* período do sub-cabeçalho (à esquerda; Tipo e Autor ficam no botão Filtros, componente geral) */

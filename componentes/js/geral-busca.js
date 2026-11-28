@@ -5,7 +5,7 @@
 
   /* ============================================================
      BUSCA — componente compartilhado do campo .busca (toda busca da
-     barra: Escala, Extrajornada, Usuários e Folgas). Liga o
+     barra: Escala, Extrajornada, Usuários, Folgas e Histórico). Liga o
      alternador marcar ↔ filtrar, o input (com debounce), o limpar e,
      na barra, o Enter que vai ao achado, e chama de volta
      `aoBuscar(termo, modo)`. Casa por nome de guerra, nome completo,

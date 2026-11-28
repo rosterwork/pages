@@ -31,12 +31,12 @@
 
   /* ---------- Quem ---------- */
 
-  /* as funções de quem já está na escala aqui, em texto: ["Efetivo 3 da ABT-01"] */
-  function lugares(funcoes) {
+  /* as funções de quem já está na escala aqui, em texto: ["Efetivo da ABT-01"] (cpf = de quem são, para o "Estagiário") */
+  function lugares(funcoes, cpf) {
     var api = ed(), nomes = [];
     (funcoes || []).forEach(function (f) {
       var posto = api.acharPosto(f.viatura_id, f.instalacao_id);
-      var t = posto ? api.funcaoNoPosto(f.funcao, posto) : msg().funcaoNoPosto(RosterWork.escalasPainel.pecas.nomeSemNumero(f.funcao), f.posto || '', true);
+      var t = posto ? api.funcaoNoPosto(f.funcao, posto, cpf) : msg().funcaoNoPosto(f.funcao, f.posto || '', true);
       if (nomes.indexOf(t) < 0) nomes.push(t);
     });
     return nomes;
@@ -67,7 +67,7 @@
   function infoOutra(c) {
     var fs = c.funcoes || [];
     var unidade = (fs[0] && fs[0].unidade) || c.unidade || '';
-    var texto = fs.length ? juntar(lugares(fs)) : L().infoSemFuncao;
+    var texto = fs.length ? juntar(lugares(fs, c.cpf)) : L().infoSemFuncao;
     return texto + (unidade ? ', ' + unidade : '');
   }
 
@@ -96,6 +96,23 @@
     return itens.filter(function (x) { return !contraRegra(x.c); }).concat(itens.filter(function (x) { return contraRegra(x.c); }));
   }
 
+  /* o banco lê o dia gravado; quem ele manda de serviço aqui segue o que o painel mostra (o rascunho, já com a prévia):
+     null = o rascunho tirou ele do dia; senão { mil, info }, com as funções dele no painel. Sem o dia no painel, fica o
+     que o banco mandou */
+  function deServicoAqui(c) { return c.grupo !== 'folga' && c.grupo !== 'outro_pelotao'; }
+  function naTela(c) {
+    var api = ed();
+    if (!api.dados()) return { mil: null, info: c.grupo === 'sem_funcao' ? L().infoSemFuncao : juntar(lugares(c.funcoes, c.cpf)) };
+    var mil = api.militarDoDia(c.cpf);
+    if (!mil || !mil.janelas.length) return null;
+    var nomes = [];
+    api.funcoesDoMilitar(c.cpf).forEach(function (f) {
+      var t = api.funcaoNoPosto(f.funcao, f.posto, c.cpf);
+      if (nomes.indexOf(t) < 0) nomes.push(t);
+    });
+    return { mil: mil, info: nomes.length ? juntar(nomes) : L().infoSemFuncao };
+  }
+
   /* a lista do banco em itens do campo de militar, com os títulos dos grupos; militar = quem está na linha (fica de
      fora). Cada item: { cpf, grad, nome, info, inativo, icone, c } (c = o que o banco mandou). opcoes.soDoDia = só quem
      está de serviço aqui no dia (o lápis): sem quem está de folga e sem quem serve em outra unidade, cada um com o ícone
@@ -105,13 +122,14 @@
     var soDoDia = !!(opcoes && opcoes.soDoDia);
     (resp || []).forEach(function (c) {
       if (militar && c.cpf === militar.cpf) return;
-      if (soDoDia && (c.grupo === 'folga' || c.grupo === 'outro_pelotao')) return;
+      var daqui = deServicoAqui(c), tela = daqui ? naTela(c) : null;
+      if ((soDoDia && !daqui) || (daqui && !tela)) return;
       var item = { cpf: c.cpf, grad: c.grad, nome: c.nome, c: c };
-      if (soDoDia) { var mil = ed().militarDoDia(c.cpf); item.icone = mil ? iconeDe(mil.janelas) : null; }
+      if (soDoDia) item.icone = tela.mil ? iconeDe(tela.mil.janelas) : null;
       if (!c.pode) { item.inativo = true; item.info = motivoTexto(c); naoPodem.push(item); return; }
       if (c.grupo === 'folga') { item.info = infoFolga(c); folga.push(item); return; }
       if (c.grupo === 'outro_pelotao') { item.info = infoOutra(c); outra.push(item); return; }
-      item.info = c.grupo === 'sem_funcao' ? L().infoSemFuncao : juntar(lugares(c.funcoes));
+      item.info = tela.info;
       aqui.push(item);
     });
     var lista = [];
@@ -156,18 +174,19 @@
     var folga = [], servico = [], nao = [], aqui = String(unidadeId) === String(uid);
     (resp || []).forEach(function (c) {
       if (unidadeDe(c, uid) !== String(unidadeId)) return;
+      var daqui = deServicoAqui(c), tela = daqui ? naTela(c) : null;
+      if (daqui && !tela) return;
       var item = { cpf: c.cpf, grad: c.grad, nome: c.nome, c: c };
       if (!c.pode) { item.inativo = true; item.info = motivoTexto(c); nao.push(item); return; }
       if (c.grupo === 'folga') { item.situacao = 'folga'; item.info = infoFolgaDia(c); folga.push(item); return; }
       if (c.grupo === 'outro_pelotao') {
         item.situacao = 'outra';
-        item.info = (c.funcoes || []).length ? juntar(lugares(c.funcoes)) : L().infoSemFuncao;
+        item.info = (c.funcoes || []).length ? juntar(lugares(c.funcoes, c.cpf)) : L().infoSemFuncao;
         servico.push(item);
         return;
       }
-      var mil = ed().militarDoDia(c.cpf);
-      item.situacao = 'dia'; item.icone = mil ? iconeDe(mil.janelas) : null;
-      item.info = c.grupo === 'sem_funcao' ? L().infoSemFuncao : juntar(lugares(c.funcoes));
+      item.situacao = 'dia'; item.icone = tela.mil ? iconeDe(tela.mil.janelas) : null;
+      item.info = tela.info;
       servico.push(item);
     });
     var lista = [];
@@ -209,14 +228,10 @@
       return !!(est.posto && est.posto.adicionar && nome === est.posto.adicionar.nome_funcao
         && !(est.posto.funcoes || []).some(function (f) { return f.nome === nome; }));
     }
-    /* os nomes sem o número do lugar ("Efetivo", com a situação ao lado); o lugar novo de uma função que o posto já tem
-       é "Mais um Efetivo" */
+    /* os nomes das funções do posto ("Efetivo", com a situação ao lado); a função que o posto ainda não tem é "Nova
+       função: Efetivo" */
     var P = RosterWork.escalasPainel.pecas;
-    function textoNova(nome) {
-      var base = P.nomeSemNumero(nome);
-      var ja = (est.posto.funcoes || []).some(function (f) { return P.nomeSemNumero(f.nome) === base; });
-      return ja ? msg().maisUm(base) : msg().novaFuncao(base);
-    }
+    function textoNova(nome) { return msg().novaFuncao(nome); }
     function desenhar() {
       if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
       var menu = dFuncao.querySelector('.dropdown-menu');

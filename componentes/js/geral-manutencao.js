@@ -21,7 +21,7 @@
   var RW = window.RosterWork = window.RosterWork || {};
 
   /* os códigos dos avisos que este site já resolve; o de aviso vencido pode sair da lista */
-  var CODIGOS_NO_SITE = [];
+  var CODIGOS_NO_SITE = ['2026-11-28-cadeiras'];
 
   var LIMITE_LEITURA_MS = 1000;   /* passou disso, a tela abre sem esperar a leitura */
   var CONFERIR_MS = 60000;        /* de quanto em quanto a tela bloqueada confere se já pode abrir */
