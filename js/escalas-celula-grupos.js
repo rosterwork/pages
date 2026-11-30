@@ -10,8 +10,8 @@
    linha só aparece quando há outro grupo à vista antes, e o grupo
    que o filtro esvazia some com ela (escalas-mes.css). Parando o
    mouse na linha, a dica diz o grupo de baixo. Quem está afastado
-   (qualquer afastamento) nunca fica na Guarnição: vai
-   para o Fora da escala.
+   vai para o Fora da escala; o afastamento que não tira da guarnição
+   deixa também, no dia de serviço dela, a linha riscada na Guarnição.
    Na página Estágios, a caixa dos estagiários vai por posto (o banco
    manda o "posto" de cada um: a viatura ou a instalação onde ele
    está), cada posto com o título (o mesmo da Op. Verão, tituloPosto);

@@ -356,9 +356,10 @@
       function de(texto) { return varios ? M().deQuem(r.titulo, texto) : texto; }
       (r.trocas || []).forEach(function (t) { temServico = true; itens.push({ titulo: S.tituloTroca, texto: de(M().itemTroca(t.data, t.com_quem)) }); });
       (r.extras || []).forEach(function (t) { temServico = true; itens.push({ titulo: S.tituloExtra, texto: de(M().itemExtra(t.data, t.unidade)) }); });
+      /* a folga nos dias do afastamento é cancelada ao salvar, e as horas da dada ou aprovada voltam ao saldo */
       (r.folgas || []).forEach(function (f) {
-        temServico = true;
-        itens.push({ titulo: S.tituloFolga, texto: de(M().itemFolga(f.data, (situacoes[f.situacao] || '').toLowerCase())) });
+        var situacao = f.situacao === 'pendente' ? '' : (situacoes[f.situacao] || '').toLowerCase();
+        itens.push({ titulo: S.tituloFolga, texto: de(S.folgaCancelada(f.data, situacao, f.volta_saldo ? RW.tempo.horas(f.minutos) : '')) });
       });
       var pend = r.pendencias || {};
       if ((pend.trocas || []).length || (pend.folgas || []).length) {

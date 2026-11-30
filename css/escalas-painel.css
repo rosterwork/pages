@@ -192,6 +192,11 @@
   color: var(--alerta);
 }
 
+/* item neutro: não é erro, só o que muda ao salvar (quem sai da função pelo afastamento ainda no rascunho) */
+.escala-distribuicao-aviso-item--neutro {
+  color: var(--texto-suave);
+}
+
 .escala-distribuicao-aviso-icone {
   width: 16px;
   height: 16px;
@@ -392,19 +397,10 @@
   width: 14px;
   height: 14px;
 }
-/* adicionar observação (só no Editar do admin) */
-.escala-observacao-add {
+/* adicionar observação (só no Editar do admin): o campo que o Adicionar observação do nome do título abre; fechado, a
+   caixa não ganha espaço embaixo */
+.escala-observacao-add:not(:has(> .escala-observacao-campo.oculto)) {
   padding-top: 4px;
-}
-.escala-observacao-add-botao {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-}
-.escala-observacao-add-botao .icone {
-  width: 14px;
-  height: 14px;
 }
 .escala-observacao-campo {
   display: flex;

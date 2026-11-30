@@ -3,7 +3,8 @@
    Reusa o componente geral-arvore-unidades: os eventos vêm da RPC
    listar_historico (admin + período via corpoRpc) e são agrupados
    por unidade na árvore, mostrando só as unidades marcadas no
-   seletor do cabeçalho. Cada evento = cartão (a página [ícone+nome]
+   seletor do cabeçalho. Cada evento = cartão (à esquerda, a coluna
+   de onde a mudança foi feita, unidades_mudanca; a página [ícone+nome]
    como título + o assunto como subtítulo + autor · verbo · data) +
    as mudanças desenhadas pelo geral-resumo.
    Filtros: Período (rebusca, à esquerda) e o botão Filtros (componente
@@ -103,10 +104,16 @@
     return Object.keys(valor).map(function (k) { return textoDe(valor[k]); }).join(' ');
   }
 
-  /* o que o cabeçalho do cartão mostra: a página, o assunto, quem fez, o que fez, a data e a unidade */
+  /* a coluna do cartão: onde a mudança foi feita (o pelotão ou a companhia; vários, um embaixo do outro) */
+  function unidadesDaMudanca(ev) {
+    return (ev.unidades_mudanca || []).filter(function (nome) { return !!nome; });
+  }
+
+  /* o que o cabeçalho do cartão mostra: a página, o assunto, quem fez, o que fez, a data, a unidade e a coluna */
   function textoCabecalho(ev) {
     var quando = (RosterWork.resumo && RosterWork.resumo.formatarQuando) ? RosterWork.resumo.formatarQuando(ev.criado_em) : '';
-    return [(ABAS[ev.entidade] || {}).aba, tituloEvento(ev), ev.autor, rotuloAcao(ev.acao), ev.unidade, ev.cidade, quando].join(' ');
+    return [(ABAS[ev.entidade] || {}).aba, tituloEvento(ev), ev.autor, rotuloAcao(ev.acao), ev.unidade, ev.cidade, quando]
+      .concat(unidadesDaMudanca(ev)).join(' ');
   }
 
   /* o que só aparece com o cartão aberto: as mudanças (onde, o rótulo, o de e o para) */
@@ -126,10 +133,19 @@
   /* o texto está só nos detalhes: o cartão abre sozinho, senão a pessoa não vê o que achou */
   function casaSoNosDetalhes(ev) { return !!termoBusca && !contem(textoCabecalho(ev)) && contem(textoDetalhes(ev)); }
 
-  /* monta o cartão: título = página (ícone + nome) · subtítulo = assunto · autor · verbo · data · mudanças */
+  /* monta o cartão: a coluna de onde a mudança foi feita · título = página (ícone + nome) · subtítulo = assunto ·
+     autor · verbo · data · mudanças */
   function montarEvento(ev) {
     var card = RosterWork.tpl('tpl-historico-evento');
     if (!card) return null;
+
+    var coluna = card.querySelector('.historico-evento-unidades');
+    unidadesDaMudanca(ev).forEach(function (nome) {
+      var item = RosterWork.tpl('tpl-historico-evento-unidade');
+      if (!item) return;
+      item.textContent = nome;
+      coluna.appendChild(item);
+    });
 
     var info = ABAS[ev.entidade] || { aba: ev.entidade || '', icone: null };
     card.querySelector('.historico-evento-aba').textContent = info.aba;

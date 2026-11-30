@@ -88,7 +88,7 @@
   var ctx = null;       // { corpo, rodape, unidadeId, iso, admin, comparar, dados, dadosAntes, chaveDados, emSub, comHistorico,
                         //   historico (o bloco das Alterações manuais, no fim do corpo), salvando,
                         //   sugestao, atalho (a sugestão da linha que acabou de mudar, que a lista mostra no topo),
-                        //   lugarNovo (o lugar que o Adicionar mais um militar neste posto abriu: o cartão dele abre quando a
+                        //   lugarNovo (o lugar que o Adicionar mais um de uma função abriu: o cartão dele abre quando a
                         //   lista volta), semLista (o dia da célula, com o painel fechado), aoMostrar (a célula recebe cada
                         //   leitura) }
   var base = null;      // o dia gravado (a última leitura): { dados, ajustes, pontuais }
@@ -383,10 +383,30 @@
 
   /* ---------- operações (chamadas pela lista e pelas sub-telas) ---------- */
 
-  function colocacao(c, f, substitui) {
+  /* a colocação; aMais = quem entrou a mais (o Adicionar mais um): não tira ninguém do lugar nem leva o acúmulo de ninguém */
+  function colocacao(c, f, substitui, aMais) {
     var pr = periodo(f);
-    return { acao: 'colocar', cpf: c.cpf, nome_funcao: c.funcao, viatura_id: vidPosto(c.posto), instalacao_id: iidPosto(c.posto),
+    var a = { acao: 'colocar', cpf: c.cpf, nome_funcao: c.funcao, viatura_id: vidPosto(c.posto), instalacao_id: iidPosto(c.posto),
       substitui: substitui || null, hi: pr.hi, hf: pr.hf, acumula: true };
+    if (aMais) a.a_mais = true;
+    return a;
+  }
+
+  /* o militar está a mais na função do posto no trecho x (a colocação dele ali tem a marca) */
+  function estaAMais(cpf, posto, nomeFuncao, x) {
+    return rasc.ajustes.some(function (a) {
+      return a.acao === 'colocar' && a.cpf === cpf && a.a_mais && noLocal(a, posto, nomeFuncao) && !!cruza(faixa(a), x);
+    });
+  }
+
+  /* os trechos da janela w em que a função do posto já tem outra pessoa (quem entra nesses trechos fica a mais) */
+  function trechosComOutros(posto, nomeFuncao, cpf, w, dados) {
+    var xs = [];
+    pessoasDaFuncao(posto, nomeFuncao, dados).forEach(function (m) {
+      if (m.cpf === cpf) return;
+      (m.periodos || []).forEach(function (per) { var x = cruza(w, faixa(per)); if (x) xs.push(x); });
+    });
+    return xs.length ? uniao(xs) : [];
   }
 
   /* corta o trecho x das colocações manuais do militar que passam o filtro */
@@ -403,10 +423,12 @@
     rasc.ajustes = novos;
   }
 
-  /* põe o militar numa função nos horários escolhidos (formulário). Na função de um lugar, quem estava lá fica sem
-     função naquele trecho: o automático é substituído só naquela parte; a colocação manual é cortada. Na de vários
-     lugares, ele entra junto com quem já está, e só sai quem a ação diz (sai = o cpf da pessoa da linha, ou de quem ele
-     substitui). A função aberta em que ele entra (aberta) deixa de ser aberta.
+  /* põe o militar numa função nos horários escolhidos (formulário). Com a pessoa da linha (sai = o cpf dela, ou de quem
+     ele substitui), só ela sai; sem ela, na função de um lugar, quem estava lá fica sem função naquele trecho (o
+     automático é substituído só naquela parte; a colocação manual é cortada) e, na de vários lugares, ele entra junto com
+     quem já está. Quem entra no lugar de quem estava a mais também fica a mais. No lugar aberto (aberta, o Adicionar
+     mais um), ninguém sai: onde a função já tem alguém, ele fica a mais; no horário vazio, ocupa a vaga; e o lugar
+     deixa de ser aberto.
      c = { cpf, posto, funcao, periodos, sistema, refazer (o sistema refaz o dia do zero; o fixado fica), sai, aberta,
      pontual: { contabilizar, manter (o pontual gravado e contabilizado que muda as horas: o banco de horas fica como
      estava) } | null, dados (a leitura do dia da unidade do posto, quando não é a do painel) } */
@@ -422,7 +444,12 @@
     if (c.aberta) tirarAberta({ viatura_id: vidPosto(c.posto), instalacao_id: iidPosto(c.posto), nome_funcao: c.funcao });
     var janelas = c.periodos.map(faixa);
     var varios = pecas().variosLugares(c.funcao);
-    var saem = pessoasDaFuncao(c.posto, c.funcao, c.dados).filter(function (m) { return !varios || m.cpf === c.sai; });
+    var saem = c.aberta ? [] : pessoasDaFuncao(c.posto, c.funcao, c.dados).filter(function (m) {
+      return c.sai ? m.cpf === c.sai : !varios;
+    });
+    var fazOutra = c.aberta && funcoesDoMilitar(c.cpf, c.dados).some(function (e) {
+      return !(e.posto.id === c.posto.id && e.funcao === c.funcao);
+    });
     janelas.forEach(function (w) {
       var resto = [w];
       saem.forEach(function (m) {
@@ -431,15 +458,23 @@
           var x = cruza(w, faixa(per));
           if (!x) return;
           if (m.fixado) {
+            var aMais = estaAMais(m.cpf, c.posto, c.funcao, x);
             aparar(m.cpf, function (a) { return noLocal(a, c.posto, c.funcao); }, x);
-            rasc.ajustes.push(colocacao(c, x, m.substitui && m.substitui !== m.cpf ? m.substitui : null));
+            rasc.ajustes.push(colocacao(c, x, m.substitui && m.substitui !== m.cpf ? m.substitui : null, aMais));
           } else {
             rasc.ajustes.push(colocacao(c, x, m.cpf));
           }
           resto = menos(resto, [x]);
         });
       });
-      resto.forEach(function (x) { rasc.ajustes.push(colocacao(c, x, null)); });
+      var juntos = c.aberta ? trechosComOutros(c.posto, c.funcao, c.cpf, w, c.dados) : [];
+      menos(resto, juntos).forEach(function (x) { rasc.ajustes.push(colocacao(c, x, null)); });
+      juntos.forEach(function (x) {
+        var a = colocacao(c, x, null, true);
+        /* quem não faz mais nada no dia (de folga, de outra unidade) fica só a mais: fora da equipe do plano */
+        if (!fazOutra) a.acumula = false;
+        rasc.ajustes.push(a);
+      });
     });
   }
 
@@ -454,11 +489,14 @@
   }
 
   /* grava no rascunho o que mudou no militar no dia. abertura e linhas =
-     [{ posto, funcao, hi, hf, manual, subst, acumula, intacta }]; só mexe nas funções que mudaram */
+     [{ posto, funcao, hi, hf, manual, subst, acumula, intacta, aMais (a mais) }]; só mexe nas funções que mudaram */
   function aplicarMilitar(cpf, abertura, linhas) {
     function chaveDe(l) { return l.posto.tipo + ':' + l.posto.id + '|' + l.funcao; }
     function cobertura(ls) { return JSON.stringify(uniao(ls.map(function (l) { return faixa(l); }))); }
-    function manuais(ls) { return ls.filter(function (l) { return l.manual; }).map(function (l) { return l.hi + '-' + l.hf + '-' + (l.subst || ''); }).sort().join(','); }
+    function manuais(ls) {
+      return ls.filter(function (l) { return l.manual; })
+        .map(function (l) { return l.hi + '-' + l.hf + '-' + (l.subst || '') + (l.aMais ? '-a-mais' : ''); }).sort().join(',');
+    }
     var refs = {};
     abertura.concat(linhas).forEach(function (l) { refs[chaveDe(l)] = l; });
     Object.keys(refs).forEach(function (k) {
@@ -475,8 +513,10 @@
         /* o automático intacto fica como está, a não ser que um trecho mexido passe por cima dele */
         var tocada = mexidas.some(function (x) { return x !== l && cruza(faixa(x), faixa(l)); });
         if (!l.manual && l.intacta && !tocada) return;
-        rasc.ajustes.push({ acao: 'colocar', cpf: cpf, nome_funcao: ref.funcao, viatura_id: vidPosto(ref.posto), instalacao_id: iidPosto(ref.posto),
-          substitui: l.subst || null, hi: l.hi, hf: l.hf, acumula: l.acumula !== false });
+        var a = { acao: 'colocar', cpf: cpf, nome_funcao: ref.funcao, viatura_id: vidPosto(ref.posto), instalacao_id: iidPosto(ref.posto),
+          substitui: l.subst || null, hi: l.hi, hf: l.hf, acumula: l.acumula !== false };
+        if (l.aMais) a.a_mais = true;
+        rasc.ajustes.push(a);
       });
       var cobertas = depois.map(function (l) { return faixa(l); });
       antes.filter(function (l) { return !l.manual; }).forEach(function (l) {
@@ -816,6 +856,19 @@
   /* o dia da célula, sem a lista: a leitura (o gravado ou a prévia) vai para ela; null, a leitura falhou */
   function avisarCelula(dados) { if (ctx && ctx.aoMostrar) ctx.aoMostrar(dados); }
 
+  /* a grade releu o período com a prévia (o rascunho dos afastamentos, da Extrajornada ou das guarnições mudou) e o
+     mesmo ensaio trouxe este dia (escalas-dados.js › previaDoPeriodo): a lista (ou a caixa da célula) se refaz com ele,
+     sem um ensaio a mais. Na sub-tela aberta, ela se refaz ao voltar ao dia */
+  window.addEventListener('rosterwork_escala_previa_dia', function (e) {
+    var d = e.detail || {};
+    if (!ctx || !base || ctx.emSub || String(ctx.unidadeId) !== String(d.unidadeId) || ctx.iso !== d.iso) return;
+    if (!editavel() || !precisaPrevia() || !(ctx.semLista || (ctx.corpo && ctx.corpo.isConnected))) return;
+    var S = RosterWork.escalasPainelSalvar, D = RosterWork.escalasDados;
+    /* a lista já mostra este rascunho (a grade só trocou de período): fica */
+    if (!ctx.carregando && S && S.marcaGeral && ctx.marcaGeral === S.marcaGeral()) return;
+    mostrarPrevia(false, { marca: D.marcaDoSalvar(), pedido: d.pedido.then(function (r) { return r || D.lerPrevia('ler_distribuicao_dia', {}); }) });
+  });
+
   /* o dia como vai ficar com os rascunhos das duas abas (escala_previa: o Salvar num ensaio, nada é gravado). A mudança
      do Dia que a gravação recusaria (ex.: efetivo acima do máximo, a folga recusada) dá o aviso, e o rascunho do Dia volta
      um passo; a recusa do Ciclo só avisa (desmarca-se lá). Com a lista na tela, ela fica até a prévia chegar; quem volta da
@@ -869,6 +922,9 @@
     ctx.dadosAntes = antes || dados;   // o aviso de quem assume o Chefe de Socorro compara com o dia antes desta mudança
     ctx.dados = dados;
     ctx.chaveDados = JSON.stringify(paraPrevia());
+    /* o rascunho de todas as partes que esta leitura mostra (a grade que relê o período com o mesmo não refaz a lista) */
+    var S = RosterWork.escalasPainelSalvar;
+    ctx.marcaGeral = S && S.marcaGeral ? S.marcaGeral() : '';
     /* a lista das alterações do rodapé largo, se estiver aberta, já com esta prévia */
     if (RosterWork.escalasRodapeAlteracoes) RosterWork.escalasRodapeAlteracoes.atualizar();
     if (ctx.semLista) { avisarCelula(dados); return; }
@@ -885,7 +941,40 @@
     if (o) o.usada = true;
     var daOutra = o && o.depois ? { antes: o.antes, depois: o.depois }
       : vista && vista.outra && (rasc.remanejar.length || rasc.devolver.length) ? vista.outra : null;
-    vista = { marca: JSON.stringify(paraPrevia()), dados: dados, outra: daOutra };
+    vista = { marca: marcaDaVista(), dados: dados, outra: daOutra };
+  }
+
+  /* quem está sem serviço no dia só porque o afastamento dele ainda não foi salvo (a prévia não refaz a escala dos dias do
+     afastamento: o Salvar refaz): a linha neutra "sai da função ao salvar" no lugar do vermelho
+     (escalas-painel-salvar.js › afastadoNoRascunho) */
+  function problemasComRascunho(problemas) {
+    var S = RosterWork.escalasPainelSalvar;
+    if (!S || !S.afastadoNoRascunho || !ctx) return problemas;
+    return (problemas || []).map(function (p) {
+      var nome = p.codigo === 'sem_servico' && p.cpf ? S.afastadoNoRascunho(p.cpf, ctx.iso) : '';
+      return nome ? Object.assign({}, p, { codigo: 'sai_ao_salvar', afastamento: nome }) : p;
+    });
+  }
+
+  /* a mesma troca na linha: quem está na função sem serviço só pelo afastamento do rascunho leva o nome dele
+     (m.saiAoSalvar), e a linha fica sem o vermelho, com a dica (escalas-painel.js › marcarConflito) */
+  function marcarSaiAoSalvar(dados) {
+    var S = RosterWork.escalasPainelSalvar;
+    ((dados && dados.postos) || []).forEach(function (po) {
+      (po.funcoes || []).forEach(function (f) {
+        (f.militares || []).forEach(function (m) {
+          var nome = S && S.afastadoNoRascunho && ctx && m.incompativel && (!m.disp_hi || !m.disp_hf) ? S.afastadoNoRascunho(m.cpf, ctx.iso) : '';
+          if (nome) m.saiAoSalvar = nome; else delete m.saiAoSalvar;
+        });
+      });
+    });
+  }
+
+  /* a marca da prévia guardada: o rascunho do dia e o que muda o dia fora dele (a Extrajornada mexida nele e os
+     afastamentos que o tocam, escalas-painel-salvar.js › marcaDeFora); com um deles mudado, ela já não é a de agora */
+  function marcaDaVista() {
+    var S = RosterWork.escalasPainelSalvar, p = String(dono || '').split('|');
+    return JSON.stringify([paraPrevia(), S && S.marcaDeFora && p.length === 2 ? S.marcaDeFora(p[0], p[1]) : '']);
   }
 
   /* o que muda no dia, do dia gravado até a prévia vista (a lista do rodapé largo, escalas-rodape-alteracoes.js): a
@@ -894,7 +983,7 @@
      prévia ainda não chegou) */
   function frasesDoDia() {
     if (!mudaAEscala()) return [];
-    if (!vista || vista.marca !== JSON.stringify(paraPrevia())) return null;
+    if (!vista || vista.marca !== marcaDaVista()) return null;
     var L = msg().linha, o = vista.outra, semFuncao = {}, mudancas = mapaMudancas(), frases = [];
     var antes = o ? [base.dados, o.antes] : base.dados, depois = o ? [vista.dados, o.depois] : vista.dados;
     var leituras = [vista.dados, base.dados].concat(o ? [o.depois, o.antes] : []).filter(Boolean);
@@ -1140,8 +1229,7 @@
 
   /* horário sem ninguém na função ou cadeira vazia do motor (o banco só manda o que falta para o mínimo e a função
      obrigatória): o texto vermelho e, para o admin, o lápis (Pôr um militar aqui). O lugar aberto sem ninguém (o Adicionar
-     mais um lugar neste posto): "Vazio", em cinza, e já abre o cartão (ctx.lugarNovo, no
-     fim da lista) */
+     mais um): "Vazio", em cinza, e já abre o cartão (ctx.lugarNovo, no fim da lista) */
   function linhaVazia(posto, nomeFuncao, per, ancora, aberta) {
     var p = pecas();
     var linha = novaLinha();
@@ -1195,20 +1283,21 @@
     var rotulos = (f.nomes && f.nomes.length) ? f.nomes : [f.nome];
     var grupo = novoGrupo(rotulos, temErro ? 'erro' : p.nivelFuncao(f));
     if (!grupo) return;
-    /* o nome da função: para quem edita o dia, o clique abre o menu do nome (o Adicionar mais um lugar neste posto e o
-       Como foi escolhido); para quem só vê, o Como foi escolhido (a escala gravada; na comparação, não; a busca pelos
-       nomes guardados dos lugares, o título com o nome da tela) */
+    /* o nome da função: para quem edita o dia, o clique abre o menu do nome (o Adicionar mais um da função e o Como foi
+       escolhido); para quem só vê, o Como foi escolhido (a escala gravada; na comparação, não; a busca pelos nomes
+       guardados dos lugares, o título com o nome da tela) */
     var elFuncao = grupo.el.querySelector('.escala-edicao-funcao');
     var como = (RosterWork.escalasPainelComo && !ctx.comparar && !ctx.consulta)
       ? { unidadeId: ctx.unidadeId, iso: ctx.iso, posto: posto.nome, rotulos: rotulos,
           funcoes: f.partes ? partes.map(function (pt) { return pt.nome; }) : rotulos } : null;
-    if (editavel()) menuNoNome(elFuncao, posto, como);
+    var condutor = rotulos.length > 1 ? rotulos[1] : null;
+    /* o Adicionar mais um: no Chefe de Socorro que dirige, o Condutor; o estagiário que vai junto não tem */
+    if (editavel()) menuNoNome(elFuncao, posto, como, f.estagiario ? null : (condutor || rotulos[0]));
     else if (como) RosterWork.escalasPainelComo.rotulo(elFuncao, como);
     function ancora() { return grupo.el; }
     function por(linha) { if (linha) grupo.linhas.appendChild(linha); }
     var sobrepostos = {};
     partes.forEach(function (pt) { Object.assign(sobrepostos, cpfsSobrepostos(pt)); });
-    var condutor = rotulos.length > 1 ? rotulos[1] : null;
     (f.militares || []).forEach(function (m) {
       var cfg = { tipo: 'funcao', grupo: ancora, posto: posto, funcao: m.funcaoDoLugar || f.nome, militar: m, periodos: m.periodos || [] };
       if (condutor) {
@@ -1231,8 +1320,11 @@
       /* na comparação, as marcas vêm do banco ("Novo" = quem entra pelo pedido; só a barra = quem o
          sistema remanejou); na edição não há marca, porque cada mudança já está gravada */
       var linha = menuNaLinha(linhaMilitar(m, { novo: !!(ctx.comparar && m.novo), alterada: ctx.comparar && !!m.mudou }), cfg);
-      if (linha && (sobrepostos[m.cpf] || (m.periodos || []).some(function (per) { return foraDaDisponibilidade(per, m); }))) {
+      /* o horário vermelho fora da disponibilidade; o amarelo de dois no mesmo horário na função de um lugar (a mais) */
+      if (linha && !m.saiAoSalvar && (m.periodos || []).some(function (per) { return foraDaDisponibilidade(per, m); })) {
         linha.classList.add('escala-edicao-linha--erro');
+      } else if (linha && sobrepostos[m.cpf]) {
+        linha.classList.add('escala-edicao-linha--alerta');
       }
       por(linha);
     });
@@ -1252,43 +1344,76 @@
     if (grupo.linhas.children.length) caixa.appendChild(grupo.el);
   }
 
-  /* o título do posto: o posto sem nenhuma função, para quem edita o dia, mostra o "Vazio, fora da escala", e o clique
-     nele abre o menu do nome (o Adicionar mais um lugar neste posto); na troca de viatura com data, embaixo vem "No
-     lugar da ... até ..." */
+  /* o título do posto, para quem edita o dia: o nome abre o menu do posto (um Adicionar mais um para cada função dele,
+     até a que ainda não aparece na lista); o posto sem nenhuma função mostra ao lado o "Vazio, fora da escala"; na
+     troca de viatura com data, embaixo vem "No lugar da ... até ..." */
   function montarTituloPosto(caixa, posto) {
     var ancora = caixa.querySelector('.rotulo-secao');
-    if (editavel() && ancora && !(posto.funcoes || []).length) {
+    var semFuncao = !(posto.funcoes || []).length;
+    var funcoes = editavel() ? funcoesDoPosto(posto) : [];
+    /* o menu no título, a mesma peça das outras caixas (escalas-painel.js › menuNoTitulo), na linha do posto */
+    var menu = ancora && funcoes.length ? pecas().menuNoTitulo(caixa, 'tpl-escala-posto-titulo') : null;
+    if (menu) {
+      funcoes.forEach(function (nome) { var item = itemMaisUm(posto, nome); if (item) menu.appendChild(item); });
+    } else if (ancora && editavel() && semFuncao) {
       var linha = RosterWork.tpl('tpl-escala-posto-titulo');
-      if (linha) {
-        caixa.insertBefore(linha, ancora);
-        linha.insertBefore(ancora, linha.firstChild);
-        menuNoNome(linha.querySelector('.escala-posto-vazio'), posto, null);
-        ancora = linha;
-      }
+      if (linha) { caixa.insertBefore(linha, ancora); linha.insertBefore(ancora, linha.firstChild); }
+    }
+    var titulo = caixa.querySelector('.escala-posto-titulo');
+    if (titulo) {
+      if (!semFuncao) { var vazio = titulo.querySelector('.escala-posto-vazio'); if (vazio) vazio.remove(); }
+      ancora = titulo;
     }
     var noLugar = pecas().noLugar ? pecas().noLugar(posto) : null;
     if (noLugar && ancora) ancora.insertAdjacentElement('afterend', noLugar);
   }
 
-  /* o nome da função (ou o "Vazio, fora da escala" do posto sem função), para quem edita o dia: o clique abre embaixo o
-     Adicionar mais um lugar neste posto (o mesmo do menu da linha: abre o próximo lugar e o cartão de quem entra; some
-     com o posto cheio) e o Como foi escolhido (como = a informação do escalas-painel-como.js; sem ela, o item não
+  /* as funções em que cabe o Adicionar mais um: todas, menos o Chefe de Socorro e o Oficial de Área (o sistema define) */
+  function podeMaisUm(nomeFuncao) { return !!nomeFuncao && !BLOQUEADAS.test(nomeFuncao); }
+  /* as funções do posto, para o menu do nome dele: na viatura, o Condutor e o Efetivo; na instalação, a função dela */
+  function funcoesDoPosto(posto) {
+    if (posto.tipo === 'viatura') return ['Condutor', 'Efetivo'];
+    var nome = posto.adicionar && posto.adicionar.nome_funcao;
+    return podeMaisUm(nome) ? [nome] : [];
+  }
+  /* o lugar aberto vazio da função no posto, no rascunho (um de cada vez) */
+  function temAberta(posto, nomeFuncao) {
+    return rasc.abertas.some(function (a) {
+      return a.nome_funcao === nomeFuncao && a.viatura_id === vidPosto(posto) && a.instalacao_id === iidPosto(posto);
+    });
+  }
+  /* o item "Adicionar mais um <função>" (o molde #tpl-escala-mais-um): com um lugar aberto vazio da função no posto,
+     fica inativo (o texto mais claro) até alguém entrar nele */
+  function itemMaisUm(posto, nomeFuncao) {
+    var item = RosterWork.tpl('tpl-escala-mais-um');
+    if (!item) return null;
+    item.querySelector('.escala-mais-um-funcao').textContent = nomeFuncao;
+    if (temAberta(posto, nomeFuncao)) {
+      pecas().itemInativo(item, true);
+    } else {
+      item.addEventListener('click', function () { abrirLugar(posto, nomeFuncao); });
+    }
+    return item;
+  }
+
+  /* o nome da função, para quem edita o dia: o clique abre embaixo o Adicionar mais um da função (maisUm = o nome dela;
+     nulo = sem o item) e o Como foi escolhido (como = a informação do escalas-painel-como.js; sem ela, o item não
      aparece). Sem nenhum dos dois, o nome fica como está */
-  function menuNoNome(el, posto, como) {
-    var temLugar = ((posto && posto.livres) || []).length > 0;
+  function menuNoNome(el, posto, como, maisUm) {
+    var temMais = podeMaisUm(maisUm);
     var temComo = !!(como && RosterWork.escalasPainelComo);
-    if (!el || (!temLugar && !temComo)) return null;
+    if (!el || (!temMais && !temComo)) return null;
     var dd = RosterWork.tpl('tpl-escala-funcao-menu');
     if (!dd) return null;
     var botao = dd.querySelector('.escala-funcao-menu-botao');
     while (el.firstChild) botao.appendChild(el.firstChild);
     el.appendChild(dd);
-    var mais = dd.querySelector('.escala-funcao-menu-mais'), item = dd.querySelector('.escala-como-item');
-    if (temLugar) mais.addEventListener('click', function () { abrirLugar(posto); });
-    else mais.remove();
+    var traco = dd.querySelector('.escala-funcao-menu-traco'), item = dd.querySelector('.escala-como-item');
+    var mais = temMais ? itemMaisUm(posto, maisUm) : null;
+    if (mais) traco.parentNode.insertBefore(mais, traco);
     if (temComo) RosterWork.escalasPainelComo.item(item, botao, como);
     else item.remove();
-    if (!temLugar || !temComo) dd.querySelector('.escala-funcao-menu-traco').remove();
+    if (!mais || !temComo) traco.remove();
     return dd;
   }
 
@@ -1312,13 +1437,13 @@
     }
   }
 
-  /* Adicionar mais um lugar neste posto (o menu da linha e o do nome da função): abre o próximo lugar livre do posto e,
-     quando a lista volta com ele, o cartão do lugar novo abre para escolher quem entra */
-  function abrirLugar(posto) {
-    var livre = posto && (posto.livres || [])[0];
-    if (!ctx || ctx.salvando || !livre) return;
-    ctx.lugarNovo = { chave: posto.tipo + ':' + posto.id, funcao: livre, linha: null };
-    abrirOuFechar(posto, { abrir: livre });
+  /* o Adicionar mais um (o menu do nome do posto e o do nome da função): abre um lugar da função no posto, sem limite (o
+     máximo e os dois no mesmo horário ficam amarelos) e, quando a lista volta com ele, o cartão do lugar novo abre para
+     escolher quem entra */
+  function abrirLugar(posto, nomeFuncao) {
+    if (!ctx || ctx.salvando || !posto || !podeMaisUm(nomeFuncao) || temAberta(posto, nomeFuncao)) return;
+    ctx.lugarNovo = { chave: posto.tipo + ':' + posto.id, funcao: nomeFuncao, linha: null };
+    abrirOuFechar(posto, { abrir: nomeFuncao });
   }
 
   function caixaPosto(posto) {
@@ -1343,6 +1468,25 @@
     })) np = 'erro';
     if (np) caixa.classList.add('grupo-caixa--posto-' + np);
     p.mesclarFuncoes(posto).forEach(function (f) { linhasFuncao(caixa, posto, f); });
+    return caixa;
+  }
+
+  /* o nome do título da Extrajornada, para quem administra a companhia (a extra é dela): o Adicionar extra neste dia abre
+     a aba Extrajornada do painel, onde a extra muda (a mesma do Mudar a extrajornada do lápis). Devolve a caixa */
+  function menuDaExtra(caixa) {
+    if (caixa && editavel() && RosterWork.escalasPainel.temAba('extra') && RosterWork.sessao.podeAdministrar('companhia', ctx.unidadeId)) {
+      pecas().itemNoTitulo(pecas().menuNoTitulo(caixa), 'tpl-escala-titulo-extra', function () { RosterWork.escalasPainel.abrirAba('extra'); });
+    }
+    return caixa;
+  }
+  /* o nome do título dos Estagiários, para quem edita o dia da unidade com estágio: o Adicionar estagiário (o mesmo do
+     Editar o dia da aba Estagiários). Devolve a caixa */
+  function menuDosEstagiarios(caixa, dados) {
+    if (caixa && editavel() && ((dados && dados.estagios_unidade) || []).length && RosterWork.escalasPainelAdicionar) {
+      pecas().itemNoTitulo(pecas().menuNoTitulo(caixa), 'tpl-escala-titulo-estagiario', function () {
+        RosterWork.escalasPainelAdicionar.abrir({ estagiario: true });
+      });
+    }
     return caixa;
   }
 
@@ -1441,8 +1585,9 @@
   /* De folga: nome riscado, ícone de folga e o período; para o admin, o lápis abre o menu da folga (Cancelar a folga, ou
      Desfazer a mudança). A folga que veio da mudança de dia leva o ícone da mudança e, no lugar do período, o dia para
      onde o serviço passou */
-  function caixaFolgas(folgas) {
-    if (!folgas.length) return null;
+  function caixaFolgas(folgas, afastados) {
+    afastados = afastados || [];
+    if (!folgas.length && !afastados.length) return null;
     var caixa = RosterWork.painel.criarCaixa(msg().deFolga);
     if (!caixa) return null;
     caixa.classList.add('escala-edicao-folgas');   // nomeia a caixa para o passo a passo
@@ -1458,6 +1603,22 @@
       }
       if (f.lancamento_id) menuNaLinha(linha, { tipo: 'folga', militar: mil, folga: f });
       if (linha) grupo.linhas.appendChild(linha);
+    });
+    /* quem está afastado de um afastamento que não tira da guarnição, no dia dela: riscado, com o ícone da guarnição e o
+       de afastamento e, no lugar do horário, "Atestado até DD/MM" (sem lápis: o afastamento muda pela célula ou pela
+       página Afastamentos) */
+    afastados.forEach(function (a) {
+      var mil = { cpf: a.cpf, grad: a.grad, nome: a.nome, periodos: [] };
+      var linha = linhaMilitar(mil, { folga: true, icone: 'icone-origem-base' });
+      if (!linha) return;
+      var icone = pecas().iconeDaLinha(mil, 'icone-afastamentos');
+      if (icone) linha.querySelector('.escala-distribuicao-icones').appendChild(icone);
+      var texto = RosterWork.tpl('tpl-escala-edicao-passou');
+      if (texto) {
+        texto.textContent = RosterWork.mensagens.geral.afastadoAte(a.afastamento || '', RosterWork.data.isoParaBR(a.ate).slice(0, 5));
+        linha.querySelector('.escala-distribuicao-horas').appendChild(texto);
+      }
+      grupo.linhas.appendChild(linha);
     });
     caixa.appendChild(grupo.el);
     return caixa;
@@ -1615,6 +1776,7 @@
     fecharLinha('guardar');
     corpo.textContent = '';
     p.anexarProblemas(dados);   // CNH, regra, exclusivo e grau de cada militar (do banco)
+    marcarSaiAoSalvar(dados);   // sem serviço só pelo afastamento do rascunho: sem o vermelho na linha
     if (ctx.antigo) notaAntigo(corpo);
     if (editavel()) atalhoDaTroca(corpo);
     /* a aba Estagiários: o mesmo dia, só os estagiários, por pessoa (escalas-painel-militares.js) */
@@ -1628,7 +1790,7 @@
       abrirMenuPedido();
       return;
     }
-    var aviso = p.montarAvisoProblemas(dados.problemas, dados.postos, dados.faltam_modelos, dados.modelos_com_erro, ctx.admin);
+    var aviso = p.montarAvisoProblemas(problemasComRascunho(dados.problemas), dados.postos, dados.faltam_modelos, dados.modelos_com_erro, ctx.admin);
     if (aviso) corpo.appendChild(aviso);
     if (ctx.admin) notasPapeis(corpo, dados);
     var alguem = false;
@@ -1644,9 +1806,9 @@
     var blocos = p.blocosDoDia(dados.postos, ctx.admin);
     por(caixaExibida(msg().blocoEspeciais, blocos.especiais));
     blocos.instalacoes.forEach(porPosto);
-    por(caixaExibida(msg().blocoExtra, blocos.extra));
-    por(caixaExibida(msg().blocoEstagiarios, blocos.estagiarios.length
-      ? [{ nome: msg().rotuloEstagiario, militares: blocos.estagiarios, semNinguem: [] }] : []));
+    por(menuDaExtra(caixaExibida(msg().blocoExtra, blocos.extra)));
+    por(menuDosEstagiarios(caixaExibida(msg().blocoEstagiarios, blocos.estagiarios.length
+      ? [{ nome: msg().rotuloEstagiario, militares: blocos.estagiarios, semNinguem: [] }] : []), dados));
     /* o sobreaviso da companhia (escalas-painel-sobreaviso.js) */
     if (RosterWork.escalasPainelSobreaviso && !ctx.comparar) RosterWork.escalasPainelSobreaviso.montar(corpo, dados, ctx);
     blocos.viaturas.forEach(porPosto);
@@ -1654,7 +1816,7 @@
     var opVerao = ctx.comparar ? null : caixaOpVerao(dados.op_verao);
     if (opVerao) corpo.appendChild(opVerao);
     por(caixaSemFuncao(dados.sem_funcao || []));
-    por(caixaFolgas(dados.folgas || []));
+    por(caixaFolgas(dados.folgas || [], dados.afastados_guarnicao || []));
     /* quem foi remanejado daqui e quem saiu da guarnição (escalas-painel-militares.js), com o lápis de cada um */
     if (M) {
       por(M.caixaOutraUnidade(dados));
@@ -1672,7 +1834,7 @@
       RosterWork.escalasSysbm.montar(corpo, ctx.unidadeId, ctx.iso, { desligado: diaComMudanca(), comEscala: alguem });
     }
     mostrarHistorico();
-    /* o lugar que o Adicionar mais um lugar neste posto abriu: o cartão para escolher quem entra */
+    /* o lugar que o Adicionar mais um abriu: o cartão para escolher quem entra */
     var novo = ctx.lugarNovo;
     ctx.lugarNovo = null;
     if (novo && novo.linha && RosterWork.escalasPainelLinhaMenu) RosterWork.escalasPainelLinhaMenu.fazer(novo.linha, 'por-aqui');
@@ -2046,6 +2208,11 @@
       /* o Tentar de novo da caixa da célula: o dia (ou a prévia) é pedido de novo; a leitura ainda em curso é a mesma */
       lerDeNovo: function () { if (ctx) desenhar(); },
       abrirLugar: abrirLugar,
+      trechosComOutros: trechosComOutros,
+      /* o lugar aberto da função no posto sai do rascunho (quem entrou nele pela mudança de dia, no Quem cobre) */
+      tirarAberta: function (posto, nomeFuncao) {
+        tirarAberta({ viatura_id: vidPosto(posto), instalacao_id: iidPosto(posto), nome_funcao: nomeFuncao });
+      },
       /* o Voltar o dia ao automático (o do Editar o dia e o do pelotão na célula): vale agora? e a confirmação */
       podeVoltarAoAutomatico: function () { return !!ctx && podeVoltarAoAutomatico(); },
       voltarAoAutomatico: voltarAoAutomatico,

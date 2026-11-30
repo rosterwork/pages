@@ -1,24 +1,27 @@
 /* ============================================================
    PENDÊNCIAS — o que espera decisão, num lugar só
-   Uma lista só, em três seções (o banco diz o bloco de cada
-   pendência, se é de administração e quanto soma no número):
-     · Precisa de você — o que espera quem lê: a troca para
-                         responder, o aceite que falta, o prazo da
-                         extra, a CNH (no painel da CNH) e, do
-                         administrador (etiqueta ADM), o que aprovar
-                         e a volta de férias ou de afastamento (o
-                         selo Sugestão pronta; abre a sugestão de
-                         guarnição na Escala); pelo prazo, o que não
-                         tem data no fim
-     · Para corrigir   — só administrador: fora da escala, a
-                         Distribuição e as cotas que faltam
-                         distribuir
-     · Acompanhando    — o que espera outra pessoa: os seus pedidos
-                         (pendencias_meus_pedidos, em andamento e
-                         resolvidos nos últimos 30 dias) e, do
-                         administrador, as trocas esperando o aceite
-                         dos militares; não soma no número
-   O ícone de cada cartão diz o assunto. As filas são o componente
+   Dois blocos pelo papel (o banco diz o bloco de cada pendência,
+   se é de administração e quanto soma no número):
+     · Seus (o título só para o administrador; para o militar comum,
+       as seções com os nomes de sempre)
+       · Para responder (Precisa de você) — a troca para responder,
+                         o aceite que falta, o prazo da extra e a CNH
+                         (no painel da CNH); pelo prazo, o que não tem
+                         data no fim
+       · Seus pedidos em andamento (Acompanhando) — os seus pedidos
+                         que esperam outra pessoa
+                         (pendencias_meus_pedidos); não soma no número
+     · Administração (só administrador; sem a etiqueta ADM nos
+       cartões, o título do bloco já diz)
+       · Para decidir   — o que aprovar e a volta de férias ou de
+                         afastamento (o selo Sugestão pronta; abre a
+                         sugestão de guarnição na Escala); pelo prazo
+       · Para corrigir  — fora da escala, a Distribuição e as cotas
+                         que faltam distribuir
+       · Esperando os militares — as trocas que esperam o aceite
+                         deles; não soma no número
+   Cada título de bloco e o título da página dizem o número de cada
+   um. O ícone de cada cartão diz o assunto. As filas são o componente
    geral-fila com o cartão que abre ali mesmo (o resumo e as ações;
    "Ver detalhes" abre o painel). Quem chega por um aviso abre o
    pedido direto (a referência é o id dele). Aqui ficam as linhas
@@ -36,7 +39,7 @@
 
   var conteudo = null;
   var admin = false;
-  var filaFazer = null, filaAcompanhar = null;
+  var filaFazer = null, filaMeus = null, filaDecidir = null, filaEsperando = null;
   var leitura = 0;     // a última leitura vence
   var espera = null;   // a 1ª leitura na tela (geral-etapas.js)
 
@@ -99,13 +102,13 @@
     });
   }
 
-  /* ---------- o que não é pedido (Precisa de você): o prazo da extra, a CNH e a volta de férias ---------- */
+  /* ---------- o que não é pedido: o prazo da extra, a CNH e a volta de férias ---------- */
   /* o mesmo cartão dos pedidos; o prazo leva à tela onde se responde, a CNH abre o painel dela aqui mesmo e a volta de
-     férias ou de afastamento (ADM, com o selo) abre a sugestão de guarnição na Escala */
+     férias ou de afastamento (no bloco de administração, com o selo) abre a sugestão de guarnição na Escala */
   function linhaGrupo(g) {
     var volta = g.tipo === 'volta_afastamento';
     return RW.fila.linha({
-      icone: RW.fila.icone(g.tipo), quem: g.texto, meta: g.mensagem, adm: !!g.adm,
+      icone: RW.fila.icone(g.tipo), quem: g.texto, meta: g.mensagem, adm: false,
       selo: volta ? { texto: msg().sugestaoPronta } : null,
       aoClicar: function () {
         if (g.tipo === 'cnh') { if (RW.cnhPainel) RW.cnhPainel.abrir({ aoSalvar: carregar }); return; }
@@ -114,7 +117,7 @@
     });
   }
 
-  /* ---------- os seus pedidos (Acompanhando): em andamento e resolvidos ---------- */
+  /* ---------- os seus pedidos em andamento ---------- */
   function irPara(pagina, aba, referencia) { if (pagina && RW.irParaPagina) RW.irParaPagina(pagina, aba || null, referencia); }
   function nomeDe(grau, nome) { return ((grau || '') + ' ' + (nome || '')).trim(); }
 
@@ -147,36 +150,50 @@
     return RW.fila.expansivel(c);
   }
 
-  /* Acompanhando: em andamento primeiro (as trocas esperando os militares e os seus), pela data mais próxima
-     (a correção de dados não tem prazo: vai para o fim); depois os seus resolvidos, do mais recente */
-  function itensAcompanhar(acompanhar, meus) {
-    function item(p) {
-      var data = p.andamento && p.tipo === 'dados' ? '' : String(p.data || '').slice(0, 10);
+  /* os seus pedidos que esperam outra pessoa, pela data mais próxima (a correção de dados não tem prazo: vai para o fim);
+     o resolvido não fica (o sino já avisou) */
+  function itensMeus(meus) {
+    return meus.filter(function (p) { return p.andamento; }).map(function (p) {
+      var data = p.tipo === 'dados' ? '' : String(p.data || '').slice(0, 10);
       return { data: data, desenhar: function () { return cartaoMeuPedido(p); } };
-    }
-    var andamento = acompanhar.concat(meus.filter(function (p) { return p.andamento; }).map(item));
-    var resolvidos = meus.filter(function (p) { return !p.andamento; }).map(item);
-    andamento.sort(RW.fila.porPrazo);
-    resolvidos.sort(function (a, b) { return a.data < b.data ? 1 : (a.data > b.data ? -1 : 0); });
-    return andamento.concat(resolvidos);
+    }).sort(RW.fila.porPrazo);
+  }
+
+  /* o número ao lado do título e no de cada bloco (o do administrador diz os dois) */
+  function numeros(dados) {
+    var cont = q('#pendencias-contagem');
+    if (!admin) { cont.textContent = dados.total ? msg().contagem(dados.total) : ''; return; }
+    cont.textContent = msg().contagemBlocos(dados.seus, dados.adm);
+    [['#pendencias-contagem-seus', dados.seus], ['#pendencias-contagem-admin', dados.adm]].forEach(function (x) {
+      var el = q(x[0]);
+      el.textContent = String(x[1]);
+      el.parentNode.classList.toggle('oculto', !x[1]);
+    });
   }
 
   /* ---------- desenho ---------- */
   function desenhar(dados, meus) {
-    filaFazer.definir(dados.fazer.map(function (x) {
-      return x.grupo ? { tipo: x.tipo, data: x.data, desenhar: function () { return linhaGrupo(x.grupo); } } : x;
-    }));
-    desenharCorrigir(q('#pendencias-corrigir'), dados.corrigir);
-    q('#pendencias-secao-corrigir').classList.toggle('oculto', !admin);
-    var acompanhar = itensAcompanhar(dados.acompanhar, meus);
-    filaAcompanhar.definir(acompanhar);
-    q('#pendencias-secao-acompanhar').classList.toggle('oculto', !acompanhar.length);
-    q('#pendencias-contagem').textContent = dados.total ? msg().contagem(dados.total) : '';
+    /* o que não é pedido vira a linha que a página monta; cada um no bloco do papel */
+    var fazer = dados.fazer.map(function (x) {
+      return x.grupo ? { tipo: x.tipo, data: x.data, adm: x.adm, desenhar: function () { return linhaGrupo(x.grupo); } } : x;
+    });
+    filaFazer.definir(fazer.filter(function (x) { return !x.adm; }));
+    var seusPedidos = itensMeus(meus);
+    filaMeus.definir(seusPedidos);
+    q('#pendencias-secao-meus').classList.toggle('oculto', !seusPedidos.length);
+    if (admin) {
+      filaDecidir.definir(fazer.filter(function (x) { return x.adm; }));
+      desenharCorrigir(q('#pendencias-corrigir'), dados.corrigir);
+      filaEsperando.definir(dados.acompanhar);
+      q('#pendencias-secao-esperando').classList.toggle('oculto', !dados.acompanhar.length);
+    }
+    q('#pendencias-bloco-admin').classList.toggle('oculto', !admin);
+    numeros(dados);
   }
 
   function falha() {
-    q('#pendencias-secao-corrigir').classList.add('oculto');
-    q('#pendencias-secao-acompanhar').classList.add('oculto');
+    q('#pendencias-secao-meus').classList.add('oculto');
+    q('#pendencias-bloco-admin').classList.add('oculto');
     var lista = q('#pendencias-fazer');
     if (!lista) return;
     lista.textContent = '';
@@ -209,14 +226,20 @@
   function iniciar(el) {
     conteudo = el;
     admin = RosterWork.sessao.temPapel('pelotao');   // o de administração vem só com o que este admin pode decidir (o banco filtra)
+    /* o administrador vê os dois blocos com os títulos; as seções dele têm os nomes do bloco */
+    q('#pendencias-titulo-seus').classList.toggle('oculto', !admin);
+    [].forEach.call(conteudo.querySelectorAll('.pendencias-rotulo-militar'), function (el) { el.classList.toggle('oculto', admin); });
+    [].forEach.call(conteudo.querySelectorAll('.pendencias-rotulo-admin'), function (el) { el.classList.toggle('oculto', !admin); });
     /* os cartões abrem ali mesmo (o resumo e as ações); "Ver detalhes" abre o painel */
     filaFazer = RW.fila.criar(q('#pendencias-fazer'), { vazio: msg().vazioFazer, recarregar: carregar, expandir: true });
-    filaAcompanhar = RW.fila.criar(q('#pendencias-acompanhar'), { recarregar: carregar, expandir: true });
+    filaMeus = RW.fila.criar(q('#pendencias-meus'), { recarregar: carregar, expandir: true });
+    filaDecidir = RW.fila.criar(q('#pendencias-decidir'), { vazio: msg().vazioDecidir, recarregar: carregar, expandir: true, semEtiqueta: true });
+    filaEsperando = RW.fila.criar(q('#pendencias-esperando'), { recarregar: carregar, expandir: true, semEtiqueta: true });
 
     var referencia = RW.referenciaPedida ? RW.referenciaPedida('pendencias') : null;
     return carregar().then(function () {
       /* chegou por um aviso: abre o pedido (a aba que ainda venha no link não importa) */
-      if (referencia && !filaFazer.abrirId(referencia)) filaAcompanhar.abrirId(referencia);
+      if (referencia) [filaFazer, filaDecidir, filaEsperando].some(function (f) { return f.abrirId(referencia); });
     });
   }
 

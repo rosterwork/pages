@@ -309,6 +309,10 @@
     if (p.origem === 'remanejado_saida') linha.classList.add('linha-escalado--remanejado');   /* saiu para outra unidade: riscado */
     if (p.origem === 'mudanca_saida') linha.classList.add('linha-escalado--mudou-dia');   /* passou para outro dia: riscado */
     if (p.origem === 'saida_guarnicao') linha.classList.add('linha-escalado--saiu');   /* saiu da guarnição: riscado */
+    /* afastado de um afastamento que não tira da guarnição, no dia de serviço dela: riscado na guarnição, com o ícone dela
+       e o de afastamento (a mesma pessoa continua embaixo, no Fora da escala) */
+    var naGuarnicao = p.origem === 'afastamento' && !!p.fica_na_guarnicao;
+    if (naGuarnicao) linha.classList.add('linha-escalado--afastado-guarnicao');
     /* a folga ou a mudança de dia da linha riscada (uma linha por uma): o menu dela age só nela */
     if (p.lancamento_id) linha.setAttribute('data-lancamento', p.lancamento_id);
     /* de serviço e de extra no mesmo horário (o banco marca): o nome em vermelho, com a dica */
@@ -345,7 +349,7 @@
     var horaWrap = linha.querySelector('.linha-escalado-hora');
     /* afastado: vem escondido (só aparece com o filtro Afastamentos) e, no lugar do horário, o nome do afastamento até a
        data ("Férias até DD/MM") */
-    if (p.origem === 'afastamento') {
+    if (p.origem === 'afastamento' && !naGuarnicao) {
       linha.classList.add('linha-escalado--afastamento', 'oculto');
       horaWrap.textContent = RosterWork.mensagens.geral.afastadoAte(p.afastamento || '', RosterWork.data.isoParaBR(p.ate).slice(0, 5));
       return linha;
@@ -481,7 +485,10 @@
 
   /* a situação da pessoa para os filtros da barra (o ciclo é a Prontidão); o estagiário (o pontual do dia de estágio) é
      o Estágio */
-  function situacao(p) { return p.estagio ? 'estagio' : (SITUACAO_ORIGEM[p.origem] || 'prontidao'); }
+  function situacao(p) {
+    if (p.origem === 'afastamento' && p.fica_na_guarnicao) return 'prontidao';   // a linha riscada na guarnição: sempre à vista
+    return p.estagio ? 'estagio' : (SITUACAO_ORIGEM[p.origem] || 'prontidao');
+  }
   /* a origem do ícone da linha: o estagiário tem o dele */
   function origemDoIcone(p) { return p.estagio ? 'estagio' : p.origem; }
 

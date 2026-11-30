@@ -107,11 +107,17 @@
     });
   }
 
-  /* o horário do militar na função mudou: o que saiu deixa de ser dele; quem estava no horário novo sai dali */
+  /* o horário do militar na função mudou: o que saiu deixa de ser dele, e a mudança mexe só nele: no horário novo em que
+     a função já tem outra pessoa, ele fica a mais (o amarelo dos dois no mesmo horário), sem tirar ninguém; quem já
+     estava a mais continua a mais. O Condutor da viatura que deixa horas em que não fica com nenhuma outra função vai,
+     nelas, para o Efetivo dela, a mais (o Condutor fica com o "Sem ninguém" dessas horas) */
   function mudarHorario(cfg, periodos) {
     var api = ed(), H = api.horas, r = api.rascunho(), m = cfg.militar;
     var abertura = r.ajustes.filter(function (a) { return a.acao === 'colocar' && a.cpf === m.cpf && api.noLocal(a, cfg.posto, cfg.funcao); })
-      .map(function (a) { return { posto: cfg.posto, funcao: cfg.funcao, hi: a.hi, hf: a.hf, manual: true, subst: a.substitui || null, acumula: a.acumula !== false, intacta: true }; });
+      .map(function (a) {
+        return { posto: cfg.posto, funcao: cfg.funcao, hi: a.hi, hf: a.hf, manual: true, subst: a.substitui || null, acumula: a.acumula !== false,
+          intacta: true, aMais: !!a.a_mais };
+      });
     if (!m.fixado) (m.periodos || []).forEach(function (per) {
       abertura.push({ posto: cfg.posto, funcao: cfg.funcao, hi: per.hi, hf: per.hf, manual: false, subst: m.cpf, acumula: true, intacta: true });
     });
@@ -119,10 +125,45 @@
     var outras = abertura.filter(function (l) { return l.manual && !cruzaAlgum(l, m.periodos || []); });
     var daLinha = abertura.filter(function (l) { return outras.indexOf(l) < 0; });
     var subst = daLinha.length && daLinha[0].manual ? daLinha[0].subst : m.cpf;
-    api.aplicarMilitar(m.cpf, abertura, periodos.map(function (p) {
-      return { posto: cfg.posto, funcao: cfg.funcao, hi: p.hi, hf: p.hf, manual: true, subst: subst, acumula: true, intacta: false };
-    }).concat(outras));
-    ocupantes(cfg.posto, cfg.funcao, periodos, m.cpf).forEach(function (o) { api.deixarFuncao(o.m.cpf, cfg.posto, cfg.funcao, H.periodo(o.x)); });
+    var jaAMais = daLinha.some(function (l) { return l.aMais; });
+    /* quem está só a mais (sem acúmulo: não faz mais nada no dia) continua assim no horário novo */
+    var soAMais = daLinha.some(function (l) { return l.aMais && l.acumula === false; });
+    var linhas = [];
+    function linha(x, aMais) {
+      var pr = H.periodo(x);
+      linhas.push({ posto: cfg.posto, funcao: cfg.funcao, hi: pr.hi, hf: pr.hf, manual: true, subst: subst, acumula: !(aMais && soAMais),
+        intacta: false, aMais: aMais });
+    }
+    /* só as horas novas (as que não eram dele nesta função) ficam a mais onde já há outra pessoa */
+    var dele = (m.periodos || []).map(H.faixa);
+    periodos.forEach(function (p) {
+      var w = H.faixa(p), juntos = [];
+      H.menos([w], dele.length ? H.uniao(dele) : []).forEach(function (x) {
+        juntos = juntos.concat(api.trechosComOutros(cfg.posto, cfg.funcao, m.cpf, x));
+      });
+      H.menos([w], juntos).forEach(function (x) { linha(x, jaAMais); });
+      juntos.forEach(function (x) { linha(x, true); });
+    });
+    var tirarDeAntes = r.ajustes.slice();
+    api.aplicarMilitar(m.cpf, abertura, linhas.concat(outras));
+    if (cfg.funcao === 'Condutor' && cfg.posto.tipo === 'viatura') horasParaOEfetivo(cfg, m, tirarDeAntes);
+  }
+
+  /* as horas que o Condutor deixou (o "tirar" que a mudança acabou de pôr) sem nenhuma outra função: nelas, ele vai para
+     o Efetivo da mesma viatura, a mais (não tira ninguém) */
+  function horasParaOEfetivo(cfg, m, antes) {
+    var api = ed(), H = api.horas, r = api.rascunho();
+    var outras = api.funcoesDoMilitar(m.cpf).filter(function (e) { return !mesmoLugar(e, cfg.posto, cfg.funcao); })
+      .reduce(function (xs, e) { return xs.concat(e.periodos.map(H.faixa)); }, []);
+    r.ajustes.filter(function (a) {
+      return antes.indexOf(a) < 0 && a.acao === 'tirar' && a.cpf === m.cpf && api.noLocal(a, cfg.posto, cfg.funcao);
+    }).forEach(function (t) {
+      H.menos([H.faixa(t)], outras.length ? H.uniao(outras) : []).forEach(function (x) {
+        var pr = H.periodo(x);
+        r.ajustes.push({ acao: 'colocar', cpf: m.cpf, nome_funcao: 'Efetivo', viatura_id: cfg.posto.id, instalacao_id: null,
+          substitui: null, hi: pr.hi, hf: pr.hf, acumula: true, a_mais: true });
+      });
+    });
   }
 
   /* o Acúmulo (o lápis e o Adicionar militar): as funções que o modelo acumula (acumulo) e que quem sai faz pelo sistema

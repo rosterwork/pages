@@ -58,26 +58,35 @@
   <div class="historico-eventos"></div>
 </template>
 
-<!-- molde: cartão de um evento (cabeçalho + as mudanças via geral-resumo) -->
+<!-- molde: cartão de um evento (à esquerda, a coluna de onde a mudança foi feita; à direita, o cabeçalho + as
+     mudanças via geral-resumo) -->
 <template id="tpl-historico-evento">
   <div class="historico-evento">
-    <button type="button" class="historico-evento-cabecalho" aria-expanded="false">
-      <div class="historico-evento-resumo">
-        <div class="historico-evento-titulo">
-          <svg class="icone historico-evento-icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-postos"/></svg>
-          <span class="historico-evento-aba"></span>
+    <div class="historico-evento-unidades"></div>
+    <div class="historico-evento-principal">
+      <button type="button" class="historico-evento-cabecalho" aria-expanded="false">
+        <div class="historico-evento-resumo">
+          <div class="historico-evento-titulo">
+            <svg class="icone historico-evento-icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-postos"/></svg>
+            <span class="historico-evento-aba"></span>
+          </div>
+          <span class="historico-evento-assunto"></span>
+          <div class="historico-evento-sub">
+            <span class="historico-evento-autor"></span>
+            <span class="historico-evento-acao"></span>
+            <span class="historico-evento-quando"></span>
+          </div>
         </div>
-        <span class="historico-evento-assunto"></span>
-        <div class="historico-evento-sub">
-          <span class="historico-evento-autor"></span>
-          <span class="historico-evento-acao"></span>
-          <span class="historico-evento-quando"></span>
-        </div>
-      </div>
-      <svg class="icone historico-evento-seta" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
-    </button>
-    <div class="historico-evento-corpo oculto"></div>
+        <svg class="icone historico-evento-seta" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+      </button>
+      <div class="historico-evento-corpo oculto"></div>
+    </div>
   </div>
+</template>
+
+<!-- molde: uma unidade na coluna do cartão (um embaixo do outro quando a mudança foi feita em mais de uma) -->
+<template id="tpl-historico-evento-unidade">
+  <span class="historico-evento-unidade"></span>
 </template>
 
 <!-- molde: unidade marcada sem eventos no período -->

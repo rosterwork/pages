@@ -291,7 +291,8 @@
       return xs.length ? H.uniao(xs).map(H.periodo) : cfg.original.map(function (p) { return { hi: p.hi, hf: p.hf }; });
     }
 
-    /* põe a resposta no rascunho (dentro do ao vivo do cartão), com o código de cada caminho */
+    /* põe a resposta no rascunho (dentro do ao vivo do cartão), com o código de cada caminho. No lugar aberto (o Adicionar
+       mais um, linha.aberta), quem entra fica a mais: ninguém sai da função, e o lugar deixa de ser aberto */
     function aplicar() {
       var cpf = est.item.cpf;
       var naFuncao = { tipo: 'funcao', nome_funcao: linha.funcao, viatura_id: linha.posto.tipo === 'viatura' ? linha.posto.id : null,
@@ -301,20 +302,24 @@
            ela não cobre o serviço todo) */
         var d = infoDoDia(est.dia) || {}, j = H.faixa({ hi: d.hi || '08:00', hf: d.hf || '08:00' }), v = H.uniao(cfg.original.map(H.faixa));
         if (!(v.length === 1 && v[0][0] === j[0] && v[0][1] === j[1])) naFuncao.periodos = cfg.original.map(function (p) { return { hi: p.hi, hf: p.hf }; });
+        if (linha.aberta) {
+          naFuncao.a_mais = true;
+          api.tirarAberta(linha.posto, linha.funcao);
+        }
         api.mudarDia({ cpf: cpf, de: est.dia, para: dia, periodos: [], onde: naFuncao });
         return;
       }
       if (est.jeito === 'folga') {
         /* o serviço a mais: entra como no Adicionar militar, na vaga, com o banco de horas */
         api.aplicarColocacao({ cpf: cpf, posto: linha.posto, funcao: linha.funcao, periodos: cfg.original.map(function (p) { return { hi: p.hi, hf: p.hf }; }),
-          sistema: false, pontual: { contabilizar: est.banco === 'sim' }, dados: api.dados() });
+          sistema: false, pontual: { contabilizar: est.banco === 'sim' }, dados: api.dados(), aberta: !!linha.aberta });
         return;
       }
       /* de outra unidade: o remanejamento, como no Remanejar (Trazer para esta unidade), já na vaga */
       var fica = est.origem === 'fica' && !extraNaOutra();
       if (!fica) R().cortarNaOrigem(api.rascunho(), cpf, est.outra);
       api.aplicarColocacao({ cpf: cpf, posto: linha.posto, funcao: linha.funcao, periodos: horasNaVaga(est.servicoOutra && est.servicoOutra.janelas),
-        sistema: false, pontual: null, dados: api.dados() });
+        sistema: false, pontual: null, dados: api.dados(), aberta: !!linha.aberta });
       api.remanejar([{ cpf: cpf, origem: Number(est.unidade), destino: Number(uid), fica: fica,
         motivo: L().motivoCobrir(api.funcaoNoPosto(linha.funcao, linha.posto), diaMes(dia)) }]);
     }

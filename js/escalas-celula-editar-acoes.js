@@ -599,6 +599,11 @@
     },
     /* os dois Adicionar do pelotão, já com ele */
     afastamento: function (botao, c) { adicionarAfastamento(botao, c, 'afastamento', c.a.cpf); },
+    /* o Mudar para afastamento da linha da folga: o mesmo Adicionar afastamento, com ele */
+    'afastamento-folga': function (botao, c) {
+      var cfg = c.a.cfg || {};
+      adicionarAfastamento(botao, c, 'afastamento', (cfg.militar && cfg.militar.cpf) || (cfg.folga && cfg.folga.cpf) || c.a.cpf);
+    },
     viagem: function (botao, c) { adicionarAfastamento(botao, c, 'viagem', c.a.cpf); },
     /* só o painel do dia, na aba Funções: o menu dele abre pelo lápis, se a pessoa quiser */
     'abrir-painel': function (botao, c) { c.fecharTudo('guardar'); c.abrirPainel(null, { secao: 'distribuicao' }); }

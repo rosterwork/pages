@@ -53,11 +53,12 @@
     ['.linha-escalado--remanejado', 'fora'],
     ['.linha-escalado--fora-vermelho, .linha-escalado--fora-aviso, .linha-escalado--fora[data-entra]', 'fora-escala'],
     ['.linha-escalado--trocado', 'trocado'],
-    ['.linha-escalado--afastamento, .linha-escalado--viagem, .linha-escalado--fora', 'nada']
+    ['.linha-escalado--afastamento, .linha-escalado--afastado-guarnicao, .linha-escalado--viagem, .linha-escalado--fora', 'nada']
   ];
-  var RISCADAS = '.linha-escalado--folga, .linha-escalado--trocado, .linha-escalado--remanejado, .linha-escalado--mudou-dia, .linha-escalado--saiu, .linha-escalado--afastamento, .linha-escalado--viagem, .linha-escalado--fora';
-  /* a linha do afastado e a da autorização de viagem: a caixa do afastamento (afastamentos-celula.js) */
-  var AFASTADO = '.linha-escalado--afastamento, .linha-escalado--viagem';
+  var RISCADAS = '.linha-escalado--folga, .linha-escalado--trocado, .linha-escalado--remanejado, .linha-escalado--mudou-dia, .linha-escalado--saiu, .linha-escalado--afastamento, .linha-escalado--afastado-guarnicao, .linha-escalado--viagem, .linha-escalado--fora';
+  /* a linha do afastado (também a riscada na guarnição) e a da autorização de viagem: a caixa do afastamento
+     (afastamentos-celula.js) */
+  var AFASTADO = '.linha-escalado--afastamento, .linha-escalado--afastado-guarnicao, .linha-escalado--viagem';
   /* a caixa do pelotão abre ao lado dele, com o topo 8px abaixo do topo do pelotão (na altura do nome e da faixa) */
   var TOPO_PELOTAO = 8;
 

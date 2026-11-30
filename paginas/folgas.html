@@ -308,6 +308,14 @@
   <button type="button" class="botao botao--primario" data-acao="confirmar">Confirmar</button>
 </template>
 
+<!-- molde: botão de mudar uma folga para afastamento (no extrato; só admin): abre a página Afastamentos, no painel do
+     militar, com o afastamento novo no dia da folga -->
+<template id="tpl-folga-afastamento">
+  <button type="button" class="botao botao--icone botao--pequeno folga-afastamento" aria-label="Mudar para afastamento" data-dica="Mudar para afastamento">
+    <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-afastamentos"/></svg>
+  </button>
+</template>
+
 <!-- molde: botão de cancelar uma folga (no extrato; só admin) -->
 <template id="tpl-folga-cancelar">
   <button type="button" class="botao botao--icone botao--pequeno folga-cancelar" aria-label="Cancelar folga">

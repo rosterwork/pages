@@ -17,6 +17,15 @@
   /* "A, B e C" */
   function juntarComE(lista) { return lista.length > 1 ? lista.slice(0, -1).join(', ') + ' e ' + lista[lista.length - 1] : (lista[0] || ''); }
 
+  /* o afastamento na frase, pelo nome dele: { volta: "das férias", de: "de férias" }; o nome fora da lista vai entre
+     parênteses ("do afastamento (Litoral)") */
+  function doAfastamento(nome) {
+    var conhecidos = { 'Férias': ['das férias', 'de férias'], 'Licença': ['da licença', 'de licença'], 'Dispensa': ['da dispensa', 'de dispensa'],
+      'Atestado': ['do atestado', 'de atestado'], 'Recesso': ['do recesso', 'de recesso'] };
+    var c = conhecidos[nome];
+    return c ? { volta: c[0], de: c[1] } : { volta: 'do afastamento (' + nome + ')', de: 'de afastamento (' + nome + ')' };
+  }
+
   /* a lista com a palavra antes de cada um: lista('no', [A, B]) = "no A e no B" */
   function lista(antes, itens) { return juntarComE(itens.map(function (x) { return antes + ' ' + x; })); }
 
@@ -343,11 +352,10 @@
       deQuem: function (quem, texto) { return quem + ': ' + texto; },
       itemTroca: function (dia, com) { return 'Cobre o serviço ' + (com ? 'de ' + com + ' ' : '') + 'em ' + dia + '.'; },
       itemExtra: function (dia, unidade) { return 'Em ' + dia + (unidade ? ', n' + artigo(unidade) + ' ' + unidade : '') + '.'; },
-      itemFolga: function (dia, situacao) { return 'Em ' + dia + (situacao ? ' (' + situacao + ')' : '') + '.'; },
-      itemContinuaFora: function (data) { return 'Continua fora da escala desde ' + data + '. A volta é pela aba Guarnições da Escala.'; },
+      itemContinuaFora: function (data) { return 'Continua fora da escala desde ' + data + '. A volta é pelo Adicionar militar do painel do dia, na Escala.'; },
       /* sai da guarnição: a saída da escala, antes das trocas e folgas que ela cancela */
-      itemSaiDaEscala: function (data) { return 'Sai da escala em ' + data + '. As extras dele continuam, e a volta é pela aba Guarnições da Escala.'; },
-      notaConfirmar: 'Se você continuar, nada disso é desfeito: o serviço fica em amarelo na escala e a folga continua marcada.',
+      itemSaiDaEscala: function (data) { return 'Sai da escala em ' + data + '. As extras dele continuam, e a Escala avisa a volta 5 dias antes, para escolher a guarnição.'; },
+      notaConfirmar: 'Se você continuar, a troca e a extra não são desfeitas: o serviço fica em amarelo na escala.',
       /* o Imprimir da barra (afastamentos-impressao.js e -impressao-pdf.js): o título do painel no Ano e no Mês (o do
          Calendário é o das grades da Escala), o nome da grade (na nota, no alto da folha e no arquivo), o título da folha,
          o começo do nome do arquivo e a frase sem ninguém para imprimir */
@@ -1003,7 +1011,10 @@
       erros: {
         foraDisponibilidade: { texto: 'Funções fora da disponibilidade', icone: 'icone-alerta', nivel: 'erro' },
         semServico:          { texto: 'Militar sem serviço no dia',        icone: 'icone-alerta', nivel: 'erro' },
-        sobreposicao:        { texto: 'Dois militares no mesmo horário',    icone: 'icone-alerta', nivel: 'erro' },
+        /* o afastamento ainda no rascunho: ele continua na função até o Salvar refazer a escala (neutro, não é erro) */
+        saiAoSalvar:         { texto: '{militar} sai da função ao salvar ({afastamento})', icone: 'icone-afastamentos', nivel: 'neutro' },
+        /* dois militares no mesmo horário numa função de um lugar (o Adicionar mais um): amarelo */
+        sobreposicao:        { texto: 'Dois militares no mesmo horário',    icone: 'icone-alerta', nivel: 'alerta' },
         faltaModelo:         { texto: 'Falta modelo de distribuição',       icone: 'icone-alerta', nivel: 'erro' },
         distribuicaoTravada: { texto: 'Distribuição com erro, corrija a distribuição', icone: 'icone-alerta', nivel: 'erro' },
         /* lista do topo: uma linha por trecho, com a composição ("Modelo de distribuição com erro: 2ºPEL: 3 praças, 08h às 08h") */
@@ -1032,7 +1043,7 @@
         /* efetivo do posto fora dos limites (uma linha por posto); {faixas} = ", das 20:00 às 08:00" quando é só parte do dia */
         abaixoMinimo:        { texto: 'Efetivo abaixo do mínimo: {posto} ({pessoas} de {minimo}){faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'erro' },
         abaixoIdeal:         { texto: 'Efetivo abaixo do ideal: {posto} ({pessoas} de {ideal}){faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'alerta' },
-        acimaMaximo:         { texto: 'Efetivo acima do máximo: {posto} ({pessoas} de {maximo})', icone: 'icone-alerta', nivel: 'erro' },
+        acimaMaximo:         { texto: 'Efetivo acima do máximo: {posto} ({pessoas} de {maximo})', icone: 'icone-alerta', nivel: 'alerta' },
         /* militar de serviço sem função com modelo válido (o painel escolhe singular ou plural; o mesmo texto da análise de Trocas e Folgas) */
         semFuncao:           { texto: 'Existe militar sem função', textoPlural: 'Existem militares sem função', icone: 'icone-alerta', nivel: 'erro' },
         /* o estagiário sem lugar no estágio, ou com o posto fora da escala (Ajustes › Estágios); {militar} = grad + nome */
@@ -1077,8 +1088,8 @@
       },
       /* o subtítulo do painel do dia com a guarnição de serviço: "Terça-feira, 24 de novembro de 2026 · Guarnição C" */
       subtituloGuarnicao: function (data, letra) { return data + ' · Guarnição ' + letra; },
-      /* a aba Guarnições do painel do dia (escalas-painel-guarnicoes.js e -acoes.js): os períodos, as marcas do que muda,
-         a faixa dos afastados, o Fora da escala, o menu do lápis e as perguntas. letra = a letra da guarnição (nula quando
+      /* a aba Guarnições do painel do dia (escalas-painel-guarnicoes.js, só para ver): os períodos, as marcas do que muda,
+         a faixa dos afastados e o Fora da escala. letra = a letra da guarnição (nula quando
          a companhia ainda não tem o dia da guarnição A); grupos = [{ letra, nomes: [nome de guerra] }] */
       guarnicoes: {
         semLetra: 'A companhia ainda não tem o dia da guarnição A, então as guarnições aparecem sem letra e mudar ou pôr '
@@ -1088,21 +1099,22 @@
         conta: function (letra, n) { return (letra ? letra + ' ' : '') + n; },
         contas: function (lista) { return lista.join(' · '); },
         colunaVazia: 'Ninguém',
-        /* a marca embaixo do nome: o que mudou desde o período de antes (motivo = Férias, Licença, Dispensa, transferencia
+        /* a marca embaixo do nome: o que mudou desde o período de antes (motivo = o nome do afastamento, transferencia
            ou saida; de e para = a guarnição de antes e a de depois) */
         marcaEntra: function (motivo) { return motivo === 'transferencia' ? 'chega por transferência' : 'entra'; },
         marcaVolta: function (motivo, de) {
-          var volta = { 'Férias': 'volta das férias', 'Licença': 'volta da licença', 'Dispensa': 'volta da dispensa' }[motivo] || 'volta';
-          return volta + (de ? ', vem da ' + de : '');
+          return 'volta' + (motivo ? ' ' + doAfastamento(motivo).volta : '') + (de ? ', vem da ' + de : '');
         },
         marcaVem: function (de) { return de ? 'vem da ' + de : 'vem de outra guarnição'; },
         marcaSai: function (motivo, para) {
           if (para) return 'vai para a ' + para;
-          return { 'Férias': 'sai de férias', 'Licença': 'sai de licença', 'Dispensa': 'sai de dispensa', transferencia: 'sai por transferência',
-            saida: 'sai da escala' }[motivo] || 'vai para outra guarnição';
+          if (motivo === 'transferencia') return 'sai por transferência';
+          if (motivo === 'saida') return 'sai da escala';
+          return motivo ? 'sai ' + doAfastamento(motivo).de : 'vai para outra guarnição';
         },
         /* o que mudou no período, embaixo das datas: m = { entra, chega: grupos, volta: { motivo: grupos }, muda: [{ nome,
-           de, para }], sai: { motivo: grupos } }. "Voltam das férias: Vinícius e Tavares na B; Deividi na C." */
+           de, para }], afasta: { motivo: grupos } (o afastamento que começa e não tira da guarnição), sai: { motivo:
+           grupos } }. "Voltam das férias: Vinícius e Tavares na B; Deividi na C." */
         resumo: function (m) {
           function quantos(grupos) { return grupos.reduce(function (s, g) { return s + g.nomes.length; }, 0); }
           function na(grupos) { return grupos.map(function (g) { return juntarComE(g.nomes) + (g.letra ? ' na ' + g.letra : ''); }).join('; '); }
@@ -1111,16 +1123,25 @@
           function frase(grupos, um, varios, juntar) { if (grupos && grupos.length) frases.push((quantos(grupos) > 1 ? varios : um) + juntar(grupos)); }
           frase(m.entra, 'Entra na escala: ', 'Entram na escala: ', na);
           frase(m.chega, 'Chega por transferência: ', 'Chegam por transferência: ', na);
-          frase(m.volta['Férias'], 'Volta das férias: ', 'Voltam das férias: ', na);
-          frase(m.volta['Licença'], 'Volta da licença: ', 'Voltam da licença: ', na);
-          frase(m.volta['Dispensa'], 'Volta da dispensa: ', 'Voltam da dispensa: ', na);
+          Object.keys(m.volta).forEach(function (motivo) {
+            var volta = doAfastamento(motivo).volta;
+            frase(m.volta[motivo], 'Volta ' + volta + ': ', 'Voltam ' + volta + ': ', na);
+          });
           if (m.muda.length) {
             frases.push((m.muda.length > 1 ? 'Mudam de guarnição: ' : 'Muda de guarnição: ')
               + m.muda.map(function (x) { return x.de && x.para ? x.nome + ', da ' + x.de + ' para a ' + x.para : x.nome; }).join('; '));
           }
-          frase(m.sai['Férias'], 'Sai de férias: ', 'Saem de férias: ', da);
-          frase(m.sai['Licença'], 'Sai de licença: ', 'Saem de licença: ', da);
-          frase(m.sai['Dispensa'], 'Sai de dispensa: ', 'Saem de dispensa: ', da);
+          /* "De atestado: Jeisse, da C" (continua na guarnição) */
+          Object.keys(m.afasta || {}).forEach(function (motivo) {
+            var de = doAfastamento(motivo).de;
+            de = de.charAt(0).toUpperCase() + de.slice(1) + ': ';
+            frase(m.afasta[motivo], de, de, da);
+          });
+          Object.keys(m.sai).forEach(function (motivo) {
+            if (motivo === 'transferencia' || motivo === 'saida') return;
+            var de = doAfastamento(motivo).de;
+            frase(m.sai[motivo], 'Sai ' + de + ': ', 'Saem ' + de + ': ', da);
+          });
           frase(m.sai.transferencia, 'Sai por transferência: ', 'Saem por transferência: ', da);
           frase(m.sai.saida, 'Sai da escala: ', 'Saem da escala: ', da);
           return frases.length ? frases.join('. ') + '.' : '';
@@ -1138,10 +1159,7 @@
         fora: function (n) { return 'Fora da escala (' + n + ')'; },
         foraVazio: 'Todos os militares da unidade estão numa guarnição.',
         foraDesde: function (data) { return 'Sem guarnição desde ' + data; },
-        foraEntra: function (letra, data) { return (letra ? 'Entra na ' + letra : 'Entra na escala') + ' em ' + data; },
-        /* o título do menu do lápis: "Cb. Vinícius na B, desde 01/12"; na linha de quem sai, "Cb. Vinícius, sai da escala em 10/12" */
-        noPeriodo: function (militar, letra, desde) { return militar + (letra ? ' na ' + letra : '') + ', desde ' + desde; },
-        saiEm: function (militar, data) { return militar + ', sai da escala em ' + data; }
+        foraEntra: function (letra, data) { return (letra ? 'Entra na ' + letra : 'Entra na escala') + ' em ' + data; }
       },
       /* a volta de férias ou de afastamento (escalas-painel-volta.js): a nota no alto da Escala e a vista do painel do dia
          da volta, com a sugestão de guarnição (escala_volta_sugestao) */
@@ -2251,7 +2269,7 @@
       promocaoTipoInvalida: 'Essa mudança de tipo rebaixaria o militar, não é uma promoção.',
       postoAtualDesconhecido: 'Não foi possível identificar o posto atual deste militar.',
       falhaPromocao: 'Não foi possível promover. Tente de novo.',
-      confirmarReadmissao: 'Readmitir {pessoa} ao efetivo? Ele volta como ativo, fora da escala automática (você o põe numa guarnição pela aba Guarnições da Escala).',
+      confirmarReadmissao: 'Readmitir {pessoa} ao efetivo? Ele volta como ativo, fora da escala automática (você o põe numa guarnição pelo Adicionar militar do painel do dia, na Escala).',
       falhaReadmissao: 'Não foi possível readmitir. Tente de novo.',
       falhaAdministracao: 'Não foi possível salvar a administração. Tente de novo.',
       /* selo único do card na lista (a situação do militar e, para o administrador, a da conta) */
@@ -2325,24 +2343,16 @@
       faltam: function (n) { return n === 1 ? 'Falta 1 dia' : 'Faltam ' + n + ' dias'; },
       amanha: 'Amanhã',
       hoje: 'Hoje',
-      /* a volta cujo dia já passou sem a decisão do administrador */
-      jaPassou: 'Já passou',
-      /* a linha do administrador: só o urgente para aprovar */
-      admPedidos: function (n) { return n === 1 ? '1 pedido urgente para aprovar' : n + ' pedidos urgentes para aprovar'; },
-      admMeta: function (dia) { return 'o mais próximo com serviço em ' + dia; },
-      /* a linha da volta (ADM): "Volta de férias do Cb. Vinícius (1ºPEL) em 02/01 (sáb)" ou, com vários no mesmo dia,
-         "Volta de férias de 3 militares do 1ºPEL em 02/01 (sáb)"; a licença e a missão dizem "Volta de afastamento" */
-      volta: function (v) {
-        return (v.ferias ? 'Volta de férias ' : 'Volta de afastamento ')
-          + (v.quantos === 1 ? 'do ' + v.quem + ' (' + v.unidade + ')' : 'de ' + v.quantos + ' militares do ' + v.unidade)
-          + ' em ' + v.dia;
-      },
       naoAchou: 'Este pedido mudou enquanto você olhava. A faixa foi atualizada.'
     },
 
     /* Pendências (o que espera decisão: Para mim · Administração) */
     pendencias: {
       contagem: function (n) { return n === 1 ? '1 esperando você' : n + ' esperando você'; },
+      /* o do administrador: "1 seu · 7 de administração" (o que é zero não aparece) */
+      contagemBlocos: function (seus, adm) {
+        return [seus ? seus + (seus === 1 ? ' seu' : ' seus') : '', adm ? adm + ' de administração' : ''].filter(Boolean).join(' · ');
+      },
       /* o cartão de cada pedido: quem e o quê, e a linha de apoio */
       trocaAdmin: function (sol, par) { return sol + ' troca com ' + par; },
       trocaMinha: function (sol) { return sol + ' quer trocar com você'; },
@@ -2377,6 +2387,7 @@
       /* listas sem nada (página Pendências) */
       vazioFazer: 'Nenhum pedido esperando a sua resposta.',
       vazioCorrigir: 'Nada para corrigir.',
+      vazioDecidir: 'Nenhum pedido para decidir.',
       /* listas sem nada (as abas Pendências da Trocas, da Folgas e da Usuários) */
       vazioTrocas: 'Nenhum pedido de troca esperando você.',
       vazioFolgas: 'Nenhum pedido de folga para aprovar.',

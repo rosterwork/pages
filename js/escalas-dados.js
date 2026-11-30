@@ -316,7 +316,33 @@
     if (!corpo) return null;
     var juntas = previaJunta(leitura, args, corpo);
     if (juntas) return juntas;
+    if (soAMaisNova) {
+      var comDia = previaDoPeriodo(leitura, args, corpo);
+      if (comDia) return comDia;
+    }
     return enfileirar(soAMaisNova ? leitura : leitura + '|' + JSON.stringify(args || {}), corpo);
+  }
+
+  /* a grade da tela relê o período inteiro com a prévia (a mudança que mexe em muitos dias: os afastamentos, a
+     Extrajornada ou as guarnições) e o dia aberto está nele: o mesmo ensaio traz o dia (escala_previa › dia_e_grade
+     com o período), e o painel do dia (ou a caixa da célula) recebe a metade dele pelo aviso rosterwork_escala_previa_dia,
+     sem um ensaio a mais. Se a leitura junta falha, a grade pede sozinha. null: não é o caso */
+  function previaDoPeriodo(leitura, args, corpo) {
+    var iso = corpo.p_data, ids = ((args && args.p_unidade_ids) || []).map(Number);
+    if (leitura !== 'ler_escala_mes' || !ids.length || !args.p_inicio || !args.p_fim || args.p_inicio === args.p_fim
+        || iso < args.p_inicio || args.p_fim < iso) return null;
+    var pedido = enfileirar('dia_e_grade_periodo', Object.assign({}, corpo, { p_leitura: 'dia_e_grade',
+      p_args: { p_unidade_ids: ids, p_inicio: args.p_inicio, p_fim: args.p_fim } }));
+    var dia = pedido.then(function (r) { return r && r.dia ? r.dia : null; });
+    window.dispatchEvent(new CustomEvent('rosterwork_escala_previa_dia', { detail: { unidadeId: corpo.p_unidade_id, iso: iso, pedido: dia } }));
+    /* a grade tem de trazer o período (o banco de antes da leitura junta com o período devolve só o dia): sem ele, a grade
+       pede sozinha */
+    return pedido.then(function (r) {
+      var temPeriodo = r && r.grade && Object.keys(r.grade).some(function (u) {
+        return !!(r.grade[u] && r.grade[u][args.p_inicio] && r.grade[u][args.p_fim]);
+      });
+      return temPeriodo ? r.grade : enfileirar(leitura, corpo);
+    });
   }
 
   /* o painel do dia (ou a célula) e o dia na grade com o mesmo rascunho: o ensaio roda uma vez só (escala_previa ›

@@ -715,7 +715,28 @@
      tela: saindo dela, a mudança fica para trás, e a célula da grade começa limpa na volta) */
   if (RW.guardaSaida) RW.guardaSaida.registrar(function () { return !!document.querySelector('.conteudo #escala-modos') && pendente(); });
 
-  RW.escalasPainelSalvar = { rodape: rodape, atualizar: atualizar, contar: contar, partes: partes, pendente: pendente,
+  /* o que muda o dia fora do rascunho dele (a Extrajornada mexida nele e os afastamentos que o tocam), para a marca da
+     prévia guardada com o dia (escalas-painel-editar.js › marcaDaVista): mudou, a prévia guardada já não é a de agora */
+  function marcaDeFora(unidadeId, iso) {
+    var extra = X() && X().marcado(unidadeId, iso) ? X().marca() : '';
+    var afastamentos = mexidos().some(function (m) { return iso >= m.inicio; }) ? afastamentosDaPrevia() : null;
+    return extra || afastamentos ? JSON.stringify([extra, afastamentos]) : '';
+  }
+
+  /* o nome do afastamento do rascunho (não a autorização de viagem) que o militar tem no dia, ou '': a prévia não refaz a
+     escala dos dias dele (o Salvar refaz), e o painel do dia troca o "sem serviço" dele pela linha neutra */
+  function afastadoNoRascunho(cpf, iso) {
+    var nome = '';
+    (afastamentosDaPrevia() || []).forEach(function (m) {
+      if (String(m.usuario_id) !== String(cpf)) return;
+      (m.afastamentos || []).forEach(function (a) {
+        if (!nome && a.padrao !== 'viagem' && a.inicio <= iso && iso <= a.fim) nome = a.nome || '';
+      });
+    });
+    return nome;
+  }
+
+  RW.escalasPainelSalvar = { afastadoNoRascunho: afastadoNoRascunho, rodape: rodape, atualizar: atualizar, contar: contar, partes: partes, pendente: pendente,
     descartar: descartar, descartarTudo: descartarTudo, paraPrevia: paraPrevia, marcado: marcado, tocaODia: tocaODia,
-    mostrarRelendo: mostrarRelendo };
+    mostrarRelendo: mostrarRelendo, marcaDeFora: marcaDeFora, marcaGeral: marcaDaPrevia };
 })();

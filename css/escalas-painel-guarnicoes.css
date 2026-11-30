@@ -1,11 +1,9 @@
 /* ============================================================
-   ESCALA — painel do dia › aba Guarnições (escalas-painel-guarnicoes.js
-   e escalas-painel-guarnicoes-acoes.js): os períodos em caixas que
-   abrem e fecham, as guarnições lado a lado, as marcas do que muda,
-   a faixa dos afastados e o Fora da escala, só para ver. Reaproveita
-   a caixa do painel (.grupo-caixa), o nome do Dia
-   (.escala-distribuicao-grad e -nome) e o lápis e o menu da linha
-   (.escala-edicao-opcoes), só para o Cancelar a saída.
+   ESCALA — painel do dia › aba Guarnições (escalas-painel-guarnicoes.js):
+   os períodos em caixas que abrem e fecham, as guarnições lado a lado,
+   as marcas do que muda, a faixa dos afastados e o Fora da escala, só
+   para ver (sem lápis). Reaproveita a caixa do painel (.grupo-caixa) e
+   o nome do Dia (.escala-distribuicao-grad e -nome).
    ============================================================ */
 
 /* ---------- o período ---------- */
@@ -105,8 +103,7 @@
 
 /* ---------- o nome ---------- */
 
-/* o grau, o nome e o lápis; embaixo, a marca do que mudou. A linha inteira abre o menu e fica cinza enquanto ele está
-   aberto */
+/* o grau e o nome; embaixo, a marca do que mudou. Só para ver: sem clique e sem o cinza do mouse */
 .escala-guarnicoes-nome {
   display: flex;
   flex-wrap: wrap;
@@ -114,27 +111,15 @@
   min-height: 24px;
   padding: 0 2px;
   border-radius: var(--raio-pequeno);
-  cursor: pointer;
-  transition: background-color 0.15s ease;
 }
 
-/* o nome cresce até o lápis; a base de 1px faz a marca (a linha inteira) sempre descer, com ou sem o lápis */
+/* o nome ocupa a linha; a base de 1px faz a marca (a linha inteira) sempre descer */
 .escala-guarnicoes-nome-texto {
   display: flex;
   flex: 1 1 1px;
   align-items: baseline;
   gap: 4px;
   min-width: 0;
-}
-
-.escala-guarnicoes-nome-acao {
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
-.escala-guarnicoes-nome:hover,
-.escala-guarnicoes-nome:has(.dropdown--aberto) {
-  background-color: var(--fundo-medio);
 }
 
 /* quem entra, volta ou vem de outra guarnição: em verde, com o nome forte */
@@ -154,6 +139,20 @@
 .escala-guarnicoes-nome--sai .escala-distribuicao-grad,
 .escala-guarnicoes-nome--sai .escala-distribuicao-nome {
   text-decoration: line-through;
+  color: var(--texto-fraco);
+}
+
+/* afastado de um que não tira da guarnição: continua na coluna, riscado, com o ícone de afastamento (sem o vermelho de
+   quem sai) */
+.escala-guarnicoes-nome--afastado .escala-distribuicao-grad,
+.escala-guarnicoes-nome--afastado .escala-distribuicao-nome {
+  text-decoration: line-through;
+  color: var(--texto-fraco);
+}
+
+.escala-guarnicoes-nome-afastado {
+  flex-shrink: 0;
+  align-self: center;
   color: var(--texto-fraco);
 }
 
@@ -218,15 +217,10 @@
 
 /* ============================================================
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
-   As colunas são estreitas: o nome fica na altura do toque e é ele
-   que abre o menu (o lápis sai, para o nome caber).
+   O nome fica na altura do toque.
    ============================================================ */
 @media (max-width: 767px) {
   html[data-celular] .escala-guarnicoes-nome {
     min-height: var(--toque-altura-celular);
-  }
-
-  html[data-celular] .escala-guarnicoes-nome .escala-edicao-lapis {
-    display: none;
   }
 }

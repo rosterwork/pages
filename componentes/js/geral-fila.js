@@ -8,12 +8,13 @@
      · contar()  → os números do "fazer", sem o detalhe (leitura leve):
                    { meus: {tipo: n}, adm: {tipo: n} } (o nome do banco)
      · ler()     → as pendências com o detalhe:
-                   { fazer: [], corrigir: [], acompanhar: [], total };
+                   { fazer: [], corrigir: [], acompanhar: [], total, seus, adm };
                    cada pedido { tipo, id, dado, data, adm }; o grupo que
                    não é pedido (o prazo da extra, a CNH) vem inteiro
                    { grupo, tipo, data, adm }; fazer e acompanhar pelo
                    prazo, o que não tem data no fim; corrigir são os
-                   grupos do administrador; total = a soma do número;
+                   grupos do administrador; total = a soma do número,
+                   seus e adm = a parte de cada bloco;
                    null se a leitura falhou
      · doTipo(itens, tipos) → só os itens desses tipos
      · porPrazo(a, b) → a ordem pelo prazo (o campo data; sem data no fim)
@@ -24,10 +25,12 @@
                    do tipo com o "N de M" e, depois de decidir, pede à
                    página para reler (opcoes.recarregar) e abre o
                    pedido que tomou o lugar do decidido.
-                   opcoes = { vazio, recarregar() → Promise, expandir }
+                   opcoes = { vazio, recarregar() → Promise, expandir, semEtiqueta }
                    (expandir: o cartão abre ali mesmo,
                    com o resumo e as ações (geral-fila-resumo), e o
-                   "Ver detalhes" abre o painel; Pendências)
+                   "Ver detalhes" abre o painel; Pendências. semEtiqueta:
+                   sem a etiqueta ADM, na lista que o título já diz que é
+                   de administração; o pelotão continua)
                    devolve { definir(itens), abrirId(id), quantos() };
                    no meio dos pedidos, a página pode pôr linhas que ela
                    mesma monta: { desenhar() → elemento }. Com algum
@@ -89,9 +92,11 @@
   function ler() {
     return RW.rpc('pendencias_listar', { p_detalhe: true }).then(function (grupos) {
       if (!Array.isArray(grupos)) return null;
-      var r = { fazer: [], corrigir: [], acompanhar: [], total: 0 };
+      /* o número de cada bloco da Pendências: os seus e os de administração */
+      var r = { fazer: [], corrigir: [], acompanhar: [], total: 0, seus: 0, adm: 0 };
       grupos.forEach(function (g) {
         r.total += Number(g.soma) || 0;
+        if (g.adm) r.adm += Number(g.soma) || 0; else r.seus += Number(g.soma) || 0;
         if (g.bloco === 'corrigir') { r.corrigir.push(g); return; }
         var alvo = g.bloco === 'acompanhar' ? r.acompanhar : r.fazer;
         /* o grupo com os pedidos um a um vira um item por pedido; o que não é pedido vai inteiro */
@@ -214,9 +219,9 @@
     return el;
   }
 
-  function cartao(p, aoAbrir) {
+  function cartao(p, aoAbrir, semEtiqueta) {
     var t = textos(p);
-    return linha({ icone: icone(p.tipo), pelotoes: pelotoes(p), adm: p.adm, quem: t.quem, meta: t.meta, selo: t.selo,
+    return linha({ icone: icone(p.tipo), pelotoes: pelotoes(p), adm: p.adm && !semEtiqueta, quem: t.quem, meta: t.meta, selo: t.selo,
       chave: p.tipo + ':' + p.id, aoClicar: function () { aoAbrir(p); } });
   }
 
@@ -280,7 +285,7 @@
         return;
       }
       itens.forEach(function (x) {
-        var el = x.desenhar ? x.desenhar() : (opcoes.expandir ? cartaoExpansivel(x) : cartao(x, abrir));
+        var el = x.desenhar ? x.desenhar() : (opcoes.expandir ? cartaoExpansivel(x) : cartao(x, abrir, opcoes.semEtiqueta));
         if (el) lista.appendChild(el);
       });
       alinharPelotoes();
@@ -290,7 +295,7 @@
     /* o cartão que abre ali mesmo: o resumo e as ações do pedido (geral-fila-resumo); Ver detalhes abre o painel */
     function cartaoExpansivel(p) {
       var t = textos(p);
-      return expansivel({ icone: icone(p.tipo), pelotoes: pelotoes(p), adm: p.adm, quem: t.quem, meta: t.meta, selo: t.selo,
+      return expansivel({ icone: icone(p.tipo), pelotoes: pelotoes(p), adm: p.adm && !opcoes.semEtiqueta, quem: t.quem, meta: t.meta, selo: t.selo,
         chave: p.tipo + ':' + p.id,
         montar: function (corpo) { RW.filaResumo.pedido(corpo, p, contexto(p), function () { abrir(p); }); } });
     }

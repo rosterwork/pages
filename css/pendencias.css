@@ -1,11 +1,35 @@
 /* ============================================================
    PENDÊNCIAS — o que espera decisão, num lugar só
-   Uma lista só na coluna de leitura (--leitura-largura), em três seções:
-   Precisa de você · Para corrigir · Acompanhando. As listas são a
-   fila do componente geral-fila (.pedido-lista com o cartão
-   .pedido--linha e a etiqueta ADM no de administração; as seções
-   são .pedido-secoes/.pedido-secao). Aqui: os cartões "Para corrigir".
+   Na coluna de leitura (--leitura-largura), dois blocos pelo papel:
+   os seus (Para responder · Seus pedidos em andamento) e, só para o
+   administrador, o de administração (Para decidir · Para corrigir ·
+   Esperando os militares), cada um com o título e o número; o
+   militar comum vê só as seções dele, sem os títulos. As listas são
+   a fila do componente geral-fila (.pedido-lista com o cartão
+   .pedido--linha; as seções são .pedido-secoes/.pedido-secao).
+   Aqui: os blocos e os cartões "Para corrigir".
    ============================================================ */
+
+/* ---------- os blocos ---------- */
+.pendencias-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* entre os dois blocos, um respiro maior que entre as seções */
+.pendencias-bloco + .pendencias-bloco {
+  margin-top: 8px;
+}
+
+.pendencias-bloco-titulo {
+  margin: 0;
+  padding-bottom: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--texto-forte);
+  border-bottom: 1px solid var(--borda);
+}
 
 /* ---------- "Para corrigir" ---------- */
 /* o que leva à tela do conserto (ex.: a Distribuição a revisar) */

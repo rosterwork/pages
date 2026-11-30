@@ -213,6 +213,9 @@
         c.afastamento = true;
         c.viagem = true;
       }
+      /* a folga vira afastamento: o mesmo Adicionar afastamento, já com ele e o dia (ao salvar, o banco cancela a folga e
+         as horas dela voltam ao saldo) */
+      if (cfg.tipo === 'folga' && c['cancelar-folga'] && C && C.temAfastamento()) c['afastamento-folga'] = true;
       return c;
     }
     var r = {}, m = cfg.militar, militares = cfg.visao === 'militares';

@@ -108,6 +108,13 @@
   /* pinta de vermelho só os pedaços incompatíveis: ícones; nome/grad se sem serviço; a hora errada */
   function marcarConflito(linha, m, elIni, elFim) {
     if (!m || !m.incompativel) return;
+    /* sem serviço só pelo afastamento que ainda está no rascunho: sai da função ao salvar, sem o vermelho */
+    if (m.saiAoSalvar) {
+      var cat = (RosterWork.mensagens && RosterWork.mensagens.escala && RosterWork.mensagens.escala.erros) || {};
+      if (cat.saiAoSalvar) linha.setAttribute('data-dica', preencher(cat.saiAoSalvar.texto,
+        { militar: ((m.grad || '') + ' ' + (m.nome || '')).trim(), afastamento: m.saiAoSalvar }));
+      return;
+    }
     var semDisp = !m.disp_hi || !m.disp_hf;
     var per = (m.periodos && m.periodos[0]) || {};
     var icones = linha.querySelector('.escala-distribuicao-icones');
@@ -236,7 +243,8 @@
   function nivelDoMilitar(m) {
     if (!m) return '';
     var probs = defsProblemas(m);
-    if (m.incompativel || probs.some(function (d) { return d.nivel === 'erro'; })) return 'erro';
+    /* sem serviço só pelo afastamento do rascunho (m.saiAoSalvar): sai ao salvar, não é erro */
+    if ((m.incompativel && !m.saiAoSalvar) || probs.some(function (d) { return d.nivel === 'erro'; })) return 'erro';
     var cat = (RosterWork.mensagens && RosterWork.mensagens.escala && RosterWork.mensagens.escala.erros) || {};
     var temAlerta = String(m.aviso || '').split(',').some(function (a) {
       var d = cat[AVISO_MOTOR[a]]; return d && d.nivel === 'alerta';
@@ -244,23 +252,25 @@
     return temAlerta ? 'alerta' : '';
   }
 
-  /* nível da função: cadeira vazia = erro (menos a que o administrador abriu sem ninguém); sobreposição = erro; senão o
-     pior dos militares dela */
+  /* nível da função: cadeira vazia = erro (menos a que o administrador abriu sem ninguém); dois no mesmo horário numa
+     função de um lugar = alerta (o administrador pôs a mais); senão o pior dos militares dela */
   function nivelDaFuncao(funcao) {
     if (funcao && funcao.vazio && funcao.vazio_motivo !== 'aberta') return 'erro';
-    var nivel = (funcao && funcao.sobreposicao) ? 'erro' : '';
+    var nivel = (funcao && funcao.sobreposicao) ? 'alerta' : '';
     ((funcao && funcao.militares) || []).forEach(function (m) { nivel = piorNivel(nivel, nivelDoMilitar(m)); });
     return nivel;
   }
 
   /* nível do posto: o pior das suas funções; viatura sem condutor é erro (não opera sem motorista);
-     efetivo abaixo do mínimo ou acima do máximo também é erro; abaixo do ideal é alerta. O posto fora da escala
-     (sem gente para o mínimo) fica na cor escolhida na Distribuição: aviso 2 erro, 1 alerta, 0 sem cor */
+     efetivo abaixo do mínimo também é erro; abaixo do ideal e acima do máximo (o administrador pôs a mais) são alerta.
+     O posto fora da escala (sem gente para o mínimo) fica na cor escolhida na Distribuição: aviso 2 erro, 1 alerta,
+     0 sem cor */
   var NIVEL_FORA = ['', 'alerta', 'erro'];
   function nivelDoPosto(posto) {
     var fora = posto && posto.fora;
-    var nivel = (posto && (posto.sem_condutor || posto.acima_maximo || (posto.abaixo_minimo && !fora))) ? 'erro'
+    var nivel = (posto && (posto.sem_condutor || (posto.abaixo_minimo && !fora))) ? 'erro'
       : (fora ? (NIVEL_FORA[fora.aviso] || '') : (posto && posto.abaixo_ideal ? 'alerta' : ''));
+    if (posto && posto.acima_maximo) nivel = piorNivel(nivel, 'alerta');
     ((posto && posto.funcoes) || []).forEach(function (f) { nivel = piorNivel(nivel, nivelDaFuncao(f)); });
     return nivel;
   }
@@ -281,6 +291,7 @@
     var item = RosterWork.tpl('tpl-escala-distribuicao-aviso-item');
     if (!item) return;
     if (nivel === 'alerta') item.classList.add('escala-distribuicao-aviso-item--alerta');
+    if (nivel === 'neutro') item.classList.add('escala-distribuicao-aviso-item--neutro');
     var svg = item.querySelector('.icone');
     if (svg) definirIcone(svg, icone || 'icone-alerta');
     var sp = item.querySelector('span');
@@ -647,6 +658,10 @@
       if (comQuem) linha(def, comNomes(def.texto, itens.map(function (it) { return it.m; })));
       else linhas.push({ def: def, texto: def.texto + ' (' + itens.length + ')', tipo: par[1], itens: itens });
     });
+    /* neutro: quem sai da função ao salvar o afastamento que ainda está no rascunho (o painel do dia troca o "sem
+       serviço" dele por esta linha; escalas-painel-editar.js › problemasComRascunho), um por militar */
+    porOcorrencia('sai_ao_salvar', cat.saiAoSalvar, function (p) { return p.cpf; },
+      function (p) { return { militar: militar(p), afastamento: p.afastamento || '' }; });
     return linhas;
   }
 
@@ -1285,9 +1300,49 @@
     });
   }
 
+  /* o menu no título da caixa (o nome abre o menu do que é dele; para quem edita): o .rotulo-secao vai para dentro do
+     botão do menu (#tpl-escala-titulo-menu), numa linha de título (moldeLinha; sem ele, #tpl-escala-titulo-linha) quando
+     ele está solto na caixa, ou na linha que ele já tem (a do Copiar das Observações). Devolve o .dropdown-menu, para os
+     itens; null sem o título */
+  function menuNoTitulo(caixa, moldeLinha) {
+    var rotulo = caixa && caixa.querySelector('.rotulo-secao');
+    var dd = rotulo ? RosterWork.tpl('tpl-escala-titulo-menu') : null;
+    if (!dd) return null;
+    if (rotulo.parentNode === caixa) {
+      var linha = RosterWork.tpl(moldeLinha || 'tpl-escala-titulo-linha');
+      if (!linha) return null;
+      caixa.insertBefore(linha, rotulo);
+      linha.insertBefore(dd, linha.firstChild);
+    } else {
+      rotulo.parentNode.insertBefore(dd, rotulo);
+    }
+    dd.querySelector('.escala-funcao-menu-botao').appendChild(rotulo);
+    return dd.querySelector('.dropdown-menu');
+  }
+  /* um item fixo do menu do título (o molde dele, #tpl-escala-titulo-*), com o clique; o item inativo não faz nada. O menu
+     fecha antes (o que o item abre o deixa inativo na hora, e o menu não fecharia sozinho num item inativo) */
+  function itemNoTitulo(menu, molde, aoClicar) {
+    var item = menu ? RosterWork.tpl(molde) : null;
+    if (!item) return null;
+    item.addEventListener('click', function () {
+      if (item.classList.contains('dropdown-item--inativo')) return;
+      if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
+      aoClicar();
+    });
+    menu.appendChild(item);
+    return item;
+  }
+  /* o item visível mas sem clique (o texto mais claro), enquanto o que ele abriu está aberto */
+  function itemInativo(item, sim) {
+    if (!item) return;
+    item.classList.toggle('dropdown-item--inativo', !!sim);
+    if (sim) item.setAttribute('aria-disabled', 'true'); else item.removeAttribute('aria-disabled');
+  }
+
   /* seção "Observações" do dia em grupos: Administração (notas manuais do admin), Trocas, Folgas, De outra unidade,
      Remanejados e Mudanças de dia (automáticas), cada um com a sua lista numerada e, com itens, o Copiar no título. Para o admin no Dia:
-     botão para adicionar (com limite) e ✕ para excluir SÓ as do admin; as duas coisas gravam na hora.
+     o Adicionar observação no nome do título, que abre o campo embaixo (com limite; inativo com o campo aberto), e ✕ para
+     excluir SÓ as do admin; as duas coisas entram no rascunho.
      Sem editar: só leitura. opcoes = { editar, aoAdicionar(texto), aoRemover(observacao) } */
   function montarObservacoes(obs, opcoes) {
     opcoes = opcoes || {};
@@ -1326,7 +1381,7 @@
     if (editar) {
       var add = RosterWork.tpl('tpl-escala-observacao-adicionar');
       if (add) {
-        var botao = add.querySelector('.escala-observacao-add-botao');
+        var item = null;
         var campo = add.querySelector('.escala-observacao-campo');
         var input = add.querySelector('.escala-observacao-input');
         var contador = add.querySelector('.escala-observacao-contador');
@@ -1334,14 +1389,14 @@
         var cancelar = add.querySelector('.escala-observacao-cancelar');
         var limite = m.observacaoLimite;
         var atualizar = function () { contador.textContent = input.value.length + ' / ' + limite; };
-        var abrir = function () { botao.classList.add('oculto'); campo.classList.remove('oculto'); input.value = ''; atualizar(); input.focus(); };
-        var fechar = function () { campo.classList.add('oculto'); botao.classList.remove('oculto'); };
+        var abrir = function () { itemInativo(item, true); campo.classList.remove('oculto'); input.value = ''; atualizar(); input.focus(); };
+        var fechar = function () { campo.classList.add('oculto'); itemInativo(item, false); };
         var gravar = function () {
           var texto = input.value.trim();
           fechar();
           if (texto && opcoes.aoAdicionar) opcoes.aoAdicionar(texto);
         };
-        botao.addEventListener('click', abrir);
+        item = itemNoTitulo(menuNoTitulo(caixa), 'tpl-escala-titulo-observacao', abrir);
         cancelar.addEventListener('click', fechar);
         salvar.addEventListener('click', gravar);
         input.addEventListener('input', atualizar);
@@ -1420,7 +1475,11 @@
       marcarProblemas: marcarProblemas,
       noLugar: montarNoLugar,
       observacoes: montarObservacoes,
-      agruparObservacoes: agruparObservacoes
+      agruparObservacoes: agruparObservacoes,
+      /* o menu no nome do título das caixas (o posto, o Sobreaviso, as Observações, a Extrajornada e os Estagiários) */
+      menuNoTitulo: menuNoTitulo,
+      itemNoTitulo: itemNoTitulo,
+      itemInativo: itemInativo
     }
   };
 })();

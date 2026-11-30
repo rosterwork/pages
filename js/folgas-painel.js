@@ -92,11 +92,36 @@
     var podeCancelar = l.origem === 'folga' && l.id && ctx && (
       (l.situacao === 'pendente' && (ehMinha || admin)) ||
       ((l.situacao === 'concedida' || l.situacao === 'aprovada') && admin));
+    /* mudar para afastamento: o admin do militar, na folga que ainda pode virar afastamento (de uma semana atrás em
+       diante, a trava dos afastamentos) */
+    var podeAfastar = l.origem === 'folga' && l.id && admin && ['pendente', 'aprovada', 'concedida'].indexOf(l.situacao) >= 0
+      && !!l.data_ref && String(l.data_ref).slice(0, 10) >= limiteAfastamento();
+    if (podeAfastar) {
+      var ba = RosterWork.tpl('tpl-folga-afastamento');
+      if (ba) { ba.addEventListener('click', function () { mudarParaAfastamento(l.data_ref); }); linha.appendChild(ba); }
+    }
     if (podeCancelar) {
       var bc = RosterWork.tpl('tpl-folga-cancelar');
       if (bc) { bc.addEventListener('click', function () { cancelarFolga(l.id, l.situacao, l.extra, l.data_ref); }); linha.appendChild(bc); }
     }
     return linha;
+  }
+
+  /* o primeiro dia que um afastamento ainda pode começar: uma semana atrás */
+  function limiteAfastamento() {
+    var d = new Date();
+    d.setDate(d.getDate() - 7);
+    return RW.data.paraIsoDeData(d);
+  }
+
+  /* a folga vira afastamento: a página Afastamentos abre o painel do militar com o afastamento novo no dia da folga
+     (afastamentos.js › abrirPedido); ao salvar, o banco cancela a folga e as horas dela voltam ao saldo */
+  function mudarParaAfastamento(dia) {
+    var m = detalhe && detalhe.militar;
+    if (!m || !RW.irParaPagina) return;
+    RW.irParaPagina('afastamentos', null, JSON.stringify({ dia: String(dia).slice(0, 10), pessoa: {
+      usuario_id: String(m.usuario_id), grau_abreviacao: m.grau_abreviacao || '', nome_de_guerra: m.nome_de_guerra || '',
+      nome_completo: m.nome_completo || '', lotacao_atual: m.lotacao_atual, situacao: m.situacao || '' } }));
   }
 
   /* extra: as horas da extra dele por cima da folga (o banco diz): cancelada, ele fica de serviço e de extra no mesmo

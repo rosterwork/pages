@@ -2,7 +2,8 @@
    HISTÓRICO — página de auditoria (admin)
    Os eventos aparecem dentro da árvore de unidades
    (geral-arvore-unidades), agrupados por unidade. Cada evento é um
-   cartão: cabeçalho (autor · ação · data-hora) + as mudanças pelo
+   cartão: a coluna de onde a mudança foi feita, à esquerda, e o
+   cabeçalho (autor · ação · data-hora) + as mudanças pelo
    componente geral-resumo. No sub-cabeçalho, o período, o botão
    Filtros (tipo/autor) e a busca. Lógica em js/historico.js.
    ============================================================ */
@@ -17,11 +18,46 @@
   gap: 8px;
 }
 
-/* cartão de um evento: um bloquinho branco do bloco da unidade (contorno fino, raio pequeno) */
+/* cartão de um evento: um bloquinho branco do bloco da unidade (contorno fino, raio pequeno), com a coluna de onde
+   a mudança foi feita à esquerda e o resto à direita */
 .historico-evento {
+  display: flex;
   background-color: var(--fundo-superficie);
   border: 1px solid var(--borda);
   border-radius: var(--raio-pequeno);
+}
+
+/* a coluna: o pelotão (ou a companhia) da mudança, um embaixo do outro quando são vários; no meio da altura do
+   cartão fechado e no alto do aberto, ao lado do título */
+.historico-evento-unidades {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  width: 72px;
+  padding: 12px 4px;
+  background-color: var(--fundo-suave);
+  border-right: 1px solid var(--borda);
+  border-radius: var(--raio-pequeno) 0 0 var(--raio-pequeno);
+}
+
+.historico-evento:has(.historico-evento-cabecalho[aria-expanded="true"]) .historico-evento-unidades {
+  justify-content: flex-start;
+}
+
+.historico-evento-unidade {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-forte);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.historico-evento-principal {
+  flex: 1;
+  min-width: 0;
   padding: 12px 16px;
 }
 

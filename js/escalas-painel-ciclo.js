@@ -7,8 +7,8 @@
      desmarcar não gravam: o Salvar do
      rodapé do painel (escalas-painel-salvar.js) grava junto com o dia
      (escala_ciclo_salvar_lote, pelo escala_painel_salvar). Cada
-     mudança pode levar a sua data e a letra da guarnição (a aba
-     Guarnições); sem elas, vale a partir do dia aberto, na guarnição
+     mudança pode levar a sua data e a letra da guarnição; sem
+     elas, vale a partir do dia aberto, na guarnição
      dele (o Adicionar militar sem a letra, e o Remover do dia);
    - o Desfazer e o Refazer: cada passo guarda a mudança de antes e a
      de depois do militar (marcarPasso, desmarcarPasso), ou de vários
@@ -44,7 +44,7 @@
      resposta da pergunta) ou mudar_entrada (a entrada marcada, entrada, passa para a data); no Mudar de guarnição, ultimo
      e entra = o último serviço na de agora e o primeiro dia na nova; tipo = entrar, mudar, sair, cancelar_saida,
      mudar_saida, mudar_entrada ou cancelar_entrada (o tirar na data da entrada); itens = o que acontece com as trocas e folgas (a lista da
-     pergunta); de = a guarnição de antes (quem muda pela aba Guarnições) */
+     pergunta); de = a guarnição de antes (quem muda de guarnição) */
   var rascunho = { chave: '', lista: [] };
   var pilha = [];      // os passos, { cpf, antes, depois } ou, de vários, { lista: [...] } (o Desfazer volta o último)
   var refeitos = [];   // os passos desfeitos (o Refazer)

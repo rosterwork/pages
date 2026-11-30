@@ -469,7 +469,21 @@
       etapas: 'usuariosAbrir'
     });
     carregar();
+    abrirPedido();
     return pronto;
+  }
+
+  /* a folga que vira afastamento (Folgas › o Mudar para afastamento da folga, folgas-painel.js): o painel do militar, com
+     o afastamento novo no dia da folga, para escolher o nome e o resto; o Salvar do rodapé grava, e o banco cancela a
+     folga (as horas voltam ao saldo). A referência vale uma vez só */
+  function abrirPedido() {
+    var valor = RW.referenciaPedida ? RW.referenciaPedida('afastamentos') : null, pedido = null;
+    try { pedido = valor ? JSON.parse(valor) : null; } catch (e) { pedido = null; }
+    if (!pedido || !pedido.pessoa || !pedido.pessoa.usuario_id || !/^\d{4}-\d{2}-\d{2}$/.test(pedido.dia || '')) return;
+    var pessoa = pedido.pessoa, cpf = String(pessoa.usuario_id);
+    R().criar(cpf, pedido.dia);
+    aberto = { cpf: cpf, peca: null };
+    RW.afastamentosPainel.abrir(pessoa, { ano: Number(pedido.dia.slice(0, 4)), sigla: siglas[cpf] || '', aoFechar: limparSelecao });
   }
 
   window.RosterWork.paginas = window.RosterWork.paginas || {};

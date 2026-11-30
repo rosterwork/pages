@@ -13,23 +13,41 @@
     </div>
   </div>
 
-  <!-- uma lista só: o que é seu e o que é de administração (a etiqueta ADM); o ícone de cada cartão diz o assunto -->
+  <!-- dois blocos pelo papel: os seus em cima e, só para o administrador, os de administração embaixo, cada título com o
+       número; o militar comum vê só as seções dele, sem os títulos dos blocos. O ícone de cada cartão diz o assunto -->
   <div class="pagina-corpo">
     <div class="pedido-secoes coluna-leitura">
-      <!-- o que espera você: responder, aceitar, o prazo da extra, a CNH e, do administrador, o que aprovar; pelo prazo -->
-      <div class="pedido-secao">
-        <span class="rotulo-secao">Precisa de você</span>
-        <div class="pedido-lista" id="pendencias-fazer"></div>
+      <div class="pendencias-bloco">
+        <h2 class="pendencias-bloco-titulo oculto" id="pendencias-titulo-seus">Seus<span class="pendencias-bloco-contagem oculto"> · <span id="pendencias-contagem-seus"></span></span></h2>
+        <!-- o que espera você: responder, aceitar, o prazo da extra e a CNH; pelo prazo -->
+        <div class="pedido-secao">
+          <span class="rotulo-secao"><span class="pendencias-rotulo-militar">Precisa de você</span><span class="pendencias-rotulo-admin oculto">Para responder</span></span>
+          <div class="pedido-lista" id="pendencias-fazer"></div>
+        </div>
+        <!-- os seus pedidos que ainda esperam outra pessoa; só aparece quando há -->
+        <div class="pedido-secao oculto" id="pendencias-secao-meus">
+          <span class="rotulo-secao"><span class="pendencias-rotulo-militar">Acompanhando</span><span class="pendencias-rotulo-admin oculto">Seus pedidos em andamento</span></span>
+          <div class="pedido-lista" id="pendencias-meus"></div>
+        </div>
       </div>
-      <!-- só administrador: o que precisa de conserto na escala -->
-      <div class="pedido-secao oculto" id="pendencias-secao-corrigir">
-        <span class="rotulo-secao">Para corrigir</span>
-        <div class="pedido-lista" id="pendencias-corrigir"></div>
-      </div>
-      <!-- o que espera outra pessoa: os seus pedidos e, do administrador, as trocas esperando o aceite dos militares; só aparece quando há -->
-      <div class="pedido-secao oculto" id="pendencias-secao-acompanhar">
-        <span class="rotulo-secao">Acompanhando</span>
-        <div class="pedido-lista" id="pendencias-acompanhar"></div>
+      <!-- só administrador: o que chega para ele, sem a etiqueta ADM nos cartões (o título do bloco já diz) -->
+      <div class="pendencias-bloco oculto" id="pendencias-bloco-admin">
+        <h2 class="pendencias-bloco-titulo">Administração<span class="pendencias-bloco-contagem oculto"> · <span id="pendencias-contagem-admin"></span></span></h2>
+        <!-- o que aprovar e a volta de férias ou de afastamento; pelo prazo -->
+        <div class="pedido-secao">
+          <span class="rotulo-secao">Para decidir</span>
+          <div class="pedido-lista" id="pendencias-decidir"></div>
+        </div>
+        <!-- o que precisa de conserto na escala -->
+        <div class="pedido-secao">
+          <span class="rotulo-secao">Para corrigir</span>
+          <div class="pedido-lista" id="pendencias-corrigir"></div>
+        </div>
+        <!-- as trocas esperando o aceite dos militares; só aparece quando há -->
+        <div class="pedido-secao oculto" id="pendencias-secao-esperando">
+          <span class="rotulo-secao">Esperando os militares</span>
+          <div class="pedido-lista" id="pendencias-esperando"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -39,7 +57,6 @@
   <!-- "para corrigir" que leva à tela do conserto (ex.: a Distribuição a revisar) -->
   <template id="tpl-pendencias-corrigir">
     <button type="button" class="pendencias-corrigir">
-      <span class="etiqueta-adm">ADM</span>
       <span class="selo selo--alerta pendencias-corrigir-contagem"></span>
       <span class="pendencias-corrigir-texto"></span>
       <span class="espacador-flex"></span>
@@ -51,7 +68,6 @@
   <template id="tpl-pendencias-fora">
     <div class="pendencias-corrigir pendencias-corrigir--lista">
       <div class="pendencias-corrigir-cab">
-        <span class="etiqueta-adm">ADM</span>
         <span class="selo selo--alerta pendencias-corrigir-contagem"></span>
         <span class="pendencias-corrigir-texto"></span>
       </div>

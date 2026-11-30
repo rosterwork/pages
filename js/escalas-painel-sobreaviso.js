@@ -8,8 +8,8 @@
    Extrajornada; o "Como fica a escala" das Pendências não o mostra). Quem administra
    a companhia (ou o pelotão, no sobreaviso de cada pelotão) tem o
    lápis de cada um (Pôr
-   outro no lugar dele, Mudar o horário e Remover do sobreaviso) e o
-   Adicionar ao sobreaviso. O rascunho de outro dia fica guardado na
+   outro no lugar dele, Mudar o horário e Remover do sobreaviso) e, no
+   nome do título, o Adicionar ao sobreaviso. O rascunho de outro dia fica guardado na
    gaveta (escalas-rascunho-dias.js) e volta com o dia. Cada escolha entra no rascunho daqui na
    hora (o Desfazer e o Refazer da aba Funções passam por aqui antes
    do rascunho do Dia) e só grava no Salvar do rodapé largo
@@ -193,12 +193,14 @@
     if (!bloco) return;
     var quem = s.unidade_id ? ['pelotao', s.unidade_id] : ['companhia', s.companhia_id];
     var editavel = !!ctx.admin && !!(RW.sessao && RW.sessao.podeAdministrar(quem[0], quem[1])) && noLimite(ctx.iso);
-    bloco.querySelector('.escala-sobreaviso-adicionar').addEventListener('click', function () {
+    /* para quem edita o sobreaviso do dia, o nome do título abre o Adicionar ao sobreaviso (a linha nova, na ordem da fila) */
+    var P = RW.escalasPainel && RW.escalasPainel.pecas;
+    var item = editavel && P ? P.itemNoTitulo(P.menuNoTitulo(bloco), 'tpl-escala-titulo-sobreaviso', function () {
       aberta = { cpf: null, modo: 'militar' };
       desenhar();
-    });
+    }) : null;
     corpo.appendChild(bloco);
-    tela = { bloco: bloco, editavel: editavel };
+    tela = { bloco: bloco, editavel: editavel, item: item };
     desenhar();
     abrirMenuPedido();
   }
@@ -218,7 +220,8 @@
       if (aberta && !aberta.cpf) linhas.appendChild(editor(null));
       lista.appendChild(grupo);
     }
-    tela.bloco.querySelector('.escala-sobreaviso-bloco-acao').classList.toggle('oculto', !tela.editavel || !!aberta);
+    /* com uma linha aberta (a nova ou o lápis de alguém), o Adicionar do título fica inativo até ela fechar */
+    if (tela.item) RW.escalasPainel.pecas.itemInativo(tela.item, !!aberta);
   }
 
   /* um ícone na frente do nome */

@@ -192,7 +192,8 @@
     if (p.origem === 'viagem') return RW.mensagens.escala.viagemAte(RW.data.isoParaBR(p.ate).slice(0, 5));
     return RW.mensagens.geral.afastadoAte(p.afastamento || '', RW.data.isoParaBR(p.ate).slice(0, 5));
   }
-  function semHorario(p) { return p.origem === 'afastamento' || p.origem === 'viagem'; }
+  /* a linha riscada na guarnição do afastado que fica nela leva o horário, como a folga */
+  function semHorario(p) { return (p.origem === 'afastamento' && !p.fica_na_guarnicao) || p.origem === 'viagem'; }
 
   /* quem está fora da escala, no lugar do horário, como na tela (escalas-celula-fora.js): "Fora da escala" no amarelo (a
      volta de um afastamento ou a saída pelo Remover da guarnição há até 5 dias); "Entra em DD/MM", a entrada marcada; sem ela, "Fora da escala" no vermelho */

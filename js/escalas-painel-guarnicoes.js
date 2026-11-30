@@ -20,29 +20,27 @@
      entra pelo Adicionar militar, na guarnição do dia).
    Sem o dia da guarnição A da companhia, o aviso no topo e as colunas
    sem letra (no lugar dela, o primeiro dia de cada uma no período).
-   A aba é para ver: o único lápis é o Cancelar a saída de quem saiu
-   à mão (escalas-painel-guarnicoes-acoes.js), que marca no rascunho
-   das guarnições (escalas-painel-ciclo.js); a lista mostra como fica
-   (a prévia do banco; enquanto ela lê, a lista fica apagada, com a
-   frase por cima). O Desfazer e o Refazer do rodapé largo voltam cada
-   passo (escalas-painel-salvar.js), e o Salvar do rodapé grava.
+   A aba é só para ver, sem lápis: entrar, mudar de guarnição, sair e
+   cancelar a saída são feitos na aba Funções e na célula da grade, no
+   rascunho das guarnições (escalas-painel-ciclo.js); a lista mostra
+   como fica (a prévia do banco; enquanto ela lê, a lista fica apagada,
+   com a frase por cima). O Desfazer e o Refazer do rodapé largo voltam
+   cada passo (escalas-painel-salvar.js), e o Salvar do rodapé grava.
    API: RosterWork.escalasPainelGuarnicoes.montar(corpo, rodape,
-   unidadeId, iso), reset(), contexto() ({ unidadeId, iso, dados }),
-   verificar() (o próximo passo da aba confere a prévia),
-   primeiroDia(dados, indice, desde) e periodoDe(dados, data).
+   unidadeId, iso), reset(), primeiroDia(dados, indice, desde) e
+   periodoDe(dados, data).
    ============================================================ */
 (function () {
   'use strict';
 
   window.RosterWork = window.RosterWork || {};
 
-  /* { corpo, unidadeId, iso, dados, pedido, mexidos, apagada, verificar } */
+  /* { corpo, unidadeId, iso, dados, pedido, mexidos, apagada } */
   var ctx = null;
   var abertos = { chave: '', mapa: {} };   // os períodos que o admin abriu ou fechou (início: true ou false), por unidade e dia
 
   function msg() { return RosterWork.mensagens.escala.guarnicoes; }
   function C() { return RosterWork.escalasPainelCiclo; }
-  function A() { return RosterWork.escalasPainelGuarnicoesAcoes; }
   function diaMes(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
 
   /* ---------- as datas e as guarnições ---------- */
@@ -79,12 +77,22 @@
     return '';
   }
 
+  /* o afastamento de quem continua na guarnição, em cada linha do período: { cpf: afastamento } */
+  function afastamentosDe(p) {
+    var r = {};
+    ((p && p.colunas) || []).forEach(function (col) {
+      col.militares.forEach(function (m) { if (m.afastamento) r[m.cpf] = m.afastamento; });
+    });
+    return r;
+  }
+
   /* o que mudou no período, por tipo e por guarnição, para o resumo do título */
   function marcas(d, p) {
-    var r = { entra: [], chega: [], volta: {}, muda: [], sai: {} };
-    function por(lista, letra, nome) {
-      var g = lista.filter(function (x) { return x.letra === letra; })[0];
-      if (!g) { g = { letra: letra, nomes: [] }; lista.push(g); }
+    var r = { entra: [], chega: [], volta: {}, muda: [], afasta: {}, sai: {} };
+    var lista = d.periodos || [], antes = afastamentosDe(lista[lista.indexOf(p) - 1]);
+    function por(grupos, letra, nome) {
+      var g = grupos.filter(function (x) { return x.letra === letra; })[0];
+      if (!g) { g = { letra: letra, nomes: [] }; grupos.push(g); }
       g.nomes.push(nome);
     }
     (p.colunas || []).forEach(function (col) {
@@ -95,19 +103,10 @@
         else if (m.marca === 'vem') r.muda.push({ nome: m.nome, de: m.de, para: letra });
         /* quem vai para outra guarnição já está no "Muda de guarnição" */
         else if (m.marca === 'sai' && m.motivo) por(r.sai[m.motivo] = r.sai[m.motivo] || [], letra, m.nome);
-      });
-    });
-    return r;
-  }
-
-  /* as saídas da escala de cada um, na lista (o começo do período em que ele sai): { cpf: [datas] } */
-  function saidasDe(d) {
-    var r = {};
-    (d.periodos || []).forEach(function (p) {
-      (p.colunas || []).forEach(function (col) {
-        col.militares.forEach(function (m) {
-          if (m.marca === 'sai' && m.motivo === 'saida') (r[m.cpf] = r[m.cpf] || []).push(p.inicio);
-        });
+        /* quem continua na guarnição: o afastamento que começa neste período, e a volta dele no seguinte */
+        var af = m.afastamento, antesDele = antes[m.cpf];
+        if (af && af.desde >= p.inicio) por(r.afasta[af.motivo] = r.afasta[af.motivo] || [], letra, m.nome);
+        else if (!af && antesDele && !m.marca) por(r.volta[antesDele.motivo] = r.volta[antesDele.motivo] || [], letra, m.nome);
       });
     });
     return r;
@@ -126,6 +125,9 @@
     el.querySelector('.escala-distribuicao-grad').textContent = m.grad || '';
     el.querySelector('.escala-distribuicao-nome').textContent = m.nome || '';
     if (m.marca) el.classList.add(m.marca === 'sai' ? 'escala-guarnicoes-nome--sai' : 'escala-guarnicoes-nome--entra');
+    /* afastado de um que não tira da guarnição: continua aqui, riscado, com o ícone de afastamento */
+    el.classList.toggle('escala-guarnicoes-nome--afastado', !!m.afastamento);
+    el.querySelector('.escala-guarnicoes-nome-afastado').classList.toggle('oculto', !m.afastamento);
     var marca = el.querySelector('.escala-guarnicoes-marca'), texto = textoMarca(m);
     marca.textContent = texto;
     marca.classList.toggle('oculto', !texto);
@@ -134,7 +136,7 @@
     return el;
   }
 
-  function coluna(d, p, i, col, o) {
+  function coluna(d, p, i, col) {
     var el = RosterWork.tpl('tpl-escala-guarnicoes-coluna');
     if (!el) return null;
     var letra = letraDe(d, col.indice), cab = el.querySelector('.escala-guarnicoes-coluna-letra');
@@ -148,12 +150,7 @@
     if (!col.militares.length) vazio(lista, msg().colunaVazia);
     col.militares.forEach(function (m) {
       var linha = linhaNome(m);
-      if (!linha) return;
-      if (A()) {
-        A().lapis(linha, { periodo: p, indice: col.indice, letra: letra, militar: m,
-          saida: (o.saidas[m.cpf] || []).filter(function (s) { return s >= p.inicio; })[0] || null });
-      }
-      lista.appendChild(linha);
+      if (linha) lista.appendChild(linha);
     });
     return el;
   }
@@ -204,7 +201,7 @@
     /* o clique abre ou fecha pela caixa do painel (que roda depois deste): guarda o estado que vai ficar */
     cab.addEventListener('click', function () { abertos.mapa[p.inicio] = cab.getAttribute('aria-expanded') !== 'true'; });
     var colunas = q('.escala-guarnicoes-colunas');
-    (p.colunas || []).forEach(function (col) { var c = coluna(d, p, i, col, o); if (c) colunas.appendChild(c); });
+    (p.colunas || []).forEach(function (col) { var c = coluna(d, p, i, col); if (c) colunas.appendChild(c); });
     var corpo = q('.grupo-caixa-corpo');
     faixas(p).forEach(function (f) { corpo.appendChild(f); });
     return el;
@@ -240,7 +237,7 @@
     }
     var noRascunho = {};
     C().doDia(c.unidadeId, c.iso).forEach(function (x) { noRascunho[x.cpf] = true; });
-    var o = { noRascunho: noRascunho, hoje: RosterWork.data.paraIsoDeData(RosterWork.data.diaDeServico()), saidas: saidasDe(d), mexidos: {} };
+    var o = { noRascunho: noRascunho, hoje: RosterWork.data.paraIsoDeData(RosterWork.data.diaDeServico()), mexidos: {} };
     (d.periodos || []).forEach(function (p, i) {
       var el = periodo(d, p, i, o);
       if (el) corpo.appendChild(el);
@@ -283,8 +280,7 @@
     if (e) ctx.corpo.appendChild(e);
   }
 
-  /* lê as guarnições (com o rascunho, a prévia); a mais nova vale. A prévia que o banco recusa avisa e, se a mudança foi
-     desta aba, o passo volta */
+  /* lê as guarnições (com o rascunho, a prévia); a mais nova vale. A prévia que o banco recusa avisa */
   function ler() {
     var c = ctx;
     if (!c) return;
@@ -301,13 +297,8 @@
       var depois = D.depoisDoSalvar(marca);
       if (depois) { depois.then(function () { if (ctx === c && meu === c.pedido) ler(); }); return; }
       acender();
-      var verificar = c.verificar;
-      c.verificar = false;
       if (!d || !d.ok) { falha(); return; }
-      if (d.erro_simulacao) {
-        RosterWork.avisar({ tipo: 'erro', mensagem: d.erro_simulacao });
-        if (verificar && d.erro_parte === 'ciclo' && C().podeDesfazer(c.unidadeId, c.iso)) { C().desfazer(); return; }
-      }
+      if (d.erro_simulacao) RosterWork.avisar({ tipo: 'erro', mensagem: d.erro_simulacao });
       c.dados = d;
       desenhar();
       if (RosterWork.escalasPainel.mostrarGuarnicao) RosterWork.escalasPainel.mostrarGuarnicao(c.unidadeId, c.iso, d.letra_do_dia);
@@ -325,7 +316,7 @@
   /* o rodapé é o do Salvar do painel (as mudanças de todas as abas) */
   function montar(corpo, rodape, unidadeId, iso) {
     reset();
-    ctx = { corpo: corpo, unidadeId: unidadeId, iso: iso, dados: null, pedido: 0, mexidos: null, apagada: null, verificar: false };
+    ctx = { corpo: corpo, unidadeId: unidadeId, iso: iso, dados: null, pedido: 0, mexidos: null, apagada: null };
     var chave = unidadeId + '|' + iso;   // outro dia (ou outra unidade): os períodos voltam ao padrão
     if (abertos.chave !== chave) abertos = { chave: chave, mapa: {} };
     if (rodape && RosterWork.escalasPainelSalvar) RosterWork.escalasPainelSalvar.rodape(rodape);
@@ -341,8 +332,6 @@
 
   window.RosterWork.escalasPainelGuarnicoes = {
     montar: montar, reset: reset,
-    contexto: function () { return ctx && ctx.dados ? { unidadeId: ctx.unidadeId, iso: ctx.iso, dados: ctx.dados } : null; },
-    verificar: function () { if (ctx) ctx.verificar = true; },
     primeiroDia: primeiroDia, periodoDe: periodoDe
   };
 })();
