@@ -436,8 +436,8 @@
 </template>
 
 <!-- legenda da grade (Mês/Semana/Colunas/Calendário): as cores do gráfico de cobertura (vermelho = a escala
-     não funciona; amarelo = funciona com erro aceitável; o texto do erro fica no painel do dia), o afastado, a
-     borda amarela e a Falta de gente (a última opção dos Filtros; as casinhas do componente geral-falta-gente); os
+     não funciona; amarelo = funciona com erro aceitável; cinza = o dia em análise; o texto do erro fica no painel do
+     dia), o afastado e a Falta de gente (a última opção dos Filtros; as casinhas do componente geral-falta-gente); os
      demais grupos vêm do molde da legenda do painel (#tpl-escala-legenda) -->
 <template id="tpl-escala-legenda-grade">
   <div class="escala-legenda-grupo">
@@ -455,6 +455,10 @@
         <span class="escala-legenda-cor escala-legenda-cor--erro-grave"></span>
         <span>Erro grave</span>
       </span>
+      <span class="escala-legenda-item">
+        <span class="escala-legenda-cor escala-legenda-cor--analise"></span>
+        <span>Em análise: o dia se ajusta sozinho</span>
+      </span>
     </div>
   </div>
   <div class="escala-legenda-grupo">
@@ -467,10 +471,6 @@
       <span class="escala-legenda-item">
         <span class="linha-escalado linha-escalado--viagem"><span class="linha-escalado-icones"><svg class="icone" width="13" height="13" aria-hidden="true"><use href="icones/todos.svg#icone-mapa-pin"/></svg></span><span class="linha-escalado-grad">Sd.</span><span class="linha-escalado-nome">Nome</span></span>
         <span>Viagem: aparece com o filtro Autorizações de viagem</span>
-      </span>
-      <span class="escala-legenda-item">
-        <span class="escala-legenda-borda-atualizando"></span>
-        <span>Borda amarela: o dia ainda pode mudar e se ajusta sozinho</span>
       </span>
     </div>
   </div>

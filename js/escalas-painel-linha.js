@@ -1,7 +1,9 @@
 /* ============================================================
-   ESCALAS — o cartão embaixo da linha do Dia (o menu do lápis; só admin)
-   Um cartão que engloba a linha: no topo, a própria linha com o X
-   que fecha (um aberto por vez); embaixo, a edição direta (REGRAS §4 ›
+   ESCALAS — o cartão da linha do Dia (o menu do lápis; só admin)
+   Uma moldura no lugar da linha, na coluna dela (a função continua à
+   esquerda e a linha não sai da ordem): no topo, a própria linha com o
+   X que fecha (um aberto por vez); embaixo, as perguntas sem caixa,
+   numeradas só quando são duas ou mais (REGRAS §4 ›
    Ações e perguntas), pelo item do menu da linha
    (escalas-painel-linha-menu.js):
    - quem (Pôr outro no lugar dele, Pôr um militar aqui): o militar
@@ -95,8 +97,7 @@
     var pedido = 0, onde = null, cobrir = null;   // cobrir = o Quem cobre da vaga sem ninguém
     var q = function (s) { return el.querySelector(s); };
 
-    /* o topo: a própria linha da lista (a função, o militar e o horário) com o X */
-    q('.escala-linha-funcao').textContent = RosterWork.escalasPainel.pecas.abreviarFuncao(cfg.rotulo || nomeDaFuncao(cfg.posto, cfg.funcao, cfg.militar && cfg.militar.cpf));
+    /* o topo: a própria linha da lista (o militar e o horário; a função continua à esquerda, fora da moldura) com o X */
     var pessoa = linhaLista.querySelector('.escala-edicao-pessoa'), horas = linhaLista.querySelector('.escala-distribuicao-horas');
     if (pessoa) q('.escala-linha-pessoa').appendChild(pessoa.cloneNode(true));
     if (horas) q('.escala-linha-horas').appendChild(horas.cloneNode(true));
@@ -411,12 +412,11 @@
       api.aoVivo(null, false);
     }
 
-    /* o cartão entra no lugar da linha: a linha (e a função, se ficou sem outra linha) some da lista */
+    /* o cartão entra no lugar da linha, na coluna dela: a linha vira o topo dele (ela some da lista enquanto ele está
+       aberto), e a função continua à esquerda; as outras linhas da função ficam onde estão */
     var esconder = [linhaLista];
-    var outrasLinhas = [].filter.call(cfg.grupo.querySelectorAll('.escala-edicao-linha'), function (l) { return l !== linhaLista && !l.classList.contains('oculto'); });
-    if (!outrasLinhas.length) esconder.push(cfg.grupo);
+    linhaLista.insertAdjacentElement('beforebegin', el);
     esconder.forEach(function (e) { e.classList.add('oculto'); });
-    cfg.grupo.insertAdjacentElement('afterend', el);
     aberto = { el: el, esconder: esconder, sugestao: null, falta: falta, marcadas: [], nota: null };
     api.comecarVivo();
     if (modo === 'quem') montarQuem();
@@ -426,7 +426,7 @@
 
   /* ---------- o clique fora do cartão (como na caixa da grade, geral-caixa-flutuante.js) ---------- */
 
-  /* a pergunta que falta: a caixa com a borda de erro e, se ela não tem frase própria (a nota vermelha), a frase de
+  /* a pergunta que falta: o título dela em vermelho e, se ela não tem frase própria (a nota vermelha), a frase de
      responder ou fechar embaixo */
   function marcarFalta(a, caixa) {
     limparFalta(a);
@@ -452,7 +452,7 @@
   var DENTRO = '.dropdown-menu, .modal-veu, .caixa-flutuante, .guia-balao, .guia-vidro, .treino-barra';
   /* o clique fora: com a resposta completa (ou nada escolhido), o cartão fecha e a mudança fica, e o clique só fecha (o
      lápis de outra linha também: um clique fecha, outro abre); o rodapé largo fecha e faz. Com a resposta pela metade, o
-     cartão fica, a pergunta que falta ganha a borda de erro e o clique não faz mais nada (o Cancelar do rodapé, não:
+     cartão fica, a pergunta que falta ganha o título em vermelho e o clique não faz mais nada (o Cancelar do rodapé, não:
      ele desiste); com o banco conferindo, também espera, sem a marca */
   document.addEventListener('click', function (ev) {
     var a = aberto, t = ev.target;

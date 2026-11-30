@@ -191,6 +191,16 @@
 
     el.nota = RW.tpl('tpl-afastamento-nota');
     if (el.nota) lugar.appendChild(el.nota);
+    /* as folgas dele nos dias do afastamento (não na autorização de viagem): a nota amarela diz que o Salvar as cancela */
+    var folgas = null;
+    if (editavel && af.padrao !== 'viagem' && partes.indexOf('periodo') >= 0) {
+      el.folgas = RW.tpl('tpl-afastamento-folgas');
+      if (el.folgas) lugar.appendChild(el.folgas);
+      folgasDe(cpf).then(function (lista) {
+        folgas = lista;
+        if (el.folgas && el.folgas.isConnected) pintar();
+      });
+    }
     if (fimTravado && editavel) {
       var travado = RW.tpl('tpl-afastamento-travado');
       if (travado) lugar.appendChild(travado);
@@ -300,6 +310,11 @@
           el.periodo.querySelector('[data-af-fim]').classList.toggle('campo-entrada--erro', !!problema && erro.fim);
         }
       }
+      if (el.folgas) {
+        var aviso = a.padrao === 'viagem' ? '' : textoDasFolgas(folgas, a, g);
+        el.folgas.querySelector('.nota-texto').textContent = aviso;
+        el.folgas.classList.toggle('oculto', !aviso);
+      }
     }
 
     /* pode fechar? Com as perguntas à vista e um problema que elas corrigem (o nome, uma data, o destino), não: a frase
@@ -316,6 +331,40 @@
 
     pintar();
     return { pintar: pintar, podeFechar: podeFechar };
+  }
+
+  /* as folgas do militar (o extrato da página Folgas, folgas_extrato), lidas uma vez por caixa aberta e guardadas um
+     minuto (o painel do militar refaz as caixas a cada resposta); a leitura que falha fica sem a nota */
+  var folgasLidas = {};   // cpf -> { quando, promessa }
+  function folgasDe(cpf) {
+    var x = folgasLidas[cpf];
+    if (!x || Date.now() - x.quando > 60000) {
+      x = folgasLidas[cpf] = { quando: Date.now(), promessa: RW.rpc('folgas_extrato', { p_usuario_id: cpf })
+        .then(function (r) { return r && Array.isArray(r.linhas) ? r.linhas : []; })
+        .catch(function () { return []; }) };
+    }
+    return x.promessa;
+  }
+
+  /* o texto da nota: as folgas e os pedidos de folga nos dias novos do afastamento (sem os do afastamento como estava
+     gravado, como no banco), que o Salvar cancela; as horas da folga dada ou aprovada que descontou voltam ao saldo.
+     Sem folga, '' */
+  function textoDasFolgas(folgas, a, g) {
+    if (!folgas || !a.inicio || !a.fim || a.fim < a.inicio) return '';
+    var antes = g && g.padrao !== 'viagem' && g.inicio && g.fim ? g : null;
+    var dadas = [], pedidos = [], minutos = 0, situacoes = RW.mensagens.folgas.situacao;
+    folgas.filter(function (l) {
+      var dia = String(l.data_ref || '').slice(0, 10);
+      return l.origem === 'folga' && ['pendente', 'aprovada', 'concedida'].indexOf(l.situacao) >= 0
+        && dia >= a.inicio && dia <= a.fim && !(antes && dia >= antes.inicio && dia <= antes.fim);
+    }).sort(function (x, y) { return String(x.data_ref) < String(y.data_ref) ? -1 : 1; }).forEach(function (l) {
+      var dia = D().isoParaBR(String(l.data_ref).slice(0, 10)).slice(0, 5);
+      if (l.situacao === 'pendente') { pedidos.push(dia); return; }
+      dadas.push(dia + ' (' + (situacoes[l.situacao] || '').toLowerCase() + ')');
+      if (l.contabilizada !== false) minutos += Number(l.minutos) || 0;
+    });
+    if (!dadas.length && !pedidos.length) return '';
+    return M().notaFolgas(dadas, minutos ? RW.tempo.horas(minutos) : '', pedidos);
   }
 
   window.RosterWork.afastamentosCampos = { montar: montar, dias: dias };

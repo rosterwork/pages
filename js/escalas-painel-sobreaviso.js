@@ -289,11 +289,18 @@
     desenhar();
   }
 
-  /* a linha aberta: o Militar (o Pôr outro no lugar dele e o Adicionar) ou o Horário; o X fecha */
+  /* a linha aberta, na moldura do cartão da linha do Dia: no lápis, o topo é a própria linha (o militar e o horário) e
+     embaixo o Militar (o Pôr outro no lugar dele) ou o Horário; no Adicionar, o campo do Militar vai para o topo, no lugar
+     do nome, e não há nada embaixo. O X fecha */
   function editor(m) {
     var el = RW.tpl('tpl-escala-sobreaviso-editar');
-    el.querySelector('.escala-linha-pessoa').textContent = m ? nomeDe(m) : '';
     el.querySelector('.escala-linha-fechar').addEventListener('click', function () { aberta = null; desenhar(); avisar(); });
+    if (m) {
+      var linha = linhaDe(m);
+      var pessoa = linha.querySelector('.escala-edicao-pessoa'), horas = linha.querySelector('.escala-distribuicao-horas');
+      if (pessoa) el.querySelector('.escala-linha-pessoa').appendChild(pessoa);
+      if (horas) el.querySelector('.escala-linha-horas').appendChild(horas);
+    }
     var porHorario = aberta.modo === 'horario';
     el.querySelector('.escala-sobreaviso-editar-militar').classList.toggle('oculto', porHorario);
     el.querySelector('.escala-sobreaviso-editar-horario').classList.toggle('oculto', !porHorario);
@@ -304,6 +311,14 @@
       if (h) el.querySelector('.escala-sobreaviso-editar-periodo').appendChild(h);
     } else {
       campoMilitar(el, m);
+      if (!m) {
+        /* o Adicionar: a linha nova é o próprio campo, no lugar do nome */
+        el.querySelector('.escala-linha-topo').replaceChild(el.querySelector('.escala-sobreaviso-editar-militar .campo'),
+          el.querySelector('.escala-linha-pessoa'));
+        el.querySelector('.escala-linha-horas').remove();
+        el.querySelector('.escala-linha-corpo').remove();
+        el.classList.add('escala-sobreaviso-editar--novo');
+      }
     }
     return el;
   }

@@ -356,6 +356,20 @@
       /* sai da guarnição: a saída da escala, antes das trocas e folgas que ela cancela */
       itemSaiDaEscala: function (data) { return 'Sai da escala em ' + data + '. As extras dele continuam, e a Escala avisa a volta 5 dias antes, para escolher a guarnição.'; },
       notaConfirmar: 'Se você continuar, a troca e a extra não são desfeitas: o serviço fica em amarelo na escala.',
+      /* a nota da caixa do afastamento: as folgas dos dias dele ("30/11 (concedida)"), que o Salvar cancela, com as horas
+         que voltam ao saldo, e os pedidos de folga em aberto ("05/12"), cancelados também */
+      notaFolgas: function (folgas, horas, pedidos) {
+        var frases = [];
+        if (folgas.length) {
+          frases.push('Está de folga em ' + juntarComE(folgas) + '. Ao salvar, ' + (folgas.length > 1 ? 'as folgas são canceladas' : 'a folga é cancelada')
+            + (horas ? ' e as ' + horas + ' voltam ao saldo' : '') + '.');
+        }
+        if (pedidos.length) {
+          frases.push((pedidos.length > 1 ? 'Tem pedidos de folga em ' : 'Tem um pedido de folga em ') + juntarComE(pedidos) + '. Ao salvar, '
+            + (pedidos.length > 1 ? 'os pedidos são cancelados.' : 'o pedido é cancelado.'));
+        }
+        return frases.join(' ');
+      },
       /* o Imprimir da barra (afastamentos-impressao.js e -impressao-pdf.js): o título do painel no Ano e no Mês (o do
          Calendário é o das grades da Escala), o nome da grade (na nota, no alto da folha e no arquivo), o título da folha,
          o começo do nome do arquivo e a frase sem ninguém para imprimir */
@@ -982,9 +996,10 @@
       /* Minha escala: a guarnição dele hoje, em cima do mês (afastado, a data da volta: "Volta na guarnição B em 03/12") */
       minhaGuarnicao: function (letra) { return 'Você é da guarnição ' + letra; },
       minhaGuarnicaoVolta: function (letra, data) { return 'Volta na guarnição ' + letra + ' em ' + data; },
-      /* a nota do alto, com dia à vista que ainda pode mudar (os dias com a borda amarela) */
+      /* a nota do alto, com dia à vista que ainda pode mudar (o gráfico cinza nas grades; a borda amarela no Militares e
+         na Minha escala) */
       atualizando: function (unidades) {
-        return 'Atualizando a escala (' + juntarComE(unidades) + '). Os dias com borda amarela ainda podem mudar e se ajustam sozinhos em instantes.';
+        return 'Atualizando a escala (' + juntarComE(unidades) + '). Os dias em análise ainda podem mudar e se ajustam sozinhos em instantes.';
       },
       /* o painel do dia e o Imprimir, enquanto a fila refaz os dias */
       diaAtualizando: 'Atualizando este dia. Ele abre sozinho assim que ficar pronto.',

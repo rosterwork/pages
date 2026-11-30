@@ -347,20 +347,17 @@
     }).filter(Boolean);
   }
 
-  /* o que o banco pediu para conferir: por militar (o nome dele na frente quando são vários) */
+  /* o que o banco pediu para conferir: por militar (o nome dele na frente quando são vários). A folga nos dias do
+     afastamento não entra: a nota amarela da caixa já disse que o Salvar a cancela (afastamentos-campos.js); sem mais
+     nada a conferir, segue sem o aviso */
   function confirmarAvisos(lista, aoConfirmar) {
-    var S = RW.mensagens.saida, situacoes = RW.mensagens.folgas.situacao;
+    var S = RW.mensagens.saida;
     var varios = lista.length > 1;
     var itens = [], temServico = false, notaSaida = '';
     lista.forEach(function (r) {
       function de(texto) { return varios ? M().deQuem(r.titulo, texto) : texto; }
       (r.trocas || []).forEach(function (t) { temServico = true; itens.push({ titulo: S.tituloTroca, texto: de(M().itemTroca(t.data, t.com_quem)) }); });
       (r.extras || []).forEach(function (t) { temServico = true; itens.push({ titulo: S.tituloExtra, texto: de(M().itemExtra(t.data, t.unidade)) }); });
-      /* a folga nos dias do afastamento é cancelada ao salvar, e as horas da dada ou aprovada voltam ao saldo */
-      (r.folgas || []).forEach(function (f) {
-        var situacao = f.situacao === 'pendente' ? '' : (situacoes[f.situacao] || '').toLowerCase();
-        itens.push({ titulo: S.tituloFolga, texto: de(S.folgaCancelada(f.data, situacao, f.volta_saldo ? RW.tempo.horas(f.minutos) : '')) });
-      });
       var pend = r.pendencias || {};
       if ((pend.trocas || []).length || (pend.folgas || []).length) {
         var saida = RW.avisoSaida(pend, { tipo: 'licenca', escala: M().itemSaiDaEscala(r.sai_em) });
@@ -371,6 +368,7 @@
       }
       if (r.continua_fora) itens.push({ titulo: S.tituloEscala, texto: de(M().itemContinuaFora(r.continua_fora)) });
     });
+    if (!itens.length) { aoConfirmar(); return; }
     RW.confirmar({
       tipo: 'aviso', mensagem: temServico && !notaSaida ? M().confirmarTem : M().confirmarSo, itens: itens,
       nota: [temServico ? M().notaConfirmar : '', notaSaida].filter(Boolean).join(' '),

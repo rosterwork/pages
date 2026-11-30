@@ -1,18 +1,21 @@
 /* ============================================================
    ESCALAS — os dias que ainda podem mudar
-   A grade sai na hora e os dias que ainda podem mudar ficam com a
-   borda amarela, com a nota no alto. Há dois tipos de dia: na fila
-   (o recálculo ainda vai refazer) e já refeito (falta só a cópia
-   guardada; o dado real já está certo). Com dia amarelo na tela, a
-   conferência (RPC escala_dias_atualizando) volta de tempos em tempos
-   e troca só as células que ficaram prontas, sem o círculo e sem
-   mexer na rolagem. O dia na fila faz esperar o painel do dia
-   (escalas-painel.js) e o Imprimir. O dia que o Salvar acabou de
-   gravar fica certo na tela, sem a borda amarela, enquanto a cópia
-   dele é refeita (salvou e certos).
+   A grade sai na hora, com a nota no alto. Há dois tipos de dia: na
+   fila (o recálculo ainda vai refazer) e já refeito (falta só a cópia
+   guardada; o dado real já está certo). Nas grades de célula, quem
+   está de serviço já vem certo (o banco lê agora o dia que mudou) e o
+   dia fica em análise: o gráfico cinza respira (escalas-celula.js) e,
+   no dia da fila, também o Oficial de Área do título e as linhas do
+   sobreaviso. No Militares e na Minha escala, o dia da fila fica com a
+   borda amarela. Com dia em análise na tela, a conferência (RPC
+   escala_dias_atualizando) volta de tempos em tempos e troca só as
+   células que ficaram prontas, sem o círculo e sem mexer na rolagem. O
+   dia na fila faz esperar o painel do dia (escalas-painel.js) e o
+   Imprimir. O dia que o Salvar acabou de gravar fica certo na tela,
+   fora da análise, enquanto a cópia dele é refeita (salvou e certos).
    API: RosterWork.escalaAtualizando.{ ligar, conferir, receberGrade,
-   salvou, certos, atualizarCelula, pendente, certo, naFilaNoDia, soCopia,
-   esperar, corrigir, aoImprimir, conferirImpressao }
+   salvou, certos, atualizarCelula, pendente, certo, emAnalise,
+   naFilaNoDia, soCopia, esperar, corrigir, aoImprimir, conferirImpressao }
    ============================================================ */
 (function () {
   'use strict';
@@ -46,6 +49,8 @@
 
   /* o dia que o Salvar acabou de gravar fica certo na tela, com o dado real (a Falta de gente lê igual) */
   function certo(unidadeId, iso) { return ativa() && !!corrigidos[chave(unidadeId, iso)]; }
+  /* o dia da célula em análise: ainda pode mudar e não está certo na tela (o gráfico cinza) */
+  function emAnalise(unidadeId, iso) { var k = chave(unidadeId, iso); return ativa() && k in dias && !corrigidos[k]; }
 
   function naFilaNoDia(iso) {
     return ativa() && Object.keys(dias).some(function (k) { return dias[k] && k.split('|')[1] === iso; });
@@ -66,14 +71,22 @@
 
   function corpoDaTela() { return tela && tela.conteudo.querySelector('.pagina-corpo'); }
 
-  /* a borda amarela: nas grades de célula, todo dia que ainda pode mudar; no Militares e na Minha escala, que leem o dado
-     real, só o dia que a fila ainda vai refazer */
+  /* nas grades de célula, todo dia que ainda pode mudar fica em análise (o gráfico cinza respira; o que muda de estado
+     é pintado de novo) e o da fila também com o Oficial de Área e o sobreaviso respirando; no Militares e na Minha escala,
+     que leem o dado real, só o dia que a fila ainda vai refazer, com a borda amarela */
   function marcar() {
     var corpo = corpoDaTela();
     if (!corpo) return;
     corpo.querySelectorAll('.escala-mes-celula[data-iso]').forEach(function (cel) {
       var k = chave(cel.dataset.unidadeId, cel.dataset.iso);
-      cel.classList.toggle('escala-mes-celula--atualizando', k in dias && !corrigidos[k]);
+      var antes = cel.classList.contains('escala-mes-celula--analise');
+      var agora = k in dias && !corrigidos[k];
+      cel.classList.toggle('escala-mes-celula--analise', agora);
+      cel.classList.toggle('escala-mes-celula--fila', agora && dias[k] === true);
+      if (antes !== agora && RosterWork.escalasCelula && RosterWork.escalasCelula.pintar) RosterWork.escalasCelula.pintar(cel);
+    });
+    corpo.querySelectorAll('.escala-oficial[data-iso]').forEach(function (o) {
+      o.classList.toggle('escala-oficial--analisando', naFilaNoDia(o.dataset.iso));
     });
     corpo.querySelectorAll('.escala-mil-dia[data-iso]').forEach(function (cel) {
       cel.classList.toggle('escala-mil-dia--atualizando', naFilaNoDia(cel.dataset.iso));
@@ -83,8 +96,8 @@
     });
   }
 
-  /* a nota do alto só existe com dia amarelo à vista, e diz as unidades desses dias (na Agenda do celular, as células das
-     outras unidades ficam escondidas) */
+  /* a nota do alto só existe com dia em análise (ou amarelo) à vista, e diz as unidades desses dias (na Agenda do celular,
+     as células das outras unidades ficam escondidas) */
   function mostrarNota() {
     var corpo = corpoDaTela();
     var nota = tela && tela.conteudo.querySelector('.escala-atualizando');
@@ -92,7 +105,7 @@
     var porId = {}, nomes = [], vistos = {};
     (tela.unidades() || []).forEach(function (u) { porId[u.unidade_id] = u.nome; });
     function somar(id) { if (porId[id] && nomes.indexOf(porId[id]) < 0) nomes.push(porId[id]); }
-    corpo.querySelectorAll('.escala-mes-celula--atualizando').forEach(function (cel) {
+    corpo.querySelectorAll('.escala-mes-celula--analise').forEach(function (cel) {
       if (cel.getClientRects().length) somar(cel.dataset.unidadeId);
     });
     corpo.querySelectorAll('.escala-mil-dia--atualizando, .mini-calendario-dia--atualizando').forEach(function (cel) { vistos[cel.dataset.iso] = true; });
@@ -320,7 +333,7 @@
 
   window.RosterWork.escalaAtualizando = {
     ligar: ligar, conferir: conferir, receberGrade: receberGrade, salvou: salvou, certos: certos, atualizarCelula: atualizarCelula,
-    pendente: pendente, certo: certo, naFilaNoDia: naFilaNoDia, soCopia: soCopia, esperar: esperar, corrigir: corrigir,
+    pendente: pendente, certo: certo, emAnalise: emAnalise, naFilaNoDia: naFilaNoDia, soCopia: soCopia, esperar: esperar, corrigir: corrigir,
     aoImprimir: aoImprimir, conferirImpressao: conferirImpressao
   };
 })();

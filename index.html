@@ -3456,6 +3456,8 @@
     <span class="escala-mes-dica-militares"></span>
     <span class="escala-mes-dica-estagiarios oculto"></span>
     <span class="escala-mes-dica-erros oculto"></span>
+    <!-- o dia em análise (o gráfico cinza da Escala): no lugar dos erros -->
+    <span class="escala-mes-dica-analisando oculto">Analisando as funções deste dia</span>
   </div>
 
   <!-- a linha de um erro da hora na dica do gráfico (escalas-celula.js; a cor pelo --erro ou --alerta) -->
@@ -3903,10 +3905,11 @@
     <button type="button" class="botao botao--primario escala-sub-aplicar"></button>
   </template>
 
-  <!-- ===== o cartão embaixo da linha do Dia (o menu do lápis; escalas-painel-linha.js e, na vaga sem ninguém,
-       escalas-painel-linha-cobrir.js): engloba a linha. No topo, a própria linha (o JS põe nela a função, o militar e o
-       horário da lista) com o X que fecha; embaixo, as perguntas do item do menu, cada uma na caixa numerada das
-       sub-telas (Guia visual › Ações e perguntas), só as que valem: Para qual função (Mudar para outra função, Pôr numa
+  <!-- ===== o cartão da linha do Dia (o menu do lápis; escalas-painel-linha.js e, na vaga sem ninguém,
+       escalas-painel-linha-cobrir.js): a moldura entra no lugar da linha, na coluna dela (a função continua à esquerda).
+       No topo, a própria linha (o JS põe nela o militar e o horário da lista) com o X que fecha; embaixo, as perguntas do
+       item do menu, sem caixa (a moldura já é a caixa) e numeradas só quando são duas ou mais (Guia visual › Ações e
+       perguntas), só as que valem: Para qual função (Mudar para outra função, Pôr numa
        função: a caixa Onde fica com as vagas sem ninguém e o Escolher a função, e a recusa em vermelho de quem não pode na
        função); o Militar (Pôr outro no lugar dele: só quem já está no dia) ou Quem cobre (Pôr um militar aqui: a Unidade
        e o Militar) e, conforme quem cobre, Folga em outro dia, Dia da folga (o calendário), Banco de horas ou Na unidade
@@ -3916,7 +3919,6 @@
   <template id="tpl-escala-linha">
     <div class="escala-linha">
       <div class="escala-linha-topo">
-        <span class="escala-linha-funcao"></span>
         <span class="escala-linha-pessoa"></span>
         <span class="escala-linha-horas"></span>
         <button type="button" class="botao-discreto escala-linha-fechar" aria-label="Fechar a edição" data-dica="Fechar">
@@ -5647,6 +5649,14 @@
   </template>
 
   <!-- molde: o problema do afastamento, embaixo dos campos -->
+  <!-- molde: as folgas dos dias do afastamento, que o Salvar cancela (afastamentos-campos.js) -->
+  <template id="tpl-afastamento-folgas">
+    <div class="nota nota--alerta oculto" role="status" data-af-folgas>
+      <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
+      <span class="nota-texto"></span>
+    </div>
+  </template>
+
   <template id="tpl-afastamento-nota">
     <div class="nota nota--erro oculto" data-af-nota>
       <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
@@ -6094,13 +6104,15 @@
     </div>
   </template>
 
-  <!-- a linha aberta do sobreaviso (o lápis ou o Adicionar): o Militar, com a lista na ordem da fila, ou o Horário. A
-       escolha entra no rascunho na hora; o X fecha -->
+  <!-- a linha aberta do sobreaviso (o lápis ou o Adicionar), a mesma moldura do cartão da linha do Dia: no lápis, o topo
+       é a própria linha (o militar e o horário, do JS) e embaixo a pergunta, o Militar (com a lista na ordem da fila) ou o
+       Horário; no Adicionar, o campo do Militar vai para o topo, no lugar do nome. A escolha entra no rascunho na hora; o
+       X fecha -->
   <template id="tpl-escala-sobreaviso-editar">
     <div class="escala-linha escala-sobreaviso-editar">
       <div class="escala-linha-topo">
-        <span class="escala-linha-funcao">Sobreaviso</span>
         <span class="escala-linha-pessoa"></span>
+        <span class="escala-linha-horas"></span>
         <button type="button" class="botao-discreto escala-linha-fechar" aria-label="Fechar a edição" data-dica="Fechar">
           <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
         </button>

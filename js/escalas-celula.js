@@ -99,8 +99,17 @@
     return {
       sucesso: (cs.getPropertyValue('--sucesso') || '').trim(),
       alerta: (cs.getPropertyValue('--alerta') || '').trim(),
-      erro: (cs.getPropertyValue('--erro') || '').trim()
+      erro: (cs.getPropertyValue('--erro') || '').trim(),
+      /* o dia em análise (escalas-atualizando.js): as barras sem a cor do estado */
+      cinza: (cs.getPropertyValue('--borda-forte') || '').trim()
     };
+  }
+
+  /* o dia da célula do gráfico está em análise na Escala (a conta ainda não ficou pronta): o gráfico sai cinza */
+  function emAnalise(grafico) {
+    var cel = grafico.closest ? grafico.closest('.escala-mes-celula') : null;
+    var A = RosterWork.escalaAtualizando;
+    return !!(cel && A && A.emAnalise && A.emAnalise(cel.dataset.unidadeId, cel.dataset.iso));
   }
 
   /* retângulo com só os cantos de cima arredondados (navegador sem roundRect: cantos retos) */
@@ -131,6 +140,7 @@
 
     var tema = temaGrafico || (temaGrafico = lerTema());
     var erro = grafico.dataset.erro || '';   // por hora: 1 = sem função (vermelho), 2 = ressalva (amarelo), outro = ok (verde)
+    var cinza = emAnalise(grafico);   // em análise: as barras cinza, sem os erros (que ainda vão ser refeitos)
     var vao = Math.round(BARRA_VAO * dpr), raio = BARRA_RAIO * dpr, linha = Math.round(BARRA_LINHA * dpr);
     var passo = (Wf + vao) / 24;   // uma hora = barra + vão
     var util = Hf - Math.round(dpr);   // 1px de folga no topo, para a linha não encostar na borda do canvas
@@ -139,7 +149,7 @@
     ctx.clearRect(0, 0, Wf, Hf);
     for (var h = 0; h < 24; h++) {
       var n = Number(cob[h]) || 0;
-      var marca = erro.charAt(h);
+      var marca = cinza ? '0' : erro.charAt(h);
       /* hora sem ninguém de serviço: sem barra; com erro vermelho (a companhia sem Oficial de Área), a barra baixinha */
       if (n <= 0 && marca !== '1') continue;
       var altura = n > 0 ? Math.max(Math.round(BARRA_MINIMA * dpr), Math.round(Math.min(n, max) / max * util))
@@ -147,7 +157,7 @@
       /* bordas da barra no pixel físico inteiro: o vão sai sempre nítido e do mesmo tamanho */
       var x = Math.round(h * passo), largura = Math.round((h + 1) * passo - vao) - x, y = Hf - altura;
       var problema = marca === '1' || marca === '2';
-      ctx.fillStyle = marca === '1' ? tema.erro : marca === '2' ? tema.alerta : tema.sucesso;
+      ctx.fillStyle = cinza ? tema.cinza : marca === '1' ? tema.erro : marca === '2' ? tema.alerta : tema.sucesso;
       /* corpo claro (forte na hora com o mouse em cima) + linha forte no topo, na mesma cor */
       ctx.globalAlpha = h === horaCursor ? OPACIDADE_HOVER : (problema ? OPACIDADE_PROBLEMA : OPACIDADE_OK);
       retanguloTopoRedondo(ctx, x, y, largura, altura, raio);
@@ -249,8 +259,12 @@
         dica.querySelector('.escala-mes-dica-militares').textContent = t.militares(rotuloHora(hora), n);
         linhaEstagiarios.textContent = estagiarios > 0 ? t.estagiarios(estagiarios) : '';
         linhaEstagiarios.classList.toggle('oculto', !(estagiarios > 0));
+        /* o dia em análise: no lugar dos erros (que ainda vão ser refeitos), a frase da análise */
+        var analisando = emAnalise(g);
+        dica.querySelector('.escala-mes-dica-analisando').classList.toggle('oculto', !analisando);
+        if (analisando) { erroDe = null; preencherErros(dica, []); }
         /* os erros da hora: refeitos quando muda o gráfico ou a hora, ou enquanto a lista não chegou */
-        if (g !== erroDe || hora !== erroHora || !erroPronto) {
+        else if (g !== erroDe || hora !== erroHora || !erroPronto) {
           var erros = RosterWork.escalasCelulaErros ? RosterWork.escalasCelulaErros.daHora(g, hora) : [];
           erroDe = g; erroHora = hora; erroPronto = erros !== null;
           preencherErros(dica, erros || []);
@@ -559,6 +573,11 @@
     linhasDoOficial: linhasDoOficial,
     oficialLido: function (iso) { return oficialLido[iso]; },
     montarGrafico: montarGrafico,
+    /* pinta de novo o gráfico de uma célula (o dia entrou em análise ou saiu dela: escalas-atualizando.js) */
+    pintar: function (celula) {
+      var g = celula && celula.querySelector('.escala-mes-grafico');
+      if (g) pintarGrafico(g, null);
+    },
     /* os estagiários de cada hora, da leitura do mês (a dica da faixa) */
     guardarEstagiarios: guardarEstagiarios,
     estagiariosDoDia: estagiariosDoDia,

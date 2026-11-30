@@ -512,7 +512,8 @@
 
 /* as linhas da dica: a hora e os militares; embaixo, os estagiários que não são efetivo (só na hora que tem) */
 .escala-mes-dica-militares,
-.escala-mes-dica-estagiarios {
+.escala-mes-dica-estagiarios,
+.escala-mes-dica-analisando {
   display: block;
 }
 
@@ -709,9 +710,8 @@
   text-align: center;
 }
 
-/* os dias que ainda podem mudar (escalas-atualizando.js): a nota no alto da grade e a borda amarela por dentro do dia, sem
-   mudar o tamanho (como a do dia não salvo). Na caixa do pelotão no dia, no bloco inteiro do pelotão do Calendário, no
-   cabeçalho do dia dos Militares e no dia da Minha escala. A barra fica no meio da altura da frase */
+/* os dias que ainda podem mudar (escalas-atualizando.js): a nota no alto da grade. A barra fica no meio da altura da
+   frase */
 .escala-atualizando {
   align-items: center;
   margin: 12px 16px 0;
@@ -728,6 +728,26 @@
   margin: 12px 16px 0;
 }
 
+/* o dia em análise nas grades de célula (escalas-atualizando.js): quem está de serviço já vem certo; o gráfico fica cinza
+   (escalas-celula.js) e respira até a conta ficar pronta e, no dia que a fila ainda vai refazer, respiram também o
+   Oficial de Área do título e as linhas do sobreaviso. A animação é a do esqueleto (geral-esqueleto.css) */
+.escala-mes-celula--analise .escala-mes-grafico,
+.escala-mes-celula--fila .linha-escalado--sobreaviso,
+.escala-oficial--analisando {
+  animation: esqueleto-respira 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .escala-mes-celula--analise .escala-mes-grafico,
+  .escala-mes-celula--fila .linha-escalado--sobreaviso,
+  .escala-oficial--analisando {
+    animation: none;
+  }
+}
+
+/* a borda amarela por dentro do dia que ainda pode mudar, sem mudar o tamanho (como a do dia não salvo): na célula da
+   Extrajornada (extrajornada-atualizando.js) e no bloco inteiro do pelotão do calendário dela, no cabeçalho do dia dos
+   Militares e no dia da Minha escala (o dia que a fila ainda vai refazer) */
 .escala-mes-celula--atualizando,
 .escala-calendario-unidade:has(> .escala-mes-celula--atualizando),
 .escala-mil-dia--atualizando,

@@ -37,11 +37,16 @@
   display: none;
 }
 
-/* sem a borda amarela do dia da Escala que ainda pode mudar (escalas-atualizando.js): a Op. Verão é lida sempre na hora */
-.escala-pagina--op-verao .escala-mes-celula--atualizando::after,
-.escala-pagina--op-verao .escala-calendario-unidade:has(> .escala-mes-celula--atualizando)::after,
+/* sem a análise e sem a borda amarela do dia da Escala que ainda pode mudar (escalas-atualizando.js): a Op. Verão é lida
+   sempre na hora */
 .escala-pagina--op-verao .escala-mil-dia--atualizando::after {
   content: none;
+}
+
+.escala-pagina--op-verao .escala-mes-celula--analise .escala-mes-grafico,
+.escala-pagina--op-verao .escala-mes-celula--fila .linha-escalado--sobreaviso,
+.escala-pagina--op-verao .escala-oficial--analisando {
+  animation: none;
 }
 
 /* sem a Minha escala, a divisória que a separava das outras abas sai */
