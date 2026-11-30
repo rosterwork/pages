@@ -9,8 +9,9 @@
    a prévia do rascunho de agora (o Desfazer andou com ele fechado, a
    sub-tela está aberta ou a prévia não chegou) traz só a conta, com o
    que fazer para ver. As Guarnições e o Sobreaviso do dia, uma linha
-   com a conta no grupo dele; a Extrajornada e os afastamentos, uma
-   linha cada, no grupo sem título do fim. Aberta, a lista se refaz a
+   com a conta no grupo dele; as trocas canceladas, uma linha por troca
+   (a frase do escalas-rascunho-trocas.js), e a Extrajornada e os
+   afastamentos, uma linha cada, no grupo sem título do fim. Aberta, a lista se refaz a
    cada mudança do rascunho e quando a prévia de um dia chega; sem
    nada, fecha.
    Não cria HTML (clona os moldes do index.html) nem escreve estilo.
@@ -74,7 +75,7 @@
       grupo(lugar, titulo(d), linhas);
       n++;
     });
-    var fim = [];
+    var fim = (p.trocas || []).slice();
     if (p.extra) fim.push(L.parte(L.extrajornada, p.extra));
     if (p.afastamentos) fim.push(L.parte(L.afastamentos, p.afastamentos));
     if (fim.length) { grupo(lugar, '', fim); n++; }

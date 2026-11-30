@@ -1484,6 +1484,9 @@
             : 'O serviço do ' + militar + ' foi trocado ' + vezes + ' vezes neste dia.';
         },
         cancelarTrocaOpcao: function (outros, rw) { return 'Com ' + lista('o', outros) + ', ' + rw; },
+        /* a linha do cancelamento na lista do rodapé (escalas-rascunho-trocas.js): a troca, ou as várias trocas do registro */
+        cancelarTrocaRodape: function (a, b, rw) { return 'Cancelar a troca do ' + a + ' com o ' + b + ', ' + rw; },
+        cancelarTrocasRodape: function (nomes, rw) { return 'Cancelar as trocas do ' + rw + ', entre ' + lista('o', nomes); },
         cancelarTrocasCom: function (outros, rw, dias) { return 'Com ' + lista('o', outros) + ', ' + rw + ': ' + dias + ' dias.'; },
         cancelarTrocaVolta: function (militar) { return 'O ' + militar + ' volta a trabalhar'; },
         cancelarTrocaNoLugar: function (cumpre, noLugarDe, horas) { return cumpre + ' no lugar de ' + noLugarDe + (horas ? ', ' + horas : ''); },
@@ -1491,8 +1494,7 @@
         cancelarTrocasTodas: 'Cancelando todas, cada um volta aos próprios dias.',
         cancelarTrocasPassou: 'Os dias que já passaram ficam como estão. Para mudar os outros, use o Mudar só alguns dias.',
         cancelarTrocaVelha: function (data) { return 'O cancelamento mexe no dia ' + data + ', de mais de 7 dias atrás, que não pode mais mudar.'; },
-        cancelarTrocaNaoVale: 'Esta troca não está mais valendo. Abra o painel do dia para ver como ele está.',
-        cancelarTrocaSalveAntes: 'Salve as alterações antes de cancelar a troca.'
+        cancelarTrocaNaoVale: 'Esta troca não está mais valendo. Abra o painel do dia para ver como ele está.'
       },
       /* Mudar o dia do serviço (o menu Editar o dia; escalas-painel-mudar-dia.js): a lista Quem, o mês em miniatura, o
          horário, o Onde fica e os avisos */

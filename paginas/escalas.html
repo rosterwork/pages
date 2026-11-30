@@ -724,12 +724,12 @@
 </template>
 
 <!-- a caixa 2 do Cancelar a troca, da linha riscada de quem saiu numa troca e da linha de quem entrou por troca
-     (escalas-celula-cancelar-troca.js). Com mais de uma troca dele no dia, primeiro o Qual troca (uma bolinha por troca,
+     (escalas-celula-cancelar-troca.js), sem botão (a caixa ao lado não tem: o cancelamento vai para o rascunho, o X
+     desiste e o Salvar do rodapé grava). Com mais de uma troca dele no dia, primeiro o Qual troca (uma bolinha por troca,
      com quem e o RW, no molde tpl-escala-remover-parte; os textos vêm do JS), e a caixa do Cancelar a troca abre com a
-     resposta, levando os botões junto. A caixa do Cancelar a troca: com quem é e o RW, os dias da troca (o molde do dia
-     do Remover do dia, numa linha só; os textos vêm do JS), a nota (as várias trocas, a troca sem dia de devolução ou o
-     dia que já passou), o Mudar só alguns dias das várias trocas (abre o painel da troca no Editar), a recusa e os
-     botões (Cancelar a troca, ou Cancelar todas nas várias trocas) -->
+     resposta. A caixa do Cancelar a troca: com quem é e o RW, os dias da troca (o molde do dia do Remover do dia, numa
+     linha só; os textos vêm do JS), a nota (as várias trocas, a troca sem dia de devolução ou o dia que já passou), o
+     Mudar só alguns dias das várias trocas (abre o painel da troca no Editar) e a recusa -->
 <template id="tpl-escala-celula-cancelar-troca">
   <div class="escala-celula-perguntas">
     <div class="grupo-caixa pergunta-linha escala-cancelar-troca-qual oculto">
@@ -746,11 +746,6 @@
       <div class="nota nota--erro escala-cancelar-troca-erro oculto">
         <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
         <span class="nota-texto"></span>
-      </div>
-      <div class="pergunta-linha-acoes">
-        <button type="button" class="botao escala-cancelar-troca-voltar">Voltar</button>
-        <button type="button" class="botao botao--primario escala-cancelar-troca-uma" disabled>Cancelar a troca</button>
-        <button type="button" class="botao botao--primario escala-cancelar-troca-todas oculto" disabled>Cancelar todas</button>
       </div>
     </div>
   </div>
