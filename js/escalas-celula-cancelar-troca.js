@@ -1,9 +1,14 @@
 /* ============================================================
    ESCALAS — o Cancelar a troca da linha riscada de quem saiu numa
-   troca, na caixa 2 da célula da grade (escalas-celula-editar-
-   acoes.js chama). A caixa abre na hora, com os dias sendo buscados
-   (a troca e as outras do mesmo registro: fn_trocas_listar), e mostra
-   com quem é a troca e o RW:
+   troca e da linha de quem entrou por troca, na caixa 2 da célula da
+   grade (escalas-celula-editar-acoes.js chama). A caixa abre na hora,
+   com os dias sendo buscados (a troca e as outras do mesmo registro:
+   fn_trocas_listar). Com mais de uma troca dele no dia (o serviço
+   trocado duas vezes, ou ele no dia por duas trocas), primeiro o Qual
+   troca: uma bolinha por troca que ainda vale (com quem e o RW),
+   nenhuma marcada, com o Voltar e o Cancelar a troca desligado; a
+   resposta abre a caixa do Cancelar a troca, com os botões. A caixa
+   mostra com quem é a troca e o RW (com o Qual troca, só a bolinha):
    - a troca de um registro só: o dia em que cada um volta a trabalhar
      e o Cancelar a troca, que grava na hora (a confirmação é a
      própria caixa; o Voltar desiste). Sem dia de devolução, a nota de
@@ -30,6 +35,8 @@
   'use strict';
 
   var RW = window.RosterWork = window.RosterWork || {};
+
+  var conta = 0;   // nome único para as bolinhas do Qual troca de cada abertura
 
   function api() { return RW.escalasPainelEditar.sub; }
   function L() { return RW.mensagens.escala.linha; }
@@ -79,51 +86,100 @@
   }
 
   function abrir(botao, c) {
-    var a = c.a, t = ((a.cfg && a.cfg.trocas) || [])[0], el = RW.tpl('tpl-escala-celula-cancelar-troca');
-    if (!t || !el) return;
+    var a = c.a, cfg = a.cfg || {}, trocas = cfg.trocas || [], el = RW.tpl('tpl-escala-celula-cancelar-troca');
+    if (!trocas.length || !cfg.militar || !el) return;
     var q = function (s) { return el.querySelector(s); };
     var p = {
+      qual: q('.escala-cancelar-troca-qual'), qualAjuda: q('.escala-cancelar-troca-qual-ajuda'), qualLista: q('.escala-cancelar-troca-qual-lista'),
+      caixa: q('.escala-cancelar-troca'), acoes: q('.escala-cancelar-troca .pergunta-linha-acoes'),
       com: q('.escala-cancelar-troca-com'), dias: q('.escala-cancelar-troca-dias'), nota: q('.escala-cancelar-troca-nota'),
       alguns: q('.escala-cancelar-troca-alguns'), erro: q('.escala-cancelar-troca-erro'), voltar: q('.escala-cancelar-troca-voltar'),
       uma: q('.escala-cancelar-troca-uma'), todas: q('.escala-cancelar-troca-todas')
     };
-    var iso = api().iso();
+    /* cpf: quem foi clicado (quem saiu ou quem entrou); escolha: a troca que a caixa do Cancelar a troca mostra */
+    var iso = api().iso(), cpf = cfg.militar.cpf, escolha = null;
     a.acao = 'cancelar-troca';
     a.botao = botao;
     a.el2 = el;
     function vale() { return c.a === a && a.el2 === el; }
 
+    /* a caixa do Cancelar a troca aparece e os botões vão com ela (com o Qual troca, eles esperam lá em cima) */
+    function abrirCaixa() {
+      p.caixa.classList.remove('oculto');
+      p.caixa.appendChild(p.acoes);
+    }
+
     function mostrarErro(texto) {
+      p.qual.classList.add('oculto');
+      abrirCaixa();
       p.dias.textContent = '';
       p.erro.querySelector('.nota-texto').textContent = texto;
       p.erro.classList.remove('oculto');
     }
 
-    /* o Voltar desiste: a caixa 2 fecha e o menu fica */
+    /* o Voltar desiste: a caixa 2 fecha e o menu fica. Cancelar grava a troca escolhida */
     p.voltar.addEventListener('click', function () { if (vale()) { a.acao = null; a.caixa.fecharSegunda(); } });
-    RW.etapas.frase(p.dias, 'trocaDias');
+    p.uma.addEventListener('click', function () { if (escolha) cancelar(escolha.esta); });
+    p.todas.addEventListener('click', function () { if (escolha) cancelar(escolha.esta); });
+    p.alguns.addEventListener('click', function () { if (escolha) mudarAlguns(escolha.esta); });
+    /* mais de uma troca dele no dia: primeiro o Qual troca, com os botões, e a caixa do Cancelar a troca só com a resposta */
+    if (trocas.length > 1) {
+      p.qual.classList.remove('oculto');
+      p.caixa.classList.add('oculto');
+      p.qual.appendChild(p.acoes);
+    }
+    RW.etapas.frase(trocas.length > 1 ? p.qualLista : p.dias, 'trocaDias');
     a.caixa.segunda(botao, el, textoDo(botao));
 
     /* a troca grava fora do rascunho do dia: com alteração não salva, salva antes (como o Registrar troca) */
     if (RW.escalasPainelSalvar && RW.escalasPainelSalvar.contar()) { mostrarErro(L().cancelarTrocaSalveAntes); return; }
 
+    /* as trocas dele no dia que ainda valem, cada uma com as aprovadas do mesmo registro */
     function ler() {
+      var lugar = p.caixa.classList.contains('oculto') ? p.qualLista : p.dias;
       p.erro.classList.add('oculto');
-      RW.etapas.frase(p.dias, 'trocaDias');
+      RW.etapas.frase(lugar, 'trocaDias');
       RW.trocasDados.listar([api().unidadeId()]).then(function (lista) {
         if (!vale()) return;
-        var todas = Array.isArray(lista) ? lista : [];
-        var esta = todas.filter(function (x) { return x.troca_id === t.troca_id; })[0];
-        if (!esta || esta.status !== 'aprovada') { mostrarErro(L().cancelarTrocaNaoVale); return; }
-        montar(esta, todas.filter(function (x) { return x.registro_id === esta.registro_id && x.status === 'aprovada'; }));
+        var todas = Array.isArray(lista) ? lista : [], valem = [];
+        trocas.forEach(function (t) {
+          var esta = todas.filter(function (x) { return x.troca_id === t.troca_id; })[0];
+          if (!esta || esta.status !== 'aprovada') return;
+          valem.push({ t: t, esta: esta, doRegistro: todas.filter(function (x) { return x.registro_id === esta.registro_id && x.status === 'aprovada'; }) });
+        });
+        if (!valem.length) { mostrarErro(L().cancelarTrocaNaoVale); return; }
+        if (valem.length > 1) { montarQual(valem); return; }
+        p.qual.classList.add('oculto');
+        abrirCaixa();
+        montar(valem[0]);
       }, function () {
         if (!vale()) return;
-        p.dias.textContent = '';
-        p.dias.appendChild(RW.falha.bloco(RW.mensagens.escala.falhaCarregar, ler));
+        lugar.textContent = '';
+        lugar.appendChild(RW.falha.bloco(RW.mensagens.escala.falhaCarregar, ler));
       });
     }
 
-    function montar(esta, doRegistro) {
+    /* o Qual troca: uma bolinha por troca (com quem e o RW), nenhuma marcada; a resposta abre a caixa do Cancelar a troca */
+    function montarQual(valem) {
+      var nome = 'escala-cancelar-troca-qual-' + (++conta);
+      p.qualAjuda.textContent = L().cancelarTrocaVezes(nomeDe(cfg.militar.grad, cfg.militar.nome), valem.length, cfg.tipo === 'militar');
+      p.qualLista.textContent = '';
+      valem.forEach(function (v) {
+        var op = RW.tpl('tpl-escala-remover-parte');
+        if (!op) return;
+        var r = op.querySelector('input');
+        r.name = nome;
+        r.value = v.esta.troca_id;
+        r.addEventListener('change', function () { if (r.checked && vale()) { abrirCaixa(); montar(v); } });
+        op.querySelector('.escala-remover-parte-texto').textContent =
+          L().cancelarTrocaOpcao(outrosDe([v.esta], cpf), L().trocaRw(v.esta.registro_numero, v.esta.registro_ano));
+        p.qualLista.appendChild(op);
+      });
+    }
+
+    /* a caixa do Cancelar a troca com a troca v = { t (a da leitura do dia), esta (a da lista), doRegistro } */
+    function montar(v) {
+      var t = v.t, esta = v.esta, doRegistro = v.doRegistro;
       var varias = doRegistro.length > 1, dias = diasDe(doRegistro), hj = hoje(), limite = RW.escalasPainelCiclo.limite();
       var velho = dias.filter(function (d) { return d.data < limite; })[0];
       var passou = dias.some(function (d) { return d.data < hj; });
@@ -133,8 +189,12 @@
         c.abrirPainel(t.entra, { fazerAcao: { acao: 'remover-dia', trocaId: t.troca_id } });
         return;
       }
-      var rw = L().trocaRw(esta.registro_numero, esta.registro_ano), outros = outrosDe(doRegistro, t.cpf);
+      escolha = v;
+      p.erro.classList.add('oculto');
+      var rw = L().trocaRw(esta.registro_numero, esta.registro_ano), outros = outrosDe(doRegistro, cpf);
       p.com.textContent = varias ? L().cancelarTrocasCom(outros, rw, dias.length) : L().cancelarTrocaCom(outros, rw);
+      /* com o Qual troca, a bolinha já diz com quem e o RW */
+      p.com.classList.toggle('oculto', !p.qual.classList.contains('oculto'));
       p.dias.textContent = '';
       dias.forEach(function (d) {
         var linha = RW.tpl('tpl-escala-remover-troca-dia');
@@ -159,9 +219,6 @@
       p.todas.classList.toggle('oculto', !varias || passou);
       p.uma.disabled = !!velho;
       p.todas.disabled = !!velho;
-      p.uma.addEventListener('click', function () { cancelar(esta); });
-      p.todas.addEventListener('click', function () { cancelar(esta); });
-      p.alguns.addEventListener('click', function () { mudarAlguns(esta); });
     }
 
     /* grava pelo mesmo código da página Trocas; a escala é refeita: o cartão das etapas na hora */

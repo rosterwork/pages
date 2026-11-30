@@ -68,8 +68,9 @@
    neste dia (ele não trabalha em nenhum dos dois dias, a pergunta do
    banco de horas embaixo da linha). Na linha riscada da célula de quem
    saiu numa troca: o Cancelar a troca (a caixa 2 dele,
-   escalas-celula-cancelar-troca.js; sempre que a linha é de uma troca
-   só, como quer que esteja quem entrou) e este dia como o
+   escalas-celula-cancelar-troca.js, como quer que esteja quem entrou;
+   com mais de uma troca, ela pergunta Qual troca; o mesmo item também
+   na linha de quem entrou por troca, na célula) e este dia como o
    último serviço dele: o Mudar e o Remover da guarnição ou, com a
    saída marcada depois dele, o Mudar e o Cancelar a saída; no dia da
    entrada dele, o Mudar e o Cancelar a entrada no lugar do Remover e
@@ -103,7 +104,8 @@
    (a célula usa as mesmas).
    cfg = { tipo: 'funcao' | 'papel' | 'exibida' (as outras linhas dos blocos só
    para ver: só a parte do dia) | 'vaga' | 'sem' | 'folga' | 'militar'
-   (a linha da aba Estagiários) | 'fora' (remanejado daqui para outra
+   (a linha da aba Estagiários; na célula, trocas = as trocas pelas quais ele está no dia, { troca_id, cpf de quem saiu,
+   entra }) | 'fora' (remanejado daqui para outra
    unidade) | 'saida' (quem saiu da guarnição; saida = a data da saída; ultimo e dias = o último serviço e os dias do
    Mudar a saída, só na saída à mão) | 'trocado' (quem saiu numa troca, na célula; trocas = as trocas dele no dia, a lista
    trocados da leitura do dia) | 'companhia' (o Oficial de Área da companhia na Central do
@@ -172,14 +174,14 @@
     if (r['onde-estagio']) { r['registrar-troca'] = false; r['mudar-unidade'] = false; }
   }
 
-  /* a linha riscada de quem saiu numa troca (cfg.trocas, da leitura do dia): o Cancelar a troca, com uma troca só, como
-     quer que esteja quem entrou no lugar dele (de folga, remanejado ou em outra troca; a caixa 2 dele,
-     escalas-celula-cancelar-troca.js); e este dia como o último serviço dele na guarnição, quando o dia era da guarnição:
-     o Remover da guarnição ou, com a saída já marcada depois dele, o Mudar e o Cancelar a saída. Até 7 dias atrás, como
-     toda mudança */
+  /* a linha riscada de quem saiu numa troca (cfg.trocas, da leitura do dia): o Cancelar a troca, como quer que esteja
+     quem entrou no lugar dele (de folga, remanejado ou em outra troca; a caixa 2 dele, escalas-celula-cancelar-troca.js,
+     que pergunta Qual troca quando o serviço foi trocado mais de uma vez); e este dia como o último serviço dele na
+     guarnição, quando o dia era da guarnição: o Remover da guarnição ou, com a saída já marcada depois dele, o Mudar e o
+     Cancelar a saída. Até 7 dias atrás, como toda mudança */
   function itensDaTroca(cfg, r) {
     var RW = RosterWork, cpf = cfg.militar.cpf, trocas = cfg.trocas || [];
-    r['cancelar-troca'] = trocas.length === 1 && !!RW.escalasCelulaCancelarTroca;
+    r['cancelar-troca'] = trocas.length > 0 && !!RW.escalasCelulaCancelarTroca;
     var C = RW.escalasPainelCiclo;
     if (!C || ed().iso() < C.limite()) return;
     var marcada = C.saidaMarcada(cpf);
@@ -206,6 +208,10 @@
       var X = RosterWork.escalasCelulaExtra, m = cfg.militar;
       if (cfg.tipo === 'militar' && m && X && ed().mudancaNoRascunho(m.cpf) !== 'vem'
           && X.podeAbrir({ unidadeId: ed().unidadeId(), iso: ed().iso() }, m.cpf)) c['mudar-extra'] = true;
+      /* quem entrou por troca (cfg.trocas, as trocas pelas quais ele está no dia): o mesmo Cancelar a troca da linha
+         riscada de quem saiu (escalas-celula-cancelar-troca.js) */
+      if (cfg.tipo === 'militar' && m && (cfg.trocas || []).length && RosterWork.escalasCelulaCancelarTroca
+          && ed().mudancaNoRascunho(m.cpf) !== 'vem') c['cancelar-troca'] = true;
       /* o Adicionar afastamento e o Adicionar autorização de viagem, já com ele: quem é da unidade, onde o pelotão também
          tem os dois (escalas-celula-editar-acoes.js) */
       var C = RosterWork.escalasCelulaAcoes;

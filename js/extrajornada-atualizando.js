@@ -2,9 +2,11 @@
    EXTRAJORNADA — os dias que ainda podem mudar
    O mês vem da cópia guardada, como a grade da Escala: o dia que
    mudou há pouco vem da versão de antes. Com dia do mês que ainda vai
-   mudar (escala_dias_atualizando: na fila do recálculo ou esperando a
-   cópia), a nota amarela no alto e a borda amarela no pelotão do dia,
-   a mesma da Escala (escalas-mes.css), nas abas Distribuição, Ajustes
+   mudar (escala_dias_atualizando: na fila do recálculo, esperando a
+   cópia ou só a parte dela sem as extras, que a abertura do mês põe na
+   frente da rotina do banco), a nota amarela no alto e a borda
+   amarela no pelotão do dia, a mesma da Escala (escalas-mes.css), nas
+   abas Distribuição, Ajustes
    e Extras do mês. A borda fica até o mês ser lido de novo: a página
    não troca o dia sozinho, lê o mês inteiro quando todos ficam
    prontos, com os rascunhos por cima (extrajornada-organizar.js). A
@@ -82,7 +84,7 @@
     if (!naPagina() || !d || treinando() || !RW.escalasDados) { dias = {}; marcar(); return; }
     var comp = d.competencia, meu = ++token;
     var ids = (d.unidades || []).map(function (x) { return x.id; });
-    RW.escalasDados.lerDiasAtualizando(ids, comp, fimDoMes(comp)).then(function (lista) {
+    RW.escalasDados.lerDiasAtualizando(ids, comp, fimDoMes(comp), true).then(function (lista) {
       var agora = tela && tela.dados();
       if (meu !== token || !naPagina() || !agora || agora.competencia !== comp) return;
       /* sem a leitura (falha), fica como está e confere de novo */

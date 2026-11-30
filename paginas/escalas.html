@@ -133,8 +133,9 @@
        (escalas-extra-servico.js) -->
   <div class="escala-extra-servico-aviso oculto" id="escala-extra-servico-aviso"></div>
 
-  <!-- com dia à vista que ainda pode mudar: a nota amarela com a barra (o texto, com as unidades, vem do
-       escalas-atualizando.js); esses dias ficam com a borda amarela -->
+  <!-- no Militares e na Minha escala, com dia à vista que a fila ainda vai refazer: a nota amarela com a barra (o texto,
+       com as unidades, vem do escalas-atualizando.js); esses dias ficam com a borda amarela. Nas grades de célula, o
+       gráfico cinza do dia basta -->
   <div class="nota nota--alerta escala-atualizando oculto" role="status">
     <span class="cobertura-viva cobertura-viva--curta" aria-hidden="true"></span>
     <span class="nota-texto escala-atualizando-texto"></span>
@@ -722,12 +723,20 @@
   <div class="escala-celula-perguntas"></div>
 </template>
 
-<!-- a caixa 2 do Cancelar a troca, da linha riscada de quem saiu numa troca (escalas-celula-cancelar-troca.js): com quem é
-     e o RW, os dias da troca (o molde do dia do Remover do dia, numa linha só; os textos vêm do JS), a nota (as várias
-     trocas, a troca sem dia de devolução ou o dia que já passou), o Mudar só alguns dias das várias trocas (abre o painel
-     da troca no Editar), a recusa e os botões (Cancelar a troca, ou Cancelar todas nas várias trocas) -->
+<!-- a caixa 2 do Cancelar a troca, da linha riscada de quem saiu numa troca e da linha de quem entrou por troca
+     (escalas-celula-cancelar-troca.js). Com mais de uma troca dele no dia, primeiro o Qual troca (uma bolinha por troca,
+     com quem e o RW, no molde tpl-escala-remover-parte; os textos vêm do JS), e a caixa do Cancelar a troca abre com a
+     resposta, levando os botões junto. A caixa do Cancelar a troca: com quem é e o RW, os dias da troca (o molde do dia
+     do Remover do dia, numa linha só; os textos vêm do JS), a nota (as várias trocas, a troca sem dia de devolução ou o
+     dia que já passou), o Mudar só alguns dias das várias trocas (abre o painel da troca no Editar), a recusa e os
+     botões (Cancelar a troca, ou Cancelar todas nas várias trocas) -->
 <template id="tpl-escala-celula-cancelar-troca">
   <div class="escala-celula-perguntas">
+    <div class="grupo-caixa pergunta-linha escala-cancelar-troca-qual oculto">
+      <span class="rotulo-secao">Qual troca</span>
+      <span class="subtela-ajuda escala-cancelar-troca-qual-ajuda"></span>
+      <div class="escala-marcar-lista escala-cancelar-troca-qual-lista"></div>
+    </div>
     <div class="grupo-caixa pergunta-linha escala-cancelar-troca">
       <span class="rotulo-secao">Cancelar a troca</span>
       <span class="subtela-ajuda escala-cancelar-troca-com"></span>

@@ -24,9 +24,10 @@
      folga e Desfazer a mudança (escalas-painel-linha-menu, os mesmos do
      painel; uma linha riscada por folga e por mudança de dia), o
      pontual que sai sem pergunta e a mudança de dia ainda no rascunho;
-   - o Cancelar a troca da linha riscada, na caixa 2 dele
-     (escalas-celula-cancelar-troca.js: os dias da troca, o Cancelar a
-     troca ou o Cancelar todas, na hora, e o Mudar só alguns dias);
+   - o Cancelar a troca da linha riscada e da linha de quem entrou por
+     troca, na caixa 2 dele (escalas-celula-cancelar-troca.js: o Qual
+     troca, com mais de uma, os dias da troca, o Cancelar a troca ou o
+     Cancelar todas, na hora, e o Mudar só alguns dias);
    - o Adicionar afastamento e o Adicionar autorização de viagem do
      nome (quem é da unidade) e do Fora da escala: os do pelotão, já
      com ele, sem a pergunta Militar;
@@ -577,7 +578,8 @@
     'mudar-dia': mudarDia,
     'mudar-unidade': mudarUnidade,
     'registrar-troca': painelNo('registrar-troca'),
-    /* a linha riscada de quem saiu numa troca: a caixa 2 do Cancelar a troca (escalas-celula-cancelar-troca.js) */
+    /* a linha riscada de quem saiu numa troca e a de quem entrou por troca: a caixa 2 do Cancelar a troca
+       (escalas-celula-cancelar-troca.js) */
     'cancelar-troca': function (botao, c) { RW.escalasCelulaCancelarTroca.abrir(botao, c); },
     /* a caixa 2 com a pergunta se ele sai daqui ou fica nas duas (o cartão da célula, sem o horário); a resposta faz */
     'oficial-area': function (botao, c) {

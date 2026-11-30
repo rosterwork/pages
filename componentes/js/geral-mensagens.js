@@ -996,8 +996,8 @@
       /* Minha escala: a guarnição dele hoje, em cima do mês (afastado, a data da volta: "Volta na guarnição B em 03/12") */
       minhaGuarnicao: function (letra) { return 'Você é da guarnição ' + letra; },
       minhaGuarnicaoVolta: function (letra, data) { return 'Volta na guarnição ' + letra + ' em ' + data; },
-      /* a nota do alto, com dia à vista que ainda pode mudar (o gráfico cinza nas grades; a borda amarela no Militares e
-         na Minha escala) */
+      /* a nota do alto do Militares e da Minha escala, com dia de borda amarela à vista (nas grades de célula, o gráfico
+         cinza basta) */
       atualizando: function (unidades) {
         return 'Atualizando a escala (' + juntarComE(unidades) + '). Os dias em análise ainda podem mudar e se ajustam sozinhos em instantes.';
       },
@@ -1476,6 +1476,14 @@
         /* Cancelar a troca, a caixa 2 da linha riscada (escalas-celula-cancelar-troca.js): com quem e o RW, os dias e as
            notas; outros = os nomes dos outros militares da troca */
         cancelarTrocaCom: function (outros, rw) { return 'Com ' + lista('o', outros) + ', ' + rw + '. Cada um volta ao próprio dia.'; },
+        /* o Qual troca (mais de uma troca dele no dia): a frase de cima (entrou: ele está no dia por elas; senão, o
+           serviço dele foi trocado) e uma bolinha por troca */
+        cancelarTrocaVezes: function (militar, n, entrou) {
+          var vezes = n === 2 ? 'duas' : n === 3 ? 'três' : String(n);
+          return entrou ? 'O ' + militar + ' está neste dia por ' + vezes + ' trocas.'
+            : 'O serviço do ' + militar + ' foi trocado ' + vezes + ' vezes neste dia.';
+        },
+        cancelarTrocaOpcao: function (outros, rw) { return 'Com ' + lista('o', outros) + ', ' + rw; },
         cancelarTrocasCom: function (outros, rw, dias) { return 'Com ' + lista('o', outros) + ', ' + rw + ': ' + dias + ' dias.'; },
         cancelarTrocaVolta: function (militar) { return 'O ' + militar + ' volta a trabalhar'; },
         cancelarTrocaNoLugar: function (cumpre, noLugarDe, horas) { return cumpre + ' no lugar de ' + noLugarDe + (horas ? ', ' + horas : ''); },

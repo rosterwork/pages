@@ -5,7 +5,8 @@
    do Dia (escalas-painel-editar.js sem a lista: a mesma prévia e o
    mesmo Salvar do rodapé largo). O nome abre ao lado o menu dele no
    dia (a parte do dia do lápis da aba Funções, escalas-painel-linha-menu.js ›
-   menuDaCelula, com o Abrir o painel do dia); as linhas riscadas têm
+   menuDaCelula, com o Abrir o painel do dia; quem entrou por troca
+   também com o Cancelar a troca); as linhas riscadas têm
    o menu delas (a de quem saiu numa troca: Cancelar a troca, na caixa
    2 dele (escalas-celula-cancelar-troca.js), e Remover da guarnição,
    ou Mudar e Cancelar a saída, com este dia como o último serviço), o
@@ -280,7 +281,15 @@
       var mil = api().militarDoDia(cpf);
       if (mil) {
         var periodos = (mil.janelas || []).map(copiar);
-        return Object.assign(base, { tipo: 'militar', militar: { cpf: cpf, grad: mil.grad, nome: mil.nome, periodos: periodos }, periodos: periodos });
+        /* as trocas pelas quais ele está no dia (o Cancelar a troca da linha de quem entrou), com quem saiu (trocados) */
+        var trocas = [];
+        (mil.janelas || []).forEach(function (j) {
+          if (j.origem !== 'troca' || !j.troca_id || trocas.some(function (x) { return x.troca_id === j.troca_id; })) return;
+          var saiu = (dados.trocados || []).filter(function (x) { return x.troca_id === j.troca_id; })[0];
+          trocas.push({ troca_id: j.troca_id, cpf: saiu ? saiu.cpf : null, entra: cpf });
+        });
+        return Object.assign(base, { tipo: 'militar', militar: { cpf: cpf, grad: mil.grad, nome: mil.nome, periodos: periodos }, periodos: periodos,
+          trocas: trocas });
       }
     }
     return Object.assign(base, { tipo: 'nada', militar: { cpf: cpf, grad: '', nome: '', periodos: [] } });

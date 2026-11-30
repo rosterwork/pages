@@ -56,17 +56,23 @@
     return e;
   }
 
+  /* o dia em que só falta a parte da cópia sem as extras (escalas-atualizando.js): a conta dele ainda vai mudar */
+  function semPendente(cel) {
+    var A = RW.escalaAtualizando;
+    return !!(A && A.soSemPendente && A.soSemPendente(cel.dataset.unidadeId, cel.dataset.iso));
+  }
+
   /* a linha de uma célula: tira a que estiver e, marcada a opção, desenha a do gráfico de agora; com a conta dele ainda
-     pedida (à espera ou no ar), as casinhas cinzas no lugar */
+     pedida (à espera ou no ar) ou esperando a parte sem as extras, as casinhas cinzas no lugar */
   function desenhar(cel) {
     var velha = cel.querySelector('.falta-gente');
     if (velha) velha.parentNode.removeChild(velha);
     var g = cel.querySelector('.escala-mes-grafico'), k = chave(cel), d = dados[k];
     if (!ligada() || !g) return;
-    if (d && d.marca === marca(g)) {
+    if (d && d.marca === marca(g) && !semPendente(cel)) {
       var x = (cel.dataset.faltaExtras || '0,0,0,0').split(',').map(Number);
       RW.faltaGente.linha(g, RW.faltaGente.porHorario(d.sem, d.com, { 1: x[0], 2: x[1], 3: x[2], 4: x[3] }, g.dataset.erro));
-    } else if (pendentes[k] === marca(g) || lendo[k] === marca(g)) RW.faltaGente.carregando(g);
+    } else if (pendentes[k] === marca(g) || lendo[k] === marca(g) || semPendente(cel)) RW.faltaGente.carregando(g);
   }
 
   /* a célula pede a conta do banco (as que pedirem juntas vão numa leitura só); até ela chegar, as casinhas cinzas */
@@ -136,10 +142,12 @@
     if (ligada()) pedir(cel);
   }
 
-  /* a opção mudou: marcada, as células da tela desenham ou pedem a conta; desmarcada, as linhas somem */
+  /* a opção mudou: marcada, as células da tela desenham ou pedem a conta, e a conferência dos dias que ainda podem mudar
+     passa a trazer os que esperam a parte sem as extras; desmarcada, as linhas somem */
   function atualizar() {
     var sim = ligada();
     Array.prototype.forEach.call(celulas(), function (cel) { if (sim) pedir(cel); else desenhar(cel); });
+    if (sim && RW.escalaAtualizando) RW.escalaAtualizando.conferir();
   }
 
   /* a conta para a folha das grades (escalas-impressao-grade.js): a falta das unidades e dos dias que saem, lida no banco
@@ -171,6 +179,17 @@
     paraImpressao: paraImpressao,
     /* a cópia dos dias ficou pronta (escalas-atualizando.js): a célula refeita lê a conta de novo. chaves = ['unidade|dia'] */
     esquecer: function (chaves) { (chaves || []).forEach(function (k) { delete dados[k]; }); },
+    /* a parte sem as extras dos dias (escalas-atualizando.js): a linha do que passou a esperar por ela fica cinza, e a do
+       que ficou pronto lê a conta de novo (a célula não muda). esperam e prontos = ['unidade|dia'] */
+    semMudou: function (esperam, prontos) {
+      prontos.forEach(function (k) { delete dados[k]; });
+      if (!ligada()) return;
+      Array.prototype.forEach.call(celulas(), function (cel) {
+        var k = chave(cel);
+        if (prontos.indexOf(k) >= 0) pedir(cel);
+        else if (esperam.indexOf(k) >= 0) desenhar(cel);
+      });
+    },
     /* a página é nova (a visita): esquece a conta guardada e confere a opção */
     reiniciar: function () { dados = {}; pendentes = {}; lendo = {}; atualizar(); }
   };

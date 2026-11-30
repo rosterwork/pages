@@ -244,10 +244,13 @@
     })).then(function () { return grade; });
   }
 
-  /* os dias que ainda podem mudar (RPC escala_dias_atualizando): [{ unidade, data, fila }], fila = ainda vai ser refeito
-     (senão, já foi e só falta a cópia guardada); null em falha */
-  function lerDiasAtualizando(ids, inicio, fim) {
-    return RosterWork.apiFetch('/rest/v1/rpc/escala_dias_atualizando', { metodo: 'POST', corpo: { p_unidade_ids: ids, p_inicio: inicio, p_fim: fim } })
+  /* os dias que ainda podem mudar (RPC escala_dias_atualizando): [{ unidade, data, fila, so_sem }], fila = ainda vai ser
+     refeito (senão, já foi e só falta a cópia guardada); com comSem (quem usa a escala sem as extras: a Extrajornada e a
+     Falta de gente), também o dia em que só falta a parte sem as extras (so_sem); null em falha */
+  function lerDiasAtualizando(ids, inicio, fim, comSem) {
+    var corpo = { p_unidade_ids: ids, p_inicio: inicio, p_fim: fim };
+    if (comSem) corpo.p_com_sem = true;
+    return RosterWork.apiFetch('/rest/v1/rpc/escala_dias_atualizando', { metodo: 'POST', corpo: corpo })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
   }

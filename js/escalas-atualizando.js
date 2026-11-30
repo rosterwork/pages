@@ -1,24 +1,28 @@
 /* ============================================================
    ESCALAS — os dias que ainda podem mudar
-   A grade sai na hora, com a nota no alto. Há dois tipos de dia: na
-   fila (o recálculo ainda vai refazer) e já refeito (falta só a cópia
-   guardada; o dado real já está certo). Nas grades de célula, quem
-   está de serviço já vem certo (o banco lê agora o dia que mudou) e o
-   dia fica em análise: o gráfico cinza respira (escalas-celula.js) e,
-   no dia da fila, também o Oficial de Área do título e as linhas do
-   sobreaviso. No Militares e na Minha escala, o dia da fila fica com a
-   borda amarela. Com dia em análise na tela, a conferência (RPC
-   escala_dias_atualizando) volta de tempos em tempos e troca só as
-   células que ficaram prontas, sem o círculo e sem mexer na rolagem. O
-   dia na fila faz esperar o painel do dia (escalas-painel.js), a caixa
-   da célula e o Imprimir; o dia que o painel ou a caixa espera passa na
+   A grade sai na hora. Há dois tipos de dia: na fila (o recálculo
+   ainda vai refazer) e já refeito (falta só a cópia guardada; o dado
+   real já está certo). Nas grades de célula, quem está de serviço já
+   vem certo (o banco lê agora o dia que mudou) e o dia fica em
+   análise: o gráfico cinza respira (escalas-celula.js) e, no dia da
+   fila, também o Oficial de Área do título e as linhas do sobreaviso,
+   sem nota no alto. No Militares e na Minha escala, o dia da fila fica
+   com a borda amarela e a nota no alto. Com dia em análise na tela, a
+   conferência (RPC escala_dias_atualizando) volta de tempos em tempos e
+   troca só as células que ficaram prontas, sem o círculo e sem mexer
+   na rolagem. O dia na fila faz esperar o painel do dia
+   (escalas-painel.js), a caixa da célula e o Imprimir; o dia que o
+   painel ou a caixa espera passa na
    frente da fila (escala_dia_na_frente). O dia que o Salvar acabou de
    gravar fica certo na tela, fora da análise, enquanto a cópia dele é
-   refeita (salvou e certos).
+   refeita (salvou e certos). Com a Falta de gente marcada, a
+   conferência também traz o dia em que só falta a parte da cópia sem
+   as extras (a grade já está certa): a linha da Falta dele espera
+   (escalas-falta.js) e lê de novo quando ela fica pronta.
    API: RosterWork.escalaAtualizando.{ ligar, conferir, receberGrade,
    salvou, certos, atualizarCelula, pendente, certo, emAnalise,
-   naFilaNoDia, soCopia, esperar, primeiroNaFila, corrigir, aoImprimir,
-   conferirImpressao }
+   naFilaNoDia, soCopia, esperar, primeiroNaFila, soSemPendente,
+   corrigir, aoImprimir, conferirImpressao }
    ============================================================ */
 (function () {
   'use strict';
@@ -32,6 +36,7 @@
   var tela = null;           // o que a Escala dá: { conteudo, unidades, colunas, modo, data, naTela, redesenhar }
   var dias = {};             // 'unidade|dia': true = na fila; false = já refeito, falta a cópia guardada
   var corrigidos = {};       // os dias que já estão certos na tela (o banco os lista até a cópia ficar pronta)
+  var soSem = {};            // 'unidade|dia': true, com a Falta de gente marcada, o dia em que só falta a parte sem as extras
   var esperas = [];          // [{ vale, resolver }]: o painel do dia esperando a fila
   var naFrente = null;       // o dia passando na frente da fila: { chave, quem: [{ ainda, aoAndar }] }
   var conferirToken = 0;     // latest-wins entre as conferências
@@ -55,6 +60,11 @@
   function certo(unidadeId, iso) { return ativa() && !!corrigidos[chave(unidadeId, iso)]; }
   /* o dia da célula em análise: ainda pode mudar e não está certo na tela (o gráfico cinza) */
   function emAnalise(unidadeId, iso) { var k = chave(unidadeId, iso); return ativa() && k in dias && !corrigidos[k]; }
+
+  /* com a Falta de gente marcada, o dia em que só falta a parte sem as extras (a grade já está certa; a linha da Falta
+     espera por ela) */
+  function soSemPendente(unidadeId, iso) { return ativa() && !!soSem[chave(unidadeId, iso)]; }
+  function faltaLigada() { return !!(RosterWork.escalasFalta && RosterWork.escalasFalta.ligada()); }
 
   function naFilaNoDia(iso) {
     return ativa() && Object.keys(dias).some(function (k) { return dias[k] && k.split('|')[1] === iso; });
@@ -100,8 +110,8 @@
     });
   }
 
-  /* a nota do alto só existe com dia em análise (ou amarelo) à vista, e diz as unidades desses dias (na Agenda do celular,
-     as células das outras unidades ficam escondidas) */
+  /* a nota do alto só existe no Militares e na Minha escala, com dia amarelo à vista, e diz as unidades desses dias. Nas
+     grades de célula não aparece: o próprio dia mostra a análise (o gráfico cinza respira) */
   function mostrarNota() {
     var corpo = corpoDaTela();
     var nota = tela && tela.conteudo.querySelector('.escala-atualizando');
@@ -109,9 +119,6 @@
     var porId = {}, nomes = [], vistos = {};
     (tela.unidades() || []).forEach(function (u) { porId[u.unidade_id] = u.nome; });
     function somar(id) { if (porId[id] && nomes.indexOf(porId[id]) < 0) nomes.push(porId[id]); }
-    corpo.querySelectorAll('.escala-mes-celula--analise').forEach(function (cel) {
-      if (cel.getClientRects().length) somar(cel.dataset.unidadeId);
-    });
     corpo.querySelectorAll('.escala-mil-dia--atualizando, .mini-calendario-dia--atualizando').forEach(function (cel) { vistos[cel.dataset.iso] = true; });
     Object.keys(dias).forEach(function (k) {
       var p = k.split('|');
@@ -171,8 +178,19 @@
   }
 
   function receberDias(lista) {
-    var agora = {};
-    lista.forEach(function (d) { agora[chave(d.unidade, d.data)] = !!d.fila; });
+    var agora = {}, semAgora = {};
+    lista.forEach(function (d) {
+      if (d.so_sem) semAgora[chave(d.unidade, d.data)] = true;
+      else agora[chave(d.unidade, d.data)] = !!d.fila;
+    });
+    /* a parte sem as extras: a linha da Falta de gente do dia que passou a esperar por ela fica cinza, e a do que ficou
+       pronto lê a conta de novo (a célula não muda) */
+    var semEsperam = Object.keys(semAgora).filter(function (k) { return !soSem[k]; });
+    var semProntos = Object.keys(soSem).filter(function (k) { return !semAgora[k]; });
+    soSem = semAgora;
+    if ((semEsperam.length || semProntos.length) && RosterWork.escalasFalta && RosterWork.escalasFalta.semMudou) {
+      RosterWork.escalasFalta.semMudou(semEsperam, semProntos);
+    }
     var prontos = Object.keys(dias).filter(function (k) { return !(k in agora); });
     /* as leituras guardadas (a caixa da célula abre com elas) dos dias que mudaram sozinhos saem: os que entraram (alguém
        mudou o dia) e os que saíram da fila do recálculo (refeitos). A cópia que fica pronta não muda o dado real que a
@@ -203,7 +221,7 @@
 
   function agendar() {
     clearTimeout(conferirTimer);
-    if (!Object.keys(dias).length && !esperas.length && !gradeParaReler) return;
+    if (!Object.keys(dias).length && !Object.keys(soSem).length && !esperas.length && !gradeParaReler) return;
     if (document.visibilityState !== 'visible') return;   // volta pelo visibilitychange
     conferirTimer = setTimeout(conferir, (esperas.length || temFila()) ? CONFERIR_ESPERANDO_MS : CONFERIR_MS);
   }
@@ -214,7 +232,7 @@
     var faixa = faixaDaTela();
     if (!faixa.ids.length) return;
     var meu = ++conferirToken;
-    RosterWork.escalasDados.lerDiasAtualizando(faixa.ids, faixa.inicio, faixa.fim).then(function (lista) {
+    RosterWork.escalasDados.lerDiasAtualizando(faixa.ids, faixa.inicio, faixa.fim, faltaLigada()).then(function (lista) {
       if (meu !== conferirToken || !ativa()) return;
       if (lista) receberDias(lista);   // sem a leitura (falha), fica como está e tenta de novo
       agendar();
@@ -356,6 +374,7 @@
     tela = opcoes;
     dias = {};
     corrigidos = {};
+    soSem = {};
     esperas = [];
     naFrente = null;
     gradeParaReler = false;
@@ -364,8 +383,6 @@
     ligarVigia();
   }
 
-  /* o celular trocou a unidade da Agenda: a nota fala só do que está à vista */
-  window.addEventListener('rosterwork_seletor_unidade', function () { if (ativa()) mostrarNota(); });
   /* a aba voltou a aparecer: confere na hora (escondida, não confere) */
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && ativa()) conferir();
@@ -374,7 +391,7 @@
   window.RosterWork.escalaAtualizando = {
     ligar: ligar, conferir: conferir, receberGrade: receberGrade, salvou: salvou, certos: certos, atualizarCelula: atualizarCelula,
     pendente: pendente, certo: certo, emAnalise: emAnalise, naFilaNoDia: naFilaNoDia, soCopia: soCopia, esperar: esperar,
-    primeiroNaFila: primeiroNaFila, corrigir: corrigir,
+    primeiroNaFila: primeiroNaFila, soSemPendente: soSemPendente, corrigir: corrigir,
     aoImprimir: aoImprimir, conferirImpressao: conferirImpressao
   };
 })();
