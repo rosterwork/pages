@@ -64,6 +64,12 @@
   z-index: 9;
 }
 
+/* a de uma área do painel lateral fica no painel: o cartão no meio dele, não da tela (o painel do dia que passa na frente
+   da fila, escalas-painel.js) */
+.painel-lateral .etapas-camada--area {
+  position: absolute;
+}
+
 /* a janela: o cartão no meio da tela escurecida, na camada das janelas e antes do aviso no HTML (a pergunta de sair abre
    por cima dele); no treino, o escuro começa embaixo da barra azul, como nas janelas */
 .etapas-veu {

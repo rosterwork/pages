@@ -392,7 +392,7 @@
 
   /* o dia que a fila do recálculo ainda vai refazer: a caixa com o aviso (ninguém mexe num dia que vai mudar), no lugar
      do menu que foi pedido: colada no nome clicado, como o menu do nome, ou no pelotão; o painel abre só pelo item dela.
-     Quando o dia fica pronto, com a caixa ainda aberta, o clique segue para o menu do nome clicado (o mesmo militar no dia
+     Com a caixa aberta, o dia passa na frente da fila. Quando ele fica pronto, com a caixa ainda aberta, o clique segue para o menu do nome clicado (o mesmo militar no dia
      refeito) ou, sem ele, para o do pelotão */
   function avisoAtualizando(cel, linha) {
     var d = diaDe(cel), cpf = linha ? linha.getAttribute('data-cpf') : null;
@@ -401,7 +401,7 @@
       topo: linha ? null : TOPO_PELOTAO, texto: msg().diaAtualizandoCaixa,
       titulo: L().noDia(d.unidadeNome, diaMes(d.iso)), aoPainel: function () { RW.escalasPainel.abrirDia(d, null); } });
     if (!caixa) return;
-    RW.escalaAtualizando.esperar(d.unidadeId, d.iso).then(function () {
+    RW.escalaAtualizando.esperar(d.unidadeId, d.iso, { ainda: caixa.aberta }).then(function () {
       if (!caixa.aberta()) return;   // a caixa fechou antes: nada a seguir
       var agora = document.querySelector('.escala-mes-celula[data-unidade-id="' + d.unidadeId + '"][data-iso="' + d.iso + '"]');
       if (!agora) { caixa.fechar(); return; }

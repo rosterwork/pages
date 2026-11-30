@@ -10,12 +10,15 @@
    borda amarela. Com dia em análise na tela, a conferência (RPC
    escala_dias_atualizando) volta de tempos em tempos e troca só as
    células que ficaram prontas, sem o círculo e sem mexer na rolagem. O
-   dia na fila faz esperar o painel do dia (escalas-painel.js) e o
-   Imprimir. O dia que o Salvar acabou de gravar fica certo na tela,
-   fora da análise, enquanto a cópia dele é refeita (salvou e certos).
+   dia na fila faz esperar o painel do dia (escalas-painel.js), a caixa
+   da célula e o Imprimir; o dia que o painel ou a caixa espera passa na
+   frente da fila (escala_dia_na_frente). O dia que o Salvar acabou de
+   gravar fica certo na tela, fora da análise, enquanto a cópia dele é
+   refeita (salvou e certos).
    API: RosterWork.escalaAtualizando.{ ligar, conferir, receberGrade,
    salvou, certos, atualizarCelula, pendente, certo, emAnalise,
-   naFilaNoDia, soCopia, esperar, corrigir, aoImprimir, conferirImpressao }
+   naFilaNoDia, soCopia, esperar, primeiroNaFila, corrigir, aoImprimir,
+   conferirImpressao }
    ============================================================ */
 (function () {
   'use strict';
@@ -30,6 +33,7 @@
   var dias = {};             // 'unidade|dia': true = na fila; false = já refeito, falta a cópia guardada
   var corrigidos = {};       // os dias que já estão certos na tela (o banco os lista até a cópia ficar pronta)
   var esperas = [];          // [{ vale, resolver }]: o painel do dia esperando a fila
+  var naFrente = null;       // o dia passando na frente da fila: { chave, quem: [{ ainda, aoAndar }] }
   var conferirToken = 0;     // latest-wins entre as conferências
   var conferirTimer = null;
   var esperaImpressao = 0;   // fechar o painel cancela a espera do Imprimir
@@ -230,12 +234,47 @@
     agendar();
   }
 
-  /* o painel do dia: resolve quando o dia sai da fila */
-  function esperar(unidadeId, iso) {
+  /* o painel do dia e a caixa da célula: resolve quando o dia sai da fila. Com opcoes.ainda (enquanto quem espera ainda
+     quer o dia), ele passa na frente da fila, e opcoes.aoAndar(n) diz a etapa do banco (1: refazendo; 2: pronto) */
+  function esperar(unidadeId, iso, opcoes) {
+    if (opcoes && opcoes.ainda) passarNaFrente(unidadeId, iso, opcoes);
     return new Promise(function (resolver) {
       esperas.push({ vale: function () { return pendente(unidadeId, iso); }, resolver: resolver });
       agendar();
     });
+  }
+
+  /* o dia esperado passa na frente da fila: o banco refaz agora os dias da unidade até ele, um pedaço por pedido
+     (escala_dia_na_frente), enquanto alguém ainda espera por ele; pronto, a conferência vem na hora e a espera se
+     cumpre. Um dia por vez: o pedido de outro dia toma o lugar. Parado (ninguém mais espera, outro dia tomou o lugar ou o
+     pedido falhou), o resto fica para a rotina do banco, e a espera segue pela conferência */
+  function passarNaFrente(unidadeId, iso, quem) {
+    var k = chave(unidadeId, iso);
+    if (naFrente && naFrente.chave === k) { naFrente.quem.push(quem); return; }
+    var vez = naFrente = { chave: k, quem: [quem] };
+    function andou(n) { vez.quem.forEach(function (q) { if (q.aoAndar) q.aoAndar(n); }); }
+    (function pedir() {
+      vez.quem = vez.quem.filter(function (q) { return q.ainda(); });
+      if (naFrente !== vez || !ativa() || !vez.quem.length) { if (naFrente === vez) naFrente = null; return; }
+      RosterWork.escalasDados.diaNaFrente(unidadeId, iso).then(function (r) {
+        if (naFrente !== vez) return;
+        if (!r) { naFrente = null; return; }
+        andou(r.pronto ? 2 : 1);
+        if (!r.pronto) { pedir(); return; }
+        naFrente = null;
+        if (ativa()) conferir();
+      });
+    })();
+  }
+
+  /* o primeiro dia da unidade que a fila ainda vai refazer, até iso (o que a conta do painel refaz primeiro) */
+  function primeiroNaFila(unidadeId, iso) {
+    var antes = iso;
+    Object.keys(dias).forEach(function (k) {
+      var p = k.split('|');
+      if (dias[k] && p[0] === String(unidadeId) && p[1] < antes) antes = p[1];
+    });
+    return antes;
   }
 
   /* o painel abriu um dia já refeito: ele lê o dado real, e a célula fica igual ao painel */
@@ -318,6 +357,7 @@
     dias = {};
     corrigidos = {};
     esperas = [];
+    naFrente = null;
     gradeParaReler = false;
     esperaImpressao++;
     clearTimeout(conferirTimer);
@@ -333,7 +373,8 @@
 
   window.RosterWork.escalaAtualizando = {
     ligar: ligar, conferir: conferir, receberGrade: receberGrade, salvou: salvou, certos: certos, atualizarCelula: atualizarCelula,
-    pendente: pendente, certo: certo, emAnalise: emAnalise, naFilaNoDia: naFilaNoDia, soCopia: soCopia, esperar: esperar, corrigir: corrigir,
+    pendente: pendente, certo: certo, emAnalise: emAnalise, naFilaNoDia: naFilaNoDia, soCopia: soCopia, esperar: esperar,
+    primeiroNaFila: primeiroNaFila, corrigir: corrigir,
     aoImprimir: aoImprimir, conferirImpressao: conferirImpressao
   };
 })();

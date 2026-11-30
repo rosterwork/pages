@@ -252,6 +252,14 @@
       .catch(function () { return null; });
   }
 
+  /* o dia aberto passa na frente da fila do recálculo (RPC escala_dia_na_frente): o banco refaz um pedaço dos dias da
+     unidade até ele por pedido; { pronto } ou null em falha */
+  function diaNaFrente(unidadeId, iso) {
+    return RosterWork.apiFetch('/rest/v1/rpc/escala_dia_na_frente', { metodo: 'POST', corpo: { p_unidade_id: Number(unidadeId), p_dia: iso } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+
   /* alterações manuais do dia de uma unidade (RPC escala_alteracoes_dia): [{ autor, criado_em, resumo }]
      do mais novo ao mais antigo; null em falha (o rodapé então não aparece) */
   function lerAlteracoesDia(unidadeId, iso) {
@@ -568,7 +576,7 @@
     sobreavisoCandidatos: sobreavisoCandidatos, sobreavisoMilitares: sobreavisoMilitares,
     carregar: carregar, antecipar: antecipar, reorganizar: reorganizar, carregarMilitares: carregarMilitares, lerMilitarDia: lerMilitarDia,
     motivos: motivos,
-    lerDiasAtualizando: lerDiasAtualizando, lerDistribuicaoDia: lerDistribuicaoDia, adiantarDia: adiantarDia, adiantarListas: adiantarListas, lerAlteracoesDia: lerAlteracoesDia, lerPrevia: lerPrevia, corpoPrevia: corpoPrevia, painelSalvar: painelSalvar, painelSalvarDias: painelSalvarDias,
+    lerDiasAtualizando: lerDiasAtualizando, diaNaFrente: diaNaFrente, lerDistribuicaoDia: lerDistribuicaoDia, adiantarDia: adiantarDia, adiantarListas: adiantarListas, lerAlteracoesDia: lerAlteracoesDia, lerPrevia: lerPrevia, corpoPrevia: corpoPrevia, painelSalvar: painelSalvar, painelSalvarDias: painelSalvarDias,
     marcaDoSalvar: marcaDoSalvar, depoisDoSalvar: depoisDoSalvar, lerCerto: lerCerto, esquecerCertos: esquecerCertos, esquecerDias: esquecerDias,
     lerImpressao: lerImpressao, lerImpressaoErros: lerImpressaoErros, lerSysbm: lerSysbm,
     sysbmTermo: sysbmTermo, sysbmDarCiencia: sysbmDarCiencia,

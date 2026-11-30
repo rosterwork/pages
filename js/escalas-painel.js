@@ -692,6 +692,7 @@
      fica (escalas-rascunho-dias.js; o rodapé largo continua com a conta, o Desfazer e o Salvar) */
   function desmarcar() {
     notaConsulta(false);
+    pararEsperaDoDia();
     if (celulaSelecionada) {
       celulaSelecionada.classList.remove('escala-mes-celula--selecionada');
       celulaSelecionada = null;
@@ -976,6 +977,21 @@
   }
 
   var ESPERA_DIA_MS = 30000;   // o dia na fila para de esperar e abre só para consulta
+  var esperaDoDia = null;      // as etapas do dia que passa na frente da fila (RosterWork.etapas.area no corpo)
+
+  /* as frases das etapas do dia na fila: a unidade (sem o caminho) e os dias (dd/mm) que a conta refaz */
+  function valoresNaFrente() {
+    var diaMes = function (iso) { return RosterWork.data.isoParaBR(iso).slice(0, 5); };
+    return { unidade: (pCtx.unidadeNome || '').split('/').pop().trim(),
+      de: diaMes(RosterWork.escalaAtualizando.primeiroNaFila(pCtx.unidadeId, pCtx.iso)), ate: diaMes(pCtx.iso) };
+  }
+
+  /* as etapas do dia na fila saem (outra aba, outro dia, o dia ficou pronto ou o painel fechou) */
+  function pararEsperaDoDia() {
+    if (!esperaDoDia) return;
+    esperaDoDia.parar();
+    esperaDoDia = null;
+  }
 
   /* a nota do dia aberto só para consulta: entre o subcabeçalho e o corpo, que se redesenha sozinho */
   function notaConsulta(mostrar) {
@@ -1007,18 +1023,27 @@
     if (secao !== 'continuos' && RosterWork.escalasPainelGuarnicoes) RosterWork.escalasPainelGuarnicoes.reset();
     if (secao !== 'volta' && RosterWork.escalasPainelVolta) RosterWork.escalasPainelVolta.reset();
     if (secao !== 'extra' && RosterWork.escalasPainelExtra) RosterWork.escalasPainelExtra.reset();
-    /* o dia que a fila do recálculo ainda vai refazer: a mensagem com o círculo até ele ficar pronto (ninguém mexe num dia
-       que vai mudar); passando do limite, o Dia abre só para consulta, com a nota, e volta ao normal quando ficar pronto */
+    /* o dia que a fila do recálculo ainda vai refazer passa na frente dela: as caixas do painel e, passando de 1,5 s, as
+       etapas da conta no meio do painel, até ele ficar pronto (ninguém mexe num dia que vai mudar); passando do limite, o
+       Dia abre só para consulta, com a nota, e volta ao normal quando ficar pronto */
     var atualizando = RosterWork.escalaAtualizando, esperado = pCtx;
     notaConsulta(false);
+    pararEsperaDoDia();
     var naFila = !!(atualizando && atualizando.pendente(pCtx.unidadeId, pCtx.iso));
     if (naFila && !esperado.aguardando) {
       esperado.aguardando = true;
+      esperado.passo = 0;
       esperado.limite = setTimeout(function () {
         esperado.consulta = true;
         if (pCtx === esperado) mostrarSecao(pCtx.secao);
       }, ESPERA_DIA_MS);
-      atualizando.esperar(pCtx.unidadeId, pCtx.iso).then(function () {
+      atualizando.esperar(pCtx.unidadeId, pCtx.iso, {
+        ainda: function () { return pCtx === esperado; },
+        aoAndar: function (n) {
+          esperado.passo = n;
+          if (esperaDoDia && pCtx === esperado) esperaDoDia.ir(n);
+        }
+      }).then(function () {
         clearTimeout(esperado.limite);
         esperado.aguardando = false;
         esperado.consulta = false;
@@ -1027,8 +1052,10 @@
     }
     if (naFila && !(esperado.consulta && (secao === 'distribuicao' || secao === 'estagiarios'))) {
       corpo.textContent = '';
-      corpo.appendChild(RosterWork.painel.criarAtualizando(RosterWork.mensagens.escala.diaAtualizando));
+      corpo.appendChild(RosterWork.painel.criarCarregando());
       if (rodape) { rodape.textContent = ''; rodape.classList.add('oculto'); }
+      esperaDoDia = RosterWork.etapas.area(corpo, { etapas: 'diaNaFrente', doServidor: 2, valores: valoresNaFrente() });
+      if (esperado.passo) esperaDoDia.ir(esperado.passo);
       return;
     }
     if (naFila) notaConsulta(true);

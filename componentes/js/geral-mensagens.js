@@ -1001,8 +1001,7 @@
       atualizando: function (unidades) {
         return 'Atualizando a escala (' + juntarComE(unidades) + '). Os dias em análise ainda podem mudar e se ajustam sozinhos em instantes.';
       },
-      /* o painel do dia e o Imprimir, enquanto a fila refaz os dias */
-      diaAtualizando: 'Atualizando este dia. Ele abre sozinho assim que ficar pronto.',
+      /* o painel do dia, enquanto a fila refaz os dias (as etapas dele: etapas.diaNaFrente) */
       diaConsulta: 'Este dia ainda está sendo atualizado e pode mudar. Por enquanto, ele abre só para consulta.',
       diaPodeMudar: 'Este dia ainda está sendo atualizado e pode mudar.',
       /* a nota da aba Extrajornada do painel do dia, enquanto o dia vem da cópia de antes (escalas-painel-extra.js) */
@@ -2995,6 +2994,13 @@
       escalaMilitares: { titulo: 'Montando a escala do período', passos: ['Buscando os militares do período', 'Montando a linha de cada militar'] },
       escalaMinha: function (v) {
         return { titulo: 'Montando a sua escala de ' + v.mes, passos: ['Buscando os seus serviços de ' + v.mes, 'Marcando os dias no calendário'] };
+      },
+      /* o painel do dia que a fila do recálculo ainda vai refazer: ele passa na frente dela (escalas-painel.js); de e ate =
+         os dias (dd/mm) que a conta refaz */
+      diaNaFrente: function (v) {
+        var u = artigo(v.unidade) + ' ' + v.unidade;
+        return { titulo: 'Calculando as funções d' + u, passos: ['Pondo ' + u + ' na frente da fila',
+          'Calculando as funções ' + (v.de === v.ate ? 'de ' + v.ate : 'de ' + v.de + ' a ' + v.ate), 'Abrindo o dia ' + v.ate] };
       },
       extraAbrir: function (v) {
         return { titulo: 'Abrindo a extrajornada de ' + v.mes, passos: ['Buscando os pedidos e as cotas', 'Conferindo o que falta em cada dia', 'Montando a sua tela'] };
