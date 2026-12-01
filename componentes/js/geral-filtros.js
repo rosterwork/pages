@@ -15,7 +15,8 @@
    Opção com `separado: true` (ex.: Incluir afastados, Incluir inativos) fica fora do
    "Todos", depois de uma divisória, e é um acréscimo (ver geral-filtro-arvore); com
    `padrao: true` (ex.: Incluir operação verão), começa marcada e só conta como filtro
-   desmarcada.
+   desmarcada; com filhos e `aoLado: true` (ex.: Incluir afastados, com os tipos), os filhos
+   abrem numa caixa pequena ao lado do menu, no clique na linha (ver geral-filtro-arvore).
    ============================================================ */
 (function () {
   'use strict';

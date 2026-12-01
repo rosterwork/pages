@@ -9,7 +9,10 @@
    tem a sua própria) e a Minha escala.
    Filtro e busca se aplicam juntos nas linhas de militar já
    desenhadas: cada linha traz a situação (escalas-celula.js).
-   Os afastados vêm escondidos e só aparecem com Incluir afastados marcado;
+   Os afastados vêm escondidos e só aparecem com Incluir afastados marcado
+   (a caixa dele marca todos os tipos; o clique na linha abre a caixa ao lado,
+   com o Todos e cada tipo: os da lista padrão da página Afastamentos e o
+   Outros, o nome escrito; o tipo vem do nome que aparece no dia);
    quem tem autorização de viagem, só com Incluir autorizações de viagem;
    os guarda-vidas da Operação Verão (o grupo dela, op-verao-celula.js),
    com Incluir operação verão, que vem marcado (a opção de padrão do
@@ -29,23 +32,42 @@
 
   window.RosterWork = window.RosterWork || {};
 
-  /* opções do filtro Situação (o valor é o data-situacao da linha, ver escalas-celula.js) */
-  var SITUACOES = [
-    { rotulo: 'Guarnição', valor: 'prontidao' },
-    { rotulo: 'Trocas', valor: 'trocas' },
-    { rotulo: 'Extrajornada', valor: 'extra' },
-    { rotulo: 'Pontual', valor: 'pontual' },
-    { rotulo: 'Estágio', valor: 'estagio' },
-    { rotulo: 'Folgas', valor: 'folga' },
-    { rotulo: 'Sobreaviso', valor: 'sobreaviso' },
-    { rotulo: 'Fora da escala', valor: 'fora' },
-    { rotulo: 'Incluir afastados', valor: 'afastamento', separado: true },
-    { rotulo: 'Incluir autorizações de viagem', valor: 'viagem', separado: true },
-    { rotulo: 'Incluir operação verão', valor: 'op-verao', separado: true, padrao: true, rotuloSem: 'Sem operação verão' },
-    { rotulo: 'Incluir falta de gente', valor: 'falta-gente', separado: true }
-  ];
+  /* o valor de cada tipo do Incluir afastados: o prefixo e o valor da lista padrão ('afastamento-ferias') ou 'outros' */
+  var AFASTADO = 'afastamento-';
   /* a última opção não filtra ninguém: liga a linha da Falta de gente embaixo do gráfico (escalas-falta.js) */
-  var FALTA = SITUACOES[SITUACOES.length - 1];
+  var FALTA = 'falta-gente';
+
+  /* os tipos do Incluir afastados: a lista padrão da página Afastamentos e o Outros (o nome escrito) */
+  function tiposAfastamento() {
+    var M = RosterWork.mensagens.afastamentos;
+    return M.padroes.map(function (x) { return { rotulo: x.rotulo, valor: AFASTADO + x.valor }; })
+      .concat([{ rotulo: M.outros, valor: AFASTADO + 'outros' }]);
+  }
+
+  /* opções do filtro Situação (o valor é o data-situacao da linha, ver escalas-celula.js; o afastado, pelo tipo) */
+  function situacoes() {
+    return [
+      { rotulo: 'Guarnição', valor: 'prontidao' },
+      { rotulo: 'Trocas', valor: 'trocas' },
+      { rotulo: 'Extrajornada', valor: 'extra' },
+      { rotulo: 'Pontual', valor: 'pontual' },
+      { rotulo: 'Estágio', valor: 'estagio' },
+      { rotulo: 'Folgas', valor: 'folga' },
+      { rotulo: 'Sobreaviso', valor: 'sobreaviso' },
+      { rotulo: 'Fora da escala', valor: 'fora' },
+      { rotulo: 'Incluir afastados', separado: true, aoLado: true, filhos: tiposAfastamento() },
+      { rotulo: 'Incluir autorizações de viagem', valor: 'viagem', separado: true },
+      { rotulo: 'Incluir operação verão', valor: 'op-verao', separado: true, padrao: true, rotuloSem: 'Sem operação verão' },
+      { rotulo: 'Incluir falta de gente', valor: FALTA, separado: true }
+    ];
+  }
+
+  /* o tipo do afastado pelo nome que aparece no dia: o da lista padrão ou o Outros (o atestado que a pessoa não pode ver
+     já chega como Licença) */
+  function valorAfastamento(nome) {
+    var padrao = RosterWork.mensagens.afastamentos.padroes.filter(function (x) { return x.rotulo === nome; })[0];
+    return AFASTADO + (padrao ? padrao.valor : 'outros');
+  }
 
   /* modos em que os filtros valem (as grades de célula e o Militares) */
   var MODOS_COM_FILTRO = { mes: true, semana: true, colunas: true, militares: true };
@@ -62,23 +84,25 @@
 
   /* a linha passa nos filtros? Situação: "Todos" (padrão) = todos menos os afastados;
      Incluir afastados é acréscimo ("Todos" + Incluir afastados = todos e os afastados) —
-     a regra mora no geral-filtro-arvore */
+     a regra mora no geral-filtro-arvore. O afastado traz o nome do dia em data-afastamento */
   function passaFiltros(linha) {
-    return passa(linha.getAttribute('data-situacao'));
+    return passa(linha.getAttribute('data-situacao'), linha.getAttribute('data-afastamento'));
   }
 
-  function passa(situacao) {
+  /* afastamento: o nome que aparece no dia (só para a situação 'afastamento': passa se o tipo dele está marcado) */
+  function passa(situacao, afastamento) {
     /* a página filtrada (o Sobreaviso e os Estágios): o filtro fica preso nela (RosterWork.paginaFiltrada) */
     var pf = window.RosterWork.paginaFiltrada && RosterWork.paginaFiltrada();
     if (pf) return situacao === pf.situacao;
     if (!filtros || !filtrosValem()) return situacao !== 'afastamento' && situacao !== 'viagem';
+    if (situacao === 'afastamento') return filtros.passa('situacao', valorAfastamento(afastamento));
     return filtros.passa('situacao', situacao);
   }
 
   /* a pessoa (dado da grade) passa nos filtros da tela? O PDF das grades sai igual à tela */
   function passaPessoa(p) {
     var celula = window.RosterWork.escalasCelula;
-    return passa(celula ? celula.situacao(p) : 'prontidao');
+    return passa(celula ? celula.situacao(p) : 'prontidao', p.afastamento);
   }
 
   /* os filtros ligados, como as etiquetas da linha "Filtros:" (["Situação: Afastamentos", ...]; nenhum = []),
@@ -95,7 +119,7 @@
   function faltaDeGente() {
     if (!filtros || !conteudo || !conteudo.isConnected || obterModo() === 'militares' || !filtrosValem()) return false;
     if (window.RosterWork.paginaFiltrada && RosterWork.paginaFiltrada()) return false;
-    return filtros.passa('situacao', FALTA.valor);
+    return filtros.passa('situacao', FALTA);
   }
 
   /* a escolha dos filtros mudou: as linhas e a Falta de gente (marcada, a linha embaixo do gráfico; desmarcada, some) */
@@ -176,7 +200,7 @@
     filtros = (caixaFiltros && window.RosterWork.filtros)
       ? RosterWork.filtros.criar(caixaFiltros, { aoMudar: mudou, guardar: filtrada ? null : 'escala' })
       : null;
-    if (filtros) filtros.definir('situacao', SITUACOES);
+    if (filtros) filtros.definir('situacao', situacoes());
     /* a página é nova: a Falta de gente lê de novo (e, marcada, pede a conta das células que já estiverem na tela) */
     if (window.RosterWork.escalasFalta) RosterWork.escalasFalta.reiniciar();
     var caixaBusca = conteudo.querySelector('#escala-busca-geral');

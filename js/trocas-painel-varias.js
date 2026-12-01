@@ -7,10 +7,14 @@
    conta não fecha; Aceites e aprovação: todos os militares), a
    Análise e o "Como fica a escala" do registro inteiro, e o rodapé
    com as ações do papel e da situação de quem olha. Na alteração de
-   outro registro (t.original), a caixa "Antes" (os dias e a Parte do
-   registro de antes, do fn_trocas_registro), quem sai da troca nos
-   aceites, o Cancelar alteração e o Desfazer da aprovação que volta
-   as trocas de antes; as trocas com uma alteração esperando trazem o
+   outro registro (t.original), a caixa "O que muda" (cada dia que
+   muda, com o selo Muda o horário, Sai ou Entra, e os dias que
+   continuam iguais, do fn_trocas_registro): enquanto espera, no lugar
+   das Escalas trocadas; depois de decidida, embaixo delas. Nos
+   aceites, só quem precisa aceitar (quem está nos dias que mudam,
+   inclusive quem sai da troca; RosterWork.trocasFormato.quemAceita);
+   o Cancelar alteração e o Desfazer da aprovação que volta as trocas
+   de antes; as trocas com uma alteração esperando trazem o
    aviso no alto e ficam sem o Editar. Editar (no rodapé, onde o JS
    dele está carregado: a página Trocas e a Escala): a aba Várias trocas em modo Editar, com o
    plano que vale hoje (trocas-varias-editar.js), no mesmo painel. Com
@@ -46,9 +50,10 @@
   function emAberto(t) { return t.status === 'pendente_confirmacao' || t.status === 'pendente_aprovacao'; }
   /* o registro é a alteração de outro (a lista traz o registro alterado em original) */
   function alteracao(t) { return !!t.original; }
+  /* falta o aceite dele (só de quem precisa aceitar: na alteração, os dias dele mudam) */
   function aceitePendente(t, cpf) {
     var a = aceiteDe(t, cpf);
-    return !!a && !a.aceito_em && (emAberto(t) || t.status === 'aprovada');
+    return !!a && a.responde !== false && !a.aceito_em && (emAberto(t) || t.status === 'aprovada');
   }
   /* na Pendências (ctx.decidir) a fila já vem só com o que ele decide; nas outras, a área de qualquer militar do registro
      (pela unidade nos aceites; o banco confere troca a troca) */
@@ -70,19 +75,44 @@
     ((registro && registro.itens) || []).forEach(function (i) { linhaEscala(caixa, i); });
     return caixa;
   }
-  /* na alteração: como as trocas eram antes (os dias e a Parte do registro de antes) */
-  function caixaAntes() {
+  /* na alteração: o que muda em relação ao registro de antes (do fn_trocas_registro: cada dia que muda e os dias iguais) */
+  function caixaMuda(t) {
     var a = registro && registro.altera;
-    if (!a || !Array.isArray(a.itens)) return null;
-    var caixa = RW.decisao.caixa({ titulo: m().caixaAntes, extra: P().registroEParte(a.numero, a.ano, a.parte && a.parte.numero, a.parte && a.parte.ano) });
+    if (!a || !Array.isArray(a.muda)) return null;
+    var extra = [P().registroEParte(t.registro_numero, t.registro_ano, t.parte_numero, t.parte_ano),
+                 mv().mudaNoLugar(m().registroNumero(a.numero, a.ano))].filter(Boolean).join(' · ');
+    var caixa = RW.decisao.caixa({ titulo: mv().caixaMuda, extra: extra });
     if (!caixa) return null;
-    a.itens.forEach(function (i) { linhaEscala(caixa, i); });
+    a.muda.forEach(function (i) { linhaMuda(caixa, i); });
+    var iguais = (a.iguais || []).map(function (d) { return RW.data.isoParaBR(String(d).slice(0, 10)).slice(0, 5); });
+    if (iguais.length) {
+      var fim = RW.tpl('tpl-troca-varias-iguais');
+      fim.textContent = mv().mudaIguais(iguais);
+      caixa.appendChild(fim);
+    }
     return caixa;
+  }
+  /* um dia que muda: quem no lugar de quem (riscado, no dia que sai), o horário quando não é o serviço inteiro (no Muda o
+     horário, também o de antes) e o selo */
+  function linhaMuda(caixa, i) {
+    var linha = RW.tpl('tpl-troca-varias-muda');
+    var hora = function (h) { return String(h || '08:00').slice(0, 5); };
+    var inteiro = hora(i.inicio) === '08:00' && hora(i.fim) === '08:00', trecho = mv().mudaTrecho(hora(i.inicio), hora(i.fim));
+    var extra = linha.querySelector('.decisao-caixa-extra'), selo = linha.querySelector('.selo');
+    linha.querySelector('.decisao-caixa-data').textContent = RW.data.comDiaSemana(String(i.data).slice(0, 10));
+    extra.textContent = i.tipo === 'horario'
+      ? mv().mudaHorario(i.cumpre, i.no_lugar_de, trecho, mv().mudaTrecho(hora(i.inicio_antes), hora(i.fim_antes)))
+      : mv().mudaDia(i.cumpre, i.no_lugar_de, inteiro ? '' : trecho);
+    extra.classList.toggle('decisao-caixa-extra--riscado', i.tipo === 'sai');
+    selo.textContent = mv().mudaSelo[i.tipo] || '';
+    selo.classList.add(i.tipo === 'sai' ? 'selo--erro' : (i.tipo === 'entra' ? 'selo--sucesso' : 'selo--alerta'));
+    caixa.appendChild(linha);
   }
   function caixaAceites(t) {
     var caixa = RW.decisao.caixa({ titulo: m().caixaAceites });
     if (!caixa) return null;
-    (t.aceites || []).forEach(function (a) {
+    /* só quem precisa aceitar (na alteração, quem está nos dias que mudam) */
+    RW.trocasFormato.quemAceita(t.aceites).forEach(function (a) {
       var q = a.aceito_em ? P().quando(a.aceito_em) : null;
       /* na alteração, quem sai da troca também aceita (papel saiu) */
       var acao = a.papel === 'saiu' ? (q ? mv().aceiteSaiu(q.dia, q.hora) : mv().aceiteSaiuPendente)
@@ -106,10 +136,10 @@
     if (aceitePendente(t, ctx.cpf)) partes.pedido.appendChild(P().nota(t.status === 'aprovada' ? mv().faltaAceiteAprovada : mv().faltaAceite));
     /* as trocas com uma alteração esperando (o Editar fica fechado até ela ser decidida) */
     if (t.alteracao_pendente_id) partes.pedido.appendChild(P().nota(mv().alteracaoAguardando));
-    var antes = caixaAntes();
-    if (antes) partes.pedido.appendChild(antes);
-    var escalas = caixaEscalas(t);
+    /* na alteração, o que muda: enquanto espera, no lugar das Escalas trocadas; depois de decidida, embaixo delas */
+    var muda = caixaMuda(t), escalas = muda && emAberto(t) ? null : caixaEscalas(t);
     if (escalas) partes.pedido.appendChild(escalas);
+    if (muda) partes.pedido.appendChild(muda);
     /* a conta que não fecha: o saldo de horas do registro (como no registro técnico) */
     ((registro && registro.saldo) || []).forEach(function (s) {
       partes.pedido.appendChild(P().nota(mv().saldoRegistro(s.deve, RW.tempo.horas(s.minutos), s.a)));

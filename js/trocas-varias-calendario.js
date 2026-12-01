@@ -23,14 +23,21 @@
    amanhã em diante; o administrador de fora, de 7 dias atrás em
    diante), como se o registro não existisse; o dia do plano que já
    passou fica marcado, sem Tirar e sem as perguntas, e a seta volta
-   até o mês dele.
-   Expõe RosterWork.trocasVariasCalendario.{ iniciar, recarregar, desenhar, travado, encerrar }
+   até o mês dele. No Editar do militar (não o administrador de fora),
+   ele mexe só nos dias em que está: o Tirar só nos pares dele (e não
+   no último dele, porque ele fica em pelo menos um dia) e o par novo
+   só com ele, trabalhando ou folgando.
+   Expõe RosterWork.trocasVariasCalendario.{ iniciar, recarregar, desenhar, travado, podeMexer, podeTirar, tirar, encerrar }
      iniciar(est, aoMudar) — est = o estado do formulário (militares,
        pares, mes, editar, mesInicial: o mês em que abre, se não for o
        de hoje); aoMudar() avisa que os pares mudaram (o
        par novo vem sem horário: o serviço inteiro; tirar o par tira
        o horário junto)
      travado(dia) — no Editar, o dia já passou e não muda
+     podeMexer(par) — o par muda (o lápis do resumo)
+     podeTirar(pares) — os pares saem juntos (a lixeira do resumo, o
+       Tirar do quadro e o Remover do militar)
+     tirar(par) — tira o par (o Tirar do quadro e a lixeira do resumo)
    ============================================================ */
 (function () {
   'use strict';
@@ -49,6 +56,16 @@
   function mesDe(dia) { var p = dia.split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, 1); }
   /* no Editar, o dia antes do primeiro que ainda muda (já passou e não muda) */
   function travado(dia) { return !!(est && est.editar) && dia < est.editar.desde; }
+  /* no Editar do militar (não o administrador de fora), ele mexe só nos dias em que está */
+  function soDele() { return !!(est && est.editar && !est.editar.admin); }
+  function ehDele(par) { var eu = RW.sessao.cpf(); return par.trabalha === eu || par.folga === eu; }
+  /* o par muda: no Editar, o dia que já passou não muda; no Editar do militar, só os dias dele */
+  function podeMexer(par) { return !!est && !travado(par.data) && (!soDele() || ehDele(par)); }
+  /* os pares saem juntos: todos mudam e, no Editar do militar, ele continua em pelo menos um dia */
+  function podeTirar(pares) {
+    if (!est || !pares.every(podeMexer)) return false;
+    return !soDele() || est.pares.some(function (p) { return pares.indexOf(p) < 0 && ehDele(p); });
+  }
   /* o mês mais antigo das setas: o de hoje; no Registrar, o de 7 dias atrás; no Editar, o do primeiro dia
      que ainda muda ou o do dia mais antigo do plano */
   function mesMinimo() {
@@ -76,6 +93,13 @@
     if (est.registrar && !est.editar) {
       op.trabalha = op.trabalha.concat((d.trabalha_conflito || []).filter(livre));
       op.folga = op.folga.concat((d.folga_conflito || []).filter(livre));
+    }
+    /* no Editar do militar, o par novo é com ele: ele folga (e trabalha um dos outros) ou trabalha (e folga um dos outros) */
+    if (soDele()) {
+      var eu = RW.sessao.cpf();
+      if (op.folga.indexOf(eu) >= 0) op = { trabalha: op.trabalha, folga: [eu] };
+      else if (op.trabalha.indexOf(eu) >= 0) op = { trabalha: [eu], folga: op.folga };
+      else op = { trabalha: [], folga: [] };
     }
     return op;
   }
@@ -194,7 +218,8 @@
       var linha = RW.tpl('tpl-troca-varias-quadro-par');
       linha.querySelector('.trocas-dia-quadro-par-texto').textContent =
         RW.mensagens.trocas.varias.noLugarDe(militar(p.trabalha) ? militar(p.trabalha).nome : '', militar(p.folga) ? militar(p.folga).nome : '');
-      if (passou) linha.querySelector('.trocas-dia-tirar').remove();   // o dia que já passou não muda
+      /* o dia que já passou não muda; no Editar do militar, só os pares dele saem */
+      if (!podeTirar([p])) linha.querySelector('.trocas-dia-tirar').remove();
       else linha.querySelector('.trocas-dia-tirar').addEventListener('click', function () { tirar(p); });
       lista.appendChild(linha);
     });
@@ -251,5 +276,8 @@
   }
   function encerrar() { est = null; aoMudar = null; disp = {}; req++; }
 
-  RW.trocasVariasCalendario = { iniciar: iniciar, recarregar: recarregar, desenhar: desenhar, travado: travado, encerrar: encerrar };
+  RW.trocasVariasCalendario = {
+    iniciar: iniciar, recarregar: recarregar, desenhar: desenhar, travado: travado,
+    podeMexer: podeMexer, podeTirar: podeTirar, tirar: tirar, encerrar: encerrar
+  };
 })();

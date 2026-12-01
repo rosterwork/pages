@@ -34,6 +34,45 @@
   display: none;
 }
 
+/* a opção com as escolhas na caixa ao lado (geral-filtro-arvore, aoLado; ex.: Incluir afastados da Escala): a seta no fim
+   da linha; aberta, a linha fica cinza, como o item escolhido da caixa 1 da grade */
+.filtro-ao-lado-abrir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  color: var(--texto-fraco);
+  flex-shrink: 0;
+}
+
+.filtro-ao-lado--aberto > .filtro-ao-lado-linha {
+  background-color: var(--fundo-medio);
+}
+
+/* a caixa ao lado: o visual do menu, colada nele (cobre 4px da borda), com a primeira linha na altura da opção; a posição
+   e a altura máxima vêm do geral-flutuante */
+.filtro-ao-lado-caixa {
+  display: none;
+  z-index: 10;
+  min-width: 180px;
+  overflow-y: auto;
+  padding: 4px;
+  background-color: var(--fundo-flutuante);
+  border: 1px solid var(--borda-flutuante);
+  border-radius: var(--raio-medio);
+  box-shadow: var(--sombra-flutuante);
+  white-space: nowrap;
+}
+
+.filtro-ao-lado--aberto > .filtro-ao-lado-caixa {
+  display: block;
+}
+
+/* as escolhas da caixa são uma lista simples: sem o lugar da seta */
+.filtro-ao-lado-caixa .arvore-seta {
+  display: none;
+}
+
 /* variante só com o ícone (.filtros--icone, também no computador): o nome segue para o leitor de tela e vira a dica,
    sem a seta; o número de filtros ligados no canto, como no celular */
 .filtros--icone .filtros-botao > .botao {
@@ -130,7 +169,8 @@
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
    O botão Filtros fica só com o ícone (o nome segue para o leitor
    de tela), com o número de filtros ligados no canto, como o Mais
-   da barra de baixo. O menu põe as colunas uma embaixo da outra.
+   da barra de baixo. O menu põe as colunas uma embaixo da outra, e
+   a caixa ao lado de uma opção abre embaixo da linha dela.
    ============================================================ */
 @media (max-width: 767px) {
   html[data-celular] .filtros-botao > .botao {
@@ -162,5 +202,32 @@
   html[data-celular] .dropdown--aberto .filtros-menu {
     grid-auto-flow: row;
     grid-auto-columns: auto;
+  }
+
+  /* a caixa ao lado abre embaixo da linha, recuada com a linha-guia, como os filhos da árvore; a seta, na altura do dedo,
+     aponta para baixo com a caixa aberta */
+  html[data-celular] .filtro-ao-lado-caixa {
+    min-width: 0;
+    margin-left: 16px;
+    padding: 0 0 0 8px;
+    border: none;
+    border-left: 1px solid var(--borda);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  html[data-celular] .filtro-ao-lado--aberto > .filtro-ao-lado-linha {
+    background: none;
+  }
+
+  html[data-celular] .filtro-ao-lado-abrir {
+    align-self: stretch;
+    min-width: var(--toque-altura-celular);
+    margin-right: -8px;
+  }
+
+  html[data-celular] .filtro-ao-lado--aberto .filtro-ao-lado-abrir svg {
+    transform: rotate(90deg);
   }
 }

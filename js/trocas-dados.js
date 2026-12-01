@@ -131,6 +131,12 @@
     return aceites.some(function (a) { return podeAdministrar(a.lotacao); });
   }
 
+  /* quem precisa aceitar o registro: na alteração de várias trocas, só quem está nos dias que mudam (o banco marca os
+     outros com responde = false; eles continuam nos aceites para ver, imprimir e editar) */
+  function quemAceita(aceites) {
+    return (aceites || []).filter(function (a) { return a.responde !== false; });
+  }
+
   RW.trocasFormato = {
     dataLonga: dataLonga,
     dataCurta: dataCurta,
@@ -138,6 +144,7 @@
     nomeMilitar: nomeMilitar,
     metaLista: metaLista,
     situacao: situacao,
-    daMinhaArea: daMinhaArea
+    daMinhaArea: daMinhaArea,
+    quemAceita: quemAceita
   };
 })();

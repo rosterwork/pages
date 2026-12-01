@@ -78,9 +78,11 @@
     var info = fmt().situacao(troca.status, !!troca.substitui_troca_id || (varias && !!troca.original));
     selo.textContent = info.texto;
     selo.classList.add(info.classe);
-    /* aprovada com aceite faltando: o Pendente antes do Aprovada, que abre a lista dos aceites (o clique nele não abre o painel) */
-    if (troca.status === 'aprovada' && (troca.aceites || []).some(function (a) { return !a.aceito_em; })) {
-      var pendente = RW.filaResumo.seloAceites(troca.aceites);
+    /* aprovada com aceite faltando (de quem precisa aceitar): o Pendente antes do Aprovada, que abre a lista dos aceites
+       (o clique nele não abre o painel) */
+    var aceitam = fmt().quemAceita(troca.aceites);
+    if (troca.status === 'aprovada' && aceitam.some(function (a) { return !a.aceito_em; })) {
+      var pendente = RW.filaResumo.seloAceites(aceitam);
       if (pendente) selo.parentNode.insertBefore(pendente, selo);
     }
     item.addEventListener('click', function (e) { if (e.target.closest('.aceites-pendente')) return; abrirTroca(item, troca); });

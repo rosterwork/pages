@@ -63,6 +63,11 @@
   color: var(--texto-suave);
 }
 
+/* o que sai (ex.: o dia que sai na caixa "O que muda" das trocas), riscado */
+.decisao-caixa-extra--riscado {
+  text-decoration: line-through;
+}
+
 /* uma pessoa na caixa (ex.: os aceites da troca): o nome em cima, o que ela fez embaixo e o selo à direita */
 .decisao-caixa-pessoa {
   display: flex;

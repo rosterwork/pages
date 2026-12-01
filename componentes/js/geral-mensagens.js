@@ -2360,15 +2360,17 @@
     },
 
     /* a linha da Falta de gente embaixo do gráfico (componente geral-falta-gente; a Escala e a Extrajornada): o "1 de 2",
-       o "+1" das extras a mais e a dica de cada horário (quando: '08h às 14h'; h: a conta do horário, porHorario; so:
-       quando falta só numa parte do horário, as horas, 'das 07h às 08h') */
+       o "+1" das extras a mais e a dica de cada horário, a mesma das casinhas iguais (quando: o horário delas, '08h às
+       14h', '08h às 08h' ou '08h às 14h e das 02h às 08h'; h: a conta do horário, porHorario; so: quando falta só numa
+       parte das horas, as vermelhas, 'das 07h às 08h') */
     faltaGente: {
       de: function (n, de) { return n + ' de ' + de; },
       mais: function (n) { return '+' + n; },
       dica: {
         falta: function (quando, h, so) {
-          return 'Das ' + quando + ', ' + (h.cobriu ? 'as extras cobriram ' + h.cobriu + ' de ' + h.antes + ' e ' : '') +
-            (h.falta === 1 ? 'falta 1' : 'faltam ' + h.falta) + (so ? ', só ' + so : '') + '.';
+          var resta = (h.falta === 1 ? 'falta 1' : 'faltam ' + h.falta) + (so ? ', só ' + so : '') + '.';
+          return 'Das ' + quando + ', ' +
+            (h.cobriu ? 'faltavam ' + h.antes + ' sem as extras. As extras cobriram ' + h.cobriu + ' e ainda ' + resta : resta);
         },
         coberta: function (quando, h) {
           return 'Das ' + quando + ', ' + (h.mais ? h.mais + (h.mais === 1 ? ' extra a mais' : ' extras a mais') + ' do que faltava.' : 'as extras cobriram a falta.');
@@ -2761,6 +2763,7 @@
         horarioEscolha: 'Escolha o horário da troca neste dia.',
         horarioInvalido: 'O fim do horário precisa vir depois do início, dentro do serviço.',
         editarHorario: function (dia) { return 'Editar o horário de ' + dia; },
+        removerDia: function (dia) { return 'Remover o dia ' + dia; },
         fechadoAntes: 'A dívida de horas que já havia fecha. Ninguém fica devendo horas.',
         fechado: 'Ninguém fica devendo horas.',
         saldo: function (deve, horas, a) { return 'O ' + deve + ' fica devendo ' + horas + ' ao ' + a + '.'; },
@@ -2785,6 +2788,17 @@
         escalaFrase: function (cumpre, noLugarDe) { return cumpre + ' cumpre a escala de serviço do(a) ' + noLugarDe + '.'; },
         escalaFraseHorario: function (cumpre, noLugarDe, hi, hf) { return cumpre + ' cumpre a escala de serviço do(a) ' + noLugarDe + ', das ' + hi + ' às ' + hf + '.'; },
         saldoRegistro: function (deve, horas, a) { return 'Saldo de horas: ' + deve + ' deve ' + horas + ' a ' + a + '.'; },
+        /* a caixa "O que muda" da alteração: cada dia que muda, com o selo, e os dias que continuam iguais */
+        caixaMuda: 'O que muda',
+        mudaNoLugar: function (rw) { return 'No lugar do ' + rw; },
+        mudaTrecho: function (hi, hf) { return hi === '08:00' && hf === '08:00' ? 'o serviço inteiro' : 'das ' + hi + ' às ' + hf; },
+        mudaHorario: function (cumpre, noLugarDe, agora, antes) { return cumpre + ' no lugar de ' + noLugarDe + ', ' + agora + ' (era ' + antes + ')'; },
+        mudaDia: function (cumpre, noLugarDe, trecho) { return cumpre + ' no lugar de ' + noLugarDe + (trecho ? ', ' + trecho : ''); },
+        mudaSelo: { horario: 'Muda o horário', sai: 'Sai', entra: 'Entra' },
+        mudaIguais: function (dias) {
+          if (dias.length === 1) return 'O outro dia (' + dias[0] + ') continua igual.';
+          return 'Os outros ' + dias.length + ' dias (' + dias.slice(0, -1).join(', ') + ' e ' + dias[dias.length - 1] + ') continuam iguais.';
+        },
         faltaAceite: 'Falta você aceitar as trocas. O pedido vai para a administração quando todos aceitarem.',
         faltaAceiteAprovada: 'Falta você aceitar as trocas. Elas já foram aprovadas e valem na escala; o seu aceite fica no registro.',
         confirmarAceitar: function (rw) { return 'Aceitar as trocas do ' + rw + '? O pedido segue para a administração quando todos aceitarem.'; },

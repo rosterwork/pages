@@ -27,6 +27,13 @@
      marcada é o normal: não conta como filtro; desmarcada, a etiqueta diz `rotuloSem` (ex.: "Sem
      operação verão") e o "x" dela e o Limpar a marcam de novo. A escolha guardada na sessão
      (restaurar) vale no lugar do padrão.
+     A separada com filhos e `aoLado: true` (ex.: Incluir afastados, na Escala, com os tipos) é
+     uma linha só (molde #tpl-filtro-ao-lado): a caixa dela marca ou desmarca todos os filhos
+     (com o parcial); o clique no resto da linha abre os filhos numa caixa pequena ao lado do
+     menu, com o Todos e a divisória, colada nele (cobre 4px da borda) e com a primeira linha na
+     altura da opção, como a caixa 2 da grade da Escala; no celular, embaixo da linha. Fecha no
+     clique de novo na linha, no clique fora dela, no Esc (o menu fica) e junto com o menu.
+     Etiqueta: todos marcados, o nome da opção; uma parte, um por filho.
      Com mais de OPCOES_PARA_PROCURAR opções, os grupos começam fechados e o campo Procurar
      (procurarEl) aparece no alto.
      Usado pelo botão Filtros (geral-filtros), uma coluna por filtro.
@@ -49,6 +56,7 @@
     var colapsarTudo = !!config.colapsarTudo;   /* marcar todas as normais = "Todos" (elas se desmarcam) */
     var assinatura = '';   /* evita reconstruir o DOM quando a árvore não muda */
     var arvoreAtual = [];  /* a última árvore definida (o resumo agrupa por ela) */
+    var aoLado = null;     /* a caixa ao lado aberta: { el (a opção), desligar (a posição), observador (o menu) } */
 
     function normaisMarcadas() {
       var n = 0;
@@ -112,7 +120,9 @@
       }
       if (!todosNormais()) arvoreAtual.forEach(function (no) { if (!no.separado) visitar(no); });
       arvoreAtual.forEach(function (no) {
-        if (!no.separado || selecionados.has(no.valor) === padroes.has(no.valor)) return;
+        if (!no.separado) return;
+        if (no.filhos && no.filhos.length) { visitar(no); return; }
+        if (selecionados.has(no.valor) === padroes.has(no.valor)) return;
         lista.push({ rotulo: padroes.has(no.valor) ? (no.rotuloSem || no.rotulo) : no.rotulo, valores: [no.valor] });
       });
       return lista;
@@ -191,6 +201,12 @@
       function visitar(el, paiCasa) {
         var proprio = paiCasa || casa(el.querySelector('.arvore-nome').textContent);
         var algum = false;
+        /* a opção da caixa ao lado fica quando ela ou um dos filhos casa (a caixa fica como está) */
+        if (el.classList.contains('filtro-ao-lado')) {
+          algum = Array.prototype.some.call(el.querySelectorAll('.filtro-ao-lado-lista .arvore-nome'), function (n) { return casa(n.textContent); });
+          el.classList.toggle('oculto', !(proprio || algum));
+          return proprio || algum;
+        }
         Array.prototype.forEach.call(el.querySelectorAll(':scope > .arvore-filhos > .arvore-grupo'), function (filho) {
           if (visitar(filho, proprio)) algum = true;
         });
@@ -253,6 +269,93 @@
       return el;
     }
 
+    /* monta a opção separada com os filhos na caixa ao lado (aoLado): a caixa da linha marca ou desmarca todos; o resto
+       da linha (e a seta) abre e fecha a caixa; o Todos da caixa faz o mesmo que a caixa da linha */
+    function montarAoLado(no) {
+      var tpl = document.getElementById('tpl-filtro-ao-lado');
+      var el = tpl ? tpl.content.cloneNode(true).firstElementChild : null;
+      if (!el) return null;
+      var linha = el.querySelector('.filtro-ao-lado-linha');
+      var caixa = linha.querySelector('.caixa-selecao');
+      var todos = el.querySelector('.filtro-ao-lado-todos');
+      var caixaTodos = todos.querySelector('.caixa-selecao');
+      var lista = el.querySelector('.filtro-ao-lado-lista');
+      var folhas = folhasDe(no, []);
+      linha.querySelector('.arvore-nome').textContent = no.rotulo;
+      caixa.setAttribute('aria-label', no.rotulo);   // o nome da opção para o leitor de tela
+      linha.addEventListener('click', function () { if (aoLado && aoLado.el === el) fecharAoLado(); else abrirAoLado(el); });
+      caixa.addEventListener('click', function (evento) { evento.stopPropagation(); alternarValores(folhas); });
+      todos.addEventListener('click', function () { alternarValores(folhas); });
+      pintores.push(function () {
+        var marc = folhas.filter(function (v) { return selecionados.has(v); }).length;
+        var tudo = folhas.length > 0 && marc === folhas.length;
+        caixa.classList.toggle('caixa-selecao--marcada', tudo);
+        caixa.classList.toggle('caixa-selecao--parcial', marc > 0 && !tudo);
+        caixa.setAttribute('aria-checked', tudo ? 'true' : (marc > 0 ? 'mixed' : 'false'));
+        caixaTodos.classList.toggle('caixa-selecao--marcada', tudo);
+        caixaTodos.setAttribute('aria-checked', tudo ? 'true' : 'false');
+      });
+      no.filhos.forEach(function (f) {
+        var fe = montarFilho(f);
+        if (fe) lista.appendChild(fe);
+      });
+      return el;
+    }
+
+    /* abre a caixa ao lado da opção: no computador, colada no menu (cobre 4px da borda) e com a primeira linha na altura
+       da opção, pelo geral-flutuante (à esquerda sem espaço); no celular, embaixo da linha (o CSS) */
+    function abrirAoLado(el) {
+      fecharAoLado();
+      var linha = el.querySelector('.filtro-ao-lado-linha');
+      var caixa = el.querySelector('.filtro-ao-lado-caixa');
+      var estado = { el: el, desligar: null, observador: null };
+      aoLado = estado;
+      el.classList.add('filtro-ao-lado--aberto');
+      el.querySelector('.filtro-ao-lado-abrir').setAttribute('aria-expanded', 'true');
+      if (!document.documentElement.hasAttribute('data-celular') && window.RosterWork.flutuante) {
+        estado.desligar = RosterWork.flutuante.ancorar(el.closest('.dropdown-menu') || linha, caixa, {
+          lado: 'direita', distancia: -4, alinhar: linha,
+          deslocar: function () { return -(caixa.querySelector('.filtro-ao-lado-todos').offsetTop + caixa.clientTop); },
+          aoSair: fecharAoLado
+        });
+      }
+      /* o menu que fecha (o clique fora, o Esc dele, o botão Filtros) leva a caixa junto */
+      var menu = el.closest('.dropdown');
+      if (menu && window.MutationObserver) {
+        estado.observador = new MutationObserver(function () { if (!menu.classList.contains('dropdown--aberto')) fecharAoLado(); });
+        estado.observador.observe(menu, { attributes: true, attributeFilter: ['class'] });
+      }
+      document.addEventListener('click', aoClicarFora);
+      window.addEventListener('keydown', aoTeclar, true);
+    }
+
+    function fecharAoLado() {
+      if (!aoLado) return;
+      var estado = aoLado;
+      aoLado = null;
+      estado.el.classList.remove('filtro-ao-lado--aberto');
+      estado.el.querySelector('.filtro-ao-lado-abrir').setAttribute('aria-expanded', 'false');
+      if (estado.desligar) estado.desligar();
+      if (estado.observador) estado.observador.disconnect();
+      document.removeEventListener('click', aoClicarFora);
+      window.removeEventListener('keydown', aoTeclar, true);
+    }
+
+    /* o clique fora da opção e da caixa dela fecha a caixa (o menu decide se fica) */
+    function aoClicarFora(evento) {
+      if (aoLado && !aoLado.el.contains(evento.target)) fecharAoLado();
+    }
+
+    /* o Esc fecha só a caixa ao lado, com o foco de volta na seta dela: na janela, antes do Esc do menu (geral-dropdown) */
+    function aoTeclar(evento) {
+      if (evento.key !== 'Escape' || !aoLado) return;
+      var seta = aoLado.el.querySelector('.filtro-ao-lado-abrir');
+      var foco = aoLado.el.contains(document.activeElement);
+      fecharAoLado();
+      if (foco) seta.focus();
+      evento.stopPropagation();
+    }
+
     /* (re)define a árvore; só reconstrói o DOM se a estrutura mudou */
     function definir(arvore) {
       arvore = arvore || [];
@@ -263,9 +366,13 @@
         var folhas = folhasDe({ filhos: arvore }, []);
         separadas = new Set();
         padroes = new Set();
+        /* as separadas: a opção ou, com filhos, cada um deles */
         arvore.forEach(function (no) {
-          if (no.separado && no.valor != null) separadas.add(no.valor);
-          if (no.separado && no.padrao && no.valor != null) padroes.add(no.valor);
+          if (!no.separado) return;
+          folhasDe(no, []).forEach(function (v) {
+            separadas.add(v);
+            if (no.padrao) padroes.add(v);
+          });
         });
         /* as primeiras opções: sem escolha guardada, as separadas de padrão entram marcadas */
         if (folhas.length && !escolhida) {
@@ -286,6 +393,7 @@
         if (podou) arrumar();
         gruposAbertos = folhas.length <= OPCOES_PARA_PROCURAR;
         pintores = [];
+        fecharAoLado();
         arvoreEl.textContent = '';
         /* só com opções separadas: sem o "Todos", sem a divisória dele e sem a das separadas */
         var soSeparadas = totalFolhas === 0;
@@ -302,7 +410,7 @@
             if (tplD) arvoreEl.appendChild(tplD.content.cloneNode(true));
             divisorPosto = true;
           }
-          var fe = montarFilho(no);
+          var fe = (no.aoLado && no.filhos && no.filhos.length) ? montarAoLado(no) : montarFilho(no);
           if (fe) arvoreEl.appendChild(fe);
         });
         /* o Procurar só com muitas opções; o texto que já estava continua valendo na árvore nova */

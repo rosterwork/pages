@@ -204,7 +204,8 @@
   list-style: none;
 }
 
-/* um dia do resumo: a data | quem no lugar de quem e o horário | o lápis; o editor do horário embaixo, na largura dos textos */
+/* um dia do resumo: a data | quem no lugar de quem e o horário | o lápis e a lixeira; o editor do horário embaixo, na
+   largura dos textos */
 .trocas-varias-linha {
   display: grid;
   grid-template-columns: 80px minmax(0, 1fr) auto;
@@ -269,6 +270,11 @@
 .trocas-varias-linha-horario--parte {
   font-weight: 600;
   color: var(--texto-forte);
+}
+
+.trocas-varias-linha-botoes {
+  display: flex;
+  gap: 4px;
 }
 
 .trocas-varias-linha-editor {

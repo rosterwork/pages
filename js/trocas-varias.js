@@ -65,9 +65,10 @@
   function militarDe(m, unidade) {
     return { cpf: m.cpf, nome: C().nomeMil(m), nomeGuerra: m.nome_de_guerra || '', unidade: unidade || '' };
   }
-  /* no Editar, quem tem dia que já passou fica (o dia não muda) */
-  function temDiaTravado(cpf) {
-    return est.pares.some(function (p) { return (p.trabalha === cpf || p.folga === cpf) && Cal().travado(p.data); });
+  /* o Remover tira o militar e os dias dele: só quando esses dias podem sair juntos (no Editar, o que já passou fica; no
+     Editar do militar, só os dias dele, e ele continua em pelo menos um) */
+  function podeRemover(m) {
+    return Cal().podeTirar(est.pares.filter(function (p) { return p.trabalha === m.cpf || p.folga === m.cpf; }));
   }
   function desenharMilitares() {
     var lista = q('#tv-militares'), eu = RW.sessao.cpf();
@@ -78,10 +79,10 @@
       linha.querySelector('.trocas-varias-militar-lotacao').textContent = m.unidade;
       var remover = linha.querySelector('.trocas-varias-remover');
       /* "· você" e sem Remover: no Solicitar, o primeiro (quem pede); no Editar, o militar que edita.
-         No Registrar, todos podem sair; no Editar, todos menos quem tem dia que já passou */
+         No Registrar, todos podem sair; no Editar, quem tem os dias que podem sair (podeRemover) */
       var voce = est.editar ? m.cpf === eu : (i === 0 && !est.registrar);
       if (voce) linha.querySelector('.trocas-varias-militar-voce').classList.remove('oculto');
-      if (voce || temDiaTravado(m.cpf)) remover.remove();
+      if (voce || !podeRemover(m)) remover.remove();
       else remover.addEventListener('click', function () { pedirRemover(m); });
       lista.appendChild(linha);
     });
@@ -248,7 +249,9 @@
     else if (ed && ed.admin) est.ensaio = function () { return RW.trocasDados.variasEditar(ed.registroId, est.pares, null, null, true); };
     RW.trocasSolicitar.formulario.mostrarModo(raiz, ed ? 'editar' : (registrar ? 'registrar' : 'solicitar'));   // os textos de cada modo
     if (ed) {
-      q('#tv-nota-alteracao').classList.toggle('oculto', !ed.alteracao);
+      /* o militar que edita: muda só os dias em que está; nas trocas aprovadas, as de antes valem até a aprovação */
+      q('#tv-nota-militar').classList.toggle('oculto', !!ed.admin);
+      q('#tv-nota-militar-antes').classList.toggle('oculto', !ed.alteracao);
       if (est.ensaio) Reg().iniciar(est, ed.botao);   // a Análise trava o Salvar até chegar
     } else {
       montarRodape();
@@ -260,7 +263,9 @@
     RW.trocasSolicitar.formulario.ligarLimpezaErros(raiz);
     if (est.editar) { est.editar.paresAntes = chavePares(); est.editar.tudoAntes = chaveTudo(); }
     Res().iniciar(est);
-    Cal().iniciar(est, Res().agendar);   // antes dos militares: o calendário diz qual dia já passou
+    /* antes dos militares: o calendário diz qual dia pode sair; os dias mudaram, o resumo e o Remover de cada militar
+       acompanham */
+    Cal().iniciar(est, function () { Res().agendar(); desenharMilitares(); });
     desenharMilitares();
     ligarAdicionar();
     if (est.editar) Res().agendar();   // o resumo do plano de hoje

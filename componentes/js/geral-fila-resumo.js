@@ -167,7 +167,7 @@
       dias(secao(c, 'trocas'), itens);
       /* a análise também decide a confirmação do Aprovar (o aviso de problema), como no painel */
       if (r[1] && r[1].ok) { t._analise = r[1]; analise(secao(c, 'analise'), r[1]); }
-      aceites(secao(c, 'aceites'), t.aceites || []);
+      aceites(secao(c, 'aceites'), RW.trocasFormato.quemAceita(t.aceites));   // só quem precisa aceitar
       acoes(c, mapa, function (acao, b) { RW.trocasPainel.acao(acao, t, ctx, b); }, aoDetalhes);
       mostrar(corpo, c);
     }).catch(function () { parar(); falha(corpo, aoDetalhes); });

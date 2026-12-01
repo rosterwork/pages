@@ -360,6 +360,7 @@
     if (p.cpf) linha.setAttribute('data-cpf', p.cpf);   // quem é, para a edição na célula (escalas-celula-editar.js)
     if (window.RosterWork.busca) linha.setAttribute('data-busca', window.RosterWork.busca.chave(p));   // busca do sub-cabeçalho (nome/CPF/RG)
     linha.setAttribute('data-situacao', situacao(p));   // o que o filtro Situação da barra lê
+    if (p.origem === 'afastamento') linha.setAttribute('data-afastamento', p.afastamento || '');   // o tipo, para o filtro
     var horaWrap = linha.querySelector('.linha-escalado-hora');
     /* afastado: vem escondido (só aparece com o filtro Afastamentos) e, no lugar do horário, o nome do afastamento até a
        data ("Férias até DD/MM") */

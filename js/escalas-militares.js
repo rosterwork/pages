@@ -111,7 +111,8 @@
         if (estado.marcas) dica += '\n' + RosterWork.mensagens.afastamentos.marcas(Object.assign({ escala: true }, estado.marcas));
         chip.setAttribute('data-dica', dica);
       }
-      chip.setAttribute('data-situacao', 'afastamento');   // para o filtro
+      chip.setAttribute('data-situacao', 'afastamento');   // para o filtro, com o nome (o tipo)
+      chip.setAttribute('data-afastamento', estado.afastamento || '');
       celula.appendChild(chip);
       return;
     }

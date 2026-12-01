@@ -1074,6 +1074,34 @@
     </div>
   </template>
 
+  <!-- MOLDE: opção do filtro em árvore com as escolhas numa caixa pequena ao lado (componente geral-filtro-arvore, opção
+       aoLado; ex.: Incluir afastados da Escala). A caixa da linha marca ou desmarca todas; o clique no resto da linha
+       abre a caixa ao lado, com o Todos, a divisória e as escolhas (no celular, embaixo da linha) -->
+  <template id="tpl-filtro-ao-lado">
+    <div class="arvore-grupo filtro-ao-lado">
+      <div class="arvore-linha filtro-ao-lado-linha">
+        <span class="arvore-seta arvore-seta--oculta" aria-hidden="true"><svg class="icone" width="12" height="12"><use href="icones/todos.svg#icone-seta-direita"/></svg></span>
+        <button type="button" class="caixa-selecao" role="checkbox" aria-checked="false">
+          <svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg>
+        </button>
+        <span class="arvore-nome"></span>
+        <button type="button" class="filtro-ao-lado-abrir" aria-label="Abrir as opções" aria-expanded="false">
+          <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg>
+        </button>
+      </div>
+      <div class="filtro-ao-lado-caixa">
+        <div class="arvore-linha filtro-ao-lado-todos">
+          <button type="button" class="caixa-selecao" role="checkbox" aria-checked="false" aria-label="Todos">
+            <svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg>
+          </button>
+          <span class="arvore-nome">Todos</span>
+        </div>
+        <div class="dropdown-divisor"></div>
+        <div class="arvore filtro-ao-lado-lista"></div>
+      </div>
+    </div>
+  </template>
+
   <!-- MOLDES: deslizar para o lado (componentes/js/geral-deslizar.js), no celular: o mês na grade do mês e a
        aba no painel lateral. A etiqueta do destino, que sai da borda com o dedo (só a seta do lado de onde o
        destino vem aparece) -->
@@ -5492,6 +5520,21 @@
       </span>
     </div>
   </template>
+  <!-- uma linha da caixa "O que muda" da alteração de várias trocas (trocas-painel-varias.js): o dia, quem no lugar de
+       quem (riscado, no dia que sai) e o selo à direita (Muda o horário, Sai ou Entra) -->
+  <template id="tpl-troca-varias-muda">
+    <div class="decisao-caixa-dia">
+      <span class="decisao-caixa-pessoa">
+        <span class="decisao-caixa-data"></span>
+        <span class="decisao-caixa-extra"></span>
+      </span>
+      <span class="selo"></span>
+    </div>
+  </template>
+  <!-- o fim da caixa "O que muda": os dias que continuam iguais -->
+  <template id="tpl-troca-varias-iguais">
+    <span class="decisao-caixa-extra"></span>
+  </template>
   <!-- a troca que não vale mais (substituída, cancelada ou expirada; trocas-painel-situacao.js): a nota cinza no alto
        do painel, com o que aconteceu, quando, quem e o motivo, e, na substituída, o botão que abre a troca que vale -->
   <template id="tpl-troca-situacao">
@@ -5723,8 +5766,8 @@
        trabalha e quem folga), o resumo das trocas, um dia por linha pela data, com o horário e o lápis
        (trocas-varias-resumo.js) e, no Registrar e no Editar do administrador de fora, a Análise
        (trocas-varias-registrar.js). data-modo: o texto de cada modo (solicitar = o militar pede; registrar = o
-       admin registra; editar = o Editar do registro, trocas-varias-editar.js). A nota da alteração aparece pelo JS, quando
-       o militar muda trocas aprovadas -->
+       admin registra; editar = o Editar do registro, trocas-varias-editar.js). A nota do militar que edita aparece pelo
+       JS (ele muda só os dias em que está; nas trocas aprovadas, também que as de antes valem até a aprovação) -->
   <template id="tpl-troca-varias">
     <div class="trocas-varias">
       <div class="nota" data-modo="registrar editar">
@@ -5732,9 +5775,9 @@
         <span class="nota-texto" data-modo="registrar">As trocas entram já aprovadas, e cada militar aceita depois.</span>
         <span class="nota-texto" data-modo="editar">Os dias que já passaram ficam como estão.</span>
       </div>
-      <div class="nota oculto" id="tv-nota-alteracao">
+      <div class="nota oculto" id="tv-nota-militar">
         <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-ajuda"/></svg>
-        <span class="nota-texto">As trocas de antes continuam valendo até todos aceitarem a alteração e a administração aprovar.</span>
+        <span class="nota-texto">Você muda só os dias em que está. Quem estiver nos dias que mudarem aceita, e a administração aprova.<span class="oculto" id="tv-nota-militar-antes"> Até lá, valem as trocas de antes.</span></span>
       </div>
 
       <div class="grupo-caixa trocas-cartao">
@@ -5820,7 +5863,8 @@
   </template>
 
   <!-- molde: um dia do resumo (trocas-varias-resumo.js): a data, quem trabalha no lugar de quem, o horário sempre à
-       vista e o lápis, que abre ali mesmo o "Serviço inteiro / Parte do serviço" (geral-horario) com o Pronto -->
+       vista, o lápis, que abre ali mesmo o "Serviço inteiro / Parte do serviço" (geral-horario) com o Pronto, e a
+       lixeira, que tira o dia -->
   <template id="tpl-troca-varias-linha">
     <li class="trocas-varias-linha">
       <span class="trocas-varias-linha-data">
@@ -5833,9 +5877,14 @@
         </span>
         <span class="trocas-varias-linha-horario"></span>
       </span>
-      <button type="button" class="botao botao--icone trocas-varias-linha-editar" aria-label="Editar horário" data-dica="Editar horário">
-        <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg>
-      </button>
+      <span class="trocas-varias-linha-botoes">
+        <button type="button" class="botao botao--icone trocas-varias-linha-editar" aria-label="Editar horário" data-dica="Editar horário">
+          <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg>
+        </button>
+        <button type="button" class="botao botao--icone trocas-varias-linha-remover" aria-label="Remover este dia" data-dica="Remover este dia">
+          <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-lixeira"/></svg>
+        </button>
+      </span>
       <div class="trocas-varias-linha-editor oculto">
         <div class="trocas-varias-linha-periodo"></div>
         <div class="trocas-varias-linha-acoes">
@@ -5881,7 +5930,8 @@
   </template>
 
   <!-- molde: o conteúdo do quadro do dia: os pares já marcados (cada um com Tirar) e as perguntas do par novo;
-       no Editar, o dia que já passou mostra só os pares, sem Tirar, e a frase -->
+       no Editar, o dia que já passou mostra só os pares, sem Tirar, e a frase; no Editar do militar, o Tirar só nos
+       pares dele e o par novo só com ele -->
   <template id="tpl-troca-varias-quadro">
     <div class="trocas-dia-quadro-conteudo">
       <div class="dropdown-titulo trocas-dia-quadro-data"></div>

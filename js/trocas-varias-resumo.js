@@ -2,10 +2,13 @@
    TROCAS — o resumo do formulário da troca, dia a dia
    O banco monta os dias (fn_trocas_varias_montar) e o saldo; aqui,
    uma lista só, pela data, uma linha por dia: a data, quem trabalha
-   no lugar de quem, o horário sempre à vista e o lápis, que abre ali mesmo
+   no lugar de quem, o horário sempre à vista, o lápis, que abre ali mesmo
    o "Serviço inteiro / Parte do serviço" (geral-horario), um dia
-   por vez, com o Pronto. No Editar, o dia que já passou fica sem o
-   lápis. O horário mora no par do dia (inicio e fim; o serviço
+   por vez, com o Pronto, e a lixeira, que tira o dia (o mesmo Tirar
+   do calendário). No Editar, o dia que já passou fica sem os dois; no
+   Editar do militar, só os dias dele têm o lápis e a lixeira, e o
+   último dele fica sem a lixeira (podeMexer e podeTirar do
+   calendário). O horário mora no par do dia (inicio e fim; o serviço
    inteiro = o horário do serviço, vazio quando é 24h) e vai ao
    banco junto com os dias. Mudar o horário refaz só as horas e as
    notas, sem fechar a linha aberta; mudar os dias refaz tudo.
@@ -29,6 +32,7 @@
 
   function M() { return RW.mensagens.trocas.varias; }
   function Reg() { return RW.trocasVariasRegistrar; }
+  function Cal() { return RW.trocasVariasCalendario; }
   function q(sel) { return est && est.raiz ? est.raiz.querySelector(sel) : null; }
   function chave(d) { return String(d.data).slice(0, 10) + '|' + d.trabalha + '|' + d.folga; }
   function parDe(d) { var c = chave(d); return est.pares.filter(function (p) { return chave(p) === c; })[0] || null; }
@@ -102,12 +106,19 @@
     li.querySelector('.trocas-varias-linha-semana').textContent = RW.data.comDiaSemana(dia).split(',')[0];
     li.querySelector('.trocas-varias-linha-trabalha').textContent = nome(d.trabalha);
     li.querySelector('.trocas-varias-linha-folga').textContent = nome(d.folga);
-    var editar = li.querySelector('.trocas-varias-linha-editar');
-    /* no Editar, o dia que já passou não muda: sem o lápis */
-    if (RW.trocasVariasCalendario.travado(dia)) editar.remove();
+    var editar = li.querySelector('.trocas-varias-linha-editar'), remover = li.querySelector('.trocas-varias-linha-remover');
+    var par = parDe(d), data = RW.data.isoParaBR(dia).slice(0, 5);
+    /* o lápis: o dia que muda (no Editar, o que já passou não; no Editar do militar, só os dias dele) */
+    if (!par || !Cal().podeMexer(par)) editar.remove();
     else {
-      editar.setAttribute('aria-label', M().editarHorario(RW.data.isoParaBR(dia).slice(0, 5)));
+      editar.setAttribute('aria-label', M().editarHorario(data));
       editar.addEventListener('click', function () { abrir(c); });
+    }
+    /* a lixeira: o mesmo Tirar do calendário (no Editar do militar, ele fica em pelo menos um dia) */
+    if (!par || !Cal().podeTirar([par])) remover.remove();
+    else {
+      remover.setAttribute('aria-label', M().removerDia(data));
+      remover.addEventListener('click', function () { Cal().tirar(par); });
     }
     li.querySelector('.trocas-varias-linha-pronto').addEventListener('click', pronto);
     linhas[c] = { li: li, dia: d };
@@ -152,7 +163,7 @@
     if (!x || !par) return;
     var li = x.li, d = x.dia;
     li.classList.add('trocas-varias-linha--editando');
-    li.querySelector('.trocas-varias-linha-editar').classList.add('oculto');
+    li.querySelector('.trocas-varias-linha-botoes').classList.add('oculto');
     li.querySelector('.trocas-varias-linha-horario').textContent = M().horarioEscolha;
     li.querySelector('.trocas-varias-linha-horario').classList.remove('trocas-varias-linha-horario--parte');
     li.querySelector('.trocas-varias-linha-editor').classList.remove('oculto');
@@ -180,10 +191,9 @@
     x.li.classList.remove('trocas-varias-linha--editando');
     x.li.querySelector('.trocas-varias-linha-editor').classList.add('oculto');
     x.li.querySelector('.trocas-varias-linha-periodo').textContent = '';
-    var editar = x.li.querySelector('.trocas-varias-linha-editar');
-    editar.classList.remove('oculto');
+    x.li.querySelector('.trocas-varias-linha-botoes').classList.remove('oculto');
     horario(x.li, x.dia);
-    editar.focus();
+    x.li.querySelector('.trocas-varias-linha-editar').focus();
   }
   function pronto() {
     if (!aberta) return;

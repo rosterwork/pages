@@ -8,7 +8,8 @@
    Na Escala, o botão Filtros (escalas-filtros.js) vale também
    aqui: cada horário e cada afastamento traz a situação dele
    (data-situacao: escalas-militares.js e
-   escalas-militares-sobreaviso.js) e o das situações desmarcadas
+   escalas-militares-sobreaviso.js; o afastamento, também o nome,
+   em data-afastamento, para o tipo) e o das situações desmarcadas
    some. Na página filtrada (o Sobreaviso e os Estágios), a grade
    fica inteira e o número conta o que aparece.
    Roda ao desenhar a grade (escalas-militares.js) e a cada
@@ -31,7 +32,7 @@
   function passa(peca) {
     if (RW.paginaFiltrada && RW.paginaFiltrada()) return true;
     var F = RW.escalasFiltros;
-    return !F || F.passaSituacao(peca.getAttribute('data-situacao'));
+    return !F || F.passaSituacao(peca.getAttribute('data-situacao'), peca.getAttribute('data-afastamento'));
   }
 
   /* a célula tem um horário à vista que não é riscado? */
