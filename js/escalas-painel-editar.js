@@ -1621,7 +1621,7 @@
        página Afastamentos) */
     afastados.forEach(function (a) {
       var mil = { cpf: a.cpf, grad: a.grad, nome: a.nome, periodos: [] };
-      var linha = linhaMilitar(mil, { folga: true, icone: 'icone-origem-base' });
+      var linha = linhaMilitar(mil, { folga: true, icone: 'icone-origem-sistema' });
       if (!linha) return;
       var icone = pecas().iconeDaLinha(mil, 'icone-afastamentos');
       if (icone) linha.querySelector('.escala-distribuicao-icones').appendChild(icone);
