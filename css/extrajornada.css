@@ -2,7 +2,8 @@
    EXTRAJORNADA
    A moldura (cada aba ocupa o corpo: o resumo parado em cima, o
    conteúdo rolando por dentro e o rodapé parado embaixo), o número
-   do passo na aba, a Minha extra numa coluna de leitura, a grade das
+   do passo na aba, a Minha extra (numa coluna de leitura; com o passo
+   dos dias, mais larga, com o calendário do mês ao lado), a grade das
    Cotas, o painel do pedido (perguntas em blocos, cotas, pincel e o
    mês), os passos (tabelas em blocos), a Distribuição (a lista dos
    voluntários no painel esquerdo, o calendário e as bolinhas de 12px
@@ -165,6 +166,61 @@
 .extrajornada-vazio {
   font-size: 12px;
   color: var(--texto-fraco);
+}
+
+/* Minha extra com o passo dos dias (--calendario): mais larga que a leitura, para o horário caber no dia; o Pedido e a
+   Repartição numa coluna à esquerda e, ao lado, o passo 3 com o calendário do mês (o bloco na largura do que tem dentro) */
+.extrajornada-leitura--calendario {
+  max-width: none;
+}
+
+.extrajornada-leitura--calendario .extrajornada-bloco {
+  align-self: flex-start;
+}
+
+.extrajornada-leitura--calendario .extrajornada-minha-passos {
+  grid-template-columns: 240px 600px;
+  grid-template-rows: auto 1fr;
+  row-gap: 0;
+}
+
+.extrajornada-leitura--calendario .extrajornada-passo--dias {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
+/* o calendário embaixo do título do passo 3 */
+.extrajornada-minha-calendario {
+  grid-column: 2;
+}
+
+/* o dia só para ver: sem a mão e sem a borda do hover */
+.extrajornada-minha-calendario .mini-calendario-dia {
+  min-height: 56px;
+  cursor: default;
+}
+
+.extrajornada-minha-calendario .mini-calendario-dia:hover { border-color: var(--borda); }
+.extrajornada-minha-calendario .mini-calendario-dia--inativo:hover { border-color: transparent; }
+
+/* o dia de extra: a moldura mais forte; embaixo do número, o horário e o pelotão */
+.extrajornada-minha-calendario .extrajornada-minha-dia,
+.extrajornada-minha-calendario .extrajornada-minha-dia:hover {
+  border-color: var(--borda-forte);
+}
+
+.extrajornada-minha-dia .mini-calendario-texto {
+  font-weight: 600;
+  white-space: pre-line;
+  color: var(--texto-forte);
+}
+
+/* o pelotão embaixo do horário (no lugar do número pequeno do canto) */
+.extrajornada-minha-dia .mini-calendario-conta {
+  position: static;
+  order: 1;
+  text-align: center;
+  color: var(--texto-suave);
 }
 
 /* ---------- o painel do pedido ---------- */
@@ -1312,6 +1368,20 @@
   }
 
   html[data-celular] .extrajornada-minha-passos { gap: 0; }
+
+  /* Os seus dias: o passo 3 embaixo da Repartição, com o calendário na largura toda do passo */
+  html[data-celular] .extrajornada-leitura--calendario .extrajornada-bloco { align-self: stretch; }
+  html[data-celular] .extrajornada-leitura--calendario .extrajornada-minha-passos { grid-template-rows: none; }
+
+  html[data-celular] .extrajornada-leitura--calendario .extrajornada-passo--dias {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  html[data-celular] .extrajornada-minha-calendario { grid-column: 1 / -1; }
+
+  /* o dia estreito: o respiro menor, para o horário quebrar só em duas linhas (como na Minha escala) */
+  html[data-celular] .extrajornada-minha-calendario .mini-calendario-dia { padding: 2px; }
 
   /* passo 5: as etapas em cima e a prévia embaixo */
   html[data-celular] .extrajornada-rel {

@@ -4,7 +4,8 @@
    administrador da companhia; extrajornada-organizar.js desenha as
    Extras do mês e os passos). A Minha extra
    mostra o pedido do mês (extrajornada_minha), com o botão que abre o
-   painel do pedido (extrajornada-pedido.js) no passo Pedido. A barra: o
+   painel do pedido (extrajornada-pedido.js) no passo Pedido e, no passo
+   Os seus dias, o calendário do mês com as extras dele. A barra: o
    mês, os passos Pedidos · Cotas · Distribuição · Ajustes · Relatórios
    (só no Organizar o mês), o seletor Agenda | Calendário (nas Extras
    do mês, na Distribuição e nos Ajustes; com o seletor de unidade na
@@ -106,6 +107,8 @@
     /* o mês antes da escala no sistema: só quantas cotas pediu e quantas recebeu (sem o prazo, o botão do pedido e os
        dias); sem pedido no mês, só que não pediu */
     var antes = !!r.antes_da_escala, pediu = antes && !!(ped && ped.voluntario);
+    /* com o passo dos dias, a caixa larga (o Pedido e a Repartição numa coluna, o calendário ao lado); antes, a leitura */
+    el.leituraMinha.classList.toggle('extrajornada-leitura--calendario', !antes);
     el.prazo.classList.toggle('oculto', antes);
     el.cotasTexto.closest('.extrajornada-passo').classList.toggle('oculto', antes && !pediu);
     el.diasTexto.closest('.extrajornada-passo').classList.toggle('oculto', antes);
@@ -125,9 +128,26 @@
     if (r.militar && r.militar.praca === false) el.pedidoTexto.textContent = msg().soPraca;
     botaoPedido();
     el.cotasTexto.textContent = ped && ped.concedidas != null ? msg().concedidas(ped.concedidas) : msg().cotasDepois(br(p.fecha));
-    el.diasTexto.textContent = r.extras && r.extras.length
-      ? r.extras.map(function (x) { return br(x.data) + ' ' + RW.extrajornadaUtil.horas(x.blocos, x.inicio) + ' (' + x.unidade + ')'; }).join('; ') + (r.lancado ? '.' : ' ' + msg().aindaNaoLancado)
-      : msg().semDias;
+    /* o texto do passo 3 só sem dias ou antes do lançamento; os dias ficam no calendário */
+    var extras = r.extras || [];
+    el.diasTexto.textContent = !extras.length ? msg().semDias : r.lancado ? '' : msg().aindaNaoLancado;
+    el.diasTexto.classList.toggle('oculto', !el.diasTexto.textContent);
+    desenharCalendario(extras);
+  }
+
+  /* Os seus dias: o mês inteiro, só para ver. O dia de extra com a moldura, o horário e o pelotão embaixo do número (duas
+     extras no mesmo dia, um horário embaixo do outro); os outros, só o número, apagado; hoje no círculo */
+  function desenharCalendario(extras) {
+    var hoje = RW.data.paraIsoDeData(new Date());
+    RW.miniCalendario.renderizar(el.diasCalendario, { dataRef: comp, molde: 'tpl-extrajornada-minha-dia', aoDia: function (dia, diaIso) {
+      if (diaIso === hoje) dia.classList.add('mini-calendario-dia--hoje');
+      var doDia = extras.filter(function (x) { return x.data === diaIso; });
+      if (!doDia.length) { dia.classList.add('mini-calendario-dia--inativo'); return; }
+      dia.classList.add('extrajornada-minha-dia');
+      dia.querySelector('.mini-calendario-texto').textContent = doDia.map(function (x) { return RW.extrajornadaUtil.horas(x.blocos, x.inicio); }).join('\n');
+      dia.querySelector('.mini-calendario-conta').textContent = doDia.map(function (x) { return x.unidade; })
+        .filter(function (u, i, lista) { return lista.indexOf(u) === i; }).join(', ');
+    } });
   }
 
   /* o botão do pedido (a ação do militar), no passo Pedido: aparece com o pedido aberto ou já feito, e só para praças.
@@ -318,6 +338,8 @@
     el.proximo = conteudo.querySelector('#extrajornada-mes-proximo');
     el.treinoNota = conteudo.querySelector('#extrajornada-treino-nota');
     el.diasTexto = conteudo.querySelector('#extrajornada-dias-texto');
+    el.diasCalendario = conteudo.querySelector('#extrajornada-dias-calendario');
+    el.leituraMinha = conteudo.querySelector('#extrajornada-minha-leitura');
     el.legenda = RW.legenda.montar(conteudo.querySelector('#extrajornada-legenda'));
     el.legendaDivisor = conteudo.querySelector('#extrajornada-legenda-divisor');
     el.estado = conteudo.querySelector('#extrajornada-estado');

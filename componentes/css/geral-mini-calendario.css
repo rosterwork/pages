@@ -13,8 +13,9 @@
    --afastado (listrado, como o afastamento da Escala) e o número
    pequeno em vermelho (.mini-calendario-conta--erro). Em cima, o
    mês com as setas (.mini-calendario-mes); embaixo, a legenda.
-   Usado no Solicitar extra (Extrajornada), na Minha escala, no
-   Mudar o dia do serviço e no Cobrir (Escala) e nas Várias trocas.
+   Usado no Solicitar extra e nos Seus dias da Minha extra
+   (Extrajornada), na Minha escala, no Mudar o dia do serviço e no
+   Cobrir (Escala) e nas Várias trocas.
    Montagem: componentes/js/geral-mini-calendario.js
    ============================================================ */
 

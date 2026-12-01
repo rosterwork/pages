@@ -15,8 +15,8 @@
    configuração, o dia de serviço em curso (o passado nunca muda);
    no resto, e com passado (o evento com data real, como a saída do
    setor), hoje − 7 dias. minimo (AAAA-MM-DD) sobe o mínimo, com a
-   frase mensagemMinimo. O futuro não tem teto. O calendário apaga os
-   dias antes do mínimo (data-minimo no campo). Fecha só pelos
+   frase mensagemMinimo. O futuro não tem teto. Na configuração, o
+   calendário apaga os dias antes do mínimo (data-minimo no campo). Fecha só pelos
    botões. O #veu-data é fixo no shell; aqui só preenchemos e
    mostramos/escondemos (o geral-modal cuida do Tab preso/foco).
    ============================================================ */
@@ -88,8 +88,8 @@
   function meiaNoiteHoje() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
 
   /* a primeira data que pode ser escolhida: a configuração vale do dia de serviço em curso em diante (o dia vira às
-     08h); o resto volta até uma semana. minimo (AAAA-MM-DD), quando depois, sobe ele, com a frase própria. O campo
-     leva a data em data-minimo, para o calendário apagar os dias antes dela */
+     08h); o resto volta até uma semana. minimo (AAAA-MM-DD), quando depois, sobe ele, com a frase própria. Na
+     configuração, o campo leva a data em data-minimo, para o calendário apagar os dias antes dela */
   function definirMinimo(doServico, minimo, mensagem) {
     var D = RosterWork.data;
     var M = RosterWork.mensagens;
@@ -106,7 +106,8 @@
       minimoAtual = acima;
       if (mensagem) mensagemMinimo = mensagem;
     }
-    input.setAttribute('data-minimo', D.paraIsoDeData(minimoAtual));
+    if (doServico) input.setAttribute('data-minimo', D.paraIsoDeData(minimoAtual));
+    else input.removeAttribute('data-minimo');
   }
 
   /* "Escolher outra data": troca a frase pelo campo, já com a data sugerida */

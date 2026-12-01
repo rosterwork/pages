@@ -129,10 +129,12 @@
     <!-- a área da aba aberta enquanto a leitura dela não chega (o círculo) ou quando falhou (a frase), com os moldes da
          Escala; a barra continua usável (extrajornada.js) -->
     <div class="extrajornada-area oculto" id="extrajornada-estado"></div>
-    <!-- Minha extra: o pedido do mês e as extras do militar -->
+    <!-- Minha extra: o pedido do mês e as extras do militar. Com o passo dos dias (a partir de outubro de 2026), a caixa é
+         mais larga que a leitura (--calendario): o Pedido e a Repartição numa coluna e, ao lado, o passo 3 com o calendário
+         do mês (extrajornada.js) -->
     <section class="extrajornada-area" data-aba-painel="minha">
       <div class="extrajornada-rolagem">
-        <div class="extrajornada-leitura">
+        <div class="extrajornada-leitura" id="extrajornada-minha-leitura">
           <div class="extrajornada-bloco">
             <div class="extrajornada-bloco-cab">
               <span class="extrajornada-bloco-titulo" id="extrajornada-titulo"></span>
@@ -159,12 +161,15 @@
                   <span class="extrajornada-passo-texto" id="extrajornada-cotas-texto"></span>
                 </span>
               </div>
-              <div class="extrajornada-passo">
+              <div class="extrajornada-passo extrajornada-passo--dias">
                 <span class="extrajornada-passo-num">3</span>
                 <span class="extrajornada-passo-corpo">
                   <b>Os seus dias</b>
                   <span class="extrajornada-passo-texto" id="extrajornada-dias-texto"></span>
                 </span>
+                <!-- o mês inteiro (geral-mini-calendario, com o molde tpl-extrajornada-minha-dia): o dia de extra com o
+                     horário e o pelotão; os outros, só o número. Só para ver -->
+                <div class="extrajornada-minha-calendario" id="extrajornada-dias-calendario"></div>
               </div>
             </div>
           </div>
@@ -1037,6 +1042,15 @@
 
 <template id="tpl-extrajornada-onde">
   <button type="button" class="aba"></button>
+</template>
+
+<!-- o dia do calendário dos Seus dias (Minha extra): só para ver, por isso não é botão; o número, o horário e o pelotão -->
+<template id="tpl-extrajornada-minha-dia">
+  <span class="mini-calendario-dia">
+    <span class="mini-calendario-numero"></span>
+    <span class="mini-calendario-conta"></span>
+    <span class="mini-calendario-texto"></span>
+  </span>
 </template>
 
 <template id="tpl-extrajornada-cota">
