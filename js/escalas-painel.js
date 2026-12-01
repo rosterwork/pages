@@ -703,6 +703,13 @@
     /* de serviço num dia em que tem autorização de viagem (não impede nada), um por militar, com os destinos */
     porOcorrencia('viagem', cat.viagem, function (p) { return p.cpf; },
       function (p) { return { militar: militar(p), destinos: RosterWork.mensagens.escala.listaDestinos(p.destinos) }; });
+    /* na escala num dia de afastamento que o tira daquele serviço (não tira ninguém: só avisa), um por militar, com o
+       afastamento e a volta */
+    porOcorrencia('afastado_servico', cat.afastadoServico, function (p) { return p.cpf; },
+      function (p) {
+        var a = p.afastamento || {};
+        return { militar: militar(p), afastado: RosterWork.mensagens.geral.afastadoAte(a.nome || '', RosterWork.data.isoParaBR(a.ate).slice(0, 5)) };
+      });
 
     /* amarelo: funciona, com erro aceitável */
     if (tem('chefe_condutor')) linha(cat.chefeCondutor);

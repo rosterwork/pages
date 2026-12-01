@@ -14,8 +14,14 @@
    a grade. Até ela chegar (ou se falhar), a dica mostra o que a
    grade já sabe. Só com a Escala na tela (a Extrajornada usa a
    mesma célula e fica como está).
-   Não cria HTML nem escreve estilo: só o data-dica (geral-dica).
-   RosterWork.escalasCelulaDica.{ ligada, marcar, celula }.
+   Os erros do militar no dia (os da célula, a mesma leitura da dica
+   do gráfico: escalas-celula-erros.js, que chega depois da grade e
+   vem da cópia guardada) pintam a graduação, o nome e o horário da
+   linha na cor do pior deles (vermelho ou amarelo) e entram no fim
+   da dica, com os textos do painel do dia.
+   Não cria HTML nem escreve estilo: só o data-dica (geral-dica) e as
+   classes da cor (linha-escalado--erro e --alerta).
+   RosterWork.escalasCelulaDica.{ ligada, marcar, celula, erros }.
    ============================================================ */
 (function () {
   'use strict';
@@ -89,11 +95,48 @@
     return frases.join('\n');
   }
 
-  /* a dica de uma linha, com o que se sabe agora */
+  /* a linha de serviço (a cor dos erros não vai no Fora da escala, no afastado fora da guarnição, na viagem nem no
+     sobreaviso) */
+  function deServico(p) {
+    return ['fora', 'viagem', 'sobreaviso'].indexOf(p.origem) < 0 && !(p.origem === 'afastamento' && !p.fica_na_guarnicao);
+  }
+
+  /* se o trecho (minutos desde as 08h) cruza as horas da linha; a linha sem horário é o dia todo */
+  function cruzaLinha(faixa, p) {
+    var fs = (p.periodos || []).filter(function (x) { return x && x.inicio; })
+      .map(function (x) { return RW.horario.faixa({ hi: x.inicio, hf: x.fim || '08:00' }); });
+    if (!fs.length) fs = [[0, 1440]];
+    return fs.some(function (f) { return !!RW.horario.cruza(faixa, f); });
+  }
+
+  /* os erros do militar que tocam a linha (os da célula, escalas-celula-erros.js; [] enquanto não chegam): os que cruzam
+     as horas dela; o que não cruza nenhuma linha dele na célula (a função fora do horário de serviço) vale para todas */
+  function errosDaLinha(p, cel) {
+    var lista = RW.escalasCelulaErros && RW.horario ? RW.escalasCelulaErros.daCelula(cel) : null;
+    if (!lista || !p.cpf || !deServico(p)) return [];
+    var dele = lista.filter(function (e) { return e.cpf === p.cpf; });
+    if (!dele.length) return [];
+    var linhas = [].map.call(cel.querySelectorAll('.linha-escalado[data-cpf="' + p.cpf + '"]'), function (l) { return pessoas.get(l); })
+      .filter(function (q) { return q && deServico(q); });
+    return dele.filter(function (e) {
+      var f = RW.horario.faixa(e);
+      return cruzaLinha(f, p) || !linhas.some(function (q) { return cruzaLinha(f, q); });
+    });
+  }
+
+  /* a dica de uma linha, com o que se sabe agora; com os erros dele, a cor do pior (o vermelho de serviço e extra no
+     mesmo horário, que a grade já marca, vale como o pior) e os textos deles no fim */
   function escrever(linha) {
     var p = pessoas.get(linha), cel = linha.closest('.escala-mes-celula');
     if (!p || !cel) return;
-    var t = texto(p, motivos[cel.dataset.iso], cel.dataset.unidadeId);
+    var erros = errosDaLinha(p, cel);
+    var vermelho = erros.some(function (e) { return e.nivel === 1; });
+    var extra = !!(p.extra_servico && p.extra_servico.length);
+    linha.classList.toggle('linha-escalado--erro', vermelho);
+    linha.classList.toggle('linha-escalado--alerta', !vermelho && !extra && erros.length > 0);
+    var frases = [texto(p, motivos[cel.dataset.iso], cel.dataset.unidadeId)];
+    if (erros.length) RW.escalasCelulaErros.textos(erros).forEach(function (e) { frases.push(e.texto); });
+    var t = frases.filter(Boolean).join('\n');
     if (t) linha.setAttribute('data-dica', t);
     else linha.removeAttribute('data-dica');
   }
@@ -135,5 +178,11 @@
     esperando.dias[iso] = true;
   }
 
-  RW.escalasCelulaDica = { ligada: ligada, marcar: marcar, celula: celula };
+  /* os erros da unidade e do dia chegaram (escalas-celula-erros.js): a cor e a dica das linhas das células deles */
+  function erros(uid, iso) {
+    if (!ligada()) return;
+    [].forEach.call(document.querySelectorAll('.escala-mes-celula[data-unidade-id="' + uid + '"][data-iso="' + iso + '"] .linha-escalado'), escrever);
+  }
+
+  RW.escalasCelulaDica = { ligada: ligada, marcar: marcar, celula: celula, erros: erros };
 })();

@@ -438,8 +438,9 @@
 
 <!-- legenda da grade (Mês/Semana/Colunas/Calendário): as cores do gráfico de cobertura (vermelho = a escala
      não funciona; amarelo = funciona com erro aceitável; cinza = o dia em análise; o texto do erro fica no painel do
-     dia), o afastado e a Falta de gente (a última opção dos Filtros; as casinhas do componente geral-falta-gente); os
-     demais grupos vêm do molde da legenda do painel (#tpl-escala-legenda) -->
+     dia), o afastado, a viagem, o militar com erro (o nome e o horário em vermelho ou amarelo) e a Falta de gente (a
+     última opção dos Filtros; as casinhas do componente geral-falta-gente); os demais grupos vêm do molde da legenda
+     do painel (#tpl-escala-legenda) -->
 <template id="tpl-escala-legenda-grade">
   <div class="escala-legenda-grupo">
     <span class="rotulo-secao">Cobertura</span>
@@ -472,6 +473,14 @@
       <span class="escala-legenda-item">
         <span class="linha-escalado linha-escalado--viagem"><span class="linha-escalado-icones"><svg class="icone" width="13" height="13" aria-hidden="true"><use href="icones/todos.svg#icone-mapa-pin"/></svg></span><span class="linha-escalado-grad">Sd.</span><span class="linha-escalado-nome">Nome</span></span>
         <span>Viagem: aparece com o filtro Autorizações de viagem</span>
+      </span>
+      <span class="escala-legenda-item">
+        <span class="linha-escalado linha-escalado--erro"><span class="linha-escalado-grad">Sd.</span><span class="linha-escalado-nome">Nome</span><span class="linha-escalado-hora"><span class="linha-escalado-hora-par"><span class="linha-escalado-hora-ini">08h</span><svg class="icone linha-escalado-hora-seta" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita-longa"/></svg><span class="linha-escalado-hora-fim">20h</span></span></span></span>
+        <span>Erro grave com o militar: a dica diz qual</span>
+      </span>
+      <span class="escala-legenda-item">
+        <span class="linha-escalado linha-escalado--alerta"><span class="linha-escalado-grad">Sd.</span><span class="linha-escalado-nome">Nome</span><span class="linha-escalado-hora"><span class="linha-escalado-hora-par"><span class="linha-escalado-hora-ini">08h</span><svg class="icone linha-escalado-hora-seta" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita-longa"/></svg><span class="linha-escalado-hora-fim">20h</span></span></span></span>
+        <span>Ressalva com o militar: a dica diz qual</span>
       </span>
     </div>
   </div>

@@ -12,7 +12,9 @@
    dia que o Salvar acabou de gravar, do dado real; na Extrajornada, quem desenha
    o gráfico entrega a lista (a da escala sem as extras, a de hoje ou a
    do rascunho). Sem a leitura (o banco falhou), a dica fica só com os
-   militares.
+   militares. Na Escala, a mesma lista pinta o nome e o horário de
+   quem o erro aponta (escalas-celula-dica.js › erros, quando ela chega;
+   daCelula, quando a célula é refeita).
    Não cria HTML (o escalas-celula.js clona o molde) nem escreve estilo.
    RosterWork.escalasCelulaErros.
    ============================================================ */
@@ -89,6 +91,8 @@
       chaves.forEach(function (k) {
         var p = k.split('|');
         dados[k] = { lista: ((r.hoje || {})[p[0]] || {})[p[1]] || [], marca: marcas[k] };
+        /* a cor e a dica de quem o erro aponta, nas linhas da célula */
+        if (RW.escalasCelulaDica) RW.escalasCelulaDica.erros(p[0], p[1]);
       });
     }).catch(function (e) { console.error('[Escala] Erros da dica: a leitura escala_erros_mes falhou', e); });
   }
@@ -109,10 +113,19 @@
      erro, outra pessoa sem função) */
   window.addEventListener('rosterwork_escala_salva', function () { dados = {}; });
 
+  /* os erros da célula (unidade e dia), se a lista do banco já chegou para o gráfico de agora; null enquanto não */
+  function daCelula(cel) {
+    var g = cel && cel.querySelector('.escala-mes-grafico');
+    if (!g || !cel.dataset.iso || !cel.dataset.unidadeId) return null;
+    var d = dados[cel.dataset.unidadeId + '|' + cel.dataset.iso];
+    return d && d.marca === marca(g) ? d.lista : null;
+  }
+
   RW.escalasCelulaErros = {
     marcar: marcar,
     decorar: decorar,
     daHora: daHora,
+    daCelula: daCelula,
     /* a cópia dos dias ficou pronta (escalas-atualizando.js): a célula refeita lê os erros de novo. chaves = ['unidade|dia'] */
     esquecer: function (chaves) { (chaves || []).forEach(function (k) { delete dados[k]; }); },
     /* os textos de uma lista de erros (o relatório do painel do dia da Extrajornada, com os horários) */

@@ -1077,6 +1077,9 @@
         duasVezes:           { texto: '{militar} está duas vezes no mesmo horário, {entradas}{faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'erro' },
         /* de serviço num dia em que tem autorização de viagem (não impede nada); {destinos} = "Curitiba e Joinville" */
         viagem:              { texto: '{militar} de serviço com autorização de viagem ({destinos})', icone: 'icone-alerta', nivel: 'erro' },
+        /* na escala num dia de afastamento que o tira daquele serviço (a extra, a troca ou a guarnição; não tira ninguém,
+           só avisa); {afastado} = "Dispensa até 18/12" */
+        afastadoServico:     { texto: '{militar} afastado ({afastado}), não vai assumir o serviço', icone: 'icone-alerta', nivel: 'erro' },
         /* o mesmo serviço trocado duas vezes (o administrador registrou uma troca em cima de outra; amarelo até cancelar
            ou mudar uma delas); {quem} = "Sd.1ªCl. Dal Pozzo e Sd.1ªCl. Vartha"; {faixas} = ", das 08h às 20h" quando é só parte do dia */
         trocaDupla:          { texto: 'O serviço de {militar} foi trocado duas vezes ({quem}){faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'alerta' }
@@ -1786,19 +1789,14 @@
           if (o.dia_inteiro || o.hi === o.hf) return quem(o.grad, o.nome) + ' está de folga o dia todo.';
           return quem(o.grad, o.nome) + ' está de folga das ' + hh(o.hi) + ' às ' + hh(o.hf) + '.';
         }
-        /* troca: quem cumpre a escala de quem, os períodos (serviço inteiro: sem período), a parte do E-protocolo
-           (só quando a troca tem o número) e a devolução; no dia da devolução, a frase invertida com a data da troca de origem */
+        /* troca: quem cumpre a escala de quem, os períodos (serviço inteiro: sem período) e a parte do E-protocolo
+           (só quando a troca tem o número); cada dia é uma troca, sem citar outro dia */
         var todos = o.periodos || [];
         var comHora = todos.filter(function (p) { return p.hi && p.hf; });
         var inteiro = !comHora.length || comHora.length < todos.length;
-        var frase = quem(o.cobre_grad, o.cobre_nome) + ' cumpre a escala de serviço do ' + quem(o.saiu_grad, o.saiu_nome)
-                  + (inteiro ? '' : ', no período ' + periodos(comHora))
-                  + (o.tipo === 'devolucao' ? ', como devolução da troca de ' + (o.orig_data || '') : '')
-                  + (o.parte_numero ? ', conforme a Parte nº ' + o.parte_numero + '/' + o.parte_ano : '') + '.';
-        if (o.tipo === 'devolucao') return frase;
-        if (o.dev_pendente) return frase;
-        if (!o.dev_hi || !o.dev_hf) return frase + ' A devolução ocorrerá no serviço de ' + (o.dev_data || '') + '.';
-        return frase + ' A devolução ocorrerá em ' + (o.dev_data || '') + ', das ' + hh(o.dev_hi) + ' às ' + hh(o.dev_hf) + '.';
+        return quem(o.cobre_grad, o.cobre_nome) + ' cumpre a escala de serviço do ' + quem(o.saiu_grad, o.saiu_nome)
+          + (inteiro ? '' : ', no período ' + periodos(comHora))
+          + (o.parte_numero ? ', conforme a Parte nº ' + o.parte_numero + '/' + o.parte_ano : '') + '.';
       },
       /* Como a escala foi feita (o botão do painel do dia e o clique no nome da função; escalas-painel-como.js): as frases
          dos motivos que o banco manda (escala_como_foi_feita), só com os fatos da escala e das regras */
@@ -2246,26 +2244,27 @@
       escalaSetor: 'Sai da escala nessa data. As extras dele continuam.',
       /* a data da saída da escala de quem deixa de ser Operacional (modal de data) */
       setorData: 'Deixando de ser Operacional, o militar sai da escala a partir dessa data.',
-      /* "Com Sd. Sampaio, serviço de 30/10/2026 (aguardando aprovação): será cancelada." */
-      trocaCancelada: function (com, servico, devolucao, situacao) {
-        return 'Com ' + com + ', serviço de ' + servico + (devolucao ? ' e devolução de ' + devolucao : '') +
-          (situacao ? ' (' + situacao + ')' : '') + ': será cancelada.';
+      /* os dias da troca, em ordem: "dia 30/10/2026" ou "dias 05/12/2026 e 11/12/2026" */
+      diasTroca: function (lista) { return (lista.length > 1 ? 'dias ' : 'dia ') + lista.join(' e '); },
+      /* "Com Sd. Sampaio, dia 30/10/2026 (aguardando aprovação): será cancelada." */
+      trocaCancelada: function (com, dias, situacao) {
+        return 'Com ' + com + ', ' + dias + (situacao ? ' (' + situacao + ')' : '') + ': será cancelada.';
       },
-      /* uma parte já aconteceu: só a outra sai, e fica o saldo */
-      trocaParte: function (com, dias, parte, diaParte, horas, devedor, credor) {
-        return 'Com ' + com + ', de ' + dias + ': ' + (parte === 'devolucao' ? 'a devolução' : 'o serviço') + ' de ' +
-          diaParte + ' sai, e fica um saldo de ' + horas + ': o ' + devedor + ' deve ao ' + credor + '.';
+      /* um dia já aconteceu: só o outro sai, e fica o saldo */
+      trocaParte: function (com, dias, diaParte, horas, devedor, credor) {
+        return 'Com ' + com + ', ' + dias + ': o dia ' + diaParte + ' sai, e fica um saldo de ' + horas + ': o ' + devedor +
+          ' deve ao ' + credor + '.';
       },
       /* troca de outros dois militares feita em cima de um serviço que sai (troca em cima de troca):
-         "Entre Cb. Veloso e Cb. Mendes, serviço de 22/10/2026 (aprovada): será cancelada junto, porque foi feita sobre um serviço que sai." */
-      trocaEmCima: function (entre, servico, devolucao, situacao) {
-        return 'Entre ' + entre + ', serviço de ' + servico + (devolucao ? ' e devolução de ' + devolucao : '') +
-          (situacao ? ' (' + situacao + ')' : '') + ': será cancelada junto, porque foi feita sobre um serviço que sai.';
+         "Entre Cb. Veloso e Cb. Mendes, dia 22/10/2026 (aprovada): será cancelada junto, porque foi feita sobre um serviço que sai." */
+      trocaEmCima: function (entre, dias, situacao) {
+        return 'Entre ' + entre + ', ' + dias + (situacao ? ' (' + situacao + ')' : '') +
+          ': será cancelada junto, porque foi feita sobre um serviço que sai.';
       },
       /* troca de outros militares do mesmo pedido de várias trocas, ainda em aberto: cai junto com o registro */
-      trocaRegistro: function (entre, servico, devolucao, registro) {
-        return 'Entre ' + entre + ', serviço de ' + servico + (devolucao ? ' e devolução de ' + devolucao : '') +
-          ': será cancelada junto, porque faz parte das trocas do ' + registro + ', que ainda não foram aprovadas.';
+      trocaRegistro: function (entre, dias, registro) {
+        return 'Entre ' + entre + ', ' + dias + ': será cancelada junto, porque faz parte das trocas do ' + registro +
+          ', que ainda não foram aprovadas.';
       },
       folgaCancelada: function (dia, situacao, horasDeVolta) {
         return 'De ' + dia + (situacao ? ' (' + situacao + ')' : '') + ': será cancelada' +
@@ -2662,7 +2661,7 @@
           titulo: 'Relatório de trocas de serviço',
           subtitulo: function (mes, n) { return mes + ' · ' + n + (n === 1 ? ' troca' : ' trocas'); },
           unidadeDetalhe: function (n) { return n === 1 ? '1 troca' : n + ' trocas'; },
-          colunas: ['RW nº', 'Serviço e devolução', 'Parte', 'Aceites', 'Aprovação'],
+          colunas: ['RW nº', 'Dias trocados', 'Parte', 'Aceites', 'Aprovação'],
           numero: function (numero, ano) { return numero + '/' + ano; },
           dia: function (dia, periodo) { return dia + ' · ' + periodo; },
           servicoInteiro: 'serviço inteiro',
@@ -2683,7 +2682,7 @@
           titulo: 'Relatório de alterações das trocas de serviço',
           subtitulo: function (mes, n) { return mes + ' · ' + n + (n === 1 ? ' alteração' : ' alterações'); },
           unidadeDetalhe: function (n) { return n === 1 ? '1 alteração' : n + ' alterações'; },
-          colunas: ['RW nº', 'Serviço e devolução', 'Alteração', 'Quem e quando'],
+          colunas: ['RW nº', 'Dias trocados', 'Alteração', 'Quem e quando'],
           rotina: 'Rotina do sistema',
           motivo: function (motivo) { return 'Motivo: ' + motivo; },
           arquivo: function (mes, ano) { return 'Alterações das trocas ' + mes + '-' + ano + '.pdf'; }
@@ -2763,9 +2762,7 @@
         horarioInvalido: 'O fim do horário precisa vir depois do início, dentro do serviço.',
         editarHorario: function (dia) { return 'Editar o horário de ' + dia; },
         fechadoAntes: 'A dívida de horas que já havia fecha. Ninguém fica devendo horas.',
-        fechadoDuplas: 'Tudo fechado em duplas. Ninguém fica devendo horas.',
-        fechadoRodas: 'Cada um trabalha um serviço e folga um. Ninguém fica devendo horas.',
-        fechadoTudo: 'Tudo fechado em duplas e rodas. Ninguém fica devendo horas.',
+        fechado: 'Ninguém fica devendo horas.',
         saldo: function (deve, horas, a) { return 'O ' + deve + ' fica devendo ' + horas + ' ao ' + a + '.'; },
         noLugarDe: function (trabalha, folga) { return trabalha + ' no lugar de ' + folga; },
         removerComDias: function (nome, n) { return 'Remover o ' + nome + ' tira também ' + (n === 1 ? '1 dia' : n + ' dias') + ' da troca.'; },
@@ -3333,19 +3330,18 @@
     var ordem = function (d) { return d.split('/').reverse().join(''); };
     var itens = [{ titulo: S.tituloEscala, texto: opcoes.escala }];
     (p.trocas || []).forEach(function (t) {
+      var dias = [t.servico, t.devolucao].filter(Boolean).sort(function (a, b) { return ordem(a).localeCompare(ordem(b)); });
+      var situacao = (M.trocas.situacao[t.status] || '').toLowerCase();
       if (t.acao === 'tirar_parte') {
-        var dias = [t.servico, t.devolucao].filter(Boolean)
-          .sort(function (a, b) { return ordem(a).localeCompare(ordem(b)); })
-          .map(function (d) { return d.slice(0, 5); }).join(' e ');
+        var curtos = dias.map(function (d) { return d.slice(0, 5); });
         var diaParte = (t.sai === 'devolucao' ? t.devolucao : t.servico) || '';
-        itens.push({ titulo: S.tituloTroca, texto: S.trocaParte(t.com, dias, t.sai, diaParte.slice(0, 5), horas(t.minutos), t.devedor, t.credor) });
+        itens.push({ titulo: S.tituloTroca, texto: S.trocaParte(t.com, S.diasTroca(curtos), diaParte.slice(0, 5), horas(t.minutos), t.devedor, t.credor) });
       } else if (t.acao === 'cancelar_registro') {
-        itens.push({ titulo: S.tituloTroca, texto: S.trocaRegistro(t.entre, t.servico, t.devolucao, t.registro) });
+        itens.push({ titulo: S.tituloTroca, texto: S.trocaRegistro(t.entre, S.diasTroca(dias), t.registro) });
       } else if (t.acao === 'cancelar_em_cima') {
-        itens.push({ titulo: S.tituloTroca, texto: S.trocaEmCima(t.entre, t.servico, t.devolucao, (M.trocas.situacao[t.status] || '').toLowerCase()) });
+        itens.push({ titulo: S.tituloTroca, texto: S.trocaEmCima(t.entre, S.diasTroca(dias), situacao) });
       } else {
-        var situacao = (M.trocas.situacao[t.status] || '').toLowerCase();
-        itens.push({ titulo: S.tituloTroca, texto: S.trocaCancelada(t.com, t.servico, t.devolucao, situacao) });
+        itens.push({ titulo: S.tituloTroca, texto: S.trocaCancelada(t.com, S.diasTroca(dias), situacao) });
       }
     });
     (p.folgas || []).forEach(function (f) {

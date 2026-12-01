@@ -3,8 +3,8 @@
    formato dos relatórios do sistema)
    Um bloco cinza por unidade (a do dia do serviço, com quantas
    trocas ou alterações) e, dentro, um bloquinho branco por registro.
-   Na Lista, uma linha por troca: o número RW, os dias (o serviço e a
-   devolução, cada um com quem cumpre no lugar de quem), a Parte, os
+   Na Lista, uma linha por troca: o número RW, os dias (cada um com
+   quem cumpre no lugar de quem), a Parte, os
    aceites e a aprovação, com a data e a hora. Nas Alterações, o
    número RW e os dias, e uma linha por alteração do livro de
    ocorrências (correção, alteração do pedido, substituição,
@@ -19,8 +19,8 @@
 
   var RW = window.RosterWork = window.RosterWork || {};
 
-  var COLUNAS = { lista: [50, '*', 42, 112, 100],    // RW nº · serviço e devolução · parte · aceites · aprovação
-                  alteracoes: [50, '*', 150, 112] };  // RW nº · serviço e devolução · alteração · quem e quando
+  var COLUNAS = { lista: [50, '*', 42, 112, 100],    // RW nº · dias trocados · parte · aceites · aprovação
+                  alteracoes: [50, '*', 150, 112] };  // RW nº · dias trocados · alteração · quem e quando
   var FONTE = { celula: 8.5, numero: 9.5 };
   var LINHA = { entreTrocas: 0.5 };
   var RESPIRO = { cabecalho: 2, troca: 5, entreDias: 3, entreAlteracoes: 8 };
@@ -88,8 +88,7 @@
   }
   function numeroRw(r, c) { return texto(txt().numero(r.registro.numero, r.registro.ano), c.forte, { bold: true, fontSize: FONTE.numero, noWrap: true }); }
 
-  /* os dias do registro: o serviço e a devolução de cada troca, com quem cumpre no lugar de quem; o dia cancelado
-     fica riscado */
+  /* os dias do registro, cada um com quem cumpre no lugar de quem; o dia cancelado fica riscado */
   function diasDoRegistro(r, c) {
     var t = txt();
     return { stack: (r.itens || []).map(function (it, i, todos) {

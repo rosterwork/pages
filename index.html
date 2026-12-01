@@ -5720,8 +5720,8 @@
 
   <!-- molde: o formulário da troca (trocas-varias.js), no Solicitar troca, no Registrar troca e no Editar do registro;
        num registro só. Os militares da troca, o calendário dos dias (trocas-varias-calendario.js; em cada dia, quem
-       trabalha e quem folga), o resumo que o banco monta (duplas, rodas e o que fica sem devolução), dia a dia, com o
-       horário e o lápis (trocas-varias-resumo.js) e, no Registrar e no Editar do administrador de fora, a Análise
+       trabalha e quem folga), o resumo das trocas, um dia por linha pela data, com o horário e o lápis
+       (trocas-varias-resumo.js) e, no Registrar e no Editar do administrador de fora, a Análise
        (trocas-varias-registrar.js). data-modo: o texto de cada modo (solicitar = o militar pede; registrar = o
        admin registra; editar = o Editar do registro, trocas-varias-editar.js). A nota da alteração aparece pelo JS, quando
        o militar muda trocas aprovadas -->
@@ -5803,15 +5803,7 @@
         <span class="rotulo-secao">Resumo das trocas</span>
         <span class="trocas-varias-vazio" id="tv-resumo-vazio">Marque os dias no calendário para ver as trocas.</span>
         <span class="trocas-varias-vazio oculto" id="tv-resumo-carregando"></span>
-        <div class="trocas-varias-grupo oculto" id="tv-duplas">
-          <span class="trocas-varias-grupo-titulo">Duplas</span>
-          <ol class="trocas-varias-grupo-lista"></ol>
-        </div>
-        <div class="trocas-varias-rodas" id="tv-rodas"></div>
-        <div class="trocas-varias-grupo oculto" id="tv-sem-devolucao">
-          <span class="trocas-varias-grupo-titulo">Sem devolução</span>
-          <ol class="trocas-varias-grupo-lista"></ol>
-        </div>
+        <ol class="trocas-varias-dias oculto" id="tv-resumo-dias"></ol>
         <div class="trocas-varias-notas" id="tv-notas"></div>
       </div>
 
@@ -5827,17 +5819,8 @@
     </div>
   </template>
 
-  <!-- molde: um grupo de roda do resumo (cada roda é um grupo) -->
-  <template id="tpl-troca-varias-roda">
-    <div class="trocas-varias-grupo">
-      <span class="trocas-varias-grupo-titulo">Roda</span>
-      <ol class="trocas-varias-grupo-lista"></ol>
-    </div>
-  </template>
-
-  <!-- molde: um dia do resumo (trocas-varias-resumo.js): a data, quem trabalha no lugar de quem (o selo no dia da
-       devolução da dupla), o horário sempre à vista e o lápis, que abre ali mesmo o "Serviço inteiro / Parte do serviço"
-       (geral-horario) com o Pronto -->
+  <!-- molde: um dia do resumo (trocas-varias-resumo.js): a data, quem trabalha no lugar de quem, o horário sempre à
+       vista e o lápis, que abre ali mesmo o "Serviço inteiro / Parte do serviço" (geral-horario) com o Pronto -->
   <template id="tpl-troca-varias-linha">
     <li class="trocas-varias-linha">
       <span class="trocas-varias-linha-data">
@@ -5847,7 +5830,6 @@
       <span class="trocas-varias-linha-textos">
         <span class="trocas-varias-linha-quem">
           <span><strong class="trocas-varias-linha-trabalha"></strong> no lugar de <strong class="trocas-varias-linha-folga"></strong></span>
-          <span class="selo trocas-varias-linha-devolucao oculto">Devolução</span>
         </span>
         <span class="trocas-varias-linha-horario"></span>
       </span>

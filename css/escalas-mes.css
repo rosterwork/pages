@@ -649,6 +649,20 @@
   color: var(--erro);
 }
 
+/* o militar com erro no dia (os erros da célula, que chegam depois da grade: escalas-celula-dica.js): a graduação, o
+   nome e o horário na cor do pior erro dele; a dica diz o motivo. Na linha riscada, o risco fica */
+.linha-escalado--erro .linha-escalado-grad,
+.linha-escalado--erro .linha-escalado-nome,
+.linha-escalado--erro .linha-escalado-hora {
+  color: var(--erro);
+}
+
+.linha-escalado--alerta .linha-escalado-grad,
+.linha-escalado--alerta .linha-escalado-nome,
+.linha-escalado--alerta .linha-escalado-hora {
+  color: var(--alerta);
+}
+
 /* afastado (qualquer afastamento): o da guarnição de serviço no dia, riscado na Guarnição; o que está fora
    da escala, no Fora da escala, só com o filtro Afastamentos. Faixas diagonais (as do selo de afastamento do
    modo Militares), a graduação e o nome riscados e apagados e, no lugar do horário, "Férias até DD/MM" */

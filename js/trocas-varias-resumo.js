@@ -1,9 +1,8 @@
 /* ============================================================
    TROCAS — o resumo do formulário da troca, dia a dia
-   O banco monta (fn_trocas_varias_montar) as duplas, as rodas e o
-   que fica sem devolução; aqui, uma linha por dia: a data, quem
-   trabalha no lugar de quem (o selo Devolução no dia da devolução
-   da dupla), o horário sempre à vista e o lápis, que abre ali mesmo
+   O banco monta os dias (fn_trocas_varias_montar) e o saldo; aqui,
+   uma lista só, pela data, uma linha por dia: a data, quem trabalha
+   no lugar de quem, o horário sempre à vista e o lápis, que abre ali mesmo
    o "Serviço inteiro / Parte do serviço" (geral-horario), um dia
    por vez, com o Pronto. No Editar, o dia que já passou fica sem o
    lápis. O horário mora no par do dia (inicio e fim; o serviço
@@ -33,12 +32,14 @@
   function q(sel) { return est && est.raiz ? est.raiz.querySelector(sel) : null; }
   function chave(d) { return String(d.data).slice(0, 10) + '|' + d.trabalha + '|' + d.folga; }
   function parDe(d) { var c = chave(d); return est.pares.filter(function (p) { return chave(p) === c; })[0] || null; }
-  /* os dias da montagem, na ordem do resumo: as duplas (serviço e devolução), as rodas e o que fica sem devolução */
+  /* os dias da montagem (das duplas, das rodas e os sem devolução), numa lista só, pela data */
   function diasDe(r) {
     var dias = [];
     (r.duplas || []).forEach(function (d) { dias.push(d.servico, d.devolucao); });
     (r.rodas || []).forEach(function (roda) { dias = dias.concat(roda); });
-    return dias.concat(r.sem_devolucao || []);
+    return dias.concat(r.sem_devolucao || []).sort(function (a, b) {
+      return String(a.data).slice(0, 10).localeCompare(String(b.data).slice(0, 10));
+    });
   }
 
   /* ---------- montar: os dias mudaram (tudo) ou só o horário (as horas e as notas) ---------- */
@@ -76,10 +77,10 @@
     });
   }
 
-  /* ---------- o desenho: os grupos, uma linha por dia, e as notas ---------- */
+  /* ---------- o desenho: uma linha por dia e as notas ---------- */
   function limpar() {
-    ['#tv-duplas', '#tv-sem-devolucao'].forEach(function (s) { q(s).classList.add('oculto'); q(s + ' ol').textContent = ''; });
-    q('#tv-rodas').textContent = '';
+    q('#tv-resumo-dias').classList.add('oculto');
+    q('#tv-resumo-dias').textContent = '';
     q('#tv-notas').textContent = '';
     q('#tv-resumo-vazio').classList.add('oculto');
     q('#tv-resumo-carregando').classList.add('oculto');
@@ -89,28 +90,18 @@
   function desenhar(r) {
     limpar();
     if (!r || !est.pares.length) { q('#tv-resumo-vazio').classList.remove('oculto'); return; }
-    (r.duplas || []).forEach(function (d) {
-      linha(q('#tv-duplas ol'), d.servico, false, r);
-      linha(q('#tv-duplas ol'), d.devolucao, true, r);
-    });
-    q('#tv-duplas').classList.toggle('oculto', !(r.duplas || []).length);
-    (r.rodas || []).forEach(function (roda) {
-      var g = RW.tpl('tpl-troca-varias-roda');
-      roda.forEach(function (d) { linha(g.querySelector('ol'), d, false, r); });
-      q('#tv-rodas').appendChild(g);
-    });
-    (r.sem_devolucao || []).forEach(function (d) { linha(q('#tv-sem-devolucao ol'), d, false, r); });
-    q('#tv-sem-devolucao').classList.toggle('oculto', !(r.sem_devolucao || []).length);
+    var dias = diasDe(r), lista = q('#tv-resumo-dias');
+    dias.forEach(function (d) { linha(lista, d, r); });
+    lista.classList.toggle('oculto', !dias.length);
     notas(r);
   }
-  function linha(lista, d, devolucao, r) {
+  function linha(lista, d, r) {
     var li = RW.tpl('tpl-troca-varias-linha'), dia = String(d.data).slice(0, 10), c = chave(d);
     var nome = function (cpf) { return (r.nomes && r.nomes[cpf]) || ''; };
     li.querySelector('.trocas-varias-linha-numero').textContent = RW.data.isoParaBR(dia).slice(0, 5);
     li.querySelector('.trocas-varias-linha-semana').textContent = RW.data.comDiaSemana(dia).split(',')[0];
     li.querySelector('.trocas-varias-linha-trabalha').textContent = nome(d.trabalha);
     li.querySelector('.trocas-varias-linha-folga').textContent = nome(d.folga);
-    li.querySelector('.trocas-varias-linha-devolucao').classList.toggle('oculto', !devolucao);
     var editar = li.querySelector('.trocas-varias-linha-editar');
     /* no Editar, o dia que já passou não muda: sem o lápis */
     if (RW.trocasVariasCalendario.travado(dia)) editar.remove();
@@ -148,8 +139,7 @@
     var nome = function (cpf) { return (r.nomes && r.nomes[cpf]) || ''; };
     var finais = r.saldos_final || [], antes = r.saldos_antes || [];
     if (!finais.length) {
-      var duplas = (r.duplas || []).length > 0, rodas = (r.rodas || []).length > 0;
-      nota('tpl-troca-varias-nota-ok', antes.length ? M().fechadoAntes : (duplas && rodas ? M().fechadoTudo : (rodas ? M().fechadoRodas : M().fechadoDuplas)));
+      nota('tpl-troca-varias-nota-ok', antes.length ? M().fechadoAntes : M().fechado);
       return;
     }
     finais.forEach(function (s) { nota('tpl-troca-varias-nota-saldo', M().saldo(nome(s.deve), RW.tempo.horas(s.minutos), nome(s.a))); });
