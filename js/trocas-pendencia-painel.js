@@ -1,8 +1,9 @@
 /* ============================================================
    TROCAS — painel lateral da PENDÊNCIA (extrato entre dois militares)
    Abre o geral-painel com o saldo no cabeçalho e, no corpo, o extrato
-   dos lançamentos (serviço/devolução) que formaram esse saldo — os
-   últimos 4, com "Ver mais" que pagina do banco sob demanda. O rodapé
+   dos lançamentos (serviço/devolução e o acerto de cada documento de
+   várias trocas) que formaram esse saldo — os últimos 4, com "Ver
+   mais" que pagina do banco sob demanda. O rodapé
    traz o Cobrar (só para o credor).
    Expõe: RosterWork.trocasPendenciaPainel.abrir(pendencia, ctx).
    ctx = { cpf, ehAdmin, aoMudar(), aoFechar() }
@@ -41,7 +42,9 @@
     extrato.botaoMais.classList.add('oculto');
   }
 
-  /* uma linha do extrato: data + horas em cima; quem folgou -> quem trabalhou embaixo */
+  /* uma linha do extrato: data + horas em cima; quem folgou -> quem trabalhou embaixo. A linha do acerto do documento
+     (várias trocas: as dívidas dele numa conta só) traz quem deve -> quem recebe a diferença e a nota do acerto; a soma
+     das linhas é o saldo */
   function montarLinha(l) {
     var tpl = document.getElementById('tpl-troca-extrato-linha');
     if (!tpl) return null;
@@ -50,11 +53,10 @@
     el.querySelector('.troca-extrato-horas').textContent = horasDe(l.minutos);
     el.querySelector('.troca-extrato-folgou').textContent = nome(l.folgou_grau, l.folgou_nome);
     el.querySelector('.troca-extrato-trabalhou').textContent = nome(l.trabalhou_grau, l.trabalhou_nome);
-    /* o dia de uma roda que se compensa (várias trocas): não conta no saldo além do que passa do menor serviço */
-    if (l.roda_compensada) {
-      var roda = el.querySelector('.troca-extrato-roda');
-      roda.textContent = RW.mensagens.trocas.varias.rodaCompensada(l.registro || '');
-      roda.classList.remove('oculto');
+    if (l.acerto) {
+      var acerto = el.querySelector('.troca-extrato-acerto');
+      acerto.textContent = RW.mensagens.trocas.varias.acertoDocumento(l.registro || '');
+      acerto.classList.remove('oculto');
     }
     return el;
   }

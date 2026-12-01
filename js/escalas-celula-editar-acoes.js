@@ -26,9 +26,9 @@
      pontual que sai sem pergunta e a mudança de dia ainda no rascunho;
    - o Cancelar a troca da linha riscada e da linha de quem entrou por
      troca, na caixa 2 dele (escalas-celula-cancelar-troca.js: o Qual
-     troca, com mais de uma, e os dias da troca, sem botão: o
-     cancelamento vai para o rascunho das trocas, o X e o Esc desistem;
-     e o Mudar só alguns dias);
+     troca, com mais de uma, e os dias da troca, sem botão: o clique
+     fora põe o cancelamento no rascunho das trocas, o X e o Esc fecham
+     sem cancelar; e o Mudar só alguns dias);
    - o Adicionar afastamento e o Adicionar autorização de viagem do
      nome (quem é da unidade) e do Fora da escala: os do pelotão, já
      com ele, sem a pergunta Militar;
@@ -107,7 +107,7 @@
     /* o Adicionar afastamento (ou autorização de viagem): o que foi respondido fica no rascunho dos afastamentos, e o novo
        em branco sai (como na caixa da página Afastamentos) */
     if (acao === 'afastamento' && RW.afastamentosCelula) RW.afastamentosCelula.fechar();
-    /* o Cancelar a troca: o X e o Esc tiram do rascunho das trocas o que a caixa pôs; senão, fica para o Salvar */
+    /* o Cancelar a troca: a troca escolhida entra no rascunho das trocas, para o Salvar (o X e o Esc não cancelam) */
     if (acao === 'cancelar-troca' && RW.escalasCelulaCancelarTroca) RW.escalasCelulaCancelarTroca.fechar(a, modo);
     if (acao === 'remover-guarnicao' || acao === 'mudar-saida' || acao === 'mudar-guarnicao' || acao === 'mudar-entrada') {
       RW.escalasPainelCiclo.fecharPergunta(modo === 'largar' || desistir ? modo : 'guardar');

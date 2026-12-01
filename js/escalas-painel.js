@@ -47,7 +47,6 @@
     rodizio_quebrado: 'rodizioRepetido',
     resolva_escala:   'resolvaEscala',
     chefe_condutor:   'chefeCondutor',
-    afastado:         'afastadoTroca',
     regra_graduacao:  'regraGraduacao'
   };
 
@@ -389,7 +388,7 @@
      que tem o aviso na lista do banco (presentes['codigo|cpf']): o amarelo que é consequência fica de fora.
      Sem os postos, o detalhe sai da própria lista do banco: o militar e a função */
   function detalharAvisosMotor(postos, presentes, problemas) {
-    var det = { grauRebaixado: [], rodizioRepetido: [], afastadoTroca: [], regraGraduacao: [] };
+    var det = { grauRebaixado: [], rodizioRepetido: [], regraGraduacao: [] };
     if (!postos) {
       var vistos = {};
       (problemas || []).forEach(function (p) {
@@ -435,8 +434,6 @@
       motivo = grau ? preencher(d.motivoGrau, { grau: grau }) : 'faltou militar do grau ideal';
     } else if (tipo === 'rodizioRepetido') {
       motivo = d.motivoRodizio || '';
-    } else if (tipo === 'afastadoTroca') {
-      motivo = d.motivoAfastado || '';
     } else if (tipo === 'regraGraduacao') {
       motivo = d.motivoRegraGraduacao || '';
     }
@@ -745,7 +742,7 @@
     linhasTrocaDupla(cat.trocaDupla);
     var det = detalharAvisosMotor(postos, presentes, lista);   // quem + vaga + motivo, para o detalhe expansível
     [['grau_por_falta', 'grauRebaixado'], ['rodizio_quebrado', 'rodizioRepetido'],
-     ['afastado', 'afastadoTroca'], ['regra_graduacao', 'regraGraduacao']].forEach(function (par) {
+     ['regra_graduacao', 'regraGraduacao']].forEach(function (par) {
       var def = cat[par[1]], itens = det[par[1]];
       if (!tem(par[0]) || !def || !itens.length) return;
       /* com os nomes, uma linha só, sem o detalhe expansível */

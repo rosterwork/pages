@@ -264,8 +264,8 @@
   /* ---------- Caixas de marcar ---------- */
 
   /* as caixas de marcar de uma pergunta (molde tpl-escala-marcar; De quais funções, os horários da extra, Quais partes
-     saem). itens = [{ texto, marcado, desligado, dica }]; aoMudar(marcados) recebe os índices marcados. Devolve
-     marcar(indices), que acerta as marcas */
+     saem, os dias do Cancelar a troca). itens = [{ texto, marcado, desligado, dica, destaque }]; aoMudar(marcados)
+     recebe os índices marcados. Devolve marcar(indices), que acerta as marcas */
   function marcar(lugar, itens, aoMudar) {
     lugar.textContent = '';
     var botoes = [];
@@ -282,6 +282,7 @@
       b.querySelector('.escala-marcar-texto').textContent = it.texto;
       pintar(b, !!it.marcado);
       if (it.desligado) { b.disabled = true; if (it.dica) b.setAttribute('data-dica', it.dica); }
+      if (it.destaque) b.classList.add('escala-marcar--destaque');
       b.addEventListener('click', function () {
         pintar(b, b.getAttribute('aria-checked') !== 'true');
         if (aoMudar) aoMudar(marcados());

@@ -16,9 +16,10 @@
    (saldos_final); sem dívida, a nota verde. No Cobrar, o primeiro
    dia em que o devedor trabalha no lugar de quem cobra já vem com
    as horas da dívida, do começo do serviço.
-   Expõe RosterWork.trocasVariasResumo.{ iniciar, agendar, encerrar }
+   Expõe RosterWork.trocasVariasResumo.{ iniciar, agendar, encerrar, notasDoSaldo }
      iniciar(est) — est = o estado do formulário (pares, editar, ensaio, cobrar)
      agendar() — os dias mudaram: refaz o resumo inteiro
+     notasDoSaldo(lugar, r) — as notas do saldo da montagem r (também a caixa do Cancelar a troca da Escala)
    ============================================================ */
 (function () {
   'use strict';
@@ -144,10 +145,11 @@
     q('#tv-notas').textContent = '';
     notas(r);
   }
-  function nota(molde, texto) { var n = RW.tpl(molde); n.querySelector('.nota-texto').textContent = texto; q('#tv-notas').appendChild(n); }
-  /* a dívida de cada par no fim (a que já havia somada), "O Cb. A fica devendo 12h ao Cb. B."; sem dívida, a nota verde */
-  function notas(r) {
+  /* as notas do saldo da montagem r, em lugar (o resumo e a caixa do Cancelar a troca da Escala): a dívida de cada par no
+     fim (a que já havia somada), "O Cb. A fica devendo 12h ao Cb. B."; sem dívida, a nota verde */
+  function notasDoSaldo(lugar, r) {
     var nome = function (cpf) { return (r.nomes && r.nomes[cpf]) || ''; };
+    var nota = function (molde, texto) { var n = RW.tpl(molde); n.querySelector('.nota-texto').textContent = texto; lugar.appendChild(n); };
     var finais = r.saldos_final || [], antes = r.saldos_antes || [];
     if (!finais.length) {
       nota('tpl-troca-varias-nota-ok', antes.length ? M().fechadoAntes : M().fechado);
@@ -155,6 +157,7 @@
     }
     finais.forEach(function (s) { nota('tpl-troca-varias-nota-saldo', M().saldo(nome(s.deve), RW.tempo.horas(s.minutos), nome(s.a))); });
   }
+  function notas(r) { notasDoSaldo(q('#tv-notas'), r); }
 
   /* ---------- o lápis: o horário do dia, ali mesmo ---------- */
   function abrir(c) {
@@ -221,5 +224,5 @@
   function iniciar(estado) { est = estado; linhas = {}; aberta = null; }
   function encerrar() { if (timer) clearTimeout(timer); req++; est = null; linhas = {}; aberta = null; }
 
-  RW.trocasVariasResumo = { iniciar: iniciar, agendar: agendar, encerrar: encerrar };
+  RW.trocasVariasResumo = { iniciar: iniciar, agendar: agendar, encerrar: encerrar, notasDoSaldo: notasDoSaldo };
 })();

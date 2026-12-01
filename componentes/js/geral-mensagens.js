@@ -1040,7 +1040,6 @@
         postoSemSolucao:     { texto: 'Sem solução automática, precisa de ação do administrador: {posto}', icone: 'icone-alerta', nivel: 'erro' },
         semCondutorHabilitado: { texto: 'Viatura sem condutor habilitado: {posto} (CNH {cnh})', icone: 'icone-alerta', nivel: 'erro' },
         chefeCondutor:       { texto: 'Chefe assumiu a direção por falta de condutor', icone: 'icone-alerta', nivel: 'alerta' },
-        afastadoTroca:       { texto: 'Militar afastado, não vai assumir o serviço', icone: 'icone-alerta', nivel: 'alerta' },
         /* a regra por graduação da Distribuição não deixa, mas não havia outro militar que pudesse */
         regraGraduacao:      { texto: 'Função fora da regra por falta de gente', icone: 'icone-alerta', nivel: 'alerta' },
         /* a regra por graduação com "Se só houver [graduação], deixa vazio": a função ficou vazia; {funcao} = "Rancho · Rancheiro" */
@@ -1095,7 +1094,6 @@
         grauMaisAntigo:  '{grau} ou mais antigo',
         grauMaisModerno: '{grau} ou mais moderno',
         motivoRodizio:   'repetiu a função do último serviço',
-        motivoAfastado:  'mas está afastado (férias, licença ou dispensa) e não vai assumir',
         motivoRegraGraduacao: 'fora da regra por graduação, não havia outro militar que pudesse'
       },
       /* dica do ícone de regra na linha do militar (uma regra por linha, via \n) */
@@ -1492,9 +1490,17 @@
         escolhaHoras: 'Escolha para onde vão as horas',
         confirmarCancelamento: 'Confirmar cancelamento',
         erroRemover: 'O horário que sai precisa ficar dentro do serviço que ele tem no dia.',
-        /* Cancelar a troca, a caixa 2 da linha riscada (escalas-celula-cancelar-troca.js): com quem e o RW, os dias e as
-           notas; outros = os nomes dos outros militares da troca */
-        cancelarTrocaCom: function (outros, rw) { return 'Com ' + lista('o', outros) + ', ' + rw + '. Cada um volta ao próprio dia.'; },
+        /* Cancelar a troca, a caixa 2 da linha riscada (escalas-celula-cancelar-troca.js): o RW e os militares, o Todos
+           os dias, cada militar com os dias em que trabalha (com dois militares, no lugar de quem vai no título; com
+           mais, em cada dia) e a nota quando o documento sai inteiro */
+        cancelarTrocaCom: function (rw, nomes) { return rw + ', entre ' + lista('o', nomes) + '. Marque os dias que saem da troca.'; },
+        cancelarTrocaTodos: 'Todos os dias',
+        cancelarTrocaQuem: function (quem, noLugarDe) { return quem + ' trabalha' + (noLugarDe ? ' no lugar do ' + noLugarDe : ''); },
+        cancelarTrocaDia: function (dia, noLugarDe, horas, este) {
+          return dia + (noLugarDe ? ', no lugar do ' + noLugarDe : '') + (horas ? ', ' + horas : '') + (este ? ', este dia' : '');
+        },
+        cancelarTrocaPassou: 'Este dia já passou. Para mudar, use o Remover deste dia, no painel do dia.',
+        cancelarTrocaSemSaldo: 'Sem as trocas deste documento, nenhuma hora fica a pagar por ele.',
         /* o Qual troca (mais de uma troca dele no dia): a frase de cima (entrou: ele está no dia por elas; senão, o
            serviço dele foi trocado) e uma bolinha por troca */
         cancelarTrocaVezes: function (militar, n, entrou) {
@@ -1503,16 +1509,14 @@
             : 'O serviço do ' + militar + ' foi trocado ' + vezes + ' vezes neste dia.';
         },
         cancelarTrocaOpcao: function (outros, rw) { return 'Com ' + lista('o', outros) + ', ' + rw; },
-        /* a linha do cancelamento na lista do rodapé (escalas-rascunho-trocas.js): a troca, ou as várias trocas do registro */
+        /* a linha do cancelamento na lista do rodapé (escalas-rascunho-trocas.js): a troca, as várias trocas do registro
+           (o documento inteiro) ou só alguns dias dele */
         cancelarTrocaRodape: function (a, b, rw) { return 'Cancelar a troca do ' + a + ' com o ' + b + ', ' + rw; },
         cancelarTrocasRodape: function (nomes, rw) { return 'Cancelar as trocas do ' + rw + ', entre ' + lista('o', nomes); },
-        cancelarTrocasCom: function (outros, rw, dias) { return 'Com ' + lista('o', outros) + ', ' + rw + ': ' + dias + ' dias.'; },
-        cancelarTrocaVolta: function (militar) { return 'O ' + militar + ' volta a trabalhar'; },
-        cancelarTrocaNoLugar: function (cumpre, noLugarDe, horas) { return cumpre + ' no lugar de ' + noLugarDe + (horas ? ', ' + horas : ''); },
-        cancelarTrocaSemDevolucao: 'A troca não tem dia de devolução: ela sai inteira, sem deixar horas a pagar.',
-        cancelarTrocasTodas: 'Cancelando todas, cada um volta aos próprios dias.',
-        cancelarTrocasPassou: 'Os dias que já passaram ficam como estão. Para mudar os outros, use o Mudar só alguns dias.',
-        cancelarTrocaVelha: function (data) { return 'O cancelamento mexe no dia ' + data + ', de mais de 7 dias atrás, que não pode mais mudar.'; },
+        cancelarTrocaDiasRodape: function (dias, rw) {
+          return dias.length === 1 ? 'Cancelar o dia ' + dias[0] + ' da troca do ' + rw
+            : 'Cancelar ' + dias.length + ' dias da troca do ' + rw + ': ' + juntarComE(dias);
+        },
         cancelarTrocaNaoVale: 'Esta troca não está mais valendo. Abra o painel do dia para ver como ele está.'
       },
       /* Mudar o dia do serviço (o menu Editar o dia; escalas-painel-mudar-dia.js): a lista Quem, o mês em miniatura, o
@@ -2833,8 +2837,8 @@
         filaAdminAlteracao: function (nomes) { return 'Alteração das trocas: ' + nomes; },
         filaAceitar: function (rw) { return 'Aceitar as trocas do ' + rw; },
         filaMeta: function (dia, n, rw) { return 'A partir de ' + dia + ' · ' + n + ' militares · ' + rw; },
-        /* o extrato dos Saldos: o dia de uma roda que se compensa */
-        rodaCompensada: function (rw) { return 'Compensada na roda do ' + rw; }
+        /* o extrato dos Saldos: a linha do acerto do documento (as dívidas dele numa conta só) */
+        acertoDocumento: function (rw) { return 'Acerto do ' + rw + ': as dívidas do documento numa conta só'; }
       }
     },
 
@@ -3067,6 +3071,7 @@
       escalaDiaOutra: { passos: ['Buscando o dia da outra unidade'] },
       escalaPodeFuncao: { passos: ['Conferindo se ele pode nessa função'] },
       trocaDias: { passos: ['Buscando os dias da troca'] },
+      trocaSaldoCancelar: { passos: ['Calculando o saldo'] },
       trocaOQueMuda: { passos: ['Conferindo o que muda'] },
       trocasMes: { passos: ['Buscando as trocas do mês'] },
       trocaSaldo: { passos: ['Buscando o saldo entre vocês'] },

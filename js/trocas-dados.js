@@ -40,8 +40,8 @@
     },
     /* saldo líquido de horas entre o logado e outroCpf (> 0 = o outro me deve; < 0 = eu devo) */
     saldoEntre: function (outroCpf) { return RosterWork.rpc('fn_trocas_saldo_entre', { p_outro_cpf: outroCpf }); },
-    /* extrato paginado dos lançamentos (serviço/devolução) entre dois militares */
-    historicoPar: function (aCpf, bCpf, limite, deslocamento) { return RosterWork.rpc('fn_trocas_historico_par', { p_a_cpf: aCpf, p_b_cpf: bCpf, p_limite: limite, p_deslocamento: deslocamento }); },
+    /* extrato paginado dos lançamentos (serviço/devolução) entre dois militares, com a linha do acerto de cada documento */
+    historicoPar: function (aCpf, bCpf, limite, deslocamento) { return RosterWork.rpc('fn_trocas_historico_par', { p_a_cpf: aCpf, p_b_cpf: bCpf, p_limite: limite, p_deslocamento: deslocamento, p_com_acerto: true }); },
     /* várias trocas: o calendário (quem pode folgar e trabalhar em cada dia; registrar = o do Registrar, de 7 dias atrás em diante),
        o resumo (duplas, rodas, sem devolução), o pedido, o Registrar (só admin: grava já aprovado; ensaio = só a Análise)
        e o cancelamento do registro inteiro (desfazer = apaga o pedido em aberto ou o registro feito pela administração);

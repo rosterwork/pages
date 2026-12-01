@@ -1,40 +1,42 @@
 /* ============================================================
    ESCALAS — o rascunho das trocas canceladas na Escala
    O Cancelar a troca da caixa ao lado da linha (escalas-celula-
-   cancelar-troca.js) não grava na hora: a troca entra aqui, as telas
-   já mostram os dias sem ela (a prévia, escala_previa com p_trocas)
-   e só o Salvar do rodapé largo grava (escalas-painel-salvar.js ›
-   escala_painel_salvar_dias, antes dos dias, pelo mesmo código da
-   página Trocas). O Cancelar do rodapé tira todas.
-   Cada troca: { troca_id, registro_id (só no registro de várias
-   trocas, que sai inteiro), dias (as datas que ela muda), unidadeId
-   (o pelotão em que foi cancelada), texto (a linha da lista do
-   rodapé) }. Cada mudança é um passo do Desfazer, na ordem dos passos
+   cancelar-troca.js) não grava na hora: quando a caixa fecha pelo
+   clique fora, os dias marcados de um documento entram aqui, as
+   telas mostram os dias sem eles (a prévia, escala_previa com
+   p_trocas) e só o Salvar do rodapé largo grava (escalas-painel-
+   salvar.js › escala_painel_salvar_dias, antes dos dias, pelo mesmo
+   código da página Trocas). O Cancelar do rodapé tira todos.
+   Cada documento: { id (o registro_id), cancelar (o que vai ao banco:
+   [{ registro_id }] quando o documento sai inteiro; senão, uma por
+   troca, [{ troca_id }] ou, num só dia da troca guardada em par,
+   [{ troca_id, parte }]), marcados (as chaves 'troca_id|data' dos
+   dias marcados, para a caixa abrir com eles), dias (as datas que
+   saem), unidadeId (o pelotão em que foi cancelado), texto (a linha
+   da lista do rodapé) }. O mesmo documento de novo entra no lugar do
+   de antes. Cada mudança é um passo do Desfazer, na ordem dos passos
    da Escala (escalas-rascunho-dias.js), e avisa a Escala
    (rosterwork_escala_rascunho), que redesenha o rodapé e mostra a
    prévia.
-   API: RosterWork.escalasRascunhoTrocas.{ por(troca, onde), trocar(
-   deId, troca, onde) (a resposta do Qual troca mudou: um passo só),
-   tem(id), contar(), pedido() (o p_trocas), frases(), dias(),
-   marcado(unidadeId, iso), naCelula() (o dia da célula da última,
-   para o rodapé), foto() e voltarA(foto) (o X e o Esc da caixa
-   desistem do que ela fez), tirar(id) (a que o banco recusou),
-   limpar() (o Cancelar), esquecer() (gravou), marcarSalvando(sim),
-   gaveta } (id = o registro_id, no registro de várias trocas, ou o
-   troca_id)
+   API: RosterWork.escalasRascunhoTrocas.{ por(documento, onde),
+   tem(id), item(id) (o documento, ou null), contar(), pedido() (o
+   p_trocas), frases(), dias(), marcado(unidadeId, iso), naCelula()
+   (o dia da célula do último, para o rodapé), tirar(id) (o que o
+   banco recusou: o registro_id ou o troca_id), limpar() (o
+   Cancelar), esquecer() (gravou), marcarSalvando(sim), gaveta }
    ============================================================ */
 (function () {
   'use strict';
 
   var RW = window.RosterWork = window.RosterWork || {};
 
-  var lista = [];          // as trocas canceladas, na ordem em que entraram
+  var lista = [];          // os documentos com dias cancelados, na ordem em que entraram
   var pilhaDesfazer = [];  // a lista de antes de cada passo (o Desfazer volta um)
   var pilhaRefazer = [];   // os passos desfeitos
   var onde = null;         // o dia da célula em que a última entrou: { unidadeId, iso, unidadeNome }
   var salvando = false;
 
-  function idDe(t) { return t.registro_id || t.troca_id; }
+  function idDe(t) { return t.id; }
   function copia() { return JSON.stringify(lista); }
 
   function avisar() {
@@ -48,38 +50,30 @@
   }
 
   function tem(id) { return lista.some(function (t) { return idDe(t) === id; }); }
+  function item(id) {
+    var t = lista.filter(function (x) { return idDe(x) === id; })[0];
+    return t ? JSON.parse(JSON.stringify(t)) : null;
+  }
 
+  /* o documento entra (o mesmo de novo, no lugar do de antes; igual, nada muda) */
   function por(t, no) {
-    if (!t || tem(idDe(t))) return;
+    if (!t) return;
+    var antes = lista.filter(function (x) { return idDe(x) === idDe(t); })[0];
+    if (antes && JSON.stringify(antes) === JSON.stringify(t)) return;
     passo();
+    lista = lista.filter(function (x) { return idDe(x) !== idDe(t); });
     lista.push(t);
     if (no) onde = no;
     avisar();
   }
-  function trocar(deId, t, no) {
-    if (!t || deId === idDe(t)) return;
-    passo();
-    lista = lista.filter(function (x) { return idDe(x) !== deId; });
-    if (!tem(idDe(t))) lista.push(t);
-    if (no) onde = no;
-    avisar();
-  }
-  /* a que o banco recusou (já cancelada por outro, ou com outra troca em cima): sai sem passo */
+  /* o que o banco recusou (já cancelado por outro, ou com outra troca em cima): o documento sai, sem passo; id = o dele
+     ou o de uma troca dele */
   function tirar(id) {
-    if (!tem(id)) return;
-    lista = lista.filter(function (x) { return idDe(x) !== id; });
-    avisar();
-  }
-
-  /* o X e o Esc da caixa: a lista volta à de quando ela abriu, e os passos dela saem da ordem da Escala */
-  function foto() { return { lista: copia(), passos: pilhaDesfazer.length }; }
-  function voltarA(f) {
-    if (!f || copia() === f.lista) return;
-    var n = Math.max(0, pilhaDesfazer.length - f.passos);
-    pilhaDesfazer.length = Math.min(pilhaDesfazer.length, f.passos);
-    pilhaRefazer = [];
-    lista = JSON.parse(f.lista);
-    if (n && RW.escalasRascunhoDias) RW.escalasRascunhoDias.largou('trocas', null, n);
+    var dele = function (x) {
+      return idDe(x) === id || (x.cancelar || []).some(function (c) { return c.troca_id === id || c.registro_id === id; });
+    };
+    if (!lista.some(dele)) return;
+    lista = lista.filter(function (x) { return !dele(x); });
     avisar();
   }
 
@@ -110,9 +104,9 @@
   }
 
   RW.escalasRascunhoTrocas = {
-    por: por, trocar: trocar, tem: tem, tirar: tirar, foto: foto, voltarA: voltarA, dias: dias,
+    por: por, tem: tem, item: item, tirar: tirar, dias: dias,
     contar: function () { return lista.length; },
-    pedido: function () { return lista.map(function (t) { return t.registro_id ? { registro_id: t.registro_id } : { troca_id: t.troca_id }; }); },
+    pedido: function () { return [].concat.apply([], lista.map(function (t) { return t.cancelar || []; })); },
     frases: function () { return lista.map(function (t) { return t.texto; }); },
     /* a borda tracejada: os dias das trocas, no pelotão em que foram canceladas (sem a unidade, em qualquer uma) */
     marcado: function (unidadeId, iso) {

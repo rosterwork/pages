@@ -468,11 +468,11 @@
     <div class="escala-legenda-grade escala-legenda-grade--uma">
       <span class="escala-legenda-item">
         <span class="linha-escalado linha-escalado--afastamento"><span class="linha-escalado-grad">Sd.</span><span class="linha-escalado-nome">Nome</span></span>
-        <span>Afastado: aparece com o filtro Afastamentos</span>
+        <span>Afastado: aparece com o filtro Incluir afastados</span>
       </span>
       <span class="escala-legenda-item">
         <span class="linha-escalado linha-escalado--viagem"><span class="linha-escalado-icones"><svg class="icone" width="13" height="13" aria-hidden="true"><use href="icones/todos.svg#icone-mapa-pin"/></svg></span><span class="linha-escalado-grad">Sd.</span><span class="linha-escalado-nome">Nome</span></span>
-        <span>Viagem: aparece com o filtro Autorizações de viagem</span>
+        <span>Viagem: aparece com o filtro Incluir autorizações de viagem</span>
       </span>
       <span class="escala-legenda-item">
         <span class="linha-escalado linha-escalado--erro"><span class="linha-escalado-grad">Sd.</span><span class="linha-escalado-nome">Nome</span><span class="linha-escalado-hora"><span class="linha-escalado-hora-par"><span class="linha-escalado-hora-ini">08h</span><svg class="icone linha-escalado-hora-seta" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita-longa"/></svg><span class="linha-escalado-hora-fim">20h</span></span></span></span>
@@ -733,12 +733,12 @@
 </template>
 
 <!-- a caixa 2 do Cancelar a troca, da linha riscada de quem saiu numa troca e da linha de quem entrou por troca
-     (escalas-celula-cancelar-troca.js), sem botão (a caixa ao lado não tem: o cancelamento vai para o rascunho, o X
-     desiste e o Salvar do rodapé grava). Com mais de uma troca dele no dia, primeiro o Qual troca (uma bolinha por troca,
-     com quem e o RW, no molde tpl-escala-remover-parte; os textos vêm do JS), e a caixa do Cancelar a troca abre com a
-     resposta. A caixa do Cancelar a troca: com quem é e o RW, os dias da troca (o molde do dia do Remover do dia, numa
-     linha só; os textos vêm do JS), a nota (as várias trocas, a troca sem dia de devolução ou o dia que já passou), o
-     Mudar só alguns dias das várias trocas (abre o painel da troca no Editar) e a recusa -->
+     (escalas-celula-cancelar-troca.js), sem botão (a caixa ao lado não tem: o clique fora põe os dias marcados no
+     rascunho, o X não cancela e o Salvar do rodapé grava). Com mais de uma troca dele no dia, primeiro o Qual troca (uma
+     bolinha por troca, com quem e o RW, no molde tpl-escala-remover-parte; os textos vêm do JS), e a caixa do Cancelar a
+     troca abre com a resposta. A caixa do Cancelar a troca: o RW e os militares, o Todos os dias, cada militar com os
+     dias em que trabalha (molde tpl-escala-cancelar-troca-grupo, uma caixa de marcar por dia), as notas do saldo (as do
+     formulário da troca), o Editar a troca (abre o painel da troca no Editar) e a recusa -->
 <template id="tpl-escala-celula-cancelar-troca">
   <div class="escala-celula-perguntas">
     <div class="grupo-caixa pergunta-linha escala-cancelar-troca-qual oculto">
@@ -749,14 +749,24 @@
     <div class="grupo-caixa pergunta-linha escala-cancelar-troca">
       <span class="rotulo-secao">Cancelar a troca</span>
       <span class="subtela-ajuda escala-cancelar-troca-com"></span>
-      <div class="escala-remover-troca-dias escala-remover-troca-dias--linha escala-cancelar-troca-dias"></div>
-      <span class="subtela-ajuda escala-cancelar-troca-nota oculto"></span>
-      <button type="button" class="dropdown-item escala-cancelar-troca-alguns oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-painel-lateral"/></svg><span>Mudar só alguns dias</span></button>
+      <div class="escala-marcar-lista escala-cancelar-troca-todos"></div>
+      <div class="escala-cancelar-troca-grupos"></div>
+      <div class="escala-cancelar-troca-notas"></div>
+      <button type="button" class="dropdown-item escala-cancelar-troca-alguns oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-painel-lateral"/></svg><span>Editar a troca (dias e horários)</span></button>
       <div class="nota nota--erro escala-cancelar-troca-erro oculto">
         <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
         <span class="nota-texto"></span>
       </div>
     </div>
+  </div>
+</template>
+
+<!-- um militar da caixa do Cancelar a troca: quem trabalha (com dois militares, também no lugar de quem) e os dias em
+     que ele trabalha, cada um com a caixa de marcar (tpl-escala-marcar; os textos vêm do JS) -->
+<template id="tpl-escala-cancelar-troca-grupo">
+  <div class="escala-cancelar-troca-grupo">
+    <span class="escala-cancelar-troca-quem"></span>
+    <div class="escala-marcar-lista"></div>
   </div>
 </template>
 

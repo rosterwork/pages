@@ -217,8 +217,9 @@
   color: var(--texto-forte);
 }
 
-/* o dia de uma roda que se compensa (várias trocas): a nota embaixo de quem folgou e trabalhou */
-.troca-extrato-roda {
+/* a linha do acerto do documento (várias trocas: as dívidas dele numa conta só): a nota embaixo de quem deve e de quem
+   recebe */
+.troca-extrato-acerto {
   font-size: 12px;
   color: var(--texto-suave);
 }

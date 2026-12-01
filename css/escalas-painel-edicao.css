@@ -626,20 +626,39 @@
   color: var(--texto);
 }
 
-/* numa linha só (a caixa 2 do Cancelar a troca, escalas-celula-cancelar-troca.js): a data à esquerda e o texto ao lado */
-.escala-remover-troca-dias--linha {
-  gap: 4px;
-}
-
-.escala-remover-troca-dias--linha .escala-remover-troca-dia {
-  flex-direction: row;
-  align-items: baseline;
+/* a caixa 2 do Cancelar a troca (escalas-celula-cancelar-troca.js): cada militar com os dias em que trabalha, um embaixo
+   do outro; as notas do saldo entram na caixa como as outras respostas */
+.escala-cancelar-troca-grupos {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
-.escala-remover-troca-dias--linha .escala-remover-troca-dia-data {
-  flex: none;
-  min-width: 40px;
+.escala-cancelar-troca-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.escala-cancelar-troca-quem {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-forte);
+}
+
+.escala-cancelar-troca-notas {
+  display: contents;
+}
+
+/* o texto de mais de uma linha fica à esquerda, como o das bolinhas */
+.escala-marcar {
+  text-align: left;
+}
+
+/* a caixa de marcar em destaque (o dia clicado, no Cancelar a troca) */
+.escala-marcar--destaque .escala-marcar-texto {
+  font-weight: 600;
+  color: var(--texto-forte);
 }
 
 /* o dia do painel */
