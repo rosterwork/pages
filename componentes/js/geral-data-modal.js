@@ -2,6 +2,7 @@
    MODAL DE DATA — pergunta "a partir de qual data recalcular"
    RosterWork.pedirData({ mensagem, textoConfirmar, confirmarPerigo, sugerida,
                           titulo, sugestaoAntes, sugestaoDepois, data, conteudo,
+                          passado, minimo, mensagemMinimo,
                           aoConfirmar(iso), aoCancelar })
    Campo de data (máscara + calendário). Padrão = o próximo dia de
    serviço (o dia vira às 08h; por padrão o plantão em curso não muda;
@@ -10,10 +11,14 @@
    (AAAA-MM-DD) já vem escrita no campo; conteudo (um elemento) entra
    embaixo do campo e sai ao fechar.
    sugerida: a data vem escrita numa frase e o campo só aparece em
-   "Escolher outra data" (configuração sem data própria). Mínimo =
-   hoje − 7 dias (permite passado recente e futuro, sem teto). Fecha
-   só pelos botões. O #veu-data é fixo no shell; aqui só preenchemos
-   e mostramos/escondemos (o geral-modal cuida do Tab preso/foco).
+   "Escolher outra data" (configuração sem data própria). Mínimo: na
+   configuração, o dia de serviço em curso (o passado nunca muda);
+   no resto, e com passado (o evento com data real, como a saída do
+   setor), hoje − 7 dias. minimo (AAAA-MM-DD) sobe o mínimo, com a
+   frase mensagemMinimo. O futuro não tem teto. O calendário apaga os
+   dias antes do mínimo (data-minimo no campo). Fecha só pelos
+   botões. O #veu-data é fixo no shell; aqui só preenchemos e
+   mostramos/escondemos (o geral-modal cuida do Tab preso/foco).
    ============================================================ */
 (function () {
   'use strict';
@@ -26,6 +31,8 @@
   var aoConfirmar = null;
   var aoCancelar = null;
   var focoAnterior = null;
+  var minimoAtual = null;      /* a primeira data que pode ser escolhida (Date à meia-noite) */
+  var mensagemMinimo = '';     /* a frase de quando a data vem antes dela */
 
   function preparar() {
     if (veu) return true;
@@ -80,6 +87,28 @@
   /* meia-noite de hoje */
   function meiaNoiteHoje() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
 
+  /* a primeira data que pode ser escolhida: a configuração vale do dia de serviço em curso em diante (o dia vira às
+     08h); o resto volta até uma semana. minimo (AAAA-MM-DD), quando depois, sobe ele, com a frase própria. O campo
+     leva a data em data-minimo, para o calendário apagar os dias antes dela */
+  function definirMinimo(doServico, minimo, mensagem) {
+    var D = RosterWork.data;
+    var M = RosterWork.mensagens;
+    if (doServico) {
+      minimoAtual = D.diaDeServico();
+      mensagemMinimo = M.geral.dataAntesDoServico;
+    } else {
+      minimoAtual = meiaNoiteHoje();
+      minimoAtual.setDate(minimoAtual.getDate() - 7);
+      mensagemMinimo = M.geral.dataMuitoAntiga;
+    }
+    var acima = minimo ? D.paraData(D.isoParaBR(minimo)) : null;
+    if (acima && acima > minimoAtual) {
+      minimoAtual = acima;
+      if (mensagem) mensagemMinimo = mensagem;
+    }
+    input.setAttribute('data-minimo', D.paraIsoDeData(minimoAtual));
+  }
+
   /* "Escolher outra data": troca a frase pelo campo, já com a data sugerida */
   function mostrarCampo() {
     sugestaoEl.classList.add('oculto');
@@ -96,9 +125,7 @@
     var dt = D.paraData(input.value);
     if (!dt) { marcarErro(M.cadastro.dataInvalida); return; }
     dt.setHours(0, 0, 0, 0);
-    var minimo = meiaNoiteHoje();
-    minimo.setDate(minimo.getDate() - 7);
-    if (dt < minimo) { marcarErro(M.geral.dataMuitoAntiga); return; }
+    if (minimoAtual && dt < minimoAtual) { marcarErro(mensagemMinimo); return; }
     var iso = D.paraISO(input.value);
     var fn = aoConfirmar;
     fechar();
@@ -129,6 +156,7 @@
     var dia = RosterWork.data.diaDeServico();
     dia.setDate(dia.getDate() + 1);
     input.value = opcoes.data ? RosterWork.data.isoParaBR(opcoes.data) : RosterWork.data.paraBR(dia);
+    definirMinimo(sugerida && !opcoes.passado, opcoes.minimo, opcoes.mensagemMinimo);
     sugestaoDataEl.textContent = input.value;
     sugestaoEl.classList.toggle('oculto', !sugerida);
     btnOutra.classList.toggle('oculto', !sugerida);

@@ -212,8 +212,10 @@
         return;
       }
       var escolhidos = [];
+      /* a primeira data que pode ser escolhida vem da prévia: o dia de serviço em curso, ou o começo da em vigor */
       RosterWork.pedirData({
         sugerida: true, titulo: M().salvarTitulo, sugestaoAntes: M().salvarAntes, sugestaoDepois: M().salvarDepois,
+        minimo: previa.minimo, mensagemMinimo: previa.minimo ? P().texto(M().antesDoInicio, { data: br(previa.minimo) }) : '',
         textoConfirmar: M().botaoSalvar, conteudo: montarResumo(previa.itens || [], escolhidos, previa.substituicoes, previa.ritmo),
         aoConfirmar: function (iso) {
           var etapas = gravando('ajustesSalvar', valores);

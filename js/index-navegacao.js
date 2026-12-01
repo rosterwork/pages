@@ -212,6 +212,7 @@
       app.irPara(pagina);
       return;
     }
+    if (app) app.conferirVersao();   /* cada troca de tela também pergunta se saiu versão nova */
 
     var meu = ++navToken;   /* esta navegação assume; qualquer anterior fica obsoleta */
     /* cancela o download da navegação anterior que ainda esteja no ar */

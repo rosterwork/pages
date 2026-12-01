@@ -70,6 +70,17 @@
   border-color: var(--texto-invertido);
 }
 
+/* novidade (ex.: o "Atualizar agora" da versão nova, no cabeçalho): verde, chama a atenção sem ser erro nem perigo */
+.botao--sucesso {
+  background-color: var(--sucesso-fundo-forte);
+  border-color: var(--sucesso);
+  color: var(--sucesso);
+}
+
+.botao--sucesso:not(:disabled):hover {
+  background-color: var(--sucesso-fundo);
+}
+
 /* botão só de ícone: quadrado, sem moldura — fundo aparece só no hover (como o cabeçalho) */
 .botao--icone {
   min-width: var(--botao-altura);

@@ -117,10 +117,15 @@
 
   /* ---------- datas (máscara + calendário) ---------- */
 
+  /* o campo com data-minimo (AAAA-MM-DD) apaga no calendário os dias antes dela */
   function ligarCalendario(input) {
     if (!input || !RosterWork.calendario) return;
     RosterWork.calendario.ligar(input, {
       obterData: function () { return RosterWork.data.paraData(input.value); },
+      permiteDia: function (data) {
+        var minimo = input.getAttribute('data-minimo');
+        return !minimo || RosterWork.data.paraIsoDeData(data) >= minimo;
+      },
       aoEscolher: function (data) {
         input.value = RosterWork.data.paraBR(data);
         input.dispatchEvent(new Event('input', { bubbles: true }));

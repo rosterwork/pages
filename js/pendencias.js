@@ -48,7 +48,9 @@
 
   /* ---------- "Para corrigir" (só nesta página) ---------- */
   function cabecalhoCorrigir(el, g) {
-    el.querySelector('.pendencias-corrigir-contagem').textContent = g.contagem;
+    /* nas cotas da extra, quantos militares estão fora da cota (acima e abaixo); nos outros, a contagem do banco */
+    el.querySelector('.pendencias-corrigir-contagem').textContent = g.tipo === 'extra_cotas'
+      ? (g.militares || []).length + (g.passaram || []).length : g.contagem;
     el.querySelector('.pendencias-corrigir-texto').textContent = g.texto || '';
   }
 

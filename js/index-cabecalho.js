@@ -97,6 +97,26 @@
     });
   }
 
+  /* versão nova do sistema já baixada (geral-aplicativo.js): o texto e o Atualizar aparecem no cabeçalho, e o clique
+     recarrega a mesma tela já nela. Com alteração não salva, não recarrega: pede para salvar ou cancelar antes */
+  var versaoNova = document.getElementById('cabecalho-versao');
+  var btnAtualizar = document.getElementById('cabecalho-btn-atualizar');
+
+  if (versaoNova && btnAtualizar && RosterWork.aplicativo) {
+    window.addEventListener('rosterwork_versao_nova', function () {
+      versaoNova.classList.remove('oculto');
+    });
+    btnAtualizar.addEventListener('click', function () {
+      var guarda = RosterWork.guardaSaida;
+      if (guarda && guarda.temPendencia()) {
+        RosterWork.avisar({ tipo: 'aviso', mensagem: RosterWork.mensagens.aplicativo.atualizarComAlteracoes });
+        return;
+      }
+      RosterWork.iniciarCarregando(btnAtualizar);
+      RosterWork.aplicativo.irPara(location.href);
+    });
+  }
+
   var perfil = null;
   try { perfil = JSON.parse(sessionStorage.getItem('rosterwork_user')); } catch (e) {}
   if (!perfil || !perfil.ok) return;

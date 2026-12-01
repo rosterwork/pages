@@ -159,6 +159,15 @@
 
       <div class="espacador-flex"></div>
 
+      <!-- versão nova do sistema já baixada (index-cabecalho.js): aparece só quando ela chega; no celular, só o Atualizar -->
+      <div class="cabecalho-versao oculto" id="cabecalho-versao">
+        <span class="cabecalho-versao-texto">Nova versão disponível</span>
+        <button type="button" class="botao botao--sucesso" id="cabecalho-btn-atualizar">
+          <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-restaurar" /></svg>
+          <span>Atualizar<span class="cabecalho-versao-agora"> agora</span></span>
+        </button>
+      </div>
+
       <button type="button" class="cabecalho-btn cabecalho-btn--tela-cheia" id="cabecalho-btn-tela-cheia" aria-label="Tela cheia" aria-pressed="false" data-dica="Tela cheia">
         <svg class="icone" width="16" height="16" id="cabecalho-icone-tela-cheia" aria-hidden="true"><use href="icones/todos.svg#icone-tela-cheia" /></svg>
         <svg width="16" height="16" id="cabecalho-icone-tela-cheia-sair" class="icone oculto" aria-hidden="true"><use href="icones/todos.svg#icone-tela-cheia-sair" /></svg>

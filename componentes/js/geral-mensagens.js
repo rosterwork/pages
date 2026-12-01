@@ -1098,7 +1098,13 @@
       /* dica do ícone de regra na linha do militar (uma regra por linha, via \n) */
       regra: {
         exclusivo: 'Exclusivo: {funcao}',
-        proibido:  'Proibido: {funcao}'
+        proibido:  'Proibido: {funcao}',
+        /* o motivo do militar exclusivo fora da função, na dica da linha dele ({alvo} = "AA-0020 · Condutor"; {quem} = grad + nome) */
+        motivoFora: {
+          fora: 'Só pode {alvo}, que não está na escala neste horário.',
+          ocupada: 'Só pode {alvo}, que está com {quem}.',
+          administrador: 'Só pode {alvo}. Colocado aqui pelo administrador.'
+        }
       },
       /* o subtítulo do painel do dia com a guarnição de serviço: "Terça-feira, 24 de novembro de 2026 · Guarnição C" */
       subtituloGuarnicao: function (data, letra) { return data + ' · Guarnição ' + letra; },
@@ -2197,6 +2203,7 @@
       salvarTitulo: 'Salvar a distribuição',
       salvarAntes: 'A partir de ',
       salvarDepois: ' (próximo serviço). Para mudar desde o plantão de hoje, escolha outra data.',
+      antesDoInicio: 'A distribuição em vigor começou em {data}. Escolha essa data ou uma depois.',
       vaiTitulo: 'Vai também para a mudança agendada para {data}:',
       mudarDataTitulo: 'Mudar a data da mudança agendada',
       mudarDataMensagem: 'A partir de quando vale a mudança agendada?',
@@ -2327,13 +2334,15 @@
        cotas, no rodapé do Salvar */
     cotasAviso: {
       titulo: function (n, mes) { return 'Falta distribuir ' + n + (n === 1 ? ' cota' : ' cotas') + ' de ' + mes + '.'; },
-      umMilitar: function (nome, colocadas, recebidas) { return nome + ' está com ' + colocadas + ' de ' + recebidas + (recebidas === 1 ? ' cota.' : ' cotas.'); },
-      varios: function (nome, outros) { return nome + ' e mais ' + outros + (outros === 1 ? ' militar estão' : ' militares estão') + ' com cotas a menos.'; },
+      /* todos os militares fora da cota, com os números: "Acima da cota: 1ºSgt. Perecin (12 de 10). Abaixo da cota: ..."
+         (itens = ['1ºSgt. Perecin (12 de 10)', ...], na ordem da antiguidade) */
+      militar: function (nome, colocadas, recebidas) { return nome + ' (' + colocadas + ' de ' + recebidas + ')'; },
+      acima: function (itens) { return 'Acima da cota: ' + juntarComE(itens) + '.'; },
+      abaixo: function (itens) { return 'Abaixo da cota: ' + juntarComE(itens) + '.'; },
       comoFazer: 'Clique no nome na lista e marque os horários nos dias livres.',
       paraEncerrar: 'A distribuição só encerra com todas nas datas.',
       /* com alguém acima da cota (o administrador pode salvar assim; o vermelho fica até acertar) */
       tituloAcertar: function (mes) { return 'Cotas de ' + mes + ' para acertar.'; },
-      variosFora: function (nome, outros) { return nome + ' e mais ' + outros + (outros === 1 ? ' militar estão' : ' militares estão') + ' fora das cotas que receberam.'; },
       comoAcertar: 'Clique no nome na lista e acerte os horários.',
       paraEncerrarCotas: 'A distribuição só encerra com cada um nas cotas que recebeu.',
       aoSalvarFica: function (nome, n, total) { return 'Ao salvar, ' + nome + ' fica com ' + n + ' de ' + total + (total === 1 ? ' cota.' : ' cotas.'); },
@@ -2937,10 +2946,11 @@
       sairTodosErro: 'Não foi possível sair de todos os aparelhos. Tente de novo.'
     },
 
-    /* app no celular: o passo a passo quando o navegador não abre a janela de instalação */
+    /* app: a tela cheia, o passo a passo quando o navegador não abre a janela de instalação e o Atualizar da versão nova */
     aplicativo: {
       telaCheia: 'Tela cheia',
       sairTelaCheia: 'Sair da tela cheia',
+      atualizarComAlteracoes: 'Salve ou cancele as suas alterações antes de atualizar.',
       instalarIphone: 'Para instalar no iPhone, abra o sistema no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.',
       instalarAndroid: 'Para instalar, toque no menu do navegador (os três pontos) e depois em Instalar app ou Adicionar à tela inicial. Se o app já estiver instalado, abra pelo ícone Roster Work na tela do celular.'
     },
@@ -3247,6 +3257,8 @@
       /* modal de data — recálculo direcionado ao alterar modelo/regra/viatura/instalação/ritmo */
       recalcularDesde: 'A partir de qual data a escala deve ser recalculada?',
       dataMuitoAntiga: 'A data não pode ser mais de uma semana no passado.',
+      /* a configuração (sem data própria) vale do dia de serviço em curso em diante */
+      dataAntesDoServico: 'Escolha o serviço de hoje ou um dia depois.',
       /* dica do botão de adicionar desativado quando o posto está cheio (modelo e Editar do dia) */
       efetivoMaximo: 'Efetivo máximo: {n}',
       /* afastamento com data-limite (selo da Usuários, linha da Escala): "Férias até 31/10" */

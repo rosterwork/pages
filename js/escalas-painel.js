@@ -164,21 +164,36 @@
   }
 
   /* anexa a cada militar das funções os códigos dos problemas da colocação dele (m.problemas), para a
-     linha e a caixa do posto pintarem certo; quem decide é o banco, aqui só se casa militar+posto+função */
+     linha e a caixa do posto pintarem certo; quem decide é o banco, aqui só se casa militar+posto+função.
+     O militar exclusivo fora da função leva também o motivo que o banco mandou (m.motivoExclusivo) */
   function anexarProblemas(dados) {
     var porChave = {};
+    var motivos = {};
     ((dados && dados.problemas) || []).forEach(function (p) {
       if (!PROBLEMA_COLOCACAO[p.codigo]) return;
       var k = p.cpf + '|' + p.posto_id + '|' + p.funcao;
       porChave[k] = porChave[k] || [];
       if (porChave[k].indexOf(p.codigo) < 0) porChave[k].push(p.codigo);
+      if (p.codigo === 'exclusivo_fora' && p.motivo && !motivos[k]) motivos[k] = p.motivo;
     });
     ((dados && dados.postos) || []).forEach(function (po) {
       (po.funcoes || []).forEach(function (f) {
-        (f.militares || []).forEach(function (m) { m.problemas = porChave[m.cpf + '|' + po.id + '|' + f.nome] || []; });
+        (f.militares || []).forEach(function (m) {
+          var k = m.cpf + '|' + po.id + '|' + f.nome;
+          m.problemas = porChave[k] || [];
+          m.motivoExclusivo = motivos[k] || null;
+        });
       });
     });
     return dados;
+  }
+
+  /* o motivo do militar exclusivo fora da função: "Só pode AA-0020 · Condutor, que não está na escala neste horário." */
+  function textoMotivoExclusivo(motivo) {
+    var cat = (RosterWork.mensagens && RosterWork.mensagens.escala && RosterWork.mensagens.escala.regra
+      && RosterWork.mensagens.escala.regra.motivoFora) || {};
+    var molde = cat[motivo.tipo];
+    return molde ? preencher(molde, { alvo: motivo.alvo || '', quem: motivo.quem || '' }) : '';
   }
 
   /* problemas da colocação na linha do militar: dica com o motivo; vermelho pinta os ícones como o conflito
@@ -186,8 +201,15 @@
   function marcarProblemas(linha, m) {
     var defs = defsProblemas(m);
     if (!defs.length) return;
+    var cat = (RosterWork.mensagens && RosterWork.mensagens.escala && RosterWork.mensagens.escala.erros) || {};
     var atual = linha.getAttribute('data-dica');
-    var motivos = defs.map(function (d) { return d.texto.replace(/:.*$/, ''); }).join('; ');   // "Condutor sem a CNH exigida"
+    var motivos = (m.problemas || []).map(function (c) {
+      var d = cat[PROBLEMA_COLOCACAO[c]];
+      if (!d) return '';
+      var texto = d.texto.replace(/:.*$/, '');   // "Condutor sem a CNH exigida"
+      var porque = c === 'exclusivo_fora' && m.motivoExclusivo ? textoMotivoExclusivo(m.motivoExclusivo) : '';
+      return porque ? texto + '. ' + porque : texto;
+    }).filter(Boolean).join('; ');
     linha.setAttribute('data-dica', atual ? atual + '; ' + motivos : motivos);
     var icones = linha.querySelector('.escala-distribuicao-icones');
     if (!icones) return;

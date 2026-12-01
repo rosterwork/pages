@@ -78,13 +78,15 @@
      Registra o armazém (só em endereço seguro) e acompanha a versão nova: ela baixa em segundo
      plano e só entra numa troca de página (irPara), nunca no meio de uma tela aberta, para a
      versão velha e a nova não se misturarem. Nas telas sem nada em uso (o login vazio e a
-     abertura do sistema, antes da 1ª tela), ela entra sozinha assim que chega (trocarSozinho).
+     abertura do sistema, antes da 1ª tela), ela entra sozinha assim que chega (trocarSozinho);
+     nas outras, o evento rosterwork_versao_nova mostra o Atualizar do cabeçalho.
      ARMAZEM_LIGADO = false é o botão de emergência (REGRAS §8.1): desliga o armazém e apaga o
      que ele guardou */
   var ARMAZEM_LIGADO = true;
   var TROCA_LIMITE_MS = 3000;   /* sem resposta do armazém na troca de versão, segue mesmo assim */
   var TROCA_GUARDA = 'rosterwork_troca_versao';   /* quando esta aba trocou sozinha (nunca em ciclo) */
   var TROCA_INTERVALO_MS = 60000;
+  var CONFERIR_INTERVALO_MS = 30 * 60000;   /* com a aba à vista, pergunta de meia em meia hora se saiu versão nova */
   var registro = null;
   var trocando = false;
   var podeTrocarSozinho = null;   /* a condição da tela para a versão nova entrar sozinha */
@@ -109,9 +111,13 @@
     return true;
   }
 
-  /* a versão nova chegou: entra já, se a tela deixa */
+  /* a versão nova chegou: entra já, se a tela deixa; senão, a tela mostra o Atualizar do cabeçalho. Na primeira
+     instalação não havia versão antes (nada ativo ao lado da que chegou), e não há o que atualizar */
   function versaoChegou() {
-    if (podeTrocarSozinho && podeTrocarSozinho()) trocarSeChegou();
+    if (podeTrocarSozinho && podeTrocarSozinho() && trocarSeChegou()) return;
+    if (versaoTrocou || (registro && registro.waiting && registro.active)) {
+      window.dispatchEvent(new Event('rosterwork_versao_nova'));
+    }
   }
 
   /* a versão que já espera e a que termina de baixar com a tela aberta */
@@ -150,10 +156,13 @@
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (controlador && !trocando) { versaoTrocou = true; versaoChegou(); }
     });
-    /* o app voltou do fundo: confere se saiu versão nova */
+    /* o app voltou do fundo, ou passou meia hora com a aba à vista: confere se saiu versão nova */
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') conferirVersao();
     });
+    setInterval(function () {
+      if (document.visibilityState === 'visible') conferirVersao();
+    }, CONFERIR_INTERVALO_MS);
   }
 
   /* pergunta agora se saiu versão nova; ela baixa em segundo plano e segue as regras de sempre */

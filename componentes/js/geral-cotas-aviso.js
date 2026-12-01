@@ -49,14 +49,23 @@
   /* o que o X esconde: as cotas que faltam e as a mais; mudou, a nota volta */
   function marca(g) { return (Number(g.contagem) || 0) + '|' + (Number(g.passou) || 0); }
 
+  /* cada militar com os números: "1ºSgt. Perecin (12 de 10)" */
+  function itens(lista) {
+    return (lista || []).map(function (x) { return M().militar(((x.grad || '') + ' ' + (x.nome || '')).trim(), x.colocadas, x.recebidas); });
+  }
+
+  /* o texto: todos os militares fora da cota, acima e abaixo, cada grupo na ordem da antiguidade */
+  function textoDe(g) {
+    var acima = itens(g.passaram), abaixo = itens(g.militares);
+    return [acima.length ? M().acima(acima) : '', abaixo.length ? M().abaixo(abaixo) : ''].filter(Boolean).join(' ');
+  }
+
   function montarNota(g) {
     var nota = RW.tpl('tpl-cotas-aviso');
     if (!nota) return null;
-    var lista = militaresDe(g), primeiro = lista[0] || {}, opcoes = atual.opcoes || {};
+    var opcoes = atual.opcoes || {};
     var acima = !!(g.passaram || []).length, mes = RW.extrajornadaGrade.nomeDoMes(g.competencia);
-    var nome = ((primeiro.grad || '') + ' ' + (primeiro.nome || '')).trim();
-    var texto = lista.length > 1 ? (acima ? M().variosFora(nome, lista.length - 1) : M().varios(nome, lista.length - 1))
-      : M().umMilitar(nome, primeiro.colocadas, primeiro.recebidas);
+    var texto = textoDe(g);
     nota.querySelector('.nota-titulo').textContent = acima ? M().tituloAcertar(mes) : M().titulo(Number(g.contagem) || 0, mes);
     nota.querySelector('.cotas-aviso-texto').textContent = texto
       + (opcoes.comoFazer ? ' ' + (acima ? M().comoAcertar : M().comoFazer) : '')

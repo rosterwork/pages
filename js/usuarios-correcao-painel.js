@@ -65,10 +65,12 @@
      o = { cpf, unidadeId (sem ela, a do militar no dia), pessoa, setor, textoConfirmar, aoConfirmar(iso) } */
   function confirmarSaidaSetor(o) {
     var M = RW.mensagens;
+    /* a saída é um fato com data real (como a transferência): volta até uma semana */
     RW.pedirData({
       mensagem: M.saida.setorData,
       textoConfirmar: M.botoes.continuar,
       sugerida: true,
+      passado: true,
       aoConfirmar: function (iso) {
         RW.rpc('escala_ciclo_retirar_analisar', { p_unidade_id: o.unidadeId || null, p_cpf: o.cpf, p_data: iso, p_extras: false })
           .catch(function () { return null; })

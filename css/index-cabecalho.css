@@ -101,6 +101,18 @@ html:not([data-menu-recolhido]) .cabecalho-logo {
   color: var(--texto-forte);
 }
 
+/* Versão nova do sistema já baixada (index-cabecalho.js): o texto e o Atualizar, antes da tela cheia */
+.cabecalho-versao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cabecalho-versao-texto {
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
 /* Sino de avisos: badge de contagem + itens do dropdown */
 .cabecalho-btn--avisos {
   position: relative;
@@ -243,6 +255,12 @@ html:not([data-menu-recolhido]) .cabecalho-logo {
   html[data-celular] .cabecalho-btn--tema,
   html[data-celular] .cabecalho-usuario-textos,
   html[data-celular] .cabecalho-usuario-seta {
+    display: none;
+  }
+
+  /* versão nova: só o botão, com "Atualizar" (sem o texto e sem o "agora") */
+  html[data-celular] .cabecalho-versao-texto,
+  html[data-celular] .cabecalho-versao-agora {
     display: none;
   }
 
