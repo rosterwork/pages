@@ -211,6 +211,18 @@
   color: var(--alerta);
 }
 
+/* o erro da unidade abaixo do mínimo que abre os erros que ele causou (escalas-painel.js › montarAvisoCausados), na cor
+   dele: vermelho */
+.escala-distribuicao-aviso-grupo--erro {
+  color: var(--erro);
+}
+
+/* o Mudar na linha do erro causado, à direita do texto */
+.escala-distribuicao-aviso-acao {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
 .escala-distribuicao-aviso-cabecalho {
   display: flex;
   align-items: center;

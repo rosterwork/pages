@@ -220,6 +220,13 @@
   }
   function difOnde() { return Object.keys(ondeMudou()).length; }
 
+  /* os postos que o administrador manteve na escala no horário, mesmo abaixo do mínimo (o Qual erro fica,
+     escalas-painel-falta.js): [{posto_id, hi, hf}]; mudou = o conjunto não é o gravado */
+  function chavesMantidos(lista) {
+    return (lista || []).map(function (m) { return m.posto_id + '|' + m.hi + '|' + m.hf; }).sort().join(',');
+  }
+  function difMantidos() { return chavesMantidos(base.postos_mantidos) !== chavesMantidos(rasc.postos_mantidos) ? 1 : 0; }
+
   /* a mudança de dia no rascunho (mudar, desfazer, tirar ou remarcar)? */
   function comMudancaDeDia() {
     return rasc.mudar_dia.length > 0 || rasc.desfazer_mudanca.length > 0 || rasc.tirar_mudanca.length > 0
@@ -232,7 +239,7 @@
     if (!rasc || !base) return false;
     return !!rasc.automatico || !mesmosAjustes(base.ajustes, rasc.ajustes) || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0
       || rasc.folgas_cancelar.length > 0 || rasc.abertas.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0
-      || comMudancaDeDia();
+      || comMudancaDeDia() || difMantidos() > 0;
   }
   /* o rascunho mudou o dia gravado? (a escala ou as observações) */
   function haMudanca() {
@@ -243,6 +250,7 @@
   /* o rascunho recomeça do dia gravado */
   function novoRascunho() {
     rasc = { ajustes: copiar(base.ajustes), pontuais: copiar(base.pontuais), estagio_onde: copiar(base.estagio_onde || {}),
+      postos_mantidos: copiar(base.postos_mantidos || []),
       estornar: [], folgas: [], folgas_cancelar: [],
       observacoes: { adicionar: [], remover: [] }, abertas: [], remanejar: [], devolver: [],
       mudar_dia: [], desfazer_mudanca: [], tirar_mudanca: [], remarcar_mudanca: [] };
@@ -255,7 +263,9 @@
       ajustes: dados.ajustes_salvos || [],
       pontuais: (dados.pontuais || []).map(function (x) { return { cpf: x.cpf, periodos: x.periodos || [] }; }),
       /* o Onde fica dos estagiários (os postos do estágio marcados para cada um; sem ele, o sistema distribui) */
-      estagio_onde: dados.estagio_onde || {}
+      estagio_onde: dados.estagio_onde || {},
+      /* os postos mantidos na escala no dia, mesmo abaixo do mínimo (o Qual erro fica) */
+      postos_mantidos: dados.postos_mantidos || []
     };
     novoRascunho();
     vista = null;
@@ -273,6 +283,7 @@
     var r = { ajustes: rasc.ajustes, folgas: rasc.folgas };
     if (difPontuais() > 0) r.pontuais = rasc.pontuais;
     if (difOnde() > 0) r.estagio_onde = ondeMudou();
+    if (difMantidos() > 0) r.postos_mantidos = copiar(rasc.postos_mantidos);
     if (rasc.folgas_cancelar.length) r.folgas_cancelar = rasc.folgas_cancelar;
     if (rasc.abertas.length) r.abertas = rasc.abertas;
     if (rasc.remanejar.length) {
@@ -706,6 +717,7 @@
     if (RosterWork.escalasPainelLinha) RosterWork.escalasPainelLinha.fechar(modo);
     if (RosterWork.escalasPainelRemover) RosterWork.escalasPainelRemover.fecharPergunta(modo);
     if (RosterWork.escalasPainelCiclo && RosterWork.escalasPainelCiclo.fecharPergunta) RosterWork.escalasPainelCiclo.fecharPergunta(modo);
+    if (RosterWork.escalasPainelFalta) RosterWork.escalasPainelFalta.fechar();
   }
 
   /* abre a mudança ao vivo: a foto do rascunho do Dia e do Ciclo de agora (o do Ciclo passa antes a ser o deste dia) */
@@ -2076,7 +2088,7 @@
   function refazDistribuicao() {
     if (!rasc || !base) return false;
     return !!rasc.automatico || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0 || rasc.folgas_cancelar.length > 0
-      || rasc.remanejar.length > 0 || rasc.devolver.length > 0 || comMudancaDeDia();
+      || rasc.remanejar.length > 0 || rasc.devolver.length > 0 || comMudancaDeDia() || difMantidos() > 0;
   }
   /* gravar este rascunho muda a escala do dia, e o banco refaz os dias seguintes? (o rodízio conta o que cada um fez no
      dia: as funções, além de tudo o que refaz a distribuição; escrever uma observação, não) */
@@ -2099,7 +2111,7 @@
     return r;
   }
   /* o dia como a tela leu (o banco confere se mudou e, no Salvar de vários dias, junta a camada manual sobre ele) */
-  function antesDoDia() { return { ajustes: base.ajustes, pontuais: base.pontuais }; }
+  function antesDoDia() { return { ajustes: base.ajustes, pontuais: base.pontuais, postos_mantidos: base.postos_mantidos || [] }; }
   /* gravou: o dia gravado vira a base, e o rascunho e o desfazer recomeçam (o que foi gravado está no resumo) */
   function aposGravar(r) {
     fecharLinha('largar');

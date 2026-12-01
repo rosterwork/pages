@@ -1106,6 +1106,16 @@
           administrador: 'Só pode {alvo}. Colocado aqui pelo administrador.'
         }
       },
+      /* o erro da unidade abaixo do mínimo aberto: os erros que ele causou e, no que dá para trocar, a pergunta Qual erro
+         fica (escalas-painel-falta.js). {posto} = "AA-0020"; {faixa} e {faixas} = "das 20:00 às 08:00" */
+      falta: {
+        semCondutor: 'Viatura sem condutor: {posto}{faixas}',
+        titulo: 'Qual erro fica {faixa}',
+        ajuda: 'Falta gente para o mínimo da {posto} ({minimo}).',
+        fora: '{posto} fora da escala (automático): quem estaria nela vai para os outros postos.',
+        manter: '{posto} na escala, abaixo do mínimo: quem está nela continua nela.',
+        mantida: '{posto} abaixo do mínimo ({pessoas} de {minimo}): quem está nela continua nela.'
+      },
       /* o subtítulo do painel do dia com a guarnição de serviço: "Terça-feira, 24 de novembro de 2026 · Guarnição C" */
       subtituloGuarnicao: function (data, letra) { return data + ' · Guarnição ' + letra; },
       /* a aba Guarnições do painel do dia (escalas-painel-guarnicoes.js, só para ver): os períodos, as marcas do que muda,

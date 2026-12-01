@@ -4075,6 +4075,26 @@
     </div>
   </template>
 
+  <!-- o Qual erro fica (escalas-painel-falta.js): a pergunta embaixo do erro que o da unidade abaixo do mínimo causou, com
+       o posto fora da escala (o automático) ou na escala, abaixo do mínimo, com quem está nele (os textos com o posto vêm
+       do JS). A resposta já faz, no rascunho, com o Desfazer; o Cancelar fecha sem mudar nada -->
+  <template id="tpl-escala-falta-escolha">
+    <div class="grupo-caixa pergunta-linha">
+      <span class="rotulo-secao escala-falta-titulo"></span>
+      <span class="subtela-ajuda escala-falta-ajuda"></span>
+      <label class="geral-opcao"><input type="radio" value="fora" /><span class="escala-falta-fora"></span></label>
+      <label class="geral-opcao"><input type="radio" value="manter" /><span class="escala-falta-manter"></span></label>
+      <div class="pergunta-linha-acoes">
+        <button type="button" class="botao escala-falta-cancelar">Cancelar</button>
+      </div>
+    </div>
+  </template>
+
+  <!-- o Mudar no erro causado que dá para trocar, só para o administrador (escalas-painel.js › montarAvisoCausados) -->
+  <template id="tpl-escala-falta-mudar">
+    <button type="button" class="botao botao--pequeno escala-distribuicao-aviso-acao">Mudar</button>
+  </template>
+
   <!-- o Remover da guarnição do menu da linha (escalas-painel-ciclo.js › perguntarSaida): a pergunta embaixo da linha (na
        célula, na caixa 2), sem nada marcado, com três dias para o último serviço dele (uma opção por dia, o molde
        tpl-escala-mudar-saida-opcao, antes do efeito): o serviço anterior, este dia e o próximo. A resposta põe a saída no

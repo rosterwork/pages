@@ -468,6 +468,66 @@
     lista.appendChild(grupo);
   }
 
+  /* o erro da unidade abaixo do mínimo abre, recuados e na cor deles, os erros que ele causou (o posto fora da escala e o
+     sem condutor dele, o abaixo do mínimo e do ideal dos postos na escala), um por posto e tipo, com os horários juntos.
+     No que dá para trocar (o posto fora fica na escala; o mantido volta ao automático), o administrador tem o Mudar, que
+     abre embaixo a pergunta Qual erro fica (escalas-painel-falta.js). Aberto, ele continua aberto quando o painel redesenha */
+  var causadosAbertos = {};
+  function montarAvisoCausados(lista, l, admin) {
+    var grupo = RosterWork.tpl('tpl-escala-distribuicao-aviso-grupo');
+    if (!grupo || !lista) return;
+    var cat = (RosterWork.mensagens && RosterWork.mensagens.escala) || {};
+    var erros = cat.erros || {}, falta = cat.falta || {};
+    grupo.classList.add(l.def.nivel === 'alerta' ? 'escala-distribuicao-aviso-grupo--alerta' : 'escala-distribuicao-aviso-grupo--erro');
+    var icone = grupo.querySelector('.escala-distribuicao-aviso-icone');
+    if (icone) definirIcone(icone, l.def.icone || 'icone-alerta');
+    grupo.querySelector('.escala-distribuicao-aviso-titulo').textContent = l.texto;
+    var detalhes = grupo.querySelector('.escala-distribuicao-aviso-detalhes');
+    /* um por posto e tipo, com os horários de todos os pedaços */
+    var ordem = [], porChave = {};
+    l.causados.forEach(function (c) {
+      var k = c.codigo + '|' + c.posto_id;
+      if (!porChave[k]) { porChave[k] = Object.assign({}, c, { periodos: [] }); ordem.push(k); }
+      porChave[k].periodos.push({ hi: c.hi, hf: c.hf });
+      if (c.quantidade != null) porChave[k].quantidade = Math.min(porChave[k].quantidade, c.quantidade);
+    });
+    ordem.forEach(function (k) {
+      var c = porChave[k];
+      var faixas = ', ' + c.periodos.map(function (p) { return preencher(erros.postoFora ? erros.postoFora.faixa : '', p); }).join(' e ');
+      var dados = { posto: c.posto || '', pessoas: c.quantidade, minimo: c.limite, ideal: c.limite, faixas: faixas };
+      var texto = c.codigo === 'posto_fora' ? preencher(erros.postoFora && erros.postoFora.texto, dados)
+        : c.codigo === 'abaixo_minimo' ? preencher(erros.abaixoMinimo && erros.abaixoMinimo.texto, dados)
+        : c.codigo === 'abaixo_ideal' ? preencher(erros.abaixoIdeal && erros.abaixoIdeal.texto, dados)
+        : preencher(falta.semCondutor, dados);
+      var item = RosterWork.tpl('tpl-escala-distribuicao-aviso-item');
+      if (!item) return;
+      if (Number(c.nivel) === 2) item.classList.add('escala-distribuicao-aviso-item--alerta');
+      item.querySelector('span').textContent = texto;
+      var E = RosterWork.escalasPainelEditar && RosterWork.escalasPainelEditar.sub;
+      if (admin && c.mudar && RosterWork.escalasPainelFalta && E && E.diaAberto()) {
+        var mudar = RosterWork.tpl('tpl-escala-falta-mudar');
+        if (mudar) {
+          mudar.addEventListener('click', function () { RosterWork.escalasPainelFalta.perguntar(item, c); });
+          item.appendChild(mudar);
+        }
+      }
+      detalhes.appendChild(item);
+    });
+    var cab = grupo.querySelector('.escala-distribuicao-aviso-cabecalho');
+    var chave = (pCtx ? pCtx.unidadeId + '|' + pCtx.iso + '|' : '') + l.texto;
+    function abrir(sim) {
+      cab.setAttribute('aria-expanded', sim ? 'true' : 'false');
+      detalhes.classList.toggle('oculto', !sim);
+    }
+    abrir(!!causadosAbertos[chave]);
+    cab.addEventListener('click', function () {
+      var sim = cab.getAttribute('aria-expanded') !== 'true';
+      if (sim) causadosAbertos[chave] = true; else delete causadosAbertos[chave];
+      abrir(sim);
+    });
+    lista.appendChild(grupo);
+  }
+
   /* a lista de avisos do topo vem pronta do banco (dados.problemas, a mesma fonte do gráfico da grade),
      só com os erros principais: a consequência de um erro (o efetivo da unidade sem modelo, a tripulação
      do posto travado, o amarelo de uma colocação vermelha) fica de fora. Uma linha por tipo de problema,
@@ -528,7 +588,12 @@
         var pessoas = itens.reduce(function (v, p) { return acima ? Math.max(v, p.quantidade) : Math.min(v, p.quantidade); }, acima ? -Infinity : Infinity);
         var diaTodo = itens.length === 1 && itens[0].hi === '08:00' && itens[0].hf === '08:00';
         var faixas = (acima || diaTodo || semFaixas) ? '' : ', ' + itens.map(function (p) { return preencher(def.faixa, { hi: p.hi, hf: p.hf }); }).join(' e ');
-        linha(def, preencher(def.texto, { posto: itens[0].posto || '', pessoas: pessoas, minimo: itens[0].limite, ideal: itens[0].limite, maximo: itens[0].limite, faixas: faixas }));
+        var texto = preencher(def.texto, { posto: itens[0].posto || '', pessoas: pessoas, minimo: itens[0].limite, ideal: itens[0].limite, maximo: itens[0].limite, faixas: faixas });
+        /* a unidade abaixo do mínimo leva os erros que ela causou (do banco), para a linha abrir */
+        var causados = [];
+        itens.forEach(function (p) { causados = causados.concat(p.causados || []); });
+        if (causados.length) linhas.push({ def: def, texto: texto, causados: causados });
+        else linha(def, texto);
       });
     }
     /* militar em duas unidades ao mesmo tempo (vermelho): uma linha por militar e par de unidades, juntando as faixas */
@@ -696,6 +761,7 @@
     var alvo = aviso.querySelector('.escala-distribuicao-aviso-lista');
     linhas.forEach(function (l) {
       if (l.itens) montarAvisoGrupo(alvo, l.tipo, l.itens, l.def);
+      else if (l.causados) montarAvisoCausados(alvo, l, admin);
       else avisoItem(alvo, l.def.icone, l.texto, l.def.nivel);
     });
     if (!alvo.children.length) return null;
