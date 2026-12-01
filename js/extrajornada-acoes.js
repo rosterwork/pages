@@ -13,9 +13,9 @@
      faltando): a conferência no painel direito, com Cancelar e Lançar
      na escala (extrajornada_lancar). Lançada, a Distribuição continua
      mudando e cada Salvar vai direto para a escala.
-   · Encerrar a distribuição (lançada, com tudo salvo e todas as cotas
-     nas datas): confirma (extrajornada_encerrar); a foto vira o
-     relatório inicial e as mudanças passam aos Ajustes. Sem encerrar,
+   · Encerrar a distribuição (lançada, com tudo salvo, todas as cotas
+     nas datas e ninguém acima da cota): confirma (extrajornada_encerrar);
+     a foto vira o relatório inicial e as mudanças passam aos Ajustes. Sem encerrar,
      a virada do mês encerra sozinha.
    · Reabrir a distribuição (encerrada, até o mês começar): confirma
      (extrajornada_reabrir); a escala continua lançada.
@@ -49,6 +49,13 @@
     d.alocacoes.forEach(function (x) { usadas[x.cpf] = (usadas[x.cpf] || 0) + (x.blocos || []).length; });
     return d.militares.reduce(function (s, m) { return s + (m.voluntario && m.termo ? Math.max(0, (m.concedidas || 0) - (usadas[m.cpf] || 0)) : 0); }, 0);
   }
+  /* o primeiro que passou da cota, pelo que já foi salvo: { nome, n } (as cotas a mais), ou null. Não deixa encerrar */
+  function passouSalvo(d) {
+    var usadas = {};
+    d.alocacoes.forEach(function (x) { usadas[x.cpf] = (usadas[x.cpf] || 0) + (x.blocos || []).length; });
+    var m = d.militares.filter(function (x) { return x.voluntario && x.termo && (usadas[x.cpf] || 0) > (x.concedidas || 0); })[0];
+    return m ? { nome: ((m.grad || '') + ' ' + (m.nome || '')).trim(), n: usadas[m.cpf] - (m.concedidas || 0) } : null;
+  }
   /* o que cada botão mostra e se liga: { ve, pode } */
   function estado(id, d) {
     var fechados = d.mes.estado === 'encerrado', lancada = u().lancada(d), encerrada = u().encerrada(d);
@@ -59,7 +66,7 @@
       /* até encerrar, mesmo com mudança não salva; depois de o mês começar, a sugestão poria extra em dia que passou */
       case '#p3-sugerir': return { ve: !encerrada, pode: fechados && !d.iniciado };
       case '#p3-lancar': return { ve: !lancada, pode: fechados && !sujo() && d.alocacoes.length > 0 && !d.iniciado };
-      case '#p3-encerrar': return { ve: lancada && !encerrada, pode: !sujo() && cotasFaltando(d) === 0 };
+      case '#p3-encerrar': return { ve: lancada && !encerrada, pode: !sujo() && cotasFaltando(d) === 0 && !passouSalvo(d) };
       case '#p3-reabrir': return { ve: encerrada && !d.iniciado, pode: true };
     }
     return { ve: false, pode: false };
@@ -187,6 +194,7 @@
     passo: function (n) { passoAtual = n; atualizar(); },
     /* o mês na tela foi lido (ou começou a ser lido de novo) */
     mesPronto: function (pronto) { mesPronto = !!pronto; atualizar(); },
-    cotasFaltando: cotasFaltando
+    cotasFaltando: cotasFaltando,
+    passouSalvo: passouSalvo
   };
 })();

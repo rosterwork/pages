@@ -71,8 +71,7 @@
     if (passou > 0) {
       var nota = RW.tpl('tpl-escala-nota');
       nota.classList.add('nota--erro');
-      nota.querySelector('.nota-texto').textContent = naCelula ? msg().passouCotaCurto(passou)
-        : outros.length ? msg().passouCota(passou) : msg().passouCotaSoDeste(passou);
+      nota.querySelector('.nota-texto').textContent = naCelula ? msg().passouCotaCurto(passou) : msg().passouCota(passou);
       area.appendChild(nota);
     }
     outros.forEach(function (v) {

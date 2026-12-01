@@ -229,10 +229,11 @@
     descartar: descartar,
     sujo: sujo,
     contar: function () { return sujo() ? G().alteracoes().length : 0; },
-    /* o primeiro que passou da cota no rascunho: { nome, n } (o Salvar espera), ou null */
+    /* o primeiro que passou da cota e muda no rascunho: { nome, usadas, recebidas } (a frase vermelha do rodapé; o
+       Salvar grava assim), ou null */
     passou: function () {
-      var m = sujo() ? G().passaram()[0] : null;
-      return m ? { nome: (m.grad + ' ' + m.nome).trim(), n: G().usadas(m.cpf) - m.concedidas } : null;
+      var m = sujo() ? G().passouNoRascunho() : null;
+      return m ? { nome: (m.grad + ' ' + m.nome).trim(), usadas: G().usadas(m.cpf), recebidas: m.concedidas || 0 } : null;
     },
     /* a célula da grade: o mês do dia, se a extra do pelotão se mexe nele (lançado e da companhia de quem entrou), e o
        dia dela para o rodapé; com a aba fechada e mudança na extra, o dia do rodapé é esse (escalas-painel-salvar.js) */
@@ -264,11 +265,11 @@
     envio: function () {
       return sujo() ? { competencia: mes.competencia, mudancas: mudancas(), motivo: null } : null;
     },
-    /* o que as telas mostram: a prévia não leva quem passou da cota, que o banco recusaria. No mês de treino, o mês é de
-       exemplo e o banco não o conhece: as telas ficam como estão, só com a borda tracejada */
+    /* o que as telas mostram. No mês de treino, o mês é de exemplo e o banco não o conhece: as telas ficam como estão, só
+       com a borda tracejada */
     paraPrevia: function () {
       if (!mes || (RW.treinoExtra && RW.treinoExtra.mes() && RW.treinoExtra.ehDoTreino(mes.competencia))) return null;
-      return sujo() && !G().passaram().length ? { competencia: mes.competencia, mudancas: mudancas(), motivo: null } : null;
+      return sujo() ? { competencia: mes.competencia, mudancas: mudancas(), motivo: null } : null;
     },
     /* o rascunho inteiro, para saber se ele mudou */
     marca: function () { return sujo() ? JSON.stringify(mudancas()) : ''; },

@@ -905,12 +905,12 @@
         regraSemPosto: 'Pela regra dele, não há posto para ele neste pelotão.',
         querEsteDia: function (motivo) { return motivo + ', quer este dia'; },
         deCotas: function (u, c) { return u + ' de ' + c; },
-        /* a linha aberta do painel do dia: quem passou da cota e os outros dias dele */
-        passouCota: function (n) { return 'Passou ' + n + (n === 1 ? ' cota.' : ' cotas.') + ' Desmarque ' + n + (n === 1 ? ' horário' : ' horários') + ' dos outros dias aqui embaixo, ou deste dia.'; },
+        /* a linha aberta do painel do dia: quem passou da cota (o Salvar grava assim, e o vermelho fica até acertar) */
+        passouCota: function (n) { return 'Passou ' + n + (n === 1 ? ' cota.' : ' cotas.'); },
         /* a nota curta no cartão aberto na célula do calendário */
         passouCotaCurto: function (n) { return 'Passou ' + n + (n === 1 ? ' cota' : ' cotas'); },
-        passouCotaSoDeste: function (n) { return 'Passou ' + n + (n === 1 ? ' cota.' : ' cotas.') + ' Desmarque ' + n + (n === 1 ? ' horário' : ' horários') + ' deste dia.'; },
-        passouRodape: function (nome, n) { return nome + ' passou ' + n + (n === 1 ? ' cota' : ' cotas') + '. Acerte antes de salvar.'; },
+        /* a nota da Distribuição: quem passou da cota não deixa encerrar */
+        passouNome: function (nome, n) { return nome + ' passou ' + n + (n === 1 ? ' cota.' : ' cotas.'); },
         outroDia: function (dd, semana, unidade) { return 'dia ' + dd + ' · ' + semana + ' · ' + unidade; },
         outroAntigo: 'Mais de 7 dias atrás, não muda mais',
         outroFalta: 'Este dia fica com falta de gente',
@@ -2331,6 +2331,11 @@
       varios: function (nome, outros) { return nome + ' e mais ' + outros + (outros === 1 ? ' militar estão' : ' militares estão') + ' com cotas a menos.'; },
       comoFazer: 'Clique no nome na lista e marque os horários nos dias livres.',
       paraEncerrar: 'A distribuição só encerra com todas nas datas.',
+      /* com alguém acima da cota (o administrador pode salvar assim; o vermelho fica até acertar) */
+      tituloAcertar: function (mes) { return 'Cotas de ' + mes + ' para acertar.'; },
+      variosFora: function (nome, outros) { return nome + ' e mais ' + outros + (outros === 1 ? ' militar estão' : ' militares estão') + ' fora das cotas que receberam.'; },
+      comoAcertar: 'Clique no nome na lista e acerte os horários.',
+      paraEncerrarCotas: 'A distribuição só encerra com cada um nas cotas que recebeu.',
       aoSalvarFica: function (nome, n, total) { return 'Ao salvar, ' + nome + ' fica com ' + n + ' de ' + total + (total === 1 ? ' cota.' : ' cotas.'); },
       aoSalvarFicam: function (n) { return 'Ao salvar, ' + n + ' militares ficam com cotas a menos.'; },
       aoSalvarCompletam: function (n) { return 'Ao salvar, ' + n + ' militares ficam com todas as cotas.'; }

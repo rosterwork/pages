@@ -1,7 +1,8 @@
 /* ============================================================
    COMPONENTE geral-cotas-aviso — as cotas que faltam distribuir
    Quem recebeu cota da extra e ainda não tem todas nas datas, desde 3
-   dias antes de o mês começar: o grupo extra_cotas do pendencias_listar, um por mês, que
+   dias antes de o mês começar, e quem passou da cota (passaram, com o
+   título "para acertar"): o grupo extra_cotas do pendencias_listar, um por mês, que
    só o administrador da companhia recebe (quem decide é o banco). O
    sino entrega a leitura leve (index-avisos.js chama definir) e a
    página aberta diz onde a nota fica e de quais meses (ligar):
@@ -43,20 +44,28 @@
     return grupos.filter(function (g) { return g.competencia === competencia; })[0] || null;
   }
 
+  /* os militares fora das cotas do mês: quem passou da cota (passaram) primeiro, depois quem tem cotas a menos */
+  function militaresDe(g) { return (g.passaram || []).concat(g.militares || []); }
+  /* o que o X esconde: as cotas que faltam e as a mais; mudou, a nota volta */
+  function marca(g) { return (Number(g.contagem) || 0) + '|' + (Number(g.passou) || 0); }
+
   function montarNota(g) {
     var nota = RW.tpl('tpl-cotas-aviso');
     if (!nota) return null;
-    var lista = g.militares || [], primeiro = lista[0] || {}, opcoes = atual.opcoes || {};
+    var lista = militaresDe(g), primeiro = lista[0] || {}, opcoes = atual.opcoes || {};
+    var acima = !!(g.passaram || []).length, mes = RW.extrajornadaGrade.nomeDoMes(g.competencia);
     var nome = ((primeiro.grad || '') + ' ' + (primeiro.nome || '')).trim();
-    var texto = lista.length > 1 ? M().varios(nome, lista.length - 1) : M().umMilitar(nome, primeiro.colocadas, primeiro.recebidas);
-    nota.querySelector('.nota-titulo').textContent = M().titulo(Number(g.contagem) || 0, RW.extrajornadaGrade.nomeDoMes(g.competencia));
-    nota.querySelector('.cotas-aviso-texto').textContent = texto + (opcoes.comoFazer ? ' ' + M().comoFazer : '')
-      + (opcoes.paraEncerrar ? ' ' + M().paraEncerrar : '');
+    var texto = lista.length > 1 ? (acima ? M().variosFora(nome, lista.length - 1) : M().varios(nome, lista.length - 1))
+      : M().umMilitar(nome, primeiro.colocadas, primeiro.recebidas);
+    nota.querySelector('.nota-titulo').textContent = acima ? M().tituloAcertar(mes) : M().titulo(Number(g.contagem) || 0, mes);
+    nota.querySelector('.cotas-aviso-texto').textContent = texto
+      + (opcoes.comoFazer ? ' ' + (acima ? M().comoAcertar : M().comoFazer) : '')
+      + (opcoes.paraEncerrar ? ' ' + (acima ? M().paraEncerrarCotas : M().paraEncerrar) : '');
     if (!opcoes.acoes) return nota;
     var fechar = nota.querySelector('.cotas-aviso-fechar');
     fechar.classList.remove('oculto');
     fechar.addEventListener('click', function () {
-      ocultos[g.competencia] = g.contagem;
+      ocultos[g.competencia] = marca(g);
       atualizar();
     });
     return nota;
@@ -69,7 +78,7 @@
     if (!noTreino()) {
       atual.meses().forEach(function (competencia) {
         var g = doMes(competencia);
-        if (!g || ocultos[competencia] === g.contagem) return;
+        if (!g || ocultos[competencia] === marca(g)) return;
         var nota = montarNota(g);
         if (nota) atual.lugar.appendChild(nota);
       });
@@ -96,7 +105,7 @@
 
   /* a linha da Pendências: os Ajustes do mês */
   function irDistribuir(g) {
-    var lista = g.militares || [];
+    var lista = militaresDe(g);
     pedido = { competencia: g.competencia, cpf: lista.length === 1 ? lista[0].cpf : null };
     if (RW.irParaPagina) RW.irParaPagina('extrajornada', 'organizar', g.competencia);
   }

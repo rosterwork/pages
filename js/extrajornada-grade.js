@@ -10,8 +10,9 @@
    voluntários e o painel do dia leem e mudam por aqui.
    Tudo fica no rascunho até o Salvar; quem estava salvo e ficou sem
    horário continua no dia, em cinza, até lá, e quem entrou no rascunho
-   e ficou sem horário sai de vez. O rascunho aceita passar da cota: quem
-   passou aparece em passaram e o Salvar espera acertar. Cada mudança é
+   e ficou sem horário sai de vez. O rascunho e o Salvar aceitam passar da
+   cota: quem passou aparece em passaram, em vermelho até acertar, e a
+   distribuição não encerra assim (extrajornada-acoes.js). Cada mudança é
    um passo do Desfazer e do Refazer (o Preencher pela sugestão, um só).
    Cada mudança leva o "antes" (a extra salva quando a pessoa mexeu): com
    o mês lido de novo, o rascunho fica por cima, e a mudança da extra que
@@ -140,11 +141,19 @@
   /* lançada, o Salvar muda a escala: o dia de mais de 7 dias atrás fica só para ver (o banco trava igual) */
   function antigo(k) { return lancada() && k < somaDia(d.hoje, -7); }
   function voluntarios() { return d.militares.filter(function (m) { return m.voluntario && m.termo && (m.concedidas || 0) > 0; }); }
-  /* quem passou da cota no rascunho: o Salvar espera acertar */
+  /* quem passou da cota, com o rascunho: o vermelho fica até acertar */
   function passaram() {
     var alocs = efetivas();
     return voluntarios().filter(function (m) { return usadas(m.cpf, alocs) > (m.concedidas || 0); });
   }
+  /* o primeiro que passou da cota e muda de número no rascunho (o rodapé diz com quantas ele fica), ou null */
+  function passouNoRascunho() {
+    var alocs = efetivas();
+    return passaram().filter(function (m) { return usadas(m.cpf, alocs) !== usadas(m.cpf, d.alocacoes); })[0] || null;
+  }
+  /* de 3 dias antes de o mês começar em diante (a hora da nota vermelha das cotas, geral-cotas-aviso), quem tem cotas
+     a menos também fica em vermelho; antes, só quem passou da cota */
+  function aMenosVermelho() { return !!d && d.hoje >= somaDia(d.competencia, -3); }
   /* o que o rascunho faz com as cotas, para o rodapé do Salvar: nos Ajustes do mês lançado, de quem muda de número. Quem
      fica com cotas a menos vem antes de quem completou; quem passou da cota é o aviso de passaram() */
   function fraseDasCotas() {
@@ -311,7 +320,7 @@
   }
 
   /* muda os horários do militar no dia (o mesmo para o calendário, a lista e o painel do dia). Passar da cota fica no
-     rascunho, e o Salvar espera acertar. Sem nenhum horário: quem estava salvo sai do pelotão salvo ao salvar (em cinza
+     rascunho e o Salvar grava, com o vermelho até acertar. Sem nenhum horário: quem estava salvo sai do pelotão salvo ao salvar (em cinza
      até lá); quem entrou no rascunho sai de vez. inicio: a hora em que a extra começa fora dos riscos (o horário livre,
      ou o administrativo no fim do expediente), que vale se couber; sem ele (as bolinhas mudaram), vale o padrão: o
      administrativo com 2 cotas, no fim do expediente (sai à meia-noite); senão, na bolinha */
@@ -443,7 +452,7 @@
     refazer: function () { return trocarPasso(refeitos, passos); },
     podeDesfazer: function () { return passos.length > 0; },
     podeRefazer: function () { return refeitos.length > 0; },
-    chave: chave, base: base, alteracoes: alteracoes, passaram: passaram, fraseDasCotas: fraseDasCotas, lancada: lancada, encerrada: encerrada, mesmosBlocos: mesmosBlocos,
+    chave: chave, base: base, alteracoes: alteracoes, passaram: passaram, passouNoRascunho: passouNoRascunho, aMenosVermelho: aMenosVermelho, fraseDasCotas: fraseDasCotas, lancada: lancada, encerrada: encerrada, mesmosBlocos: mesmosBlocos,
     vagas: vagas, vagaDe: vagaDe, efetivas: efetivas, alocDe: alocDe, sai: sai, doBloco: doBloco, usadas: usadas, voluntarios: voluntarios, blocos: blocos, naoSalvos: naoSalvos,
     conduz: conduz, impedimento: impedimento, viagemDe: viagemDe,
     faltaDoDia: faltaDoDia, situacao: situacao, antesDe: antesDe, depoisDe: depoisDe, corDe: corDe, travado: travado, soLeitura: soLeitura, antigo: antigo,

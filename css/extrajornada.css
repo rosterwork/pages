@@ -787,7 +787,8 @@
   color: var(--texto-suave);
 }
 
-.extrajornada-esq-cotas--erro {
+.extrajornada-esq-cotas--erro,
+.extrajornada-voluntarios-na-escala--erro {
   font-weight: 600;
   color: var(--erro);
 }

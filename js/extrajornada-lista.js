@@ -123,12 +123,13 @@
     return saida;
   }
 
-  /* o que a linha de um voluntário mostra: o posto e o nome, o pelotão, as cotas colocadas de recebidas (passou = mais
-     que as recebidas) e, em Faltam, o motivo de ter ficado com cota na última sugestão */
+  /* o que a linha de um voluntário mostra: o posto e o nome, o pelotão, as cotas colocadas de recebidas (vermelho = mais
+     que as recebidas e, de 3 dias antes de o mês começar em diante, também menos) e, em Faltam, o motivo de ter ficado
+     com cota na última sugestão */
   function dadosDoItem(m, g, alocs) {
-    var usou = G().usadas(m.cpf, alocs), fora = g === 'faltam' ? RW.extrajornadaMontar.foraDaSugestao(m.cpf) : null;
-    return { grad: m.grad || '', nome: m.nome || m.cpf, pelotao: (u().unidade(m.unidade_id) || {}).nome || '', usou: usou, recebidas: m.concedidas || 0,
-      cotas: msg().deCotas(usou, m.concedidas || 0), passou: usou > (m.concedidas || 0), motivo: fora ? msg().foraMotivo[fora] || '' : '' };
+    var usou = G().usadas(m.cpf, alocs), rec = m.concedidas || 0, fora = g === 'faltam' ? RW.extrajornadaMontar.foraDaSugestao(m.cpf) : null;
+    return { grad: m.grad || '', nome: m.nome || m.cpf, pelotao: (u().unidade(m.unidade_id) || {}).nome || '', usou: usou, recebidas: rec,
+      cotas: msg().deCotas(usou, rec), vermelho: usou > rec || (usou < rec && G().aMenosVermelho()), motivo: fora ? msg().foraMotivo[fora] || '' : '' };
   }
 
   function desenhar(el) {
@@ -159,7 +160,7 @@
     b.querySelector('.extrajornada-esq-pel').textContent = x.pelotao;
     var cotas = b.querySelector('.extrajornada-esq-cotas');
     cotas.textContent = x.cotas;
-    cotas.classList.toggle('extrajornada-esq-cotas--erro', x.passou);
+    cotas.classList.toggle('extrajornada-esq-cotas--erro', x.vermelho);
     /* ficou com cota na última sugestão: o motivo embaixo do nome */
     b.querySelector('.extrajornada-esq-motivo').textContent = x.motivo;
     b.classList.toggle('lista-item--ativo', emFoco);

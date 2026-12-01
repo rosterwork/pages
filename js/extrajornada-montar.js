@@ -5,7 +5,8 @@
    extrajornada-por-dia.js, o painel do dia em extrajornada-dia.js e a
    lista dos voluntários (o painel esquerdo) em extrajornada-lista.js.
    Tudo fica no rascunho até o Salvar (extrajornada_distribuicao_salvar),
-   que espera acertar quem passou da cota. "Preencher pela sugestão"
+   que grava também quem passou da cota (o vermelho fica até acertar, e
+   a distribuição não encerra assim). "Preencher pela sugestão"
    (até encerrar, mesmo com mudança não salva) mantém as extras que o
    administrador pôs ou mudou, salvas ou não, e pede ao otimizador
    (extrajornada-otimizador.js) que refaça as que o sistema pôs; o banco
@@ -196,19 +197,18 @@
     if (semEncerrar) { q('#p3-rodape').classList.add('oculto'); return; }
     var n = G().alteracoes().length;
     /* o rodapé de salvar aparece com alteração e enquanto há o que desfazer ou refazer (sem nada a salvar, o Salvar
-       apagado); lançada, com o "Salvar e enviar para a escala". Quem passou da cota segura o Salvar, com o motivo
-       escrito */
+       apagado); lançada, com o "Salvar e enviar para a escala" */
     q('#p3-rodape').classList.toggle('oculto', !n && !G().podeDesfazer() && !G().podeRefazer());
-    var passou = n ? G().passaram()[0] : null, texto = q('#p3-texto');
-    /* o que o rascunho faz com as cotas, em amarelo; quem passou da cota vem primeiro */
-    var frase = !passou && n ? G().fraseDasCotas() : '';
-    texto.textContent = passou ? msg().passouRodape((passou.grad + ' ' + passou.nome).trim(), G().usadas(passou.cpf) - passou.concedidas)
-      : n ? (ajuste ? msg().ajusteTexto(n) : msg().alteracoes(n)) + (frase ? ' ' + frase : '') : '';
+    var passou = n ? G().passouNoRascunho() : null, texto = q('#p3-texto');
+    /* o que o rascunho faz com as cotas, em amarelo; quem passou da cota vem primeiro, em vermelho, sem segurar o Salvar */
+    var frase = passou ? RW.mensagens.cotasAviso.aoSalvarFica((passou.grad + ' ' + passou.nome).trim(), G().usadas(passou.cpf), passou.concedidas || 0)
+      : n ? G().fraseDasCotas() : '';
+    texto.textContent = n ? (ajuste ? msg().ajusteTexto(n) : msg().alteracoes(n)) + (frase ? ' ' + frase : '') : '';
     texto.classList.toggle('extrajornada-painel-rodape-erro', !!passou);
-    texto.classList.toggle('extrajornada-painel-rodape-alerta', !!frase);
+    texto.classList.toggle('extrajornada-painel-rodape-alerta', !passou && !!frase);
     /* com o Salvar carregando (os textos dele saem e voltam com o pararCarregando), só o que está na tela */
     [['#p3-salvar-dist', lancada], ['#p3-salvar-ajuste', !lancada]].forEach(function (t) { var s = q(t[0]); if (s) s.classList.toggle('oculto', t[1]); });
-    q('#p3-salvar').disabled = !n || !!passou;
+    q('#p3-salvar').disabled = !n;
     q('#p3-cancelar').disabled = !Object.keys(G().rascunho()).length;
     q('#p3-desfazer').disabled = !G().podeDesfazer();
     q('#p3-refazer').disabled = !G().podeRefazer();
@@ -225,13 +225,17 @@
     var total = vols.reduce(function (s, m) { return s + (m.concedidas || 0); }, 0);
     var colocadas = vols.reduce(function (s, m) { return s + G().usadas(m.cpf, alocs); }, 0);
     q('#p3-colocadas').textContent = msg().colocadas(colocadas, total);
-    /* as cotas que ainda não estão nas datas, pelo que está salvo, até 3 dias antes de o mês começar (dali em diante, a
-       nota vermelha de cima, geral-cotas-aviso) */
+    /* pelo que está salvo, até 3 dias antes de o mês começar (dali em diante, a nota vermelha de cima, geral-cotas-aviso):
+       as cotas que ainda não estão nas datas, em amarelo; quem passou da cota, em vermelho, porque não deixa encerrar */
     var faltam = RW.extrajornadaAcoes ? RW.extrajornadaAcoes.cotasFaltando(d) : 0;
-    var amarela = !ajuste && !encerrada && !travado && faltam > 0 && d.hoje < G().somaDia(d.competencia, -3);
-    q('#p3-nota-faltam').classList.toggle('oculto', !amarela);
-    q('#p3-nota-faltam-titulo').textContent = amarela ? msg().faltamCotas(faltam) : '';
-    q('#p3-nota-faltam-texto').textContent = amarela ? (lancada ? '' : msg().daParaLancar + ' ') + msg().paraEncerrar : '';
+    var passou = RW.extrajornadaAcoes ? RW.extrajornadaAcoes.passouSalvo(d) : null;
+    var nota = !ajuste && !encerrada && !travado && (faltam > 0 || !!passou) && d.hoje < G().somaDia(d.competencia, -3);
+    q('#p3-nota-faltam').classList.toggle('oculto', !nota);
+    q('#p3-nota-faltam').classList.toggle('nota--alerta', !passou);
+    q('#p3-nota-faltam').classList.toggle('nota--erro', !!passou);
+    q('#p3-nota-faltam-titulo').textContent = !nota ? '' : passou ? msg().passouNome(passou.nome, passou.n) : msg().faltamCotas(faltam);
+    q('#p3-nota-faltam-texto').textContent = !nota ? '' : passou ? RW.mensagens.cotasAviso.paraEncerrarCotas
+      : (lancada ? '' : msg().daParaLancar + ' ') + msg().paraEncerrar;
     /* depois do Preencher pela sugestão: quantas cotas o sistema pôs no mês e os dias que ainda ficaram com vermelho ou
        amarelo */
     var resultado = q('#p3-resultado'), pronta = G().escalaPronta();

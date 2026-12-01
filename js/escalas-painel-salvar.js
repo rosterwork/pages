@@ -189,8 +189,8 @@
      ou null. O dia aberto (o do painel ou o da célula; sem ele, o primeiro com mudança) vai com o dia e o ciclo dele;
      outros = os outros dias que o Dia dele muda (a mudança de dia); dias = os outros dias com mudança, no formato do
      escala_painel_salvar_dias, só os que mexem no que se lê, até ate (o último dia da grade pedida; sem ele, o dia
-     aberto): a mudança de um dia depois não muda o que se lê e fica para a prévia dele e para o Salvar. Quem passou da
-     cota fica fora: o banco recusaria. trocas = as trocas canceladas (o p_trocas) */
+     aberto): a mudança de um dia depois não muda o que se lê e fica para a prévia dele e para o Salvar. trocas = as
+     trocas canceladas (o p_trocas) */
   function paraPrevia(ate) {
     var lista = dias(), c = contexto() || lista[0];
     var extra = X() ? X().paraPrevia() : null, afastamentos = afastamentosDaPrevia(), trocas = trocasDaPrevia();
@@ -324,16 +324,17 @@
     /* com as etapas no lugar do texto, ele volta quando elas terminam */
     if (!linhaNoRodape) {
       var texto = el.querySelector('.escala-rodape-salvar-texto');
-      /* o que o rascunho da extra faz com as cotas, em amarelo; quem passou da cota vem primeiro */
-      var frase = !passou && X() && X().contar() ? RW.extrajornadaGrade.fraseDasCotas() : '';
+      /* o que o rascunho da extra faz com as cotas, em amarelo; quem passou da cota vem primeiro, em vermelho, sem segurar
+         o Salvar */
+      var frase = passou ? RW.mensagens.cotasAviso.aoSalvarFica(passou.nome, passou.usadas, passou.recebidas)
+        : X() && X().contar() ? RW.extrajornadaGrade.fraseDasCotas() : '';
       /* com mais de um dia, quantos: "5 alterações não salvas em 3 dias" */
       var m = G() ? G().datas() : 0;
       var quem = af ? F().nomeDe(af.cpf) : '';
-      texto.textContent = passou ? RW.mensagens.extrajornada.org.passouRodape(passou.nome, passou.n)
-        : af ? (quem ? RW.mensagens.afastamentos.deQuem(quem, af.texto) : af.texto)
+      texto.textContent = af ? (quem ? RW.mensagens.afastamentos.deQuem(quem, af.texto) : af.texto)
         : n ? msg().alteracoesNaoSalvas(n) + (m > 1 ? ' ' + msg().emDias(m) : '') + (frase ? '. ' + frase : '') : '';
-      texto.classList.toggle('extrajornada-painel-rodape-erro', !!passou || !!af);
-      texto.classList.toggle('extrajornada-painel-rodape-alerta', !!frase && !af);
+      texto.classList.toggle('extrajornada-painel-rodape-erro', (!!passou && !!n) || !!af);
+      texto.classList.toggle('extrajornada-painel-rodape-alerta', !passou && !!frase && !af);
     }
     /* o botão da lista: some sem texto (só o Refazer à vista) e espera enquanto grava ou mostra as etapas */
     var lista = el.querySelector('.escala-rodape-lista'), botao = el.querySelector('.escala-rodape-lista-botao');
@@ -341,7 +342,7 @@
     botao.disabled = salvando || !!linhaNoRodape;
     acender(botao, n);
     el.querySelector('.escala-painel-cancelar').disabled = salvando;
-    el.querySelector('.escala-painel-salvar').disabled = salvando || !!passou || !!(E() && E().travado()) || afTravado;
+    el.querySelector('.escala-painel-salvar').disabled = salvando || !!(E() && E().travado()) || afTravado;
     /* a lista aberta acompanha a conta */
     if (RW.escalasRodapeAlteracoes) RW.escalasRodapeAlteracoes.atualizar();
   }

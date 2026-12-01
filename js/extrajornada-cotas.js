@@ -276,7 +276,11 @@
       opcoes: opcoes(), valor: conc(m),
       aoEscolher: function (n) { p2.conc[m.cpf] = n; p2.manual[m.cpf] = true; p2.sujo = true; desenhar(); }
     });
-    l.querySelector('.extrajornada-voluntarios-na-escala').textContent = msg().deCotas(naGrade(m), conc(m));
+    /* na escala fora do Recebe: vermelho acima e, de 3 dias antes de o mês começar em diante, também abaixo */
+    var naEscala = l.querySelector('.extrajornada-voluntarios-na-escala');
+    naEscala.textContent = msg().deCotas(naGrade(m), conc(m));
+    naEscala.classList.toggle('extrajornada-voluntarios-na-escala--erro',
+      naGrade(m) > conc(m) || (naGrade(m) < conc(m) && !!d.hoje && d.hoje >= RW.extrajornadaGrade.somaDia(d.competencia, -3)));
     return l;
   }
 

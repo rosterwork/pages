@@ -97,7 +97,7 @@
       var pilha = [{ columns: [
         { width: '*', text: [{ text: x.grad + ' ', fontSize: L.posto, color: c.suave }, { text: x.nome, bold: true, color: c.forte }], fontSize: L.nome },
         { width: L.pelotao, text: x.pelotao, fontSize: L.miudo, color: c.suave, alignment: 'right' },
-        { width: L.cotas, text: x.cotas, fontSize: L.nome, color: x.passou ? c.erro : c.texto, alignment: 'right' }
+        { width: L.cotas, text: x.cotas, fontSize: L.nome, color: x.vermelho ? c.erro : c.texto, alignment: 'right' }
       ], margin: [4, 4, 4, 0] }];
       if (x.motivo) pilha.push({ text: x.motivo, fontSize: L.miudo, color: c.suave, margin: [4, 1, 4, 0] });
       pilha.push({ canvas: [{ type: 'line', x1: 0, y1: 4, x2: w, y2: 4, lineWidth: L.linha, lineColor: c.borda }] });

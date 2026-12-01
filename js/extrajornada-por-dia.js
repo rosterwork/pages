@@ -195,7 +195,7 @@
     aqui.forEach(function (a) {
       var vg = u().vaga(a, un.id, curto), m = u().militar(a.cpf);
       vg.setAttribute('data-cpf', a.cpf);
-      /* quem passou da cota: o cartão em vermelho em todos os dias dele, até acertar (o Salvar espera) */
+      /* quem passou da cota: o cartão em vermelho em todos os dias dele, até acertar (também depois de salvar) */
       vg.classList.toggle('extrajornada-vaga--passou', !!m && G().usadas(a.cpf, alocs) > (m.concedidas || 0));
       if (a.cpf === foco) vg.classList.add('extrajornada-foco');
       cel.appendChild(vg);
