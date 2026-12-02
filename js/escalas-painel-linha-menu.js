@@ -87,13 +87,15 @@
    Remover do dia para quem foi a outra unidade e, do estagiário, a do
    Mudar onde fica), o
    Dar folga e o Remover deste dia (escalas-painel-remover.js › doDia) e, na hora, com o
-   Desfazer, o Voltar ao automático e o Remover desta função.
+   Desfazer, o Voltar ao automático e o Remover desta função. Com o
+   dia da pessoa, o Adicionar afastamento e o Adicionar autorização de
+   viagem (quem é da unidade, num grupo depois de um traço; a sub-tela
+   do painel, escalas-painel-editar.js › abrirAfastamento) e, na linha
+   da folga, o Mudar para afastamento.
    Na célula da grade (visao 'celula', escalas-celula-editar.js), o
    mesmo menu vai para a caixa flutuante: os itens do dia da pessoa
    (e do De folga, da saída e do remanejado), sem o Ver as funções,
-   o Adicionar afastamento e o Adicionar autorização de viagem (quem é
-   da unidade, num grupo depois de um traço) e o Abrir o painel do dia
-   em todos; quem faz cada item é a célula.
+   e o Abrir o painel do dia em todos; quem faz cada item é a célula.
    API: RosterWork.escalasPainelLinhaMenu.na(linha, cfg) põe o lápis e o
    menu na linha; fazer(linha, acao, opcoes) faz um item por código (o lugar
    novo do posto abre o cartão sozinho); abrir(linha) abre o menu dela
@@ -172,6 +174,10 @@
     var dd = ed().dados() || {};
     r['onde-estagio'] = !!(dd.estagios && dd.estagios[cpf]);
     if (r['onde-estagio']) { r['registrar-troca'] = false; r['mudar-unidade'] = false; }
+    /* o Adicionar afastamento e o Adicionar autorização de viagem, já com ele: quem é da unidade, na página que tem os
+       dois (escalas-celula-editar-acoes.js › podeAfastar); na célula, a caixa 2, e no painel, a sub-tela */
+    var C = RW.escalasCelulaAcoes;
+    r.afastamento = r.viagem = !!C && C.podeAfastar(cpf);
   }
 
   /* a linha riscada de quem saiu numa troca (cfg.trocas, da leitura do dia): o Cancelar a troca, como quer que esteja
@@ -212,16 +218,6 @@
          riscada de quem saiu (escalas-celula-cancelar-troca.js) */
       if (cfg.tipo === 'militar' && m && (cfg.trocas || []).length && RosterWork.escalasCelulaCancelarTroca
           && ed().mudancaNoRascunho(m.cpf) !== 'vem') c['cancelar-troca'] = true;
-      /* o Adicionar afastamento e o Adicionar autorização de viagem, já com ele: quem é da unidade, onde o pelotão também
-         tem os dois (escalas-celula-editar-acoes.js) */
-      var C = RosterWork.escalasCelulaAcoes;
-      if (cfg.tipo === 'militar' && m && C && ed().mudancaNoRascunho(m.cpf) !== 'vem' && C.podeAfastar(m.cpf)) {
-        c.afastamento = true;
-        c.viagem = true;
-      }
-      /* a folga vira afastamento: o mesmo Adicionar afastamento, já com ele e o dia (ao salvar, o banco cancela a folga e
-         as horas dela voltam ao saldo) */
-      if (cfg.tipo === 'folga' && c['cancelar-folga'] && C && C.temAfastamento()) c['afastamento-folga'] = true;
       return c;
     }
     var r = {}, m = cfg.militar, militares = cfg.visao === 'militares';
@@ -275,6 +271,10 @@
         return x.cpf === cfg.folga.cpf && !x.mudanca;
       });
       r['folga-mudanca'] = mudanca;
+      /* a folga vira afastamento: o mesmo Adicionar afastamento, já com ele e o dia (ao salvar, o banco cancela a folga e
+         as horas dela voltam ao saldo) */
+      var C = RosterWork.escalasCelulaAcoes;
+      r['afastamento-folga'] = r['cancelar-folga'] && !!C && C.temAfastamento();
     } else if (cfg.tipo === 'militar' && m) {
       itensDoDia(m.cpf, r);
       r['ver-funcoes'] = true;
@@ -393,6 +393,12 @@
     if (s) RosterWork.escalasPainelCiclo.perguntarMudarSaida(cfg.militar, s, opcoes && opcoes.dentro ? null : cfg.linha, opcoes);
   }
 
+  /* quem vai para o afastamento: o militar da linha (na da folga, o da folga) */
+  function quemAfasta(cfg) {
+    var m = cfg.militar || cfg.folga || {};
+    return { cpf: m.cpf, grad: m.grad || '', nome: m.nome || '' };
+  }
+
   var ACOES = {
     'por-outro': function (cfg) { cartao(cfg, 'quem'); },
     'por-aqui': function (cfg) { cartao(cfg, 'quem'); },
@@ -408,6 +414,11 @@
     'oficial-area': function (cfg) { RosterWork.escalasCelulaOficial.perguntarNaLinha(cfg.militar.cpf, cfg.linha); },
     'registrar-troca': function (cfg) { ed().registrarTroca(cfg.militar.cpf); },
     'mudar-extra': function () { RosterWork.escalasPainel.abrirAba('extra'); },
+    /* o Adicionar afastamento e o Adicionar autorização de viagem, já com ele (a sub-tela do painel, com as perguntas da
+       página Afastamentos); na linha da folga, o Mudar para afastamento, o mesmo Adicionar afastamento */
+    afastamento: function (cfg) { ed().abrirAfastamento('adicionar', quemAfasta(cfg)); },
+    viagem: function (cfg) { ed().abrirAfastamento('viagem', quemAfasta(cfg)); },
+    'afastamento-folga': function (cfg) { ed().abrirAfastamento('adicionar', quemAfasta(cfg)); },
     'remover-dia': function (cfg, opcoes) {
       largarMudanca(cfg.militar.cpf, 'vem', function () { removerDoDia(cfg, false, opcoes && opcoes.trocaId); });
     },

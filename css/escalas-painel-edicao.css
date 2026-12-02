@@ -62,6 +62,31 @@
   color: inherit;
 }
 
+/* o cinza do mouse na área toda: o nome do título ocupa a linha dele (até onde termina a linha do militar; nas
+   Observações, até o Copiar) e o nome da função, a largura da coluna dele, na altura de uma linha; os cantos são os da
+   linha do militar */
+.escala-titulo-linha > .escala-funcao-menu,
+.escala-observacoes-titulo > .escala-funcao-menu {
+  flex: 1;
+  min-width: 0;
+}
+
+.escala-titulo-linha > .escala-funcao-menu > .escala-funcao-menu-botao,
+.escala-observacoes-titulo > .escala-funcao-menu > .escala-funcao-menu-botao {
+  width: calc(100% + 4px);
+  margin-right: 0;
+  border-radius: var(--raio-pequeno);
+}
+
+.escala-edicao-funcao > .escala-funcao-menu > .escala-funcao-menu-botao,
+.escala-edicao-funcao > .escala-como-rotulo {
+  justify-content: center;
+  width: 100%;
+  min-height: 26px;
+  margin: 0 0 0 -4px;
+  border-radius: var(--raio-pequeno);
+}
+
 /* o atalho no topo da lista do dia, depois da troca que deixou alguém sem função: do tamanho do texto */
 .escala-edicao-atalho {
   align-self: flex-start;

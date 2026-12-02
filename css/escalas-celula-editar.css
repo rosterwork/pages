@@ -11,9 +11,11 @@
    menu).
    ============================================================ */
 
-/* o menu do lápis dentro da caixa: ele mesmo, sem a moldura do menu suspenso e sem rolagem própria (quem rola para baixo
-   e corta dos lados é a caixa; com a rolagem do menu, a dica escondida do ícone do painel abria uma barra para o lado) */
-.caixa-flutuante .escala-edicao-opcoes-menu {
+/* o menu do lápis e o do dia (o Editar o dia, na caixa do pelotão) dentro da caixa: eles mesmos, sem a moldura do menu
+   suspenso e sem rolagem própria (quem rola para baixo e corta dos lados é a caixa; com a rolagem do menu, a dica
+   escondida do ícone do painel abria uma barra para o lado) */
+.caixa-flutuante .escala-edicao-opcoes-menu,
+.caixa-flutuante .escala-edicao-menu-itens {
   display: block;
   position: static;
   min-width: 0;

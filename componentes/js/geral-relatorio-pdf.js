@@ -40,12 +40,13 @@
     /* até essa altura a tabela pode ir inteira para a folha seguinte; mais alta que a folha, o pdfmake some com ela */
     var alturaInteira = (larga ? A4.largura : A4.altura) - M[1] - M[3] - FOLGA_INTEIRA;
     var numero = 0;
+    /* a 1ª coluna sem o respiro da esquerda e a última sem o da direita: o texto começa e termina junto com o traço */
     var linhasFinas = {
       hLineWidth: function (i) { return i === 0 ? 0 : LINHA.tabela; },
       vLineWidth: function () { return 0; },
       hLineColor: function () { return c.borda; },
       paddingLeft: function (i) { return i === 0 ? 0 : CELULA.lado; },
-      paddingRight: function () { return CELULA.lado; },
+      paddingRight: function (i, no) { return i === no.table.widths.length - 1 ? 0 : CELULA.lado; },
       paddingTop: function () { return CELULA.vertical; },
       paddingBottom: function () { return CELULA.vertical; }
     };

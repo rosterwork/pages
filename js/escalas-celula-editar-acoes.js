@@ -36,7 +36,9 @@
      deste dia de quem entrou de mais de um jeito ou por troca (também o
      Tirar do dia do remanejado nesses casos), Mudar a extrajornada e o
      painel;
-   - o pelotão: Adicionar neste dia (escolhido o nome, ele já entra no
+   - o pelotão (o menu do dia, o mesmo molde e os mesmos itens do
+     Editar o dia do painel, escalas-painel-editar › menuDoDia):
+     Adicionar neste dia (escolhido o nome, ele já entra no
      dia, ao vivo, nas horas livres, e a linha dele aparece na célula na
      hora; a caixa continua com o horário e o banco de horas, com o
      Contabilizar marcado; o mesmo no nome em vermelho do Fora da
@@ -45,8 +47,7 @@
      mesmo no nome em vermelho do Fora da escala, escalas-celula-fora.js),
      Adicionar extra neste dia (escalas-celula-extra.js), Trazer de
      outra unidade (escalas-painel-remanejar › criar, no Trazer, na
-     caixa 2), Voltar o dia ao automático
-     (a confirmação do painel), Adicionar afastamento e Adicionar
+     caixa 2), Adicionar afastamento e Adicionar
      autorização de viagem (a caixa 2 da página Afastamentos,
      afastamentos-celula.js › adicionarNaEscala: o Militar primeiro e,
      escolhido ele, as outras perguntas, no rascunho dos afastamentos;
@@ -666,31 +667,21 @@
 
   /* ---------- o pelotão ---------- */
 
-  /* o molde da caixa 1 do pelotão nesta página: o da Escala, ou o da página Estágios (o Adicionar estagiário e o Abrir o
-     painel do dia; RosterWork.paginaFiltrada) */
-  function moldeDoPelotao() {
+  /* a página Estágios (a página filtrada dos estagiários, RosterWork.paginaFiltrada): a caixa do pelotão só com o
+     Adicionar estagiário e o Abrir o painel do dia */
+  function soEstagiarios() {
     var pf = RW.paginaFiltrada && RW.paginaFiltrada();
-    return (pf && pf.moldePelotao) || 'tpl-escala-celula-pelotao';
+    return !!pf && pf.situacao === 'estagio';
   }
 
-  /* a caixa 1 do pelotão, com a letra da guarnição do dia */
+  /* a caixa 1 do pelotão: o menu do dia, o mesmo molde e os mesmos itens do Editar o dia do painel
+     (escalas-painel-editar.js › prepararMenuDoDia), com a letra da guarnição do dia */
   function menuDoPelotao(c) {
-    var el = RW.tpl(moldeDoPelotao());
+    var el = api().menuDoDia(soEstagiarios());
     if (!el) return null;
-    var letra = (api().dados() || {}).guarnicao || null, comLetra = el.querySelector('.escala-celula-letra');
-    if (comLetra) {
-      comLetra.textContent = letra || '';
-      el.querySelector('.escala-celula-sem-letra').classList.toggle('oculto', !!letra);
-    }
+    /* o Adicionar extra neste dia: para o administrador da companhia, no mês lançado */
     var extra = el.querySelector('[data-acao="extra"]');
-    if (extra) RW.escalasCelulaExtra.prepararItem(extra, c.dia);
-    /* o Trazer, para quem administra outra unidade da companhia; o Voltar ao automático, com ajuste manual no dia */
-    var trazer = el.querySelector('[data-acao="trazer"]'), automatico = el.querySelector('[data-acao="automatico"]');
-    if (trazer) trazer.classList.toggle('oculto', !(RW.escalasPainelRemanejar && RW.escalasPainelRemanejar.podeTrazer()));
-    if (automatico) automatico.classList.toggle('oculto', !api().podeVoltarAoAutomatico());
-    /* o Adicionar estagiário: a unidade tem estágio no dia */
-    var estagiario = el.querySelector('[data-acao="estagiario"]');
-    if (estagiario) estagiario.classList.toggle('oculto', !((api().dados() || {}).estagios_unidade || []).length);
+    if (extra && !extra.classList.contains('oculto')) RW.escalasCelulaExtra.prepararItem(extra, c.dia);
     /* as listas da caixa 2 dos itens à vista já começam a ser lidas (escalas-dados.js guarda): quase sempre chegam antes do
        clique no item */
     var aVista = function (s) { var b = el.querySelector(s); return !!b && !b.classList.contains('oculto'); };
@@ -715,7 +706,6 @@
     encerrar(c);
     if (acao === 'painel') { c.fecharTudo('guardar'); c.abrirPainel(null); }
     else if (acao === 'trazer') trazer(botao, c);
-    else if (acao === 'automatico') { c.fecharTudo(); api().voltarAoAutomatico(); }
     else if (acao === 'neste-dia') nesteDia(botao, c);
     else if (acao === 'estagiario') adicionarEstagiario(botao, c);
     else if (acao === 'guarnicao') naGuarnicao(botao, c);
@@ -746,10 +736,7 @@
     return { cpf: cpf, grad: g ? g.textContent.trim() : '', nome: n ? n.textContent.trim() : '' };
   }
   /* a página tem os dois Adicionar do afastamento? (os que a caixa do pelotão dela tem: a Escala, sim; os Estágios, não) */
-  function temAfastamento() {
-    var t = RW.afastamentosCelula && document.getElementById(moldeDoPelotao());
-    return !!t && !!t.content.querySelector('[data-acao="afastamento"]');
-  }
+  function temAfastamento() { return !!RW.afastamentosCelula && !soEstagiarios(); }
   /* o nome de serviço tem os dois Adicionar? (quem é da unidade, na página que tem) */
   function podeAfastar(cpf) {
     var mil = api().militarDoDia(cpf);
@@ -1036,8 +1023,8 @@
   RW.escalasCelulaAcoes = {
     fazer: fazer, menuDoPelotao: menuDoPelotao, prepararMenu: prepararMenu, aoMostrarMenu: aoMostrarMenu, chegou: chegou,
     encerrar: encerrar, fechar: fechar, reporNova: reporNova, podeFechar: podeFechar,
-    /* o molde da caixa do pelotão, que também diz se ela tem o Adicionar extra neste dia (escalas-celula-extra.js) */
-    moldeDoPelotao: moldeDoPelotao,
+    /* a página Estágios: a caixa do pelotão sem o Adicionar extra neste dia (escalas-celula-extra.js) */
+    soEstagiarios: soEstagiarios,
     /* o Adicionar à guarnição do dia e o Adicionar neste dia, também com quem está fora da escala já escolhido
        (escalas-celula-fora.js) */
     naGuarnicao: naGuarnicao, nesteDia: nesteDia,

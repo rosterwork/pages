@@ -79,12 +79,11 @@
     });
   }
 
-  /* a caixa do pelotão desta página tem o Adicionar extra neste dia? (o molde vem da escalas-celula-editar-acoes.js; o da
-     página Estágios não tem) */
+  /* a caixa do pelotão desta página tem o Adicionar extra neste dia? (a da página Estágios não tem;
+     escalas-celula-editar-acoes.js) */
   function temItem() {
     var A = RW.escalasCelulaAcoes;
-    var t = A && document.getElementById(A.moldeDoPelotao());
-    return !!t && !!t.content.querySelector('[data-acao="extra"]');
+    return !!A && !A.soEstagiarios();
   }
 
   /* o clique no pelotão: o mês do dia já começa a ser lido, junto com o dia (sem mexer no dia do rodapé); a Promise

@@ -1,19 +1,19 @@
 /* ============================================================
-   ESCALAS — Adicionar militar (o botão do subcabeçalho do Dia; só
-   admin). Sub-tela do painel do dia em caixas de pergunta, uma
-   depois da outra e só as que valem (Guia visual › Ações e perguntas):
-   Como entra (somente no dia ou na guarnição do dia) e Quem entra
-   (o campo de militar, geral-combo-militar, com a lista do como; no
-   dia, a Unidade ao lado, começando na do painel, com as unidades
-   que têm alguém de horas livres, e a lista só dela).
-   - No dia (pontual): o horário, já com as horas livres dele; onde
+   ESCALAS — o Adicionar neste dia e o Adicionar à guarnição (os itens
+   do menu Editar o dia do Dia; só admin; abrir({ como })). Sub-tela do
+   painel do dia em caixas de pergunta, uma depois da outra e só as
+   que valem (Guia visual › Ações e perguntas), com o título do item:
+   Quem entra (o campo de militar, geral-combo-militar, com a lista do
+   item; neste dia, a Unidade ao lado, começando na do painel, com as
+   unidades que têm alguém de horas livres, e a lista só dela).
+   - Neste dia (pontual, como 'dia'): o horário, já com as horas livres dele; onde
      fica (a caixa comum, escalas-painel-onde.js): o sistema
      distribui (refaz o dia do zero com ele; quem está fixado fica),
      a função escolhida ou no lugar de outro militar; e o banco de
      horas. Vai para o rascunho do Dia (escalas-painel-editar.js); na
      função escolhida e no lugar de outro, a prévia refaz o dia em
      volta do que está fixado, mexendo o mínimo.
-   - Na guarnição do dia (a letra vem da leitura do dia): só quem está
+   - Na guarnição do dia (como 'ciclo'; a letra vem da leitura do dia): só quem está
      fora da escala, que entra nela a partir do dia (quem já está numa
      guarnição muda pelo nome dele, no Mudar de guarnição,
      escalas-painel-mudar-guarnicao.js). Vai para o rascunho das
@@ -29,10 +29,10 @@
    flutuante da célula da grade (escalas-celula-editar-acoes.js)
    também usa.
    O Adicionar estagiário (abrir({ estagiario: true }): a aba
-   Estagiários do painel do dia) é a mesma sub-tela, só no dia, sem o
-   Como entra e sem a Unidade: a lista tem só quem participa de um
-   estágio desta unidade no dia, um grupo por estágio; o Adicionar
-   militar não tem os estagiários (cada um entra pelo seu). Escolhido o
+   Estagiários do painel do dia) é a mesma sub-tela, só no dia, sem a
+   Unidade: a lista tem só quem participa de um estágio desta unidade
+   no dia, um grupo por estágio; o Adicionar neste dia não tem os
+   estagiários (cada um entra pelo seu). Escolhido o
    estagiário, se o filtro da Escala esconde os estagiários, ele volta
    a mostrar. O dia vazio da grade dos estagiários abre aqui com quem
    já vem escolhido (abrir({ cpf, estagiario: true })).
@@ -90,19 +90,20 @@
     return function marcar(valor) { [].forEach.call(radios, function (r) { r.checked = r.value === valor; }); };
   }
 
-  /* opcoes.cpf: quem já vem escolhido no dia (o dia vazio da grade dos estagiários), na unidade dele; opcoes.estagiario:
-     o Adicionar estagiário */
+  /* opcoes.como: 'dia' (o Adicionar neste dia, o padrão) ou 'ciclo' (o Adicionar à guarnição); opcoes.cpf: quem já vem
+     escolhido no dia (o dia vazio da grade dos estagiários), na unidade dele; opcoes.estagiario: o Adicionar estagiário */
   function abrir(opcoes) {
-    var api = ed(), H = api.horas, D = RosterWork.data;
+    var api = ed(), H = api.horas;
     if (!api.dados()) return;
     var iso = api.iso(), uid = api.unidadeId();
     var letra = api.dados().guarnicao || null;   // a guarnição do dia (sem ela, a companhia não tem o dia da A)
+    var estagiario = !!(opcoes && opcoes.estagiario);       // o Adicionar estagiário
     /* acumula = a resposta do Acúmulo ('acumula' | 'vazio' | null); chaveAcumula = de quais funções é a pergunta (outra
        escolha no Onde fica, a resposta volta em branco) */
-    var est = { como: 'dia', item: null, mil: null, periodos: [], banco: 'sim', unidade: null, acumula: null, chaveAcumula: '' };
+    var est = { como: !estagiario && opcoes && opcoes.como === 'ciclo' ? 'ciclo' : 'dia', item: null, mil: null, periodos: [],
+      banco: 'sim', unidade: null, acumula: null, chaveAcumula: '' };
     var el = {}, pedido = 0, combo = null, onde = null, livres = null;
     var preset = (opcoes && opcoes.cpf) || null;            // quem já vem escolhido (uma vez só)
-    var estagiario = !!(opcoes && opcoes.estagiario);       // o Adicionar estagiário
 
     /* a Unidade (só no dia): as unidades com alguém de horas livres; começa na do painel */
     function montarUnidades() {
@@ -215,11 +216,11 @@
       var tela = RosterWork.tpl('tpl-escala-adicionar');
       if (!tela) return;
       var q = function (s) { return tela.querySelector(s); };
-      [].forEach.call(tela.querySelectorAll('.escala-adicionar-data'), function (s) { s.textContent = D.diaMesExtenso(iso); });
-      /* o Adicionar estagiário: o título dele, sem o Como entra (só no dia) */
-      q('.escala-adicionar-titulo-militar').classList.toggle('oculto', estagiario);
-      q('.escala-adicionar-titulo-estagiario').classList.toggle('oculto', !estagiario);
-      q('.escala-adicionar-como').classList.toggle('oculto', estagiario);
+      /* o título do item escolhido: neste dia, na guarnição ou o do estagiário */
+      var titulo = estagiario ? 'estagiario' : est.como;
+      [].forEach.call(tela.querySelectorAll('.escala-adicionar-titulo'), function (t) {
+        t.classList.toggle('oculto', t.getAttribute('data-como') !== titulo);
+      });
       /* a guarnição do dia (sem a letra, o "do dia" do molde) */
       q('.escala-adicionar-letra').textContent = letra || '';
       q('.escala-adicionar-sem-letra').classList.toggle('oculto', !!letra);
@@ -244,12 +245,6 @@
         estagio: function () { return est.como === 'dia' && est.mil && est.mil.estagio ? est.mil.estagio_funcoes : null; },
         aoMudar: atualizar
       });
-      ligarRadios(q('.escala-adicionar-como'), function (v) {
-        est.como = v;
-        onde.reiniciar();
-        carregar();
-        atualizar();
-      })('dia');
       combo = criarCombo(el.combo, {
         atual: function () { return est.item; },
         aoEscolher: escolher,

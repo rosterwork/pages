@@ -3790,28 +3790,46 @@
 
   <!-- ===== painel do dia › abas Funções e Militares (escalas-painel-editar.js e escalas-painel-militares.js): a lista do
        dia, que o admin edita ===== -->
-  <!-- subcabeçalho do admin: o menu Editar o dia, com o selo ADM (fica ao lado do Solicitar troca, que é do militar;
-       REGRAS §4, Abas e barras), só com o que é do dia todo: Trazer para o dia (Adicionar militar,
-       escalas-painel-adicionar.js; Trazer de outra unidade, o Remanejar já no Trazer, escalas-painel-remanejar.js) e O dia
-       todo (Registrar troca de serviço, o formulário da troca, escalas-painel-troca.js; Voltar o dia ao automático, só com
-       ajuste manual no dia). Na aba Estagiários, só o Adicionar estagiário (o mesmo Adicionar, com os estagiários). O que é
-       de um militar fica no lápis dele, na aba Militares -->
+  <!-- o menu do dia, um molde só para os dois lugares (como o lápis): o Editar do painel, com o selo ADM, no
+       subcabeçalho das abas Funções e Estagiários (fica ao lado do Solicitar troca, que é do militar; REGRAS §4, Abas e
+       barras), e a caixa do pelotão na célula da grade (o clique fora dos nomes: só a lista, na caixa flutuante, com a
+       setinha dos itens que abrem a caixa 2 e o ícone do painel). Os itens que valem em cada lugar e o traço só entre
+       partes à vista vêm do escalas-painel-editar.js › prepararMenuDoDia; a letra da guarnição do dia também (sem ela, "do
+       dia"). Partes: o que traz alguém para o dia (Adicionar neste dia e Adicionar à guarnição, escalas-painel-adicionar.js;
+       Adicionar estagiário; Adicionar extra neste dia; Trazer de outra unidade, escalas-painel-remanejar.js), o
+       afastamento (as perguntas da página Afastamentos: na grade, na caixa 2; no painel, no lugar da lista,
+       afastamentos-celula.js), o dia todo (Registrar troca de serviço, o formulário da troca, escalas-painel-troca.js;
+       Voltar o dia ao automático, só no painel e com ajuste manual nas funções do dia) e o Abrir o painel do dia (só na
+       grade). Sem títulos: cada item já diz o que faz. O que é de um militar fica no lápis dele -->
   <template id="tpl-escala-edicao-acoes">
     <div class="dropdown escala-edicao-menu">
       <button type="button" class="botao">
         <span class="etiqueta-adm">ADM</span>
-        <span>Editar o dia</span>
+        <span>Editar</span>
         <svg class="icone seletor-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
       </button>
-      <div class="dropdown-menu">
-        <div class="dropdown-titulo">Trazer para o dia</div>
-        <button type="button" class="dropdown-item" data-acao="adicionar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar militar</span></button>
-        <button type="button" class="dropdown-item oculto" data-acao="adicionar-estagiario"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-estagio"/></svg><span>Adicionar estagiário</span></button>
-        <button type="button" class="dropdown-item" data-acao="trazer"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remanejado"/></svg><span>Trazer de outra unidade</span></button>
-        <div class="dropdown-divisor"></div>
-        <div class="dropdown-titulo">O dia todo</div>
-        <button type="button" class="dropdown-item" data-acao="troca"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-troca"/></svg><span>Registrar troca de serviço</span></button>
-        <button type="button" class="dropdown-item" data-acao="automatico"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-restaurar"/></svg><span>Voltar o dia ao automático</span></button>
+      <div class="dropdown-menu escala-edicao-menu-itens">
+        <div class="escala-edicao-menu-parte" data-parte="trazer">
+          <button type="button" class="dropdown-item" data-acao="neste-dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item" data-acao="guarnicao"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span>Adicionar à guarnição <span class="escala-celula-letra"></span><span class="escala-celula-sem-letra oculto">do dia</span></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item" data-acao="estagiario"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-estagio"/></svg><span>Adicionar estagiário</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item" data-acao="extra"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-extrajornada"/></svg><span>Adicionar extra neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item" data-acao="trazer"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remanejado"/></svg><span>Trazer de outra unidade</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+        </div>
+        <div class="dropdown-divisor escala-edicao-menu-traco"></div>
+        <div class="escala-edicao-menu-parte" data-parte="afastamento">
+          <button type="button" class="dropdown-item" data-acao="afastamento"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-afastamentos"/></svg><span>Adicionar afastamento</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item" data-acao="viagem"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mapa-pin"/></svg><span>Adicionar autorização de viagem</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+        </div>
+        <div class="dropdown-divisor escala-edicao-menu-traco"></div>
+        <div class="escala-edicao-menu-parte" data-parte="dia">
+          <button type="button" class="dropdown-item" data-acao="registrar-troca"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-troca"/></svg><span>Registrar troca de serviço</span><span class="escala-edicao-opcoes-painel" data-dica="Abre no painel do dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-painel-lateral"/></svg></span></button>
+          <button type="button" class="dropdown-item" data-acao="automatico"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-restaurar"/></svg><span>Voltar o dia ao automático</span></button>
+        </div>
+        <div class="dropdown-divisor escala-edicao-menu-traco"></div>
+        <div class="escala-edicao-menu-parte" data-parte="painel">
+          <button type="button" class="dropdown-item" data-acao="painel"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-escalas"/></svg><span>Abrir o painel do dia</span></button>
+        </div>
       </div>
     </div>
   </template>
@@ -3857,8 +3875,8 @@
        os itens que valem para a linha e põe o nome no rótulo do lápis ("Editar Sd. Lima"). A linha inteira também abre o
        menu. A célula da grade usa o mesmo menu na caixa flutuante (escalas-celula-editar.js): lá aparecem a setinha dos
        itens que abrem a caixa 2, o ícone do painel dos que abrem o painel do dia (com a dica; no Remover deste dia e no
-       Mudar a extrajornada, o JS escolhe entre os dois), o Adicionar afastamento e o Adicionar autorização de viagem
-       (só lá, num grupo depois de um traço) e o Abrir o painel do dia, e somem o lápis e os títulos. O
+       Mudar a extrajornada, o JS escolhe entre os dois) e o Abrir o painel do dia, e somem o lápis e os títulos. O
+       Adicionar afastamento e o Adicionar autorização de viagem ficam nos dois lugares, num grupo depois de um traço. O
        Cancelar a troca só existe na célula, na linha riscada de quem saiu numa troca e na linha de quem entrou por troca
        (a caixa 2 dele, escalas-celula-cancelar-troca.js) -->
   <template id="tpl-escala-edicao-opcoes">
@@ -4243,21 +4261,17 @@
     </button>
   </template>
 
-  <!-- ===== Adicionar militar (sub-tela; escalas-painel-adicionar.js): as caixas de pergunta (o número vem do CSS), uma
-       depois da outra e só as que valem. Como entra; Quem entra (o campo de militar, geral-combo-militar, com a lista do
-       como; no dia, a Unidade e o Militar na mesma linha). No dia: o horário, onde fica (o molde comum tpl-escala-onde-fica)
-       e o banco de horas. Na guarnição do dia (a letra vem do JS; sem ela, "do dia"): só quem está fora da escala, com a
-       nota de quando ele entra (quem já está numa guarnição muda pelo Mudar de guarnição). O Adicionar estagiário usa o mesmo molde,
-       com o título dele, sem o Como entra e sem a Unidade. A resposta completa entra no rascunho ao vivo ===== -->
+  <!-- ===== Adicionar neste dia, Adicionar à guarnição e Adicionar estagiário (sub-tela; escalas-painel-adicionar.js): o
+       título é o do item do Editar o dia; as caixas de pergunta (o número vem do CSS), uma depois da outra e só as que
+       valem. Quem entra (o campo de militar, geral-combo-militar; neste dia, a Unidade e o Militar na mesma linha). Neste
+       dia: o horário, onde fica (o molde comum tpl-escala-onde-fica) e o banco de horas. Na guarnição do dia (a letra vem
+       do JS; sem ela, "do dia"): só quem está fora da escala, com a nota de quando ele entra (quem já está numa guarnição
+       muda pelo Mudar de guarnição). O Adicionar estagiário: como neste dia, sem a Unidade. A resposta completa entra no
+       rascunho ao vivo ===== -->
   <template id="tpl-escala-adicionar">
     <div class="subtela escala-adicionar">
       <div class="subtela-cab">
-        <span class="subtela-titulo"><span class="escala-adicionar-titulo-militar">Adicionar militar</span><span class="escala-adicionar-titulo-estagiario oculto">Adicionar estagiário</span></span>
-      </div>
-      <div class="grupo-caixa subtela-pergunta escala-adicionar-como">
-        <span class="rotulo-secao">Como entra</span>
-        <label class="geral-opcao"><input type="radio" value="dia" /><span>Somente no dia <span class="escala-adicionar-data"></span></span></label>
-        <label class="geral-opcao"><input type="radio" value="ciclo" /><span>Na guarnição <span class="escala-adicionar-letra"></span><span class="escala-adicionar-sem-letra oculto">do dia</span>, a partir de <span class="escala-adicionar-data"></span></span></label>
+        <span class="subtela-titulo"><span class="escala-adicionar-titulo" data-como="dia">Adicionar neste dia</span><span class="escala-adicionar-titulo" data-como="ciclo">Adicionar à guarnição <span class="escala-adicionar-letra"></span><span class="escala-adicionar-sem-letra oculto">do dia</span></span><span class="escala-adicionar-titulo" data-como="estagiario">Adicionar estagiário</span></span>
       </div>
       <div class="grupo-caixa subtela-pergunta escala-adicionar-quem oculto">
         <span class="rotulo-secao">Quem entra</span>
@@ -4316,6 +4330,21 @@
       <div class="nota escala-adicionar-ciclo-info oculto">
         <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-historico"/></svg>
         <span class="nota-texto"></span>
+      </div>
+    </div>
+  </template>
+
+  <!-- ===== Adicionar afastamento e Adicionar autorização de viagem (sub-tela; o Editar e o lápis do militar,
+       escalas-painel-editar.js › abrirAfastamento e afastamentos-celula.js › adicionarNoPainel): o título é o do item; no
+       lápis, quem e o dia no subtítulo. Embaixo do cabeçalho entram as perguntas da caixa 2 da grade (os moldes
+       tpl-afastamento-*, afastamentos-campos.js), cada uma na sua caixa numerada: o Militar (só no Editar), o
+       Afastamento, o Período, a Guarnição e o que ele deixa nesses dias; na autorização de viagem, o Período e os
+       Destinos. A resposta entra no rascunho dos afastamentos da Escala ===== -->
+  <template id="tpl-escala-afastamento">
+    <div class="subtela escala-afastamento">
+      <div class="subtela-cab">
+        <span class="subtela-titulo"><span class="escala-afastamento-titulo" data-acao="adicionar">Adicionar afastamento</span><span class="escala-afastamento-titulo" data-acao="viagem">Adicionar autorização de viagem</span></span>
+        <span class="subtela-subtitulo escala-afastamento-quem oculto"></span>
       </div>
     </div>
   </template>

@@ -6,10 +6,13 @@
    também monta as caixas Em outra unidade e Saiu da guarnição da
    Funções). As duas usam o mesmo dia lido, o mesmo rascunho e o mesmo
    desfazer: trocar de uma para a outra só refaz a
-   lista (opcoes.visao). O admin edita a partir dela: o menu Editar o
-   dia (só o que é do dia todo: Adicionar militar, Trazer de outra
-   unidade, Registrar troca de serviço e Voltar o dia ao automático, à
-   esquerda) e o desfazer/refazer (à direita) ficam no subcabeçalho;
+   lista (opcoes.visao). O admin edita a partir dela: o menu Editar
+   (só o que é do dia todo, o mesmo molde da caixa do pelotão na
+   grade, prepararMenuDoDia: Adicionar neste dia, Adicionar à
+   guarnição, Adicionar estagiário, Adicionar extra neste dia, Trazer
+   de outra unidade, Adicionar afastamento, Adicionar autorização de
+   viagem, Registrar troca de serviço e Voltar o dia ao automático, à
+   esquerda) fica no subcabeçalho;
    cada linha que ele edita tem o lápis, que abre o menu da linha
    (escalas-painel-linha-menu.js: na Funções, o que é do lugar e o dia
    da pessoa; na Estagiários, o dia da pessoa), e a linha inteira também abre; quem o
@@ -805,7 +808,8 @@
      A 1ª vez lê o dia */
   function desenhar() {
     if (!ctx) return;
-    /* a lista é refeita: o lápis aberto e a sub-tela guardam o que já foi respondido */
+    /* a lista é refeita: o lápis aberto e a sub-tela guardam o que já foi respondido (o afastamento em branco sai) */
+    soltarAfastamento();
     fecharLinha('guardar');
     terminarVivo();
     var vinhaDaSub = ctx.emSub;
@@ -1110,33 +1114,35 @@
     /* a aba Estagiários num dia sem estágio na unidade: sem o Editar o dia */
     var editar = ctx.admin && !(ctx.visao === 'estagiarios' && !((ctx.dados || {}).estagios_unidade || []).length);
     if (ctx.emSub || (!editar && !imprimir && !como && !solicitar)) { sub.classList.add('oculto'); return; }
-    /* o menu Editar o dia, só com o que é do dia todo: Adicionar militar e Trazer de outra unidade abrem as perguntas;
-       Registrar troca de serviço abre o formulário da troca ali mesmo; Voltar o dia ao automático (só com ajuste manual)
-       confirma. O que é de um militar fica no lápis dele, na parte do dia */
+    /* o menu Editar, só com o que é do dia todo (o mesmo molde da caixa do pelotão na grade): os Adicionar e o Trazer de
+       outra unidade abrem as perguntas (as do afastamento, as da página Afastamentos); o Adicionar extra neste dia abre a
+       aba Extrajornada; Registrar troca de serviço abre o formulário da troca ali mesmo; Voltar o dia ao automático (só
+       com ajuste manual) confirma. O que é de um militar fica no lápis dele, na parte do dia */
     var menu = editar ? RosterWork.tpl('tpl-escala-edicao-acoes') : null;
     if (menu) {
-      var botaoMenu = menu.querySelector('.botao'), itemAutomatico = menu.querySelector('[data-acao="automatico"]');
-      botaoMenu.disabled = !!ctx.salvando || !!ctx.carregando;
-      /* o clique no botão chega aqui antes do ouvinte do document, que abre o menu: o Voltar ao automático vale agora? */
-      itemAutomatico.classList.toggle('oculto', !podeVoltarAoAutomatico());
-      botaoMenu.addEventListener('click', function () { itemAutomatico.classList.toggle('oculto', !podeVoltarAoAutomatico()); });
-      /* na aba Estagiários, o menu tem só o Adicionar estagiário */
+      var botaoMenu = menu.querySelector('.botao'), lista = menu.querySelector('.escala-edicao-menu-itens');
       var soEstagiario = ctx.visao === 'estagiarios';
-      var titulo = menu.querySelector('.dropdown-titulo');
-      [].forEach.call(menu.querySelector('.dropdown-menu').children, function (filho) {
-        if (filho.getAttribute('data-acao') === 'adicionar-estagiario') filho.classList.toggle('oculto', !soEstagiario);
-        else if (soEstagiario && filho !== titulo) filho.classList.add('oculto');
+      botaoMenu.disabled = !!ctx.salvando || !!ctx.carregando;
+      prepararMenuDoDia(lista, 'painel', soEstagiario);
+      /* o clique no botão chega aqui antes do ouvinte do document, que abre o menu: os itens valem agora? */
+      botaoMenu.addEventListener('click', function () {
+        if (!menu.classList.contains('dropdown--aberto')) prepararMenuDoDia(lista, 'painel', soEstagiario);
       });
-      if (soEstagiario) botaoMenu.addEventListener('click', function () { itemAutomatico.classList.add('oculto'); });
+      var adicionar = function (opcoes) { if (RosterWork.escalasPainelAdicionar) RosterWork.escalasPainelAdicionar.abrir(opcoes); };
       var acoes = {
-        adicionar: function () { if (RosterWork.escalasPainelAdicionar) RosterWork.escalasPainelAdicionar.abrir(); },
-        'adicionar-estagiario': function () { if (RosterWork.escalasPainelAdicionar) RosterWork.escalasPainelAdicionar.abrir({ estagiario: true }); },
+        'neste-dia': function () { adicionar({ como: 'dia' }); },
+        guarnicao: function () { adicionar({ como: 'ciclo' }); },
+        estagiario: function () { adicionar({ estagiario: true }); },
+        extra: function () { RosterWork.escalasPainel.abrirAba('extra'); },
         trazer: function () { abrirRemanejar({ fazer: 'trazer' }); },
-        troca: function () { abrirTroca(true); },
+        afastamento: function () { abrirAfastamento('adicionar'); },
+        viagem: function () { abrirAfastamento('viagem'); },
+        'registrar-troca': function () { abrirTroca(true); },
         automatico: voltarAoAutomatico
       };
-      [].forEach.call(menu.querySelectorAll('[data-acao]'), function (b) {
-        b.addEventListener('click', function () { if (ctx && !ctx.salvando && !ctx.carregando) acoes[b.getAttribute('data-acao')](); });
+      [].forEach.call(lista.querySelectorAll('[data-acao]'), function (b) {
+        var fazer = acoes[b.getAttribute('data-acao')];
+        b.addEventListener('click', function () { if (fazer && ctx && !ctx.salvando && !ctx.carregando) fazer(); });
       });
       sub.appendChild(menu);
     }
@@ -1765,6 +1771,52 @@
     });
   }
 
+  /* o menu do dia (o molde tpl-escala-edicao-acoes): o Editar do painel (onde 'painel') e a caixa do pelotão na célula
+     da grade (onde 'celula'), com os mesmos itens, na mesma ordem. soEstagiarios: a aba Estagiários do painel ou a
+     página Estágios (só o Adicionar estagiário e, na grade, o Abrir o painel do dia). Só na grade, o Abrir o painel do
+     dia; só no painel, o Voltar o dia ao automático (as funções só aparecem no painel). O Adicionar extra neste dia: no
+     painel, para o administrador da companhia, com a aba Extrajornada; na grade, o escalas-celula-extra.js ›
+     prepararItem decide. O traço fica só entre partes à vista */
+  function prepararMenuDoDia(lista, onde, soEstagiarios) {
+    var d = ctx.dados || {}, celula = onde === 'celula', R = RosterWork.escalasPainelRemanejar;
+    var estagio = (d.estagios_unidade || []).length > 0, afastamentos = !!RosterWork.afastamentosCelula;
+    var vale = soEstagiarios ? { estagiario: estagio, painel: celula } : {
+      'neste-dia': true,
+      guarnicao: true,
+      estagiario: estagio,
+      extra: celula || (editavel() && RosterWork.escalasPainel.temAba('extra') && RosterWork.sessao.podeAdministrar('companhia', ctx.unidadeId)),
+      trazer: !!R && R.podeTrazer(),
+      afastamento: afastamentos,
+      viagem: afastamentos,
+      'registrar-troca': true,
+      automatico: !celula && podeVoltarAoAutomatico(),
+      painel: celula
+    };
+    var letra = d.guarnicao || null;
+    lista.querySelector('.escala-celula-letra').textContent = letra || '';
+    lista.querySelector('.escala-celula-sem-letra').classList.toggle('oculto', !!letra);
+    var antes = false;
+    [].forEach.call(lista.children, function (filho) {
+      if (!filho.classList.contains('escala-edicao-menu-parte')) return;
+      var algum = false;
+      [].forEach.call(filho.querySelectorAll('[data-acao]'), function (b) {
+        var sim = !!vale[b.getAttribute('data-acao')];
+        b.classList.toggle('oculto', !sim);
+        if (sim) algum = true;
+      });
+      filho.classList.toggle('oculto', !algum);
+      /* o traço antes da parte: só com ela à vista e outra à vista em cima */
+      var traco = filho.previousElementSibling;
+      if (traco && traco.classList.contains('escala-edicao-menu-traco')) traco.classList.toggle('oculto', !(algum && antes));
+      if (algum) antes = true;
+    });
+    /* o Trazer depende das unidades da companhia (lidas uma vez): chegando com o menu à vista, ele se refaz (a caixa do
+       pelotão já espera por elas, escalas-celula-editar.js) */
+    if (!celula && R && !R.unidadesProntas()) {
+      R.prepararUnidades().then(function () { if (lista.isConnected && ctx) prepararMenuDoDia(lista, onde, soEstagiarios); });
+    }
+  }
+
   /* Voltar o dia ao automático (o item do Editar o dia, só com ajuste manual da unidade no dia): confirma, tira os
      ajustes manuais da unidade e o sistema distribui tudo de novo */
   function podeVoltarAoAutomatico() { return editavel() && !!base && !!ctx.dados && ajustesDaUnidade(base.ajustes).length > 0; }
@@ -1916,6 +1968,7 @@
      Salvar). montar(corpo) desenha o conteúdo; cada resposta põe a mudança no rascunho ao vivo (aoVivo) */
   function abrirSub(montarConteudo) {
     if (!ctx || !rasc || !ctx.admin || ctx.salvando) return;
+    soltarAfastamento();
     fecharLinha('guardar');
     comecarVivo();
     ctx.emSub = true;
@@ -1951,8 +2004,49 @@
     if (b) { b.textContent = texto; b.disabled = !ligado; }
     rodape.classList.remove('oculto');
   }
-  /* Voltar ao dia: o que foi respondido fica no rascunho, como um passo do desfazer, e a lista mostra como fica */
-  function concluirSub() { if (!ctx || ctx.salvando) return; terminarVivo(); desenhar(); }
+  /* Voltar ao dia: o que foi respondido fica no rascunho, como um passo do desfazer, e a lista mostra como fica. O
+     afastamento com uma resposta errada (o nome, uma data, o destino) fica na sub-tela: a frase aparece e o campo fica
+     vermelho (como o clique fora da caixa da grade) */
+  function concluirSub() {
+    if (!ctx || ctx.salvando) return;
+    if (subAfastamento && RosterWork.afastamentosCelula && !RosterWork.afastamentosCelula.podeSairDoPainel()) return;
+    terminarVivo();
+    desenhar();
+  }
+
+  /* o Adicionar afastamento e o Adicionar autorização de viagem (o Editar e o lápis do militar): as perguntas da caixa 2
+     da grade no lugar da lista (afastamentos-celula.js › adicionarNoPainel), no rascunho dos afastamentos da Escala, que
+     o Salvar do rodapé largo grava. acao: 'adicionar' ou 'viagem'; militar = { cpf, grad, nome }: o do lápis, já
+     escolhido (sem a pergunta Militar; o nome e o dia no subtítulo) */
+  var subAfastamento = false;   // a sub-tela aberta é a do afastamento
+  function abrirAfastamento(acao, militar) {
+    var F = RosterWork.afastamentosCelula;
+    if (!F || !ctx) return;
+    var c = ctx, painel = RosterWork.escalasPainel.contexto();
+    abrirSub(function (corpo) {
+      var tela = RosterWork.tpl('tpl-escala-afastamento');
+      if (!tela) return;
+      [].forEach.call(tela.querySelectorAll('.escala-afastamento-titulo'), function (t) {
+        t.classList.toggle('oculto', t.getAttribute('data-acao') !== acao);
+      });
+      if (militar) {
+        var quem = tela.querySelector('.escala-afastamento-quem');
+        quem.textContent = msg().linha.noDia(((militar.grad || '') + ' ' + (militar.nome || '')).trim(), c.iso.split('-').reverse().slice(0, 2).join('/'));
+        quem.classList.remove('oculto');
+      }
+      corpo.appendChild(tela);
+      subAfastamento = true;
+      F.adicionarNoPainel(tela, { unidadeId: c.unidadeId, iso: c.iso, unidadeNome: painel ? painel.unidadeNome : '' }, acao,
+        militar || null, function () { if (ctx === c && ctx.emSub && subAfastamento) desenhar(); });
+    });
+  }
+  /* a sub-tela do afastamento saiu (o Voltar ao dia, outro dia, o painel fechou ou gravou): o que ficou em branco sai do
+     rascunho dos afastamentos */
+  function soltarAfastamento() {
+    if (!subAfastamento) return;
+    subAfastamento = false;
+    if (RosterWork.afastamentosCelula) RosterWork.afastamentosCelula.soltarDoPainel();
+  }
 
   /* o Imprimir do subcabeçalho (escalas-impressao.js): o formulário de impressão no lugar da lista, marcado com o dia e a
      unidade; o Voltar ao dia, o Cancelar e o fim do Gerar PDF voltam à lista. O rascunho não muda (com mudança, o botão
@@ -2069,6 +2163,7 @@
      a sub-tela abertos guardam o que já foi respondido) */
   function reset() {
     if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
+    soltarAfastamento();
     fecharLinha('guardar');
     terminarVivo();
     if (RosterWork.escalasPainelTroca) RosterWork.escalasPainelTroca.encerrar();
@@ -2114,6 +2209,7 @@
   function antesDoDia() { return { ajustes: base.ajustes, pontuais: base.pontuais, postos_mantidos: base.postos_mantidos || [] }; }
   /* gravou: o dia gravado vira a base, e o rascunho e o desfazer recomeçam (o que foi gravado está no resumo) */
   function aposGravar(r) {
+    soltarAfastamento();
     fecharLinha('largar');
     vivo = null;
     pilhaDesfazer = []; pilhaRefazer = [];
@@ -2225,9 +2321,16 @@
       tirarAberta: function (posto, nomeFuncao) {
         tirarAberta({ viatura_id: vidPosto(posto), instalacao_id: iidPosto(posto), nome_funcao: nomeFuncao });
       },
-      /* o Voltar o dia ao automático (o do Editar o dia e o do pelotão na célula): vale agora? e a confirmação */
-      podeVoltarAoAutomatico: function () { return !!ctx && podeVoltarAoAutomatico(); },
-      voltarAoAutomatico: voltarAoAutomatico,
+      /* o Adicionar afastamento e o Adicionar autorização de viagem do lápis do militar, já com ele (a sub-tela) */
+      abrirAfastamento: abrirAfastamento,
+      /* o menu do dia na caixa do pelotão da grade (o mesmo molde do Editar): só a lista, com os itens que valem */
+      menuDoDia: function (soEstagiarios) {
+        var dd = ctx ? RosterWork.tpl('tpl-escala-edicao-acoes') : null;
+        if (!dd) return null;
+        var lista = dd.querySelector('.escala-edicao-menu-itens');
+        prepararMenuDoDia(lista, 'celula', soEstagiarios);
+        return lista;
+      },
       /* o Registrar troca de serviço do menu do nome: o formulário da troca, já com ele e com o dia; sem cpf (o pelotão), com
          o dia escolhido e a unidade do dia */
       registrarTroca: function (cpf) {

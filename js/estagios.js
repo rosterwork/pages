@@ -57,7 +57,6 @@
     situacao: 'estagio',
     militares: 'estagiarios',
     colunas: colunas,
-    moldePelotao: 'tpl-escala-celula-pelotao-estagios',
     vazia: function () { return RW.mensagens.escala.estagiarios.semUnidade; },
     impressao: function () { return RW.mensagens.escala.estagiarios.impressao; }
   };

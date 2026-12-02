@@ -76,7 +76,7 @@
 
   /* a página filtrada aberta: o Sobreaviso, os Estágios ou a Op. Verão, a mesma Escala só com uma situação (sobreaviso.js,
      estagios.js e op-verao.js se registram em RosterWork.paginasFiltradas: { situacao, militares, colunas(lista),
-     impressao(), imprimir(unidades) (só a Op. Verão), moldePelotao, semColunas }); null na Escala */
+     impressao(), imprimir(unidades) (só a Op. Verão), semColunas }); null na Escala */
   function paginaFiltrada() {
     var atual = RosterWork.paginaAtual && RosterWork.paginaAtual();
     return (RosterWork.paginasFiltradas || {})[atual] || null;

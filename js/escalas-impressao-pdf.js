@@ -8,8 +8,9 @@
    Extrajornada, Estagiários, Sobreaviso, as viaturas, sem função,
    observações), cada parte uma seção numerada com o traço embaixo.
    As tabelas não têm os títulos das colunas: a função (que ocupa as
-   linhas dela), o militar e o horário; Extrajornada, Estagiários,
-   Sobreaviso e Sem função só com o militar e o horário. A seção vai
+   linhas dela), o militar e o horário (encostado na direita);
+   Extrajornada, Estagiários, Sobreaviso e Sem função com a coluna da
+   função vazia, os nomes alinhados com os das outras. A seção vai
    inteira para a folha seguinte quando não cabe; só a maior que uma
    folha se parte entre as linhas. No pé, o site, o "Gerado em" e
    "Página X de Y" (com os ícones de origem, que o Mostrar do painel
@@ -201,10 +202,10 @@
     }).concat([texto]), columnGap: 2, margin: margem };
   }
 
-  function celulaHorario(m) { return { stack: horarios(m).map(function (h) { return { text: h }; }), alignment: 'center' }; }
+  function celulaHorario(m) { return { stack: horarios(m).map(function (h) { return { text: h }; }), alignment: 'right' }; }
 
   /* a tabela com a função (função · militar · horário): a função ocupa as linhas dela, no meio da altura (a mescla Chefe
-     + Condutor, dois rótulos empilhados); o lugar sem ninguém, com a frase → { linhas, comFuncao, altura } */
+     + Condutor, dois rótulos empilhados); o lugar sem ninguém, com a frase → { linhas, altura } */
   function tabelaComFuncao(funcoes, c) {
     var M = RW.mensagens.escala, h = alturaTexto(), vertical = relatorio().medidas.CELULA.vertical, linhas = [], total = 0;
     funcoes.forEach(function (f) {
@@ -238,18 +239,19 @@
       });
       total += altura + 2 * vertical;
     });
-    return { linhas: linhas, comFuncao: true, altura: total };
+    return { linhas: linhas, altura: total };
   }
 
-  /* a tabela só com o militar e o horário (Extrajornada, Estagiários, Sobreaviso e Sem função) */
+  /* a tabela sem a função (Extrajornada, Estagiários, Sobreaviso e Sem função): a coluna dela vazia, para os nomes
+     ficarem alinhados com os das outras seções */
   function tabelaSoNomes(militares, c) {
     var h = alturaTexto(), vertical = relatorio().medidas.CELULA.vertical, total = 0;
     var linhas = militares.map(function (m) {
       var n = Math.max(1, (m.periodos || []).length);
       total += n * h + 2 * vertical;
-      return [celulaMilitar(m, c, n), celulaHorario(m)];
+      return [{ text: '' }, celulaMilitar(m, c, n), celulaHorario(m)];
     });
-    return { linhas: linhas, comFuncao: false, altura: total };
+    return { linhas: linhas, altura: total };
   }
 
   /* o dia da unidade em blocos, como no painel (escalas-painel.js › blocosDoDia; o Cabo de Dia sem ninguém não sai no
@@ -277,7 +279,7 @@
      quando não cabe, e só a maior que uma folha se parte entre as linhas. false = sem linhas (não sai) */
   function secao(p, titulo, tabela, conteudo, c) {
     if (!tabela.linhas.length) return false;
-    var larguras = tabela.comFuncao ? [COLUNAS.funcao, '*', COLUNAS.horario] : ['*', COLUNAS.horario];
+    var larguras = [COLUNAS.funcao, '*', COLUNAS.horario];
     conteudo.push({ stack: p.secao(titulo.toLocaleUpperCase('pt-BR')).concat([p.tabela(larguras, null, tabela.linhas)]),
       unbreakable: tabela.altura <= alturaUtil(c) });
     return true;
@@ -307,6 +309,8 @@
     var campos = [p.topo(t.rotuloDia, RW.data.comDiaSemana(iso), true), p.topo(t.rotuloUnidade, unidade, true),
       p.topo(t.rotuloDeServico, t.militares(item.efetivo || 0))];
     campos.forEach(function (x) { x.width = 'auto'; });
+    /* o De serviço no canto direito (o vão vazio antes dele), com o rótulo e o valor alinhados pela esquerda */
+    campos.splice(2, 0, { text: '', width: '*' });
     var alto = relatorio().cabecalho(t.tituloDia, campos, c);
     alto[1].columnGap = VAO_TOPO;
     if (quebra) alto[0].pageBreak = 'before';

@@ -33,7 +33,9 @@
    caixa do pelotão, escalas-celula-editar-acoes.js), com o Militar
    primeiro, o efetivo da unidade (buscar_efetivo, lido uma vez); no
    nome de serviço e no do Fora da escala, os mesmos dois, já com ele,
-   sem a pergunta Militar. O
+   sem a pergunta Militar. No painel do dia (o Editar e o lápis do
+   militar), os mesmos dois Adicionar, na sub-tela dele
+   (adicionarNoPainel), cada pergunta na sua caixa numerada. O
    rascunho é o da Escala (afastamentos-rascunho.js › naEscala).
    ============================================================ */
 (function () {
@@ -66,7 +68,8 @@
     return { inicio: !!(g && g.inicio < lim), fim: !!(g && g.fim < lim) };
   }
 
-  /* a caixa do pelotão da Escala é dela (escalas-celula-editar.js): aqui sai só o que é do afastamento */
+  /* a caixa do pelotão da Escala é dela (escalas-celula-editar.js): aqui sai só o que é do afastamento. A sub-tela do
+     painel do dia: o painel volta ao dia (aoSair) */
   function fechar() {
     var a = aberto;
     aberto = null;
@@ -74,6 +77,7 @@
     clearTimeout(a.relogio);
     if (a.chave && a.cpf) R().largar(a.cpf, a.chave);
     if (a.caixa && a.caixa.aberta() && a.tipo !== 'pelotao') a.caixa.fechar();
+    if (a.aoSair) a.aoSair();
   }
 
   /* o que identifica a peça (o segundo clique na mesma peça fecha a caixa) */
@@ -150,10 +154,22 @@
     });
   }
 
-  /* as perguntas de um afastamento na caixa 2 (no lugar, depois do que já estiver nele) */
+  /* as perguntas de um afastamento na caixa 2 (no lugar, depois do que já estiver nele); no painel do dia, cada uma na
+     sua caixa numerada */
   function perguntas(a, lugar, acao) {
     a.campos = RW.afastamentosCampos.montar(lugar, {
       cpf: a.cpf, chave: a.chave, partes: PARTES[acao], origem: 'celula', brancoNaTentativa: true
+    });
+    if (a.tipo === 'painel') emCaixas(lugar);
+  }
+  /* a sub-tela do painel do dia: cada campo vira a caixa numerada das perguntas do painel (geral-subtela), e o rótulo
+     dele, o rótulo da caixa */
+  function emCaixas(lugar) {
+    [].forEach.call(lugar.children, function (el) {
+      if (!el.classList.contains('campo') || el.classList.contains('subtela-pergunta')) return;
+      el.classList.add('grupo-caixa', 'subtela-pergunta');
+      var rotulo = el.querySelector('.campo-rotulo');
+      if (rotulo && rotulo.parentNode === el) rotulo.classList.replace('campo-rotulo', 'rotulo-secao');
     });
   }
 
@@ -168,10 +184,10 @@
   }
 
   /* o Adicionar do bloquinho: o Militar e, escolhido ele, as outras perguntas embaixo (trocar o militar leva o que já
-     foi respondido para o novo) */
+     foi respondido para o novo). No painel do dia (a.lugar, a sub-tela), as perguntas entram nela, e não na caixa 2 */
   function adicionarNoBloco(a, item, acaoDada) {
     var acao = acaoDada || item.getAttribute('data-acao');
-    var cartao = RW.tpl('tpl-afastamentos-cartao');
+    var cartao = a.lugar || RW.tpl('tpl-afastamentos-cartao');
     var campo = RW.tpl('tpl-afastamento-militar');
     if (!cartao || !campo) return;
     var botao = campo.querySelector('[data-af-militar]');
@@ -196,8 +212,9 @@
         ((a.pessoa.grau_abreviacao || '') + ' ' + (a.pessoa.nome_de_guerra || '')).trim();
     }
     cartao.appendChild(campo);
+    if (a.lugar) emCaixas(cartao);
     if (a.cpf) perguntas(a, cartao, acao);
-    a.caixa.segunda(item, cartao, item.textContent.trim());
+    if (!a.lugar) a.caixa.segunda(item, cartao, item.textContent.trim());
     botao.focus({ preventScroll: true });
   }
   /* a lista do Militar: o efetivo da unidade (na Escala, desligada até a leitura chegar) */
@@ -333,8 +350,9 @@
   function reancorar() {
     var a = aberto;
     if (!a) return;
-    /* o pelotão da Escala: a caixa é dela, e ela acha a peça nova (escalas-celula-editar.js) */
-    if (a.tipo === 'pelotao') { if (a.campos) a.campos.pintar(); return; }
+    /* o pelotão da Escala: a caixa é dela, e ela acha a peça nova (escalas-celula-editar.js); a sub-tela do painel do
+       dia fica onde está */
+    if (a.tipo === 'pelotao' || a.tipo === 'painel') { if (a.campos) a.campos.pintar(); return; }
     var p = pecaDe(a);
     if (!p) { fechar(); return; }
     a.caixa.trocarPeca(p.peca, p.junto);
@@ -347,7 +365,7 @@
     if (origem === 'gravou') escala.lidos = {};
     if (origem !== 'celula' && aberto) fechar();
     /* na Escala, a grade só se redesenha com a prévia: as perguntas mostram a resposta na hora (os dias, o erro) */
-    else if (aberto && aberto.campos && (aberto.tipo === 'escala' || aberto.tipo === 'pelotao')) aberto.campos.pintar();
+    else if (aberto && aberto.campos && (aberto.tipo === 'escala' || aberto.tipo === 'pelotao' || aberto.tipo === 'painel')) aberto.campos.pintar();
   }
 
   /* ---------- na Escala ---------- */
@@ -512,6 +530,46 @@
     return !a || a.tipo !== 'pelotao' || podeFechar(a, alvo);
   }
 
+  /* o Adicionar afastamento e o Adicionar autorização de viagem no painel do dia da Escala (o Editar e o lápis do
+     militar, escalas-painel-editar.js › abrirAfastamento): as mesmas perguntas da caixa 2 do pelotão, na sub-tela do
+     painel (lugar), cada uma na sua caixa numerada, com o Militar primeiro; militar = { cpf, grad, nome }: o do lápis, já
+     escolhido, sem a pergunta. aoSair(): o painel volta ao dia (outra tela mexeu no rascunho dos afastamentos ou outra
+     caixa abriu) */
+  function adicionarNoPainel(lugar, d, acao, militar, aoSair) {
+    entrarNaEscala();
+    fechar();
+    var a = { tipo: 'painel', cpf: null, pessoa: null, dia: d.iso, unidadeId: String(d.unidadeId), unidadeNome: d.unidadeNome || '',
+      chave: null, efetivo: [], lugar: lugar, aoSair: aoSair || null, lendo: true };
+    aberto = a;
+    if (militar) {
+      a.cpf = String(militar.cpf);
+      a.pessoa = { usuario_id: a.cpf, grau_abreviacao: militar.grad || '', nome_de_guerra: militar.nome || '' };
+      a.lendo = false;
+      marcarNaEscala(a);
+      novoDe(a, acao);
+      perguntas(a, lugar, acao);
+      var primeiro = lugar.querySelector('.subtela-pergunta input:not([disabled]), .subtela-pergunta button:not([disabled])');
+      if (primeiro) primeiro.focus({ preventScroll: true });
+      return;
+    }
+    adicionarNoBloco(a, null, acao);
+    lerEfetivo(a);
+  }
+  /* a sub-tela do painel pode voltar ao dia? (o erro de uma pergunta dela segura o Voltar ao dia, como o clique fora da
+     caixa) */
+  function podeSairDoPainel() {
+    var a = aberto;
+    return !a || a.tipo !== 'painel' || podeFechar(a);
+  }
+  /* a sub-tela do painel saiu (o Voltar ao dia, outro dia, o painel fechou ou gravou): o que ficou em branco sai do
+     rascunho */
+  function soltarDoPainel() {
+    var a = aberto;
+    if (!a || a.tipo !== 'painel') return;
+    a.aoSair = null;
+    fechar();
+  }
+
   function iniciar(opcoes) {
     fechar();
     abrirPainel = opcoes && opcoes.abrirPainel;
@@ -531,6 +589,8 @@
        da linha? */
     abrirNaEscala: abrirNaEscala, adicionarNaEscala: adicionarNaEscala,
     adiantarEfetivo: function (unidadeId) { entrarNaEscala(); efetivoDe(unidadeId); }, podeFecharNaEscala: podeFecharNaEscala,
-    abertaNaEscala: function () { return !!aberto && (aberto.tipo === 'escala' || aberto.tipo === 'pelotao'); }
+    abertaNaEscala: function () { return !!aberto && (aberto.tipo === 'escala' || aberto.tipo === 'pelotao' || aberto.tipo === 'painel'); },
+    /* no painel do dia (escalas-painel-editar.js): os dois Adicionar na sub-tela, o Voltar ao dia e a saída dela */
+    adicionarNoPainel: adicionarNoPainel, podeSairDoPainel: podeSairDoPainel, soltarDoPainel: soltarDoPainel
   };
 })();
