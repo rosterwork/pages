@@ -33,6 +33,7 @@
   var dados = {};          // 'unidade|dia' -> { sem, com, marca } (marca: o gráfico da célula quando a conta foi pedida)
   var pendentes = {};      // 'unidade|dia' -> a marca do gráfico, à espera da leitura
   var lendo = {};          // 'unidade|dia' -> a marca do gráfico, com a leitura no ar
+  var mexidos = {};        // 'unidade|dia' -> true: a linha ficou cinza pelo rascunho (o Salvar esquece a conta guardada dele)
   var agendada = false;
   var SELETOR = '.escala-mes-celula[data-iso][data-unidade-id]';
 
@@ -89,7 +90,7 @@
     if (velha) velha.parentNode.removeChild(velha);
     var g = cel.querySelector('.escala-mes-grafico'), k = chave(cel), d = dados[k];
     if (!ligada() || !g) return;
-    if (noRascunho(cel)) { RW.faltaGente.carregando(g); return; }
+    if (noRascunho(cel)) { mexidos[k] = true; RW.faltaGente.carregando(g); return; }
     if (d && d.marca === marca(g) && !semPendente(cel)) {
       var x = (cel.dataset.faltaExtras || '0,0,0,0').split(',').map(Number);
       RW.faltaGente.linha(g, RW.faltaGente.porHorario(d.sem, d.com, { 1: x[0], 2: x[1], 3: x[2], 4: x[3] }, g.dataset.erro));
@@ -199,6 +200,13 @@
   window.addEventListener('rosterwork_escala_rascunho', function () {
     if (ligada()) Array.prototype.forEach.call(celulas(), desenhar);
   });
+  /* o Salvar gravou (o aviso vem antes de a grade ler de novo): a conta guardada dos dias que ficaram cinza e a do dia
+     salvo saem, e a célula refeita pede a conta certa (o gráfico pode voltar igual mesmo com os números mudados) */
+  window.addEventListener('rosterwork_escala_salva', function (e) {
+    var iso = e && e.detail && e.detail.iso;
+    Object.keys(dados).forEach(function (k) { if (mexidos[k] || (iso && k.split('|')[1] === iso)) delete dados[k]; });
+    mexidos = {};
+  });
 
   RW.escalasFalta = {
     /* a opção marcada: a forma da grade que espera os dados já tem as casinhas (escalas-esqueleto.js) */
@@ -220,6 +228,6 @@
       });
     },
     /* a página é nova (a visita): esquece a conta guardada e confere a opção */
-    reiniciar: function () { dados = {}; pendentes = {}; lendo = {}; atualizar(); }
+    reiniciar: function () { dados = {}; pendentes = {}; lendo = {}; mexidos = {}; atualizar(); }
   };
 })();
