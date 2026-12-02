@@ -74,7 +74,7 @@
   function motivo(mil, daUnidade) {
     var t = M(), js = mil.janelas || [];
     function tem(origem) { return js.filter(function (j) { return j.origem === origem; })[0]; }
-    if (mil.remanejado) return t.naoRemanejado;
+    if (mil.remanejado || mil.parteFora) return t.naoRemanejado;
     if (tem('mudanca')) return t.naoMudou(tem('mudanca').mudanca_de || '');
     if (tem('pontual')) return t.naoPontual;
     if (tem('extra')) return t.naoExtra;
@@ -83,7 +83,7 @@
 
   /* as horas dele nesta unidade que mudam de dia por aqui, pelo ciclo e por troca (vazio: não muda por aqui) */
   function janelasQueMudam(mil, daUnidade) {
-    return daUnidade && !mil.remanejado ? mil.janelas.filter(function (j) { return MUDAM.indexOf(j.origem) >= 0; }) : [];
+    return daUnidade && !mil.remanejado && !mil.parteFora ? mil.janelas.filter(function (j) { return MUDAM.indexOf(j.origem) >= 0; }) : [];
   }
   /* só por troca (o grupo Por troca e o texto do serviço) */
   function soTroca(janelas) { return janelas.length > 0 && janelas.every(function (j) { return j.origem === 'troca'; }); }
@@ -92,7 +92,7 @@
      remanejado), que muda de novo pelo Muda para outra data: { id, de ("19/11"), deIso, periodos, janelas, troca (o
      serviço era de troca) }; null nos outros */
   function mudancaDe(mil) {
-    if (!mil || mil.remanejado || !mil.daUnidade) return null;
+    if (!mil || mil.remanejado || mil.parteFora || !mil.daUnidade) return null;
     var partes = RosterWork.escalasPainelRemoverListas.partesDe(mil);
     if (partes.length !== 1 || partes[0].origem !== 'mudanca' || !partes[0].mudancaId) return null;
     var js = mil.janelas.filter(function (j) { return j.origem === 'mudanca'; });

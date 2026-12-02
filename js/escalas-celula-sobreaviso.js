@@ -97,8 +97,8 @@
       var falta = RW.tpl('tpl-escala-sobreaviso-falta');
       if (falta) { falta.querySelector('.linha-escalado-nome').textContent = msg().falta(quantos); campo.appendChild(falta); }
     }
-    /* sempre antes do Fora da escala, também quando o rascunho refaz o campo */
-    celula.insertBefore(campo, celula.querySelector(':scope > .escala-grupo[data-grupo="fora"]'));
+    /* sempre antes do Fora da escala e dos afastados, também quando o rascunho refaz o campo */
+    celula.insertBefore(campo, celula.querySelector(':scope > .escala-grupo[data-grupo="fora"], :scope > .escala-grupo[data-grupo="afastamento"]'));
   }
 
   /* o rascunho mudou (militares: a lista de agora; null: sem mudança, volta o gravado). gravou: a lista foi gravada e vira

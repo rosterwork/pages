@@ -290,7 +290,11 @@
     if (rasc.folgas_cancelar.length) r.folgas_cancelar = rasc.folgas_cancelar;
     if (rasc.abertas.length) r.abertas = rasc.abertas;
     if (rasc.remanejar.length) {
-      r.remanejar = rasc.remanejar.map(function (x) { return { cpf: x.cpf, origem: x.origem, destino: x.destino, fica: x.fica }; });
+      r.remanejar = rasc.remanejar.map(function (x) {
+        var o = { cpf: x.cpf, origem: x.origem, destino: x.destino, fica: x.fica };
+        if (x.periodos) o.periodos = copiar(x.periodos);
+        return o;
+      });
     }
     if (rasc.devolver.length) r.devolver = rasc.devolver;
     /* a mudança de dia, no formato do banco (o outro dia de cada uma fica só aqui, para as telas) */
@@ -356,17 +360,22 @@
     return lista;
   }
 
-  /* o militar de serviço no dia: { cpf, grad, nome, janelas, unidade, daUnidade, origem, pontual, outraUnidade, remanejado }
-     (null se não está de serviço). janelas = os horários de serviço dele nesta unidade, cada um com a origem;
-     outraUnidade = também serve em outra unidade no dia; remanejado = { de, para, de_nome, para_nome, fica, automatico }
-     (null sem remanejamento) */
+  /* o militar de serviço no dia: { cpf, grad, nome, janelas, unidade, daUnidade, origem, pontual, outraUnidade, remanejado,
+     parteFora } (null se não está de serviço). janelas = os horários de serviço dele nesta unidade, cada um com a origem;
+     outraUnidade = também serve em outra unidade no dia; remanejado = { de, para, de_nome, para_nome, fica, automatico,
+     parte } (null sem remanejamento; parte = { hi, hf }, quando foi só uma parte do serviço). A parte remanejada vista da
+     unidade de origem: o serviço dele aqui é o resto, sem a marca (remanejado nulo), e a parte fica em parteFora, para a
+     linha riscada (o Devolver e o Mudar o horário) */
   function militarDoDia(cpf) {
     var d = (ctx && ctx.dados) || {};
     var mil = null;
     (d.picker || []).forEach(function (u) {
       (u.militares || []).forEach(function (m) {
-        if (m.cpf === cpf) mil = { cpf: cpf, grad: m.grad || '', nome: m.nome || '', janelas: m.disp || [], unidade: u.unidade_nome, daUnidade: !!u.editando, deFolga: false,
-          outraUnidade: !!m.outra_unidade, remanejado: m.remanejado || null };
+        if (m.cpf !== cpf) return;
+        var rm = m.remanejado || null;
+        var fora = rm && rm.parte && !rm.fica && String(rm.de) === String(ctx && ctx.unidadeId) ? rm : null;
+        mil = { cpf: cpf, grad: m.grad || '', nome: m.nome || '', janelas: m.disp || [], unidade: u.unidade_nome, daUnidade: !!u.editando, deFolga: false,
+          outraUnidade: !!m.outra_unidade, remanejado: fora ? null : rm, parteFora: fora };
       });
     });
     if (!mil) return null;
@@ -604,9 +613,9 @@
   /* Devolver (o Remover do remanejado): ele volta só para a unidade de origem (vai no devolver). As colocações manuais
      dele na unidade de destino saem (no painel do destino, as daqui; no da origem, as das outras) */
   function devolverRemanejado(cpf) {
-    var mil = militarDoDia(cpf);
+    var mil = militarDoDia(cpf), rm = mil && (mil.remanejado || mil.parteFora);
     if (rasc.devolver.indexOf(cpf) < 0) rasc.devolver.push(cpf);
-    var daqui = !!(mil && mil.remanejado && String(mil.remanejado.de) === String(ctx.unidadeId));
+    var daqui = !!(rm && String(rm.de) === String(ctx.unidadeId));
     cortarAjustesDaUnidade(cpf, !daqui);
   }
 
@@ -616,7 +625,8 @@
     rasc.devolver = rasc.devolver.filter(function (x) { return x !== cpf; });
   }
 
-  /* Mudar de unidade neste dia (o remanejamento): lista = [{ cpf, origem, destino, fica, motivo }] (o banco refaz as duas unidades no dia) */
+  /* Mudar de unidade neste dia (o remanejamento): lista = [{ cpf, origem, destino, fica, motivo, periodos }] (periodos = só
+     essa parte do serviço vai; com a parte dele já gravada, o horário novo dela; o banco refaz as duas unidades no dia) */
   function remanejar(lista) {
     var cpfs = lista.map(function (x) { return x.cpf; });
     rasc.remanejar = rasc.remanejar.filter(function (x) { return cpfs.indexOf(x.cpf) < 0; }).concat(copiar(lista));

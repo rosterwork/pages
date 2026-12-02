@@ -52,14 +52,22 @@
 
   function temExtra(item) { return item.janelas.some(function (j) { return j.origem === 'extra'; }); }
 
-  /* as colocações manuais de quem sai, nos postos da unidade de onde ele sai, ficam de fora */
-  function cortarNaOrigem(r, cpf, dadosOrigem) {
-    var daOrigem = {};
+  /* as colocações manuais de quem sai, nos postos da unidade de onde ele sai, ficam de fora; com horas (as faixas da parte
+     que vai, só uma parte do serviço), só nessas horas */
+  function cortarNaOrigem(r, cpf, dadosOrigem, horas) {
+    var daOrigem = {}, H = RosterWork.escalasPainelEditar.sub.horas, novos = [];
     ((dadosOrigem || {}).postos || []).forEach(function (po) { daOrigem[po.tipo + ':' + po.id] = true; });
-    r.ajustes = r.ajustes.filter(function (a) {
+    r.ajustes.forEach(function (a) {
       var chave = a.viatura_id ? 'viatura:' + a.viatura_id : 'instalacao:' + a.instalacao_id;
-      return a.cpf !== cpf || !daOrigem[chave];
+      if (a.cpf !== cpf || !daOrigem[chave]) { novos.push(a); return; }
+      if (!horas) return;
+      H.menos([H.faixa(a)], horas).forEach(function (f) {
+        var b = Object.assign({}, a), p = H.periodo(f);
+        b.hi = p.hi; b.hf = p.hf;
+        novos.push(b);
+      });
     });
+    r.ajustes = novos;
   }
 
   window.RosterWork.escalasPainelRemanejarListas = { lerUnidades: lerUnidades, outrasDe: outrasDe, deServico: deServico,

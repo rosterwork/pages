@@ -64,6 +64,13 @@
   /* tem o que tirar por aqui: o remanejado ou alguma parte que não é extra */
   function podeTirar(mil) { return !!mil && (!!mil.remanejado || partesDe(mil).length > 0); }
 
+  /* a parte remanejada vista da unidade de origem (a linha riscada): ele com a marca e só o horário dela (o resto do
+     serviço dele fica na linha dele) */
+  function comParte(mil, rm) {
+    return Object.assign({}, mil, { remanejado: rm, parteFora: null, outraUnidade: true,
+      janelas: [{ hi: rm.parte.hi, hf: rm.parte.hf, origem: 'sistema' }] });
+  }
+
   /* a frase da folga: "Das 20h às 08h, o Cb. X fica de folga (12 horas)."; o dia todo (sem horário no texto), "em 29/10";
      troca: a folga de quem está por troca, que continua valendo */
   function textoFolga(periodos, nome, horas, data, troca) {
@@ -90,6 +97,24 @@
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && aoEnter) { e.preventDefault(); aoEnter(); } });
     if (onde) onde.appendChild(el);
     return el;
+  }
+
+  /* o Horário da folga (o Dar folga neste dia, na caixa da célula e na pergunta embaixo da linha do painel), no fim de
+     onde: os dois campos, com o horário de agora (periodo) e só as horas do serviço dele (servico, { hi, hf }), vermelhos
+     com o horário errado; aoMudar(periodo novo) a cada campo */
+  function campoHorario(onde, servico, periodo, aoMudar) {
+    var H = ed().horas;
+    var linha = RosterWork.horario.linha({ hi: periodo.hi, hf: periodo.hf, opcoes: H.opcoesHoras([servico]),
+      erro: !horarioDentro(servico, periodo), semAcoes: true,
+      aoInicio: function (h) { aoMudar({ hi: h, hf: periodo.hf }); },
+      aoFim: function (h) { aoMudar({ hi: periodo.hi, hf: h }); } });
+    if (linha && onde) onde.appendChild(linha);
+    return linha;
+  }
+  /* o horário da folga dentro do serviço, com o fim depois do começo */
+  function horarioDentro(servico, periodo) {
+    var H = ed().horas, f = H.faixa(periodo), w = H.faixa(servico);
+    return f[1] > f[0] && f[0] >= w[0] && f[1] <= w[1];
   }
 
   /* o pontual como está gravado (o banco diz se as horas dele foram contadas) */
@@ -135,7 +160,10 @@
           var mr = api.militarDoDia(pm.cpf);
           if (!mr) return;
           visto[pm.cpf] = true;
-          lista.push({ cpf: pm.cpf, grad: pm.grad, nome: pm.nome, mil: mr, icone: 'icone-remanejado', info: L().remanejadoPara(rm.para_nome) });
+          /* só uma parte foi: ele com a marca e o horário dela */
+          var H = api.horas, faixaParte = rm.parte ? RosterWork.mensagens.escala.dasAs(H.curta(rm.parte.hi), H.curta(rm.parte.hf)) : '';
+          lista.push({ cpf: pm.cpf, grad: pm.grad, nome: pm.nome, mil: rm.parte ? comParte(mr, rm) : mr, icone: 'icone-remanejado',
+            info: rm.parte ? L().remanejadoParaParte(rm.para_nome, faixaParte) : L().remanejadoPara(rm.para_nome) });
           return;
         }
         if (!noDia[pm.cpf] || visto[pm.cpf]) return;
@@ -150,7 +178,7 @@
     return lista;
   }
 
-  window.RosterWork.escalasPainelRemoverListas = { partesDe: partesDe, podeTirar: podeTirar, textoFolga: textoFolga,
-    motivoNoRascunho: motivoNoRascunho, campoMotivo: campoMotivo,
+  window.RosterWork.escalasPainelRemoverListas = { partesDe: partesDe, podeTirar: podeTirar, comParte: comParte, textoFolga: textoFolga,
+    motivoNoRascunho: motivoNoRascunho, campoMotivo: campoMotivo, campoHorario: campoHorario, horarioDentro: horarioDentro,
     pontualSalvo: pontualSalvo, tirarDoPontual: tirarDoPontual, itensQuem: itensQuem };
 })();

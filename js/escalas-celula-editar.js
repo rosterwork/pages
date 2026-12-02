@@ -272,7 +272,10 @@
       (dados.picker || []).forEach(function (u) {
         (u.militares || []).forEach(function (x) { if (!pm && x.cpf === cpf && x.remanejado && String(x.remanejado.de) === String(a.unidadeId)) pm = x; });
       });
-      if (pm) return Object.assign(base, { tipo: 'fora', militar: { cpf: cpf, grad: pm.grad, nome: pm.nome, periodos: [] }, origem: pm.remanejado.de_nome || '' });
+      /* só uma parte foi: o horário dela */
+      var parte = pm && pm.remanejado.parte;
+      if (pm) return Object.assign(base, { tipo: 'fora', militar: { cpf: cpf, grad: pm.grad, nome: pm.nome, periodos: parte ? [{ hi: parte.hi, hf: parte.hf }] : [] },
+        origem: pm.remanejado.de_nome || '' });
     } else if (a.linha === 'trocado') {
       /* quem saiu numa troca: as trocas dele no dia (a leitura do dia, trocados) */
       var t = (dados.trocados || []).filter(de);

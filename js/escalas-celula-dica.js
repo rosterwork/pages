@@ -50,6 +50,12 @@
     return p.aviso && p.voltou_em ? d.foraVoltou(diaMes(p.voltou_em), p.voltou_ferias) : d.fora;
   }
 
+  /* o horário da linha do remanejado quando ele não é o dia todo ("das 08h às 20h"; vazio no dia todo) */
+  function parte(p) {
+    var hi = p.horaInicio || '08:00', hf = p.horaFim || hi, H = RW.horario;
+    return hi === hf ? '' : msg().dasAs(H.curta(hi), H.curta(hf));
+  }
+
   /* o texto da dica: o porquê da linha (pela origem dela) e, embaixo, o remanejado e o serviço e a extra juntos */
   function texto(p, dia, unidadeId) {
     var t = msg(), d = t.dica, m = (dia && dia.militares && dia.militares[p.cpf]) || {};
@@ -67,7 +73,7 @@
       case 'folga': frases.push(d.folga(m.folga)); break;
       case 'pontual': frases.push(p.estagio ? d.estagio : d.pontual); break;
       case 'extra': frases.push(d.extra); break;
-      case 'remanejado_saida': frases.push(d.foi(m.para)); break;
+      case 'remanejado_saida': frases.push(parte(p) ? d.foiParte(m.para, parte(p)) : d.foi(m.para)); break;
       case 'mudanca': if (p.mudanca_de) frases.push(t.mudouDeDiaDe(p.mudanca_de)); break;
       case 'mudanca_saida': if (p.mudanca_para) frases.push(t.mudouDeDiaPara(p.mudanca_para)); break;
       case 'saida_guarnicao': frases.push(t.saiuDaGuarnicao(diaMes(p.saida))); break;
@@ -88,9 +94,11 @@
         if (p.entra_em) frases.push(d.entraNa(p.entra_letra, diaMes(p.entra_em)));
         break;
     }
-    /* o remanejado: na unidade para onde foi (o grupo Remanejados da grade), de onde veio; na dele, quem fica nas duas,
-       onde mais ele está */
-    if (p.remanejado) frases.push(p.grupo && p.grupo !== 'remanejado' ? d.tambem(m.para) : d.veio(m.de));
+    /* o remanejado: na unidade para onde foi (o grupo Remanejados da grade), de onde veio (só uma parte, o horário dela);
+       na dele, quem fica nas duas, onde mais ele está */
+    if (p.remanejado) {
+      frases.push(p.grupo && p.grupo !== 'remanejado' ? d.tambem(m.para) : parte(p) ? d.veioParte(m.de, parte(p)) : d.veio(m.de));
+    }
     if (p.extra_servico && p.extra_servico.length) frases.push(t.extraServicoDica);
     return frases.join('\n');
   }

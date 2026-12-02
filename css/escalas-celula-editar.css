@@ -186,12 +186,19 @@
 
 .caixa-flutuante .escala-mudar-dia > .grupo-caixa:not(.escala-mudar-dia-quem),
 .caixa-flutuante .escala-mudar-dia-onde > .grupo-caixa,
+.caixa-flutuante .escala-remanejar-horario,
 .caixa-flutuante .escala-remanejar-troca,
 .caixa-flutuante .escala-remanejar-sai,
 .caixa-flutuante .escala-remanejar-ondes > .grupo-caixa {
   padding-top: 8px;
   border-top: 1px solid var(--borda);
   border-radius: 0;
+}
+
+/* o Mudar o horário da parte remanejada: o Horário é a única pergunta, sem o traço de cima */
+.caixa-flutuante .escala-remanejar--parte .escala-remanejar-horario {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .caixa-flutuante .escala-mudar-dia .grupo-caixa.grupo-caixa--erro,

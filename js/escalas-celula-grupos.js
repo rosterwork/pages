@@ -6,11 +6,12 @@
    Remanejados, Extrajornada e Estágio (o riscado fica no grupo de
    onde saiu). Aqui cada grupo vira uma caixa, com a linha tracejada
    em cima; depois vêm o Sobreaviso (escalas-celula-sobreaviso.js) e
-   o Fora da escala (escalas-celula-fora.js), nas mesmas caixas. A
+   o Fora da escala e os afastados, um grupo por tipo
+   (escalas-celula-fora.js), nas mesmas caixas. A
    linha só aparece quando há outro grupo à vista antes, e o grupo
    que o filtro esvazia some com ela (escalas-mes.css). Parando o
    mouse na linha, a dica diz o grupo de baixo. Quem está afastado
-   vai para o Fora da escala; o afastamento que não tira da guarnição
+   vai para o grupo do tipo dele; o afastamento que não tira da guarnição
    deixa também, no dia de serviço dela, a linha riscada na Guarnição.
    Na página Estágios, a caixa dos estagiários vai por posto (o banco
    manda o "posto" de cada um: a viatura ou a instalação onde ele
@@ -29,12 +30,13 @@
   /* a grade da Escala (a Extrajornada desenha a mesma célula) */
   function naEscala(celula) { return !!document.querySelector('.conteudo #escala-modos') && !celula.closest('#p3-cal'); }
 
-  /* a caixa de um grupo (nome: a chave do grupo), com a dica da linha tracejada */
-  function caixa(nome) {
+  /* a caixa de um grupo (nome: a chave do grupo), com a dica da linha tracejada (dica: a do grupo que não tem a sua, como
+     cada tipo de afastamento, escalas-celula-fora.js) */
+  function caixa(nome, dica) {
     var el = RW.tpl('tpl-escala-grupo');
     if (!el) return null;
     el.setAttribute('data-grupo', nome || '');
-    var dica = nome && RW.mensagens.escala.grupoCelula[nome];
+    dica = dica || (nome && RW.mensagens.escala.grupoCelula[nome]);
     if (dica) el.querySelector('.escala-grupo-linha').setAttribute('data-dica', dica);
     return el;
   }

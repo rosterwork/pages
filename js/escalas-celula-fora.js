@@ -9,13 +9,16 @@
    (do 6º dia depois da volta ou da saída, ou sem nenhuma delas: a
    mesma regra do Para corrigir do Início), os dois com "Fora da escala" no
    lugar do horário; "Entra em DD/MM" de quem já tem a entrada marcada
-   (também no vermelho); riscado, com "Férias até DD/MM", quem está
-   afastado, também quem continua na guarnição (só com o filtro
-   Afastamentos). O grupo vem por último, embaixo do Sobreaviso, na
-   caixa dos grupos (escalas-celula-grupos.js). Quem tem autorização
-   de viagem no dia (a chave "viagens", que a leitura junta a esta
-   lista) fica no grupo dela, logo antes: sem riscar, com "Viagem até
-   DD/MM" (só com o filtro Incluir autorizações de viagem).
+   (também no vermelho). O grupo vem embaixo do Sobreaviso, na caixa
+   dos grupos (escalas-celula-grupos.js). Quem tem autorização de
+   viagem no dia (a chave "viagens", que a leitura junta a esta lista)
+   fica no grupo dela, logo antes: sem riscar, com "Viagem até DD/MM"
+   (só com o filtro Incluir autorizações de viagem). Quem está
+   afastado, também quem continua na guarnição, vem por último, riscado
+   e com "Férias até DD/MM" (só com o filtro Incluir afastados), cada
+   tipo no seu grupo, com a linha tracejada entre eles (a dica dela diz
+   o tipo): a ordem da lista padrão e depois os nomes escritos no
+   Outro, pelo nome. A folha da grade usa a mesma ordem (separar).
    Para quem administra o dia, o nome em vermelho ou em amarelo, ou com
    a entrada marcada (a linha leva a data dela, data-entra), abre a
    caixa dele (escalas-celula-editar.js): Adicionar neste dia e
@@ -32,7 +35,7 @@
    escalas-celula-editar-acoes.js › adicionarAfastamento) e Abrir o
    painel do dia.
    Não cria HTML nem escreve estilo.
-   RosterWork.escalasCelulaFora.{ preencher, menu }
+   RosterWork.escalasCelulaFora.{ preencher, separar, menu }
    ============================================================ */
 (function () {
   'use strict';
@@ -42,19 +45,34 @@
   function api() { return RW.escalasPainelEditar.sub; }
   function diaMes(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
 
-  /* o grupo no fim da célula (curto: o posto curto das células pequenas; D: a dica das linhas, escalas-celula-dica.js);
-     quem tem autorização de viagem no dia vem na mesma lista e vai para o grupo dela, logo antes */
+  /* os grupos no fim da célula (curto: o posto curto das células pequenas; D: a dica das linhas, escalas-celula-dica.js) */
   function preencher(celula, fora, curto, D) {
     if (!(fora || []).length || !RW.escalasCelulaGrupos.naEscala(celula)) return;
-    var viagens = fora.filter(function (p) { return p.origem === 'viagem'; });
-    var resto = fora.filter(function (p) { return p.origem !== 'viagem'; });
-    if (viagens.length) grupoDe(celula, 'viagem', viagens, curto, D);
-    if (resto.length) grupoDe(celula, 'fora', resto, curto, D);
+    separar(fora).forEach(function (g) { grupoDe(celula, g.grupo, g.lista, curto, D, g.tipo); });
   }
 
-  /* um grupo (a caixa com a linha tracejada) com as linhas dele, no fim da célula */
-  function grupoDe(celula, nome, lista, curto, D) {
-    var grupo = RW.escalasCelulaGrupos.caixa(nome);
+  /* a lista do fim da célula nos grupos, na ordem da tela e da folha (escalas-impressao-grade-celula.js): a autorização de
+     viagem, o Fora da escala e os afastados, cada tipo no seu grupo (a ordem da lista padrão e depois os nomes escritos no
+     Outro, pelo nome); dentro do grupo, a ordem do banco (a antiguidade). [{ grupo, tipo, lista }], tipo só nos afastados */
+  function separar(fora) {
+    var padroes = RW.mensagens.afastamentos.padroes.map(function (x) { return x.rotulo; });
+    var viagens = [], resto = [], tipos = [], de = {};
+    (fora || []).forEach(function (p) {
+      if (p.origem === 'viagem') { viagens.push(p); return; }
+      if (p.origem !== 'afastamento') { resto.push(p); return; }
+      var tipo = p.afastamento || '';
+      if (!de[tipo]) { de[tipo] = { grupo: 'afastamento', tipo: tipo, lista: [] }; tipos.push(de[tipo]); }
+      de[tipo].lista.push(p);
+    });
+    function posicao(tipo) { var i = padroes.indexOf(tipo); return i < 0 ? padroes.length : i; }
+    tipos.sort(function (a, b) { return posicao(a.tipo) - posicao(b.tipo) || a.tipo.localeCompare(b.tipo, 'pt-BR'); });
+    return [{ grupo: 'viagem', lista: viagens }, { grupo: 'fora', lista: resto }].concat(tipos)
+      .filter(function (g) { return g.lista.length; });
+  }
+
+  /* um grupo (a caixa com a linha tracejada) com as linhas dele, no fim da célula (tipo: o do afastamento, a dica da linha) */
+  function grupoDe(celula, nome, lista, curto, D, tipo) {
+    var grupo = RW.escalasCelulaGrupos.caixa(nome, tipo);
     if (!grupo) return;
     lista.forEach(function (p) {
       var linha = RW.escalasCelula.montarPessoa(p, curto, D);
@@ -122,5 +140,5 @@
     }
   }
 
-  RW.escalasCelulaFora = { preencher: preencher, menu: menu };
+  RW.escalasCelulaFora = { preencher: preencher, separar: separar, menu: menu };
 })();

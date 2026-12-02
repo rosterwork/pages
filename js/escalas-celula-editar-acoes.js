@@ -6,7 +6,8 @@
      › criar), Mudar o dia do serviço (escalas-painel-mudar-dia ›
      criar), Mudar de unidade neste dia (escalas-painel-remanejar ›
      criar, no Enviar), Mudar onde fica do estagiário (escalas-painel-onde ›
-     estagio), Dar folga neste dia e Remover deste dia (escalas-painel-
+     estagio), Dar folga neste dia (num horário de serviço só, com o
+     Horário dela) e Remover deste dia (escalas-painel-
      remover › analisarDoDia), o Devolver e o Remover deste dia do
      remanejado (escalas-painel-remover › analisarRemanejado: onde ele
      está, Devolver ou Tirar do dia), o Remover deste dia de quem veio
@@ -97,7 +98,7 @@
     if (a.acao === 'mudanca') return !a.mudancaFazer;
     /* o remanejado: sem Devolver nem Tirar do dia, ou o Tirar do pontual sem resposta */
     if (a.acao === 'remanejado') return !a.remanFazer || (a.remanFazer === 'tirar' && !!a.remocao && a.remocao.tipo === 'pontual' && !a.escolha);
-    return (!!a.remocao && a.remocao.tipo === 'pontual' && !a.escolha) || !!a.origemFalta;
+    return (!!a.remocao && a.remocao.tipo === 'pontual' && !a.escolha) || !!a.origemFalta || (a.acao === 'remover' && !!a.horarioErrado);
   }
 
   /* o item termina: o que está concluído fica no rascunho (um passo do desfazer) e o dia é lido de novo com ele; o que
@@ -180,7 +181,16 @@
     var q = function (s) { return el.querySelector(s); };
     var horario = q('.escala-celula-cartao-horario'), caixa = q('.escala-celula-pergunta');
     if (a.acao === 'remover') {
-      horario.classList.add('oculto');
+      /* o Dar folga num horário de serviço só: o Horário em cima da pergunta (errado: os campos vermelhos e a frase) */
+      if (a.folgaBase) {
+        RW.escalasPainelRemoverListas.campoHorario(horario, a.folgaBase.servico, a.periodo, function (p) { mudouFolga(c, p); });
+        var nota = a.horarioErrado ? RW.tpl('tpl-escala-nota') : null;
+        if (nota) {
+          nota.classList.add('nota--erro');
+          nota.querySelector('.nota-texto').textContent = L().folgaHorarioErrado;
+          horario.insertAdjacentElement('afterend', nota);
+        }
+      } else horario.classList.add('oculto');
       pergunta(caixa, { texto: a.remocao.texto, sim: a.remocao.sim, nao: a.remocao.nao, naoPrimeiro: a.remocao.tipo === 'folga',
         escolha: a.escolha, motivo: a.remocao.tipo === 'folga' && !a.remocao.semMotivo && motivoDaFolga(c) },
         function (v) { responder(c, v); });
@@ -235,7 +245,7 @@
   function motivoDaFolga(c) {
     var a = c.a, s = a.acao === 'horario' ? a.sessao : null;
     return { valor: s ? s.est.motivo : a.motivo, aoEnter: function () { c.fecharTudo(); }, aoMudar: function (t) {
-      if (s) { s.est.motivo = t; s.aplicar(); } else { a.motivo = t; api().aoVivo(function () { a.remocao.aplicar(a.escolha, t); }, false); }
+      if (s) { s.est.motivo = t; s.aplicar(); } else { a.motivo = t; aplicarRemocao(a, t); }
     } };
   }
 
@@ -258,14 +268,20 @@
     }
     if (a.acao !== 'remover') return;
     a.escolha = valor;
-    api().aoVivo(function () { a.remocao.aplicar(valor, a.motivo); }, false);
+    aplicarRemocao(a, a.motivo);
     /* o pontual respondido sai do dia: não sobra nada para a caixa (o Oficial do título sai dele na hora) */
     if (a.remocao.tipo === 'pontual') { c.fecharTudo(); if (a.aoTirarDoDia) a.aoTirarDoDia(); return; }
     desenhar(c);
   }
 
   function horario(botao, c) {
-    var a = c.a, sessao = RW.escalasPainelHorarioDia.criar(a.cpf);
+    var a = c.a, R = RW.escalasPainelRemanejar, fora = !!(a.cfg && a.cfg.tipo === 'fora');
+    /* a parte remanejada (o nome no destino; a linha riscada, fora, na origem): o Horário do Mudar de unidade, na caixa 2 */
+    if (R && R.mudaParte(a.cpf, fora)) {
+      perguntasDoPainel(botao, c, 'mudar-unidade', function (pendurar) { return R.criar({ cpf: a.cpf, parte: true, fora: fora }, pendurar); });
+      return;
+    }
+    var sessao = RW.escalasPainelHorarioDia.criar(a.cpf);
     if (!sessao) { c.fecharTudo('guardar'); c.abrirPainel(a.cpf, { fazerAcao: 'horario-dia' }); return; }
     vivo(a);
     a.acao = 'horario';
@@ -298,7 +314,27 @@
     a.escolha = r.padrao;
     a.motivo = r.motivo || '';
     a.botao = botao;
+    /* o Dar folga num horário de serviço só: o Horário dela, já com o serviço (folgaBase: a pergunta do serviço inteiro) */
+    a.folgaBase = folga && r.tipo === 'folga' && r.servico && r.comHorario ? r : null;
+    a.periodo = a.folgaBase ? copiar(r.servico) : null;
+    a.horarioErrado = false;
     if (r.padrao) api().aoVivo(function () { r.aplicar(r.padrao, a.motivo); }, false);
+    desenhar(c);
+  }
+
+  /* a resposta da folga ao rascunho ao vivo; com o horário errado, nada vai e o Salvar espera */
+  function aplicarRemocao(a, motivo) {
+    api().aoVivo(a.horarioErrado ? null : function () { a.remocao.aplicar(a.escolha, motivo); }, !!a.horarioErrado);
+  }
+
+  /* o Horário da folga mudou: a pergunta é refeita só naquele horário (frase e Descontar) e vai ao rascunho */
+  function mudouFolga(c, p) {
+    var a = c.a;
+    if (!a || a.acao !== 'remover' || !a.folgaBase) return;
+    a.periodo = p;
+    a.horarioErrado = !RW.escalasPainelRemoverListas.horarioDentro(a.folgaBase.servico, p);
+    if (!a.horarioErrado) a.remocao = a.folgaBase.comHorario(p);
+    aplicarRemocao(a, a.motivo);
     desenhar(c);
   }
 
@@ -309,7 +345,8 @@
      Devolver, ele já vem marcado e vale; no Tirar do dia, a pergunta de sempre embaixo (a folga, com o Não descontar
      marcado, ou o pontual); por troca ou de mais de um jeito, o painel, já com ele */
   function remanejado(botao, c, devolver) {
-    var a = c.a, r = RW.escalasPainelRemover.analisarRemanejado(a.cpf);
+    /* o Devolver vem da linha riscada (na unidade de origem, também a da parte remanejada) */
+    var a = c.a, r = RW.escalasPainelRemover.analisarRemanejado(a.cpf, !!devolver);
     if (!r) return;
     vivo(a);
     a.acao = 'remanejado';

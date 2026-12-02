@@ -19,7 +19,9 @@
    Contabilizar; quem está de serviço num pelotão vem pelo
    remanejamento, só neste dia (o motivo já dito), e responde antes se
    sai de lá (o próximo mais antigo vira o Chefe de Socorro) ou fica
-   nas duas unidades (Na unidade de origem, as frases do painel). O
+   nas duas unidades (Na unidade de origem, as frases do painel); com o
+   horário já sabido (a linha vermelha ou o de quem sai), só essa parte
+   do serviço dele vem, sem a pergunta, e ele sai do pelotão nela. O
    sistema faz dele o Oficial (o mais antigo de serviço na companhia,
    de Sub.Ten. para cima, em cada hora). Feita a mudança, o título já
    mostra quem entrou ou saiu, até a prévia chegar (tituloNaHora). O
@@ -205,8 +207,11 @@
     a.escolhido = item;
     a.remocao = sai && sai.r ? sai.r : null;
     a.fica = false;
-    a.origemFalta = !!s;
     a.faixa = faixaDe(a, sai);
+    /* vindo de um pelotão com um horário já sabido, só essa parte do serviço dele vai (ele sai de lá nesse horário, sem a
+       pergunta) */
+    a.parte = s ? parteDe(item, a.faixa) : null;
+    a.origemFalta = !!s && !a.parte;
     A().vivo(a);
     aplicar(a, cia, sai);
     var r = a.remocao, banco = !!r && r.tipo === 'pontual';
@@ -216,8 +221,8 @@
       naHora(c, item, sai, s, a.fica);
     }
     var origem = el.querySelector('.escala-celula-oficial-origem');
-    origem.classList.toggle('oculto', !s);
-    if (s) {
+    origem.classList.toggle('oculto', !s || !!a.parte);
+    if (s && !a.parte) {
       perguntarOrigem(origem, nomeDe(item), s.unidade || '', c.dia.unidadeNome, function (fica) {
         a.fica = fica;
         a.origemFalta = false;
@@ -233,7 +238,20 @@
         fim();
       });
     }
-    if (!s && !banco) fim();
+    if ((!s || a.parte) && !banco) fim();
+  }
+
+  /* a parte do serviço dele que vai para a companhia: o horário já sabido (a linha vermelha escolhida ou o de quem sai)
+     dentro do serviço dele pela guarnição ou por troca, num horário só; null, o dia inteiro (sem horário sabido, ou o
+     horário é o serviço todo) */
+  function parteDe(item, faixa) {
+    if (!faixa) return null;
+    var H = RW.horario, js = ((item.m && item.m.ocupado) || []).filter(function (o) { return o.tipo === 'servico' || o.tipo === 'troca'; });
+    var serv = H.uniao(js.map(H.faixa));
+    if (serv.length !== 1) return null;
+    var dentro = H.cruza(H.faixa({ hi: faixa.inicio, hf: faixa.fim }), serv[0]);
+    if (!dentro || (dentro[0] === serv[0][0] && dentro[1] === serv[0][1])) return null;
+    return H.periodo(dentro);
   }
 
   /* o horário em que quem entra fica: o da linha vermelha escolhida, ou o de quem sai, quando ele não é o dia todo */
@@ -260,16 +278,16 @@
     api().aoVivo(function () {
       if (sai && sai.tipo === 'pelotao') api().devolverRemanejado(sai.cpf);
       else if (r && !faltaBanco) r.aplicar(a.escolha);
-      entrar(a.escolhido, cia, a.fica, a.faixa);
+      entrar(a.escolhido, cia, a.fica, a.faixa, a.parte);
     }, faltaBanco);
   }
 
   /* quem entra: de folga, como pontual, nas horas livres (com faixa, só dentro dela, quando ele cabe), com o banco em
      Contabilizar; de serviço num pelotão, o remanejamento para a companhia, só neste dia (fica = continua também no
-     pelotão; o dia dele vai inteiro, e o sistema faz Oficial o mais antigo de cada hora) */
-  function entrar(item, cia, fica, faixa) {
+     pelotão; o dia dele vai inteiro, ou só a parte, e o sistema faz Oficial o mais antigo de cada hora) */
+  function entrar(item, cia, fica, faixa, parte) {
     var s = item.m.servico_em;
-    if (s) { api().remanejar([remanejamento(item.cpf, s.unidade_id, cia, fica)]); return; }
+    if (s) { api().remanejar([remanejamento(item.cpf, s.unidade_id, cia, fica, parte)]); return; }
     var e = A().entrada(item), H = RW.horario;
     if (faixa) {
       var f = H.faixa({ hi: faixa.inicio, hf: faixa.fim });
@@ -307,12 +325,15 @@
     }, { cpf: item.cpf, grad: item.grad, nome: item.nome });
     if (!s || !G) return;
     G.refazendo(s.unidade_id, iso);
-    if (!fica) G.riscar(s.unidade_id, iso, item.cpf);
+    if (!fica && !c.a.parte) G.riscar(s.unidade_id, iso, item.cpf);
   }
 
-  /* o serviço do dia dele de um pelotão para a companhia (inteiro, ou ficando também no pelotão), com o motivo já dito */
-  function remanejamento(cpf, origem, cia, fica) {
-    return { cpf: cpf, origem: Number(origem), destino: Number(cia), fica: !!fica, motivo: L().motivoOficial };
+  /* o serviço do dia dele de um pelotão para a companhia (inteiro, ficando também no pelotão, ou só a parte), com o motivo
+     já dito */
+  function remanejamento(cpf, origem, cia, fica, parte) {
+    var x = { cpf: cpf, origem: Number(origem), destino: Number(cia), fica: !!fica && !parte, motivo: L().motivoOficial };
+    if (parte) x.periodos = [{ hi: parte.hi, hf: parte.hf }];
+    return x;
   }
 
   /* ---------- o Pôr como Oficial de Área do nome ---------- */
@@ -345,7 +366,7 @@
     var E = RW.paginas && RW.paginas.escalas, uid = api().unidadeId(), cia = E && E.companhiaDe ? E.companhiaDe(uid) : null;
     if (!cia || String(cia.id) === String(uid) || !RW.sessao || !RW.sessao.podeAdministrar('companhia', cia.id)) return false;
     var mil = api().militarDoDia(cpf);
-    return !!mil && mil.daUnidade && !mil.remanejado && podeSerOficial(mil.grad) && viraOficial(mil.grad, api().iso())
+    return !!mil && mil.daUnidade && !mil.remanejado && !mil.parteFora && podeSerOficial(mil.grad) && viraOficial(mil.grad, api().iso())
       && (mil.janelas || []).some(function (j) { return j.origem !== 'extra'; });
   }
 

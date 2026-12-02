@@ -71,8 +71,12 @@
       (u.militares || []).forEach(function (pm) {
         if (visto[pm.cpf]) return;
         var rm = pm.remanejado;
-        /* remanejado daqui para outra unidade (sem ficar nas duas): não serve aqui no dia */
-        if (rm && !rm.fica && String(rm.de) === uid) { visto[pm.cpf] = true; fora.push(pm); return; }
+        /* remanejado daqui para outra unidade (sem ficar nas duas): não serve aqui no dia; só uma parte foi, ele serve aqui
+           no resto */
+        if (rm && !rm.fica && String(rm.de) === uid) {
+          fora.push(pm);
+          if (!rm.parte) { visto[pm.cpf] = true; return; }
+        }
         if (!noDia[pm.cpf]) return;
         visto[pm.cpf] = true;
         servico.push(pm);
@@ -131,11 +135,14 @@
     var P = ed().lista, g = caixaGrupo(msg().blocoOutraUnidade, true);
     if (!g) return null;
     fora.forEach(function (pm) {
-      var rm = pm.remanejado, m = { cpf: pm.cpf, grad: pm.grad, nome: pm.nome, periodos: [] };
+      /* só uma parte foi: o horário dela na linha e embaixo do nome */
+      var rm = pm.remanejado, m = { cpf: pm.cpf, grad: pm.grad, nome: pm.nome, periodos: rm.parte ? [{ hi: rm.parte.hi, hf: rm.parte.hf }] : [] };
       var linha = P.linhaMilitar(m, { icone: 'icone-remanejado' });
       if (!linha) return;
-      var el = RosterWork.tpl('tpl-escala-militares-funcoes');
-      if (el) { el.querySelector('.escala-militares-funcoes-texto').textContent = L().remanejadoPara(rm.para_nome || ''); linha.appendChild(el); }
+      var el = RosterWork.tpl('tpl-escala-militares-funcoes'), H = ed().horas;
+      var texto = rm.parte ? L().remanejadoParaParte(rm.para_nome || '', msg().dasAs(H.curta(rm.parte.hi), H.curta(rm.parte.hf)))
+        : L().remanejadoPara(rm.para_nome || '');
+      if (el) { el.querySelector('.escala-militares-funcoes-texto').textContent = texto; linha.appendChild(el); }
       P.menuNaLinha(linha, { tipo: 'fora', militar: m, origem: rm.de_nome || '' });
       g.linhas.appendChild(linha);
     });

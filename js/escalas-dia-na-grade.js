@@ -92,7 +92,7 @@
   /* ---------- quem acabou de entrar (o Adicionar neste dia da célula) ---------- */
 
   /* os grupos da célula que vêm depois do dos pontuais (a ordem do banco, escalas-celula-grupos.js) */
-  var DEPOIS_DO_PONTUAL = ['remanejado', 'extra', 'estagio', 'sobreaviso', 'fora'];
+  var DEPOIS_DO_PONTUAL = ['remanejado', 'extra', 'estagio', 'sobreaviso', 'fora', 'afastamento'];
   /* as linhas dele que ficam: as riscadas e a do Fora da escala (a caixa aberta nela segue a linha nova quando o dia chega) */
   var FICAM = '.linha-escalado--folga, .linha-escalado--trocado, .linha-escalado--remanejado, .linha-escalado--mudou-dia, '
     + '.linha-escalado--saiu, .linha-escalado--afastamento, .linha-escalado--fora, .linha-escalado--fora-vermelho, .linha-escalado--fora-aviso';

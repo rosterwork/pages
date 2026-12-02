@@ -1428,6 +1428,11 @@
         remanejadoPara: function (destino) { return 'Remanejado para ' + artigo(destino) + ' ' + destino; },
         /* a caixa da célula do remanejado (o Devolver e o Remover deste dia): onde ele está */
         remanejadoEsta: function (militar, destino) { return 'O ' + militar + ' está n' + artigo(destino) + ' ' + destino + ' neste dia.'; },
+        /* o Horário do Dar folga neste dia fora do serviço dele (ou com o fim antes do começo) */
+        folgaHorarioErrado: 'Escolha um horário dentro do serviço dele.',
+        /* a parte remanejada (só um horário do serviço): onde e quando ele está ("das 08h às 20h") */
+        remanejadoEstaParte: function (militar, destino, faixa) { return 'O ' + militar + ' está n' + artigo(destino) + ' ' + destino + ' ' + faixa + '.'; },
+        remanejadoParaParte: function (destino, faixa) { return 'Remanejado para ' + artigo(destino) + ' ' + destino + ', ' + faixa; },
         devolverA: function (origem) { return 'Devolver ' + (artigo(origem) === 'a' ? 'à ' : 'ao ') + origem; },
         /* o Oficial de Área que vem de um pelotão (escalas-celula-oficial.js): o motivo do remanejamento (a pergunta se ele
            sai de lá ou fica nas duas usa as frases remanejarSai, remanejarSoNa e remanejarNasDuas) */
@@ -1719,6 +1724,9 @@
         extra: 'Extrajornada',
         veio: function (de) { return de ? 'Veio d' + artigo(de) + ' ' + de + ' nesse dia' : 'Veio de outra unidade nesse dia'; },
         foi: function (para) { return para ? 'Foi para ' + artigo(para) + ' ' + para + ' nesse dia' : 'Foi para outra unidade nesse dia'; },
+        /* só uma parte do serviço foi ou veio ("das 08h às 20h") */
+        foiParte: function (para, faixa) { return (para ? 'Foi para ' + artigo(para) + ' ' + para : 'Foi para outra unidade') + ' ' + faixa; },
+        veioParte: function (de, faixa) { return (de ? 'Veio d' + artigo(de) + ' ' + de : 'Veio de outra unidade') + ' ' + faixa; },
         /* quem fica nas duas unidades, na dele (antes de salvar, a outra ainda não tem nome) */
         tambem: function (para) { return para ? 'Também n' + artigo(para) + ' ' + para + ' nesse dia' : 'Também em outra unidade nesse dia'; },
         /* o militar do grupo Fora da escala (o operacional da unidade sem guarnição), com o motivo: a saída à mão, a volta de

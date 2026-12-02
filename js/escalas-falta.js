@@ -14,7 +14,11 @@
    fica pronta; o dia que o Salvar acabou de gravar (certo na tela) vem
    do dado real, numa leitura à parte. A grade sai como sempre e, na
    célula que espera a conta, a linha já entra cinza, respirando
-   (RosterWork.faltaGente.carregando), até os números chegarem. Sem a
+   (RosterWork.faltaGente.carregando), até os números chegarem. O dia
+   com mudança no rascunho (a conta do banco lê o dia gravado, e os
+   números dele podem estar errados) fica com a linha cinza desde a
+   mudança até o Salvar, sem pedir a conta; com o Cancelar ou o
+   Desfazer, os números voltam. Sem a
    leitura (o banco falhou), a linha sai. A folha das grades (o
    Imprimir, com a opção marcada) pede a mesma conta por
    paraImpressao, com o dado real, como a leitura da impressão.
@@ -62,13 +66,30 @@
     return !!(A && A.soSemPendente && A.soSemPendente(cel.dataset.unidadeId, cel.dataset.iso));
   }
 
+  /* o dia da célula tem mudança no rascunho: no Dia (todas as unidades do dia: o remanejamento mexe em duas), na
+     guarnição do Ciclo (a unidade, daquele dia em diante), nos afastamentos mexidos na grade (a unidade de cada um, nos
+     dias dele) ou nas trocas canceladas. Os números dele podem estar errados até o Salvar */
+  function noRascunho(cel) {
+    var iso = cel.dataset.iso, uid = String(cel.dataset.unidadeId);
+    var D = RW.escalasRascunhoDias, A = RW.afastamentosRascunho, T = RW.escalasRascunhoTrocas;
+    if (D && D.porDia().some(function (d) {
+      return (d.dia && d.iso === iso) || (d.ciclo && iso >= d.iso && String(d.unidadeId) === uid);
+    })) return true;
+    if (A && A.naEscala && A.naEscala() && A.mexidos().some(function (m) {
+      return iso >= m.inicio && iso <= m.fim && (!m.unidadeId || String(m.unidadeId) === uid);
+    })) return true;
+    return !!T && T.dias().indexOf(iso) >= 0;
+  }
+
   /* a linha de uma célula: tira a que estiver e, marcada a opção, desenha a do gráfico de agora; com a conta dele ainda
-     pedida (à espera ou no ar) ou esperando a parte sem as extras, as casinhas cinzas no lugar */
+     pedida (à espera ou no ar), esperando a parte sem as extras ou com o dia mudado no rascunho, as casinhas cinzas no
+     lugar */
   function desenhar(cel) {
     var velha = cel.querySelector('.falta-gente');
     if (velha) velha.parentNode.removeChild(velha);
     var g = cel.querySelector('.escala-mes-grafico'), k = chave(cel), d = dados[k];
     if (!ligada() || !g) return;
+    if (noRascunho(cel)) { RW.faltaGente.carregando(g); return; }
     if (d && d.marca === marca(g) && !semPendente(cel)) {
       var x = (cel.dataset.faltaExtras || '0,0,0,0').split(',').map(Number);
       RW.faltaGente.linha(g, RW.faltaGente.porHorario(d.sem, d.com, { 1: x[0], 2: x[1], 3: x[2], 4: x[3] }, g.dataset.erro));
@@ -79,6 +100,8 @@
   function pedir(cel) {
     var g = cel.querySelector('.escala-mes-grafico');
     if (!g) return;
+    /* o dia mudado no rascunho não pede a conta (ela viria do dia gravado): fica cinza até o Salvar */
+    if (noRascunho(cel)) { desenhar(cel); return; }
     var d = dados[chave(cel)];
     /* a conta já chegou, ou a do mesmo gráfico já está no ar (a célula foi refeita igual) */
     if ((d && d.marca === marca(g)) || lendo[chave(cel)] === marca(g)) { desenhar(cel); return; }
@@ -170,6 +193,12 @@
       return falta;
     });
   }
+
+  /* o rascunho mudou (qualquer parte): na hora, sem esperar a prévia, a linha do dia mudado fica cinza e a do dia que
+     voltou ao gravado mostra os números guardados (a célula refeita depois pede a conta, se precisar) */
+  window.addEventListener('rosterwork_escala_rascunho', function () {
+    if (ligada()) Array.prototype.forEach.call(celulas(), desenhar);
+  });
 
   RW.escalasFalta = {
     /* a opção marcada: a forma da grade que espera os dados já tem as casinhas (escalas-esqueleto.js) */

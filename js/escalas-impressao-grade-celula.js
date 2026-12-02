@@ -245,20 +245,29 @@
 
   /* quem aparece no dia, nos grupos da tela (escalas-celula-grupos.js): os de serviço, o sobreaviso da companhia e a
      Operação Verão, no lugar em que eles aparecem (comSobreaviso: só a folha da Escala, a única tela que os mostra; a
-     Operação Verão com o filtro dela), a autorização de viagem (com o filtro dela) e o Fora da escala (os afastados dele,
-     com o filtro Afastamentos), pelos filtros da tela; a leitura que já vem filtrada pela tela dela (jaFiltrada: a página
-     Afastamentos) entra inteira */
+     Operação Verão com o filtro dela), a autorização de viagem (com o filtro dela), o Fora da escala e os afastados (com o
+     filtro Incluir afastados, cada tipo no seu grupo), pelos filtros da tela; a leitura que já vem filtrada pela tela dela
+     (jaFiltrada: a página Afastamentos) entra inteira */
   function pessoasDoDia(dados, uid, dia, comSobreaviso) {
     var passa = dados.jaFiltrada ? function () { return true; }
       : (RW.escalasFiltros ? RW.escalasFiltros.passaPessoa : function (p) { return !semHorario(p); });
     function noGrupo(lista, grupo) { return lista.map(function (p) { return Object.assign({}, p, { grupo: grupo }); }); }
     var sobreaviso = comSobreaviso && RW.escalasCelulaSobreaviso ? RW.escalasCelulaSobreaviso.pessoas(uid, dia) : [];
     var opVerao = comSobreaviso && RW.opVeraoCelula ? RW.opVeraoCelula.naFolha(uid, dia) : [];
-    var fora = ((dados.fora || {})[uid] || {})[dia] || [];
     var lista = ((dados.militares[uid] || {})[dia] || []).concat(noGrupo(sobreaviso, 'sobreaviso'), opVerao,
-      noGrupo(fora.filter(function (p) { return p.origem === 'viagem'; }), 'viagem'),
-      noGrupo(fora.filter(function (p) { return p.origem !== 'viagem'; }), 'fora'));
+      fimDaCelula(((dados.fora || {})[uid] || {})[dia] || [], noGrupo));
     return lista.filter(passa);
+  }
+
+  /* o fim da célula nos grupos da tela (escalas-celula-fora.js › separar): a autorização de viagem, o Fora da escala e os
+     afastados, cada tipo no seu grupo (a linha tracejada entre eles). Onde a tela da Escala não está (a página Afastamentos
+     não manda o fim da célula), a viagem e o resto */
+  function fimDaCelula(fora, noGrupo) {
+    var F = RW.escalasCelulaFora;
+    var grupos = F ? F.separar(fora) : [
+      { grupo: 'viagem', lista: fora.filter(function (p) { return p.origem === 'viagem'; }) },
+      { grupo: 'fora', lista: fora.filter(function (p) { return p.origem !== 'viagem'; }) }];
+    return [].concat.apply([], grupos.map(function (g) { return noGrupo(g.lista, g.tipo != null ? 'afastamento-' + g.tipo : g.grupo); }));
   }
 
   /* a linha da célula é de uma pessoa (não o título de um posto nem a frase do dia sem ninguém, da Op. Verão) */

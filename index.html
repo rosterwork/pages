@@ -4085,6 +4085,16 @@
        primeiro, sem nada marcado, e a resposta o tira do dia. O Cancelar fecha a pergunta sem mudar nada -->
   <template id="tpl-escala-remover-dia">
     <div class="grupo-caixa pergunta-linha">
+      <!-- o Horário da folga (o Dar folga neste dia, num horário de serviço só): os dois campos, já com o serviço dele;
+           com o horário errado, a nota vermelha embaixo e a pergunta não fecha -->
+      <div class="escala-remover-dia-horario oculto">
+        <span class="rotulo-secao">Horário</span>
+        <div class="escala-linha-periodos escala-remover-dia-periodo"></div>
+      </div>
+      <div class="nota nota--erro escala-remover-dia-erro oculto">
+        <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
+        <span class="nota-texto"></span>
+      </div>
       <span class="rotulo-secao">Banco de horas</span>
       <span class="subtela-ajuda escala-remover-dia-texto"></span>
       <label class="geral-opcao"><input type="radio" value="nao" /><span class="escala-remover-dia-nao"></span></label>
@@ -4559,16 +4569,19 @@
        uma depois da outra e só as que valem; o Enviar ou o Trazer vem de onde ela foi aberta. No Enviar: Quem (o Militar,
        com o serviço dele no dia) e Para qual unidade (uma bolinha por outra unidade da companhia que você administra, molde
        tpl-escala-remanejar-unidade). No Trazer: Quem vem (quem está de serviço nas outras unidades, um grupo por unidade),
-       com o serviço dele. Depois: Em troca (alguém faz o caminho contrário); Na unidade de origem (sem troca e sem extra:
-       sai ou fica nas duas); e o Onde fica (molde tpl-escala-onde-fica), uma caixa para cada militar que entra numa
-       unidade. Embaixo, a linha Conferindo a mudança enquanto o banco confere (na caixa da célula, ela vai para a linha do
+       com o serviço dele. Depois: Horário (os dois campos, já com o serviço inteiro; mudados, só essa parte vai; só no
+       serviço pela guarnição ou por troca, num horário só e sem extra); Em troca (alguém faz o caminho contrário, no
+       mesmo horário); Na unidade de origem (sem troca, sem extra e com o serviço inteiro: sai ou fica nas duas); e o Onde
+       fica (molde tpl-escala-onde-fica), uma caixa para cada militar que entra numa unidade. O Mudar o horário do serviço
+       da parte remanejada usa a mesma tela, só com o Horário e o outro título. Embaixo, a linha Conferindo a mudança enquanto o banco confere (na caixa da célula, ela vai para a linha do
        alto, só a barra, antes do X: .caixa-flutuante-no-alto) e a recusa (o Salvar fica desligado;
        escalas-painel-remanejar-conferir.js). A resposta completa entra no rascunho ao vivo (gravada pelo Salvar do
        rodapé largo). Só naquele dia ===== -->
   <template id="tpl-escala-remanejar">
     <div class="subtela escala-remanejar">
       <div class="subtela-cab">
-        <span class="subtela-titulo">Mudar de unidade neste dia</span>
+        <span class="subtela-titulo escala-remanejar-titulo">Mudar de unidade neste dia</span>
+        <span class="subtela-titulo escala-remanejar-titulo-parte oculto">Mudar o horário do serviço</span>
       </div>
       <span class="subtela-ajuda escala-remanejar-vazio oculto">Você não administra outra unidade desta companhia.</span>
       <div class="grupo-caixa subtela-pergunta escala-remanejar-quem oculto">
@@ -4584,6 +4597,12 @@
       <div class="grupo-caixa subtela-pergunta escala-remanejar-unidade oculto">
         <span class="rotulo-secao">Para qual unidade</span>
         <div class="escala-remanejar-unidades"></div>
+      </div>
+      <!-- o horário que vai: o serviço inteiro (de começo) ou só uma parte dele, nos dois campos; no Mudar o horário da
+           parte remanejada, a única pergunta -->
+      <div class="grupo-caixa subtela-pergunta escala-remanejar-horario oculto">
+        <span class="rotulo-secao">Horário</span>
+        <div class="escala-linha-periodos escala-remanejar-periodo"></div>
       </div>
       <div class="grupo-caixa subtela-pergunta escala-remanejar-troca oculto">
         <span class="rotulo-secao">Em troca</span>

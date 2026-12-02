@@ -663,13 +663,14 @@
   color: var(--alerta);
 }
 
-/* afastado (qualquer afastamento): o da guarnição de serviço no dia, riscado na Guarnição; o que está fora
-   da escala, no Fora da escala, só com o filtro Afastamentos. Faixas diagonais (as do selo de afastamento do
-   modo Militares), a graduação e o nome riscados e apagados e, no lugar do horário, "Férias até DD/MM" */
+/* afastado (qualquer afastamento), no grupo do tipo dele, só com o filtro Incluir afastados (o da guarnição de serviço
+   no dia fica também riscado na Guarnição); a mesma linha no calendário da página Afastamentos. Faixas diagonais largas
+   (as cores do selo de afastamento do modo Militares, com o dobro da largura, para não cortar as letras), a graduação e o
+   nome riscados e apagados e, no lugar do horário, "Férias até DD/MM" */
 .linha-escalado--afastamento {
   border-radius: var(--raio-pequeno);
   background-image: repeating-linear-gradient(-45deg,
-    var(--fundo-suave) 0 4px, var(--fundo-medio) 4px 8px);
+    var(--fundo-suave) 0 8px, var(--fundo-medio) 8px 16px);
 }
 
 .linha-escalado--afastamento .linha-escalado-grad,

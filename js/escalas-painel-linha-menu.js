@@ -140,7 +140,9 @@
      Extrajornada do painel) */
   function itensDoDia(cpf, r) {
     var RW = RosterWork, mil = ed().militarDoDia(cpf);
-    r['horario-dia'] = !!RW.escalasPainelHorarioDia && RW.escalasPainelHorarioDia.pode(cpf);
+    /* o horário do serviço; da parte remanejada (só um horário, aqui no destino), o horário dela */
+    r['horario-dia'] = (!!RW.escalasPainelHorarioDia && RW.escalasPainelHorarioDia.pode(cpf))
+      || (!!RW.escalasPainelRemanejar && RW.escalasPainelRemanejar.mudaParte(cpf));
     r['mudar-dia'] = !!RW.escalasPainelMudarDia && RW.escalasPainelMudarDia.podeMudar(cpf);
     r['mudar-unidade'] = !!RW.escalasPainelRemanejar && RW.escalasPainelRemanejar.podeEnviar(cpf);
     r['oficial-area'] = !!RW.escalasCelulaOficial && RW.escalasCelulaOficial.podeSer(cpf);
@@ -285,6 +287,8 @@
       itensDaTroca(cfg, r);
     } else if (cfg.tipo === 'fora') {
       r.devolver = true;
+      /* só uma parte foi: o horário dela muda daqui também */
+      r['horario-dia'] = !!m && !!RosterWork.escalasPainelRemanejar && RosterWork.escalasPainelRemanejar.mudaParte(m.cpf, true);
     } else if (cfg.tipo === 'companhia') {
       r['ver-companhia'] = true;
     }
@@ -407,7 +411,12 @@
     'horario-funcao': function (cfg) { cartao(cfg, 'horario'); },
     liberar: function (cfg) { ed().mudar(function () { A().liberar(cfg); }); },
     'remover-funcao': function (cfg) { ed().mudar(function () { A().tirarDaFuncao(cfg, cfg.periodos.map(copiar)); }); },
-    'horario-dia': function (cfg) { RosterWork.escalasPainelHorarioDia.abrir({ cpf: cfg.militar.cpf }); },
+    /* a parte remanejada (o nome no destino; a linha riscada, fora, na origem): o Horário do Mudar de unidade */
+    'horario-dia': function (cfg) {
+      var R = RosterWork.escalasPainelRemanejar, cpf = cfg.militar.cpf, fora = cfg.tipo === 'fora';
+      if (R && R.mudaParte(cpf, fora)) { R.abrir({ cpf: cpf, parte: true, fora: fora }); return; }
+      RosterWork.escalasPainelHorarioDia.abrir({ cpf: cpf });
+    },
     'onde-estagio': function (cfg) { RosterWork.escalasPainelOnde.abrirEstagio({ cpf: cfg.militar.cpf }); },
     'mudar-dia': function (cfg) { RosterWork.escalasPainelMudarDia.abrir({ cpf: cfg.militar.cpf }); },
     'mudar-unidade': function (cfg) { RosterWork.escalasPainelRemanejar.abrir({ cpf: cfg.militar.cpf }); },

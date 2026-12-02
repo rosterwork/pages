@@ -433,7 +433,8 @@
      dele com as horas que ficam iguais às do banco) ou { tipo: 'folga' | 'pontual', texto, sim, nao, padrao, motivo,
      aplicar(escolha, motivo) }: pelo ciclo e no Dar folga da troca, a folga, com o Não descontar de começo e o motivo
      dela já no rascunho; o pontual contado no banco, saindo todo, sem resposta de começo; saindo só uma parte, Corrigir
-     (de começo) ou Manter. aplicar muda o rascunho (quem chama o põe no mudar ou no aoVivo) */
+     (de começo) ou Manter. A folga traz também servico e comHorario(periodo), o Horário dela (ver analisarPartes).
+     aplicar muda o rascunho (quem chama o põe no mudar ou no aoVivo) */
   function analisarDoDia(m) {
     var mil = ed().militarDoDia(m.cpf);
     if (!mil) return null;
@@ -471,14 +472,18 @@
     if (p.origem === 'ciclo' || folgaNaTroca) {
       /* a folga dele que já está no rascunho (o horário mudado) entra junto: uma folga só no dia (o banco guarda uma por
          militar), o dia todo quando cobre as 24 horas (fora quem também serve em outra unidade, que folga só daqui) */
-      var antes = (api.rascunho().folgas || []).filter(function (f) { return f.cpf === cpf && f.hi && f.hf; }).map(copiar);
+      var antes = m.antes || (api.rascunho().folgas || []).filter(function (f) { return f.cpf === cpf && f.hi && f.hf; }).map(copiar);
       var juntas = H.uniao(semF.concat(antes.map(H.faixa)));
       var minJuntas = juntas.reduce(function (s, f) { return s + f[1] - f[0]; }, 0);
       var todo = !mil.outraUnidade && juntas.length === 1 && minJuntas >= 1440;
       var folgaPeriodos = juntas.map(H.periodo), folgaHoras = H.horasTexto(minJuntas), data = diaMes(api.iso());
       return { tipo: 'folga', texto: todo ? L().tirarFolga(nome, data, folgaHoras, folgaNaTroca) : textoFolga(folgaPeriodos, nome, folgaHoras, data, folgaNaTroca),
         sim: L().descontar(folgaHoras), nao: L().naoDescontar, padrao: 'nao', motivo: R().motivoNoRascunho(cpf),
-        aplicar: function (escolha, motivo) { api.darFolga(cpf, escolha === 'sim', todo ? null : folgaPeriodos, motivo); } };
+        aplicar: function (escolha, motivo) { api.darFolga(cpf, escolha === 'sim', todo ? null : folgaPeriodos, motivo); },
+        /* o Horário da folga: o serviço dele nesta parte, num horário só (null: sem o Horário); comHorario(periodo) refaz a
+           pergunta só naquele horário, com ele como estava e as folgas do rascunho de antes de começar */
+        servico: p.periodos.length === 1 ? copiar(p.periodos[0]) : null,
+        comHorario: function (per) { return analisarPartes(mil, { cpf: cpf, periodos: [copiar(per)], folga: m.folga, antes: antes }); } };
     }
     var hp = H.horasTexto(credito);
     return { tipo: 'pontual', texto: L().tirarPontualTexto(nome, hp), sim: L().tirarPontualSim(hp), nao: L().tirarPontualNao,
@@ -490,10 +495,13 @@
      não está remanejado) ou { texto, devolverTexto, devolver() e tirar }: tirar é o que o analisarDoDia devolveria pelo
      serviço dele aqui ({ tipo: 'subtela' } na troca e em quem entrou de mais de um jeito) ou, sem serviço aqui (ele saiu
      daqui), a folga do dia todo; em todos, o aplicar larga também o Devolver do rascunho (a folga desfaz o remanejamento
-     gravado). devolver e aplicar mudam o rascunho (quem chama os põe no aoVivo) */
-  function analisarRemanejado(cpf) {
-    var api = ed(), H = api.horas, mil = api.militarDoDia(cpf), rm = mil && mil.remanejado;
+     gravado). A parte remanejada (só um horário): a folga só nela. fora = a linha riscada dela, na unidade de origem
+     (onde o resto do serviço dele não é remanejado). devolver e aplicar mudam o rascunho (quem chama os põe no aoVivo) */
+  function analisarRemanejado(cpf, fora) {
+    var api = ed(), H = api.horas, mil = api.militarDoDia(cpf), rm = mil && (mil.remanejado || (fora ? mil.parteFora : null));
     if (!rm) return null;
+    /* a parte remanejada vista da origem (a linha riscada): o serviço que conta é o da parte, não o resto daqui */
+    if (!mil.remanejado) mil = R().comParte(mil, rm);
     var nome = nomeDe(mil), data = diaMes(api.iso()), tirar = null;
     if (!partesDe(mil).length) {
       var horas = H.horasTexto(minutosRemanejado(mil));
@@ -506,8 +514,9 @@
       var aplicar = tirar.aplicar;
       tirar.aplicar = function (escolha, motivo) { api.largarRemanejado(cpf); aplicar(escolha, motivo); };
     }
-    /* quem fica nas duas e o remanejado pelo sistema: a frase de sempre, que diz isso */
+    /* quem fica nas duas e o remanejado pelo sistema: a frase de sempre, que diz isso; a parte, com o horário */
     var texto = rm.fica || rm.automatico ? L().remanejadoTexto(nome, rm.de_nome, rm.para_nome, rm.fica, rm.automatico)
+      : rm.parte ? L().remanejadoEstaParte(nome, rm.para_nome, msg().dasAs(H.curta(rm.parte.hi), H.curta(rm.parte.hf)))
       : L().remanejadoEsta(nome, rm.para_nome);
     return { texto: texto, devolverTexto: L().devolverA(rm.de_nome), devolver: function () { api.devolverRemanejado(cpf); }, tirar: tirar };
   }
@@ -581,17 +590,41 @@
          vai junto a cada letra; a resposta, também a já marcada, fica e a pergunta fecha (o Enter no Motivo, o mesmo); o
          Cancelar volta tudo */
       api.comecarVivo();
-      var escolha = a.padrao, motivo = a.motivo;
-      var aplicar = function () { api.aoVivo(function () { a.aplicar(escolha, motivo); }, false); };
+      /* agora: a pergunta do horário de agora; errado: o horário fora do serviço (nada vai ao rascunho e a pergunta não
+         fecha pela resposta) */
+      var escolha = a.padrao, motivo = a.motivo, agora = a, errado = false;
+      var aplicar = function () { api.aoVivo(errado ? null : function () { agora.aplicar(escolha, motivo); }, errado); };
       ligarRadios(el, function () {})(a.padrao);
+      /* o Horário da folga (num horário de serviço só): mudado, a frase e o Descontar acompanham */
+      if (a.servico && a.comHorario) {
+        var periodo = copiar(a.servico), lugar = q('.escala-remover-dia-periodo');
+        var montarHorario = function () {
+          lugar.textContent = '';
+          R().campoHorario(lugar, a.servico, periodo, function (novo) {
+            periodo = novo;
+            errado = !R().horarioDentro(a.servico, periodo);
+            if (!errado) {
+              agora = a.comHorario(periodo);
+              q('.escala-remover-dia-texto').textContent = agora.texto;
+              q('.escala-remover-dia-sim').textContent = agora.sim;
+            }
+            q('.escala-remover-dia-erro').classList.toggle('oculto', !errado);
+            q('.escala-remover-dia-erro .nota-texto').textContent = errado ? L().folgaHorarioErrado : '';
+            montarHorario();
+            aplicar();
+          });
+        };
+        q('.escala-remover-dia-horario').classList.remove('oculto');
+        montarHorario();
+      }
       aplicar();
       var acoes = q('.pergunta-linha-acoes');
       if (!a.semMotivo) {
         acoes.parentNode.insertBefore(R().campoMotivo(null, motivo, function (t) { motivo = t; aplicar(); },
-          function () { aplicar(); fecharPergunta(); }), acoes);
+          function () { aplicar(); if (!errado) fecharPergunta(); }), acoes);
       }
       [].forEach.call(el.querySelectorAll('input[type="radio"]'), function (r) {
-        r.addEventListener('click', function () { escolha = r.value; aplicar(); fecharPergunta(); });
+        r.addEventListener('click', function () { escolha = r.value; aplicar(); if (!errado) fecharPergunta(); });
       });
       q('.escala-remover-dia-cancelar').addEventListener('click', function () { api.aoVivo(null, false); fecharPergunta('largar'); });
     } else {
