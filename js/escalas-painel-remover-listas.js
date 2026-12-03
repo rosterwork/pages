@@ -6,9 +6,10 @@
    lista Quem sai: quem está no dia aqui, com o ícone de origem à
    esquerda e só o horário à direita, e quem foi remanejado daqui
    para outra unidade (com o ícone do remanejado). E o pontual que
-   sai (tirarDoPontual: a sub-tela e o Remover do dia) e o campo
+   sai (tirarDoPontual: a sub-tela e o Remover do dia), o campo
    Motivo da folga (campoMotivo: o Remover do dia, o Mudar o horário
-   do serviço e a célula da grade).
+   do serviço e a célula da grade) e o Mudar o horário da folga
+   (horarioDaFolga: o painel e a célula).
    RosterWork.escalasPainelRemoverListas.
    ============================================================ */
 (function () {
@@ -117,6 +118,37 @@
     return f[1] > f[0] && f[0] >= w[0] && f[1] <= w[1];
   }
 
+  /* o Mudar o horário da folga (f = a linha dela no dia, com o lancamento_id; o mesmo no painel e na célula): o horário
+     dela agora (periodo: o do rascunho ou o gravado), o serviço dele em que ela fica (servico: a folga e as horas de serviço
+     dele em volta, num horário só) e, num horário novo, as horas da extra dele que saem da folga (extraFora: ele fica de
+     serviço e de extra no mesmo horário, o aviso do Cancelar a folga). null: a folga não está no dia gravado, ou não
+     fica num horário só. aplicar(periodo) muda o rascunho (quem chama o põe no aoVivo) */
+  function horarioDaFolga(f) {
+    var api = ed(), H = api.horas, id = f && f.lancamento_id;
+    if (!id) return null;
+    var daFolga = function (lista) { return (lista || []).filter(function (x) { return x.lancamento_id === id; }); };
+    var gravadas = daFolga(api.folgasGravadas()), vistas = daFolga((api.dados() || {}).folgas);
+    var fg = H.uniao(gravadas.map(H.faixa)), fv = H.uniao(vistas.map(H.faixa));
+    if (fg.length !== 1 || fv.length !== 1) return null;
+    var gravado = H.periodo(fg[0]), cpf = f.cpf;
+    /* o serviço: a folga vista e as horas de serviço dele na mesma leitura (a extra fica de fora), juntas */
+    var mil = api.militarDoDia(cpf);
+    var trabalho = mil ? mil.janelas.filter(function (j) { return j.origem !== 'extra'; }).map(H.faixa) : [];
+    var servico = H.uniao(fv.concat(trabalho)).filter(function (w) { return w[0] <= fv[0][0] && fv[0][1] <= w[1]; })[0];
+    if (!servico) return null;
+    var extras = [];
+    gravadas.forEach(function (l) { (l.extra || []).forEach(function (x) { extras.push(H.faixa(x)); }); });
+    return {
+      cpf: cpf, id: id, gravado: gravado, servico: H.periodo(servico), periodo: api.horarioFolgaNoRascunho(id) || gravado,
+      extraFora: function (per) {
+        var saem = H.menos(fg, [H.faixa(per)]), r = [];
+        extras.forEach(function (x) { saem.forEach(function (s) { var c = H.cruza(x, s); if (c) r.push(c); }); });
+        return H.uniao(r).map(function (c) { var p = H.periodo(c); return [H.curta(p.hi), H.curta(p.hf)]; });
+      },
+      aplicar: function (per) { api.mudarHorarioFolga(id, cpf, per, gravado); }
+    };
+  }
+
   /* o pontual como está gravado (o banco diz se as horas dele foram contadas) */
   function pontualSalvo(cpf) {
     var api = ed();
@@ -180,5 +212,5 @@
 
   window.RosterWork.escalasPainelRemoverListas = { partesDe: partesDe, podeTirar: podeTirar, comParte: comParte, textoFolga: textoFolga,
     motivoNoRascunho: motivoNoRascunho, campoMotivo: campoMotivo, campoHorario: campoHorario, horarioDentro: horarioDentro,
-    pontualSalvo: pontualSalvo, tirarDoPontual: tirarDoPontual, itensQuem: itensQuem };
+    horarioDaFolga: horarioDaFolga, pontualSalvo: pontualSalvo, tirarDoPontual: tirarDoPontual, itensQuem: itensQuem };
 })();

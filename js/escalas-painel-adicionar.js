@@ -30,12 +30,15 @@
    também usa.
    O Adicionar estagiário (abrir({ estagiario: true }): a aba
    Estagiários do painel do dia) é a mesma sub-tela, só no dia, sem a
-   Unidade: a lista tem só quem participa de um estágio desta unidade
-   no dia, um grupo por estágio; o Adicionar neste dia não tem os
+   Unidade: o Estágio em cima (escalas-estagio-posto.js › estagio), a
+   lista só com quem participa do estágio escolhido, o horário só com
+   os campos (sem a barra) e o Posto (o rodízio ou os postos
+   escolhidos, escalas-estagio-posto.js › criar) no lugar do onde fica
+   e do banco de horas; o Adicionar neste dia não tem os
    estagiários (cada um entra pelo seu). Escolhido o
    estagiário, se o filtro da Escala esconde os estagiários, ele volta
    a mostrar. O dia vazio da grade dos estagiários abre aqui com quem
-   já vem escolhido (abrir({ cpf, estagiario: true })).
+   já vem escolhido (abrir({ cpf, estagiario: true })), no estágio dele.
    ============================================================ */
 (function () {
   'use strict';
@@ -104,6 +107,11 @@
       banco: 'sim', unidade: null, acumula: null, chaveAcumula: '' };
     var el = {}, pedido = 0, combo = null, onde = null, livres = null;
     var preset = (opcoes && opcoes.cpf) || null;            // quem já vem escolhido (uma vez só)
+    /* o estagiário: os estágios da unidade no dia, o escolhido (o primeiro) e o Posto de quem entra */
+    var estagios = estagiario ? ((api.dados() || {}).estagios_unidade || []) : [];
+    est.estagio = estagios.length ? estagios[0].id : null;
+    var posto = null;
+    function estagioEscolhido() { return estagios.filter(function (e) { return String(e.id) === String(est.estagio); })[0] || null; }
 
     /* a Unidade (só no dia): as unidades com alguém de horas livres; começa na do painel */
     function montarUnidades() {
@@ -129,14 +137,21 @@
     function preencherDia() {
       montarUnidades();
       if (!estagiario) { combo.preencher(listas().dia(livres, est.unidade)); return; }
-      /* o estagiário: um grupo por estágio da unidade no dia, com o nome dele em cima (de qualquer lotação) */
-      var itens = [], lista = [];
+      /* o estagiário: só quem participa do estágio escolhido, com o nome dele em cima (de qualquer lotação) */
+      var itens = [], e = estagioEscolhido();
       listas().unidadesDia(livres).forEach(function (u) { itens = itens.concat(listas().dia(livres, u.id)); });
-      ((api.dados() || {}).estagios_unidade || []).forEach(function (e) {
-        var deste = itens.filter(function (it) { return String(it.m.estagio_id) === String(e.id); });
-        if (deste.length) lista = lista.concat([{ titulo: e.nome }], deste);
-      });
-      combo.preencher(lista);
+      var deste = e ? itens.filter(function (it) { return String(it.m.estagio_id) === String(e.id); }) : [];
+      combo.preencher(deste.length ? [{ titulo: e.nome }].concat(deste) : []);
+    }
+    /* o Estágio: outro estágio limpa quem já estava escolhido (e o Posto dele) */
+    function desenharEstagio() {
+      RosterWork.escalasEstagioPosto.estagio(el.estagio, { estagios: estagios, escolhido: est.estagio, aoMudar: function (id) {
+        est.estagio = id;
+        est.item = null; est.mil = null; posto = null;
+        combo.mostrarAtual();
+        if (livres) preencherDia();
+        atualizar();
+      } });
     }
     /* no Adicionar estagiário, só quem participa de um estágio desta unidade no dia; no Adicionar militar, ninguém dos
        estágios */
@@ -157,6 +172,8 @@
       });
       if (!achado) return;
       est.unidade = achado.unidade;
+      /* o estagiário: o estágio dele */
+      if (estagiario && achado.item.m.estagio_id != null) { est.estagio = achado.item.m.estagio_id; desenharEstagio(); }
       preencherDia();
       escolher(achado.item);
       combo.mostrarAtual();   // o campo mostra quem já veio escolhido
@@ -185,6 +202,9 @@
       if (estagiario && RosterWork.escalasFiltros && RosterWork.escalasFiltros.mostrarSituacao) RosterWork.escalasFiltros.mostrarSituacao('estagio');
       if (onde) onde.reiniciar();
       if (est.como === 'dia') est.periodos = (m.livres || []).length ? m.livres.map(function (l) { return { hi: l.hi, hf: l.hf }; }) : [{ hi: '08:00', hf: '08:00' }];
+      /* o estagiário: o Posto de novo, no rodízio */
+      if (estagiario) posto = RosterWork.escalasEstagioPosto.criar(el.postoLugar, { linhas: m.estagio_funcoes || [], dados: api.dados(),
+        inicial: null, aoMudar: atualizar });
       atualizar();
     }
 
@@ -231,7 +251,8 @@
         militarRotulo: q('.escala-adicionar-militar-rotulo'),
         horario: q('.escala-adicionar-horario'), periodos: q('.escala-adicionar-periodos'),
         banco: q('.escala-adicionar-banco'), contabilizar: q('.escala-adicionar-contabilizar'),
-        info: q('.escala-adicionar-ciclo-info'), viagem: q('.escala-adicionar-viagem')
+        info: q('.escala-adicionar-ciclo-info'), viagem: q('.escala-adicionar-viagem'),
+        estagio: q('.escala-adicionar-estagio'), posto: q('.escala-adicionar-posto'), postoLugar: q('.escala-adicionar-posto-lugar')
       };
       el.unidadeVazio = el.unidade.querySelector('.campo-selecao-texto').textContent;
       /* o Onde fica: a caixa comum, no lugar marcado do molde */
@@ -241,8 +262,6 @@
         dados: function () { return api.dados(); },
         periodos: function () { return est.periodos; },
         cpf: function () { return est.mil && est.mil.cpf; },
-        /* o estagiário no dia: só O sistema distribui e as viaturas do estágio dele */
-        estagio: function () { return est.como === 'dia' && est.mil && est.mil.estagio ? est.mil.estagio_funcoes : null; },
         aoMudar: atualizar
       });
       combo = criarCombo(el.combo, {
@@ -258,6 +277,8 @@
         atualizar();
       } });
       if (el.barra) q('.escala-adicionar-regua').appendChild(el.barra.el);
+      /* o estagiário: o Estágio em cima, e o horário só com os campos (sem a barra) */
+      if (estagiario) { desenharEstagio(); mostra(q('.escala-adicionar-regua'), false); }
       el.marcarBanco = ligarRadios(el.banco, function (v) { est.banco = v; atualizar(); });
       el.acumula = q('.escala-adicionar-acumula');
       el.marcarAcumula = ligarRadios(el.acumula, function (v) { est.acumula = v; atualizar(); });
@@ -274,11 +295,12 @@
       if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
       var m = est.mil, como = est.como;
       mostra(el.quem, true);
+      mostra(el.estagio, estagiario);
       [].forEach.call(el.ajudas, function (a) { mostra(a, a.getAttribute('data-como') === (estagiario ? 'estagiario' : como)); });
       /* a Unidade e o rótulo do Militar só no dia (na guarnição e no estagiário, o campo fica como sempre) */
       mostra(el.unidadeCampo, como === 'dia' && !estagiario);
       mostra(el.militarRotulo, como === 'dia' && !estagiario);
-      ['horario', 'ondeBloco', 'acumula', 'banco', 'info'].forEach(function (k) { mostra(el[k], false); });
+      ['horario', 'ondeBloco', 'posto', 'acumula', 'banco', 'info'].forEach(function (k) { mostra(el[k], false); });
       nota(el.assume, m && m.assume ? (m.assume === 'chefe_socorro' ? msg().assumeChefe : msg().assumeOficial)(nomeDe(m), '') : '');
       notaViagem(el.viagem, m);
       if (!m) { api.aoVivo(null, false); return; }
@@ -321,6 +343,19 @@
         editavel: um
       });
       var conflito = est.periodos.some(emConflito) || sobrepoe;
+
+      /* o estagiário: o Posto no lugar do onde fica (sem o Acúmulo e o banco de horas: as horas são só registro); com o
+         Posto respondido e sem conflito, ele entra no rascunho com os postos escolhidos (o rodízio não guarda nada) */
+      if (estagiario) {
+        mostra(el.posto, true);
+        var prontoEst = !!posto && !posto.falta() && !conflito;
+        api.aoVivo(prontoEst ? function () {
+          var indices = posto.indices();
+          api.aplicarColocacao({ cpf: m.cpf, periodos: est.periodos, sistema: true, refazer: true, pontual: { contabilizar: false } });
+          RosterWork.escalasEstagioPosto.aplicar(m.cpf, indices, m.estagio_funcoes || [], api.dados());
+        } : null, !prontoEst);
+        return;
+      }
 
       /* onde fica: o sistema, a função escolhida ou no lugar de outro militar (a caixa comum) */
       mostra(el.ondeBloco, true);

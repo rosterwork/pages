@@ -1797,9 +1797,12 @@
           return quem(o.grad, o.nome) + ' mudou o dia de serviço de ' + (o.de || '') + ' para ' + (o.para || '')
             + (o.hi === o.hf ? '' : ', das ' + hh(o.hi) + ' às ' + hh(o.hf)) + '.';
         }
+        /* folga: com o motivo escrito no Dar folga, ele vem no fim ("Motivo: Dispensa.") */
         if (o.classe === 'folga') {
-          if (o.dia_inteiro || o.hi === o.hf) return quem(o.grad, o.nome) + ' está de folga o dia todo.';
-          return quem(o.grad, o.nome) + ' está de folga das ' + hh(o.hi) + ' às ' + hh(o.hf) + '.';
+          var motivo = String(o.motivo || '').trim();
+          var comMotivo = motivo ? ' Motivo: ' + motivo + (/[.!?]$/.test(motivo) ? '' : '.') : '';
+          if (o.dia_inteiro || o.hi === o.hf) return quem(o.grad, o.nome) + ' está de folga o dia todo.' + comMotivo;
+          return quem(o.grad, o.nome) + ' está de folga das ' + hh(o.hi) + ' às ' + hh(o.hf) + '.' + comMotivo;
         }
         /* troca: quem cumpre a escala de quem, os períodos (serviço inteiro: sem período) e a parte do E-protocolo
            (só quando a troca tem o número); cada dia é uma troca, sem citar outro dia */

@@ -152,7 +152,7 @@
 
   /* o que as ações (escalas-celula-editar-acoes.js) usam da caixa aberta */
   function contexto() {
-    return { a: aberto, dia: dia, fecharTudo: fecharTudo, abrirPainel: abrirPainel, abrirNovo: abrirNovo };
+    return { a: aberto, dia: dia, fecharTudo: fecharTudo, abrirPainel: abrirPainel };
   }
 
   function nomeDa(linha) {
@@ -250,7 +250,6 @@
       a.menu = menu;
       a.caixa.conteudo(menu);
     }
-    if (a.tipo === 'nome') A().aoMostrarMenu(contexto(), a.menu);
   }
 
   /* o que o menu precisa saber da pessoa no dia, pelo tipo da linha clicada (a mesma montagem das linhas do painel) */
@@ -432,14 +431,6 @@
     irPara(d, function () { abrirCaixa({ tipo: 'oficial', unidadeId: d.unidadeId, iso: d.iso, titulo: cpf }, peca, titulo); });
   }
 
-  /* depois do Adicionar neste dia: a caixa do militar que entrou abre quando o dia vier com ele, já no horário */
-  function abrirNovo(cpf) {
-    var d = dia;
-    if (!d) return;
-    aberto = { tipo: 'nome', unidadeId: d.unidadeId, iso: d.iso, cpf: cpf, linha: 'militar', novo: true, caixa: null };
-    acharDeNovo();
-  }
-
   /* fecha a caixa (modo: 'guardar', o que está concluído fica sem ler o dia de novo, porque o painel vai abrir nele;
      'largar', sai tudo, porque o rascunho já foi gravado ou descartado; 'desistir', o X e o Esc: o que o item aberto fez
      sai do rascunho; sem modo, o concluído fica) */
@@ -487,10 +478,7 @@
       : linhaDe(cel, a.cpf, a.linha, a.lancamento);
     /* o nome e a linha do que falta levam o pelotão junto (sem a linha do que falta, a caixa fica no pelotão) */
     var junto = cel && !a.fixa && peca !== pecaDoPelotao(cel) && (a.tipo === 'nome' || a.tipo === 'sobreaviso') ? [pecaDoPelotao(cel)] : [];
-    if (!a.caixa) {
-      if (peca && a.novo) abrirCaixa(a, peca, L().noDia(nomeDa(peca), diaMes(a.iso)), junto);
-      return;
-    }
+    if (!a.caixa) return;
     if (!peca) { fecharTudo(); return; }
     a.caixa.trocarPeca(peca, junto);
   }

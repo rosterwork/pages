@@ -444,6 +444,22 @@
   justify-self: end;
 }
 
+/* a vaga sem ninguém (o Pôr um militar aqui): sem o topo, o X no canto de cima, na linha dos rótulos Unidade e Militar
+   (o campo Militar vai até o fim), e o corpo com o mesmo espaço em cima e embaixo */
+.escala-linha--vaga {
+  position: relative;
+}
+
+.escala-linha--vaga > .escala-linha-fechar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.escala-linha--vaga > .escala-linha-corpo {
+  padding-top: 12px;
+}
+
 /* as perguntas do cartão, logo embaixo da linha e sem caixa (a moldura já é a caixa): o número vem do contador das
    sub-telas, que recomeça em cada cartão e só conta as perguntas à vista; com uma pergunta só, sem número */
 .escala-linha-corpo {
@@ -461,6 +477,16 @@
 }
 
 .escala-linha-corpo:not(:has(> .subtela-pergunta:not(.oculto) ~ .subtela-pergunta:not(.oculto))) > .subtela-pergunta > .rotulo-secao::before {
+  content: none;
+}
+
+/* na vaga sem ninguém, a Unidade e o Militar não têm título e não contam no número: só as outras perguntas se numeram,
+   e só quando são duas ou mais */
+.escala-linha--vaga .escala-linha-militar {
+  counter-increment: none;
+}
+
+.escala-linha--vaga > .escala-linha-corpo:not(:has(> .subtela-pergunta:not(.oculto, .escala-linha-militar) ~ .subtela-pergunta:not(.oculto, .escala-linha-militar))) > .subtela-pergunta > .rotulo-secao::before {
   content: none;
 }
 
@@ -572,6 +598,20 @@
 /* as vagas sem ninguém (só no Mudar o dia do serviço) entram entre as bolinhas como as outras */
 .escala-onde-fica-vagas {
   display: contents;
+}
+
+/* o Estágio e o Posto do estagiário (escalas-estagio-posto.js; na célula e no painel): a resposta escrita quando não há
+   escolha (um estágio ou um posto só), na altura da bolinha das opções, e as caixas dos postos embaixo do Escolher os
+   postos, recuadas até o texto dele */
+.escala-estagio-escrito {
+  display: block;
+  padding: 4px 8px;
+  font-size: var(--fonte-padrao);
+  color: var(--texto);
+}
+
+.escala-estagio-posto-lista {
+  padding-left: 24px;
 }
 
 /* ---------- Remanejar militar ---------- */
@@ -732,6 +772,14 @@
   html[data-celular] .escala-linha-fechar {
     min-width: var(--toque-altura-celular);
     min-height: var(--toque-altura-celular);
+  }
+
+  /* na vaga sem ninguém, o X no canto de cima fica do tamanho do computador (crescido, cobriria o campo Militar); o
+     toque é a área de 44 do botão discreto */
+  html[data-celular] .escala-linha--vaga > .escala-linha-fechar {
+    position: absolute;
+    min-width: 0;
+    min-height: 0;
   }
 
   /* o menu da linha: a linha na altura do dedo (ela inteira abre o menu) e o lápis com a área de toque */

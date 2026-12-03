@@ -2,16 +2,18 @@
    ESCALAS — o cartão da linha do Dia (o menu do lápis; só admin)
    Uma moldura no lugar da linha, na coluna dela (a função continua à
    esquerda e a linha não sai da ordem): no topo, a própria linha com o
-   X que fecha (um aberto por vez); embaixo, as perguntas sem caixa,
+   X que fecha (um aberto por vez; na vaga sem ninguém, sem o topo e
+   com o X no canto de cima); embaixo, as perguntas sem caixa,
    numeradas só quando são duas ou mais (REGRAS §4 ›
    Ações e perguntas), pelo item do menu da linha
    (escalas-painel-linha-menu.js):
    - quem (Pôr outro no lugar dele, Pôr um militar aqui): o militar
      desta função (só quem já está de serviço aqui no dia) e o horário
      nesta função. Na vaga sem ninguém (Pôr um militar aqui), o Quem
-     cobre (escalas-painel-linha-cobrir.js): a Unidade e o Militar, e
-     as perguntas de quem não está de serviço neste dia; quem já está
-     segue como sempre;
+     cobre (escalas-painel-linha-cobrir.js): a Unidade e o Militar, sem
+     título, o Horário sempre à vista (dentro das horas que valem para
+     quem cobre) e as perguntas de quem não está de serviço neste dia;
+     quem já está segue como sempre;
    - horario (Mudar o horário nesta função): só o horário dele nesta
      função;
    - funcao (Mudar para outra função, Pôr numa função): Para qual
@@ -97,11 +99,19 @@
     var pedido = 0, onde = null, cobrir = null;   // cobrir = o Quem cobre da vaga sem ninguém
     var q = function (s) { return el.querySelector(s); };
 
-    /* o topo: a própria linha da lista (o militar e o horário; a função continua à esquerda, fora da moldura) com o X */
-    var pessoa = linhaLista.querySelector('.escala-edicao-pessoa'), horas = linhaLista.querySelector('.escala-distribuicao-horas');
-    if (pessoa) q('.escala-linha-pessoa').appendChild(pessoa.cloneNode(true));
-    if (horas) q('.escala-linha-horas').appendChild(horas.cloneNode(true));
-    q('.escala-linha-fechar').addEventListener('click', function () { if (aberto && aberto.el === el) fechar(); });
+    /* o topo: a própria linha da lista (o militar e o horário; a função continua à esquerda, fora da moldura) com o X. Na
+       vaga sem ninguém (o Pôr um militar aqui), sem o topo: o horário está no Horário e o X vai para o canto de cima */
+    var naVaga = modo === 'quem' && cfg.tipo === 'vaga' && !eu, botaoFechar = q('.escala-linha-fechar');
+    if (naVaga) {
+      el.classList.add('escala-linha--vaga');
+      el.insertBefore(botaoFechar, el.firstChild);
+      mostra(q('.escala-linha-topo'), false);
+    } else {
+      var pessoa = linhaLista.querySelector('.escala-edicao-pessoa'), horas = linhaLista.querySelector('.escala-distribuicao-horas');
+      if (pessoa) q('.escala-linha-pessoa').appendChild(pessoa.cloneNode(true));
+      if (horas) q('.escala-linha-horas').appendChild(horas.cloneNode(true));
+    }
+    botaoFechar.addEventListener('click', function () { if (aberto && aberto.el === el) fechar(); });
     mostra(q('.escala-linha-militar'), modo === 'quem');
     mostra(q('.escala-linha-horario'), modo !== 'funcao');
     mostra(q('.escala-linha-para'), modo === 'funcao');
@@ -134,7 +144,8 @@
       /* a vaga sem ninguém: o Quem cobre (quem já está de serviço neste dia volta para cá, pelo escolher) */
       if (cfg.tipo === 'vaga' && !eu) {
         cobrir = RosterWork.escalasPainelLinhaCobrir.criar({ q: q, cfg: cfg, original: alvo.original, unidadeNome: unidadeNome,
-          aoDoDia: escolher, aoMudar: atualizar, sair: sairParaExtra });
+          periodos: function () { return est.periodos; }, aoDoDia: escolher, aoQuem: horarioDeQuemCobre, aoMudar: atualizar,
+          sair: sairParaExtra });
         return;
       }
       var inp = q('.escala-linha-combo input'), menu = q('.escala-linha-combo .dropdown-menu');
@@ -171,6 +182,13 @@
 
     /* na vaga sem ninguém, quem ainda não está de serviço neste dia (ou ninguém escolhido): responde o Quem cobre */
     function peloCobrir() { return !!cobrir && cobrir.jeito() !== 'dia'; }
+
+    /* mudou quem cobre (de folga, de outra unidade ou ninguém): o Horário volta às horas que valem para ele */
+    function horarioDeQuemCobre() {
+      est.periodos = cobrir.janelas().map(copiar);
+      montarHora();
+      atualizar();
+    }
 
     /* de folga, entra pela Extrajornada (pediu o dia): o que este cartão já tinha posto sai, ele fecha e a aba Extrajornada
        do painel abre */
@@ -238,27 +256,39 @@
 
     /* ---------- o horário nesta função ---------- */
 
+    /* as horas que dá para escolher: quem cobre a vaga sem estar de serviço no dia (ou ninguém escolhido), as que valem
+       para ele (cobrir.janelas); os outros, as do serviço dele no dia (sem serviço, o dia todo) */
+    function opcoesDaHora() {
+      if (peloCobrir()) return H.opcoesHoras(cobrir.janelas());
+      var cpf = est.c ? est.c.cpf : eu ? eu.cpf : null, mil = cpf ? api.militarDoDia(cpf) : null;
+      return H.opcoesHoras(mil && mil.janelas.length ? mil.janelas : null);
+    }
+    /* as horas ainda fora do Horário onde cabe mais um horário (o Adicionar horário) */
+    function horasLivres() {
+      var base = peloCobrir() ? cobrir.janelas().map(H.faixa) : [[0, 1440]];
+      return H.menos(base, H.uniao(est.periodos.map(H.faixa)));
+    }
+
     function montarHora() {
       var lugar = q('.escala-linha-periodos');
       lugar.textContent = '';
-      var cpf = est.c ? est.c.cpf : eu ? eu.cpf : null;
-      var mil = cpf ? api.militarDoDia(cpf) : null, opc = H.opcoesHoras(mil && mil.janelas.length ? mil.janelas : null);
-      var diaTodo = H.uniao(est.periodos.map(H.faixa)).reduce(function (s, f) { return s + f[1] - f[0]; }, 0) >= 1440;
-      var sobrepoe = sobrepostos();
+      var opc = opcoesDaHora();
+      var diaTodo = minutos(H.uniao(est.periodos.map(H.faixa))) >= 1440, livres = horasLivres().length > 0;
+      var errado = sobrepostos() || foraDasHoras();
       est.periodos.forEach(function (per, i) {
         var linha = RosterWork.horario.linha({
-          hi: per.hi, hf: per.hf, opcoes: opc, erro: sobrepoe,
+          hi: per.hi, hf: per.hf, opcoes: opc, erro: errado,
           aoInicio: function (h) { per.hi = h; montarHora(); atualizar(); },
           aoFim: function (h) { per.hf = h; montarHora(); atualizar(); },
           aoRemover: est.periodos.length > 1 ? function () { est.periodos.splice(i, 1); montarHora(); atualizar(); } : null,
-          aoAdicionar: i === 0 && !diaTodo ? adicionarPeriodo : null,
+          aoAdicionar: i === 0 && !diaTodo && livres ? adicionarPeriodo : null,
           adicionarDesligado: i === 0 && diaTodo ? L().diaTodoDica : null
         });
         if (linha) lugar.appendChild(linha);
       });
     }
     function adicionarPeriodo() {
-      var livres = H.menos([[0, 1440]], H.uniao(est.periodos.map(H.faixa)));
+      var livres = horasLivres();
       if (!livres.length) return;
       var fimUltimo = H.faixa(est.periodos[est.periodos.length - 1])[1];
       var g = livres.filter(function (x) { return x[0] >= fimUltimo; })[0] || livres[0];
@@ -271,10 +301,21 @@
 
     function mudouQuem() { return !!alvo && !!est.item && (!alvo.m || est.item.cpf !== alvo.m.cpf); }
     function mudouHora() { return !!alvo && JSON.stringify(est.periodos) !== JSON.stringify(alvo.original); }
+    /* os minutos de uma lista de faixas */
+    function minutos(fs) { return fs.reduce(function (s, f) { return s + f[1] - f[0]; }, 0); }
     /* os horários escolhidos se cruzam entre si */
     function sobrepostos() {
-      var js = est.periodos.map(H.faixa), soma = function (l) { return l.reduce(function (s, f) { return s + f[1] - f[0]; }, 0); };
-      return soma(H.uniao(js)) !== soma(js);
+      var js = est.periodos.map(H.faixa);
+      return minutos(H.uniao(js)) !== minutos(js);
+    }
+    /* na vaga sem ninguém, o Horário de quem cobre (sem estar de serviço no dia) sai das horas que valem para ele */
+    function foraDasHoras() {
+      if (!peloCobrir()) return false;
+      var meu = H.uniao(est.periodos.map(H.faixa)), dentro = [];
+      cobrir.janelas().map(H.faixa).forEach(function (j) {
+        meu.forEach(function (f) { var x = H.cruza(f, j); if (x) dentro.push(x); });
+      });
+      return minutos(H.uniao(dentro)) !== minutos(meu);
     }
 
     /* uma nota do cartão; alerta = o efeito que pede atenção (o dia abaixo do mínimo) */
@@ -287,8 +328,7 @@
     function atualizar() {
       if (RosterWork.fecharDropdowns && modo !== 'funcao') RosterWork.fecharDropdowns();
       if (cobrir) cobrir.desenhar();
-      /* na vaga sem ninguém, o horário é só de quem já está de serviço neste dia (os outros cobrem a vaga inteira) */
-      mostra(q('.escala-linha-horario'), modo !== 'funcao' && (!cobrir || cobrir.horario()));
+      mostra(q('.escala-linha-horario'), modo !== 'funcao');
       mostra(q('.escala-linha-conferindo'), est.conferindo);
       nota(q('.escala-linha-nao-pode'), est.naoPode);
       desenharDeixa();
@@ -365,7 +405,11 @@
     function falta() {
       if (est.conferindo) return 'conferindo';
       if (est.naoPode) return q(modo === 'funcao' ? '.escala-linha-para' : '.escala-linha-militar');
-      if (peloCobrir()) return cobrir.jeito() && !cobrir.pronto() ? (semResposta() || q('.escala-linha-dia-folga')) : null;
+      if (peloCobrir()) {
+        if (!cobrir.jeito()) return null;
+        if (sobrepostos() || foraDasHoras()) return q('.escala-linha-horario');
+        return cobrir.pronto() ? null : (semResposta() || q('.escala-linha-dia-folga'));
+      }
       if (!alvo || !est.item) return null;
       if (sobrepostos()) return q('.escala-linha-horario');
       if (mudouQuem() && est.c) {

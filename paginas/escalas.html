@@ -705,24 +705,48 @@
   </div>
 </template>
 
-<!-- a caixa 2 do Mudar onde fica (o estagiário): uma caixa de marcar por posto do estágio dele (as do tpl-escala-marcar,
-     o texto vem do JS); todas marcadas, o sistema distribui -->
+<!-- a caixa 2 do Mudar onde fica (o estagiário): o Posto (molde tpl-escala-estagio-posto, escalas-estagio-posto.js),
+     com a escolha dele no dia -->
 <template id="tpl-escala-celula-onde">
-  <div class="escala-celula-onde">
-    <div class="escala-marcar-lista"></div>
+  <div class="escala-celula-perguntas escala-celula-onde">
+    <div class="campo">
+      <span class="campo-rotulo">Posto</span>
+      <div class="escala-celula-onde-posto"></div>
+    </div>
   </div>
 </template>
 
-<!-- a caixa 2 do Adicionar estagiário (o pelotão, na Escala e na página Estágios): com mais de um estágio na unidade no dia,
-     a escolha do estágio em cima (as bolinhas do tpl-escala-onde-fica-vaga, o texto vem do JS); embaixo, o campo de quem
-     participa do estágio escolhido -->
+<!-- a caixa 2 do Adicionar estagiário (o pelotão, na Escala e na página Estágios): o Estágio (as bolinhas do
+     tpl-escala-onde-fica-vaga ou, com um só, o nome; escalas-estagio-posto.js › estagio), o Militar (quem participa do
+     estágio escolhido) e, escolhido ele, o Horário (os campos do Adicionar neste dia, no cartão tpl-escala-celula-cartao)
+     e o Posto (molde tpl-escala-estagio-posto) -->
 <template id="tpl-escala-celula-estagiario">
-  <div class="escala-celula-estagiario">
-    <div class="escala-celula-estagios oculto"></div>
-    <div class="dropdown campo-combo escala-celula-adicionar">
-      <input class="campo-entrada campo-entrada--pequeno" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Adicionar estagiário" />
-      <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
-      <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Estagiários"></div>
+  <div class="escala-celula-perguntas escala-celula-estagiario">
+    <div class="campo escala-celula-estagiario-estagio">
+      <span class="campo-rotulo">Estágio</span>
+      <span class="escala-estagio-escrito oculto"></span>
+      <div class="escala-marcar-lista escala-estagio-lista"></div>
+    </div>
+    <div class="campo">
+      <span class="campo-rotulo">Militar</span>
+      <div class="dropdown campo-combo escala-celula-adicionar">
+        <input class="campo-entrada campo-entrada--pequeno" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Militar" />
+        <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+        <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Estagiários"></div>
+      </div>
+    </div>
+    <!-- quem tem autorização de viagem no dia (não impede: o dia fica com o erro vermelho) -->
+    <div class="nota nota--erro escala-celula-adicionar-viagem oculto">
+      <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
+      <span class="nota-texto"></span>
+    </div>
+    <div class="campo escala-celula-estagiario-horario oculto">
+      <span class="campo-rotulo">Horário</span>
+      <div class="escala-celula-adicionar-entrada"></div>
+    </div>
+    <div class="campo escala-celula-estagiario-posto oculto">
+      <span class="campo-rotulo">Posto</span>
+      <div class="escala-celula-estagiario-posto-lugar"></div>
     </div>
   </div>
 </template>

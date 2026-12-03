@@ -67,27 +67,6 @@
   gap: 4px;
 }
 
-/* a caixa 2 do estagiário: no Mudar onde fica, as caixas de marcar dos postos; no Adicionar estagiário, a escolha do
-   estágio (as bolinhas, com mais de um no dia) em cima do campo de quem entra */
-.escala-celula-onde,
-.escala-celula-estagiario {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 4px;
-}
-
-.escala-celula-estagios {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.escala-celula-estagios .geral-opcao {
-  min-height: 24px;
-  font-size: 12px;
-}
-
 /* a pergunta do banco de horas: a frase e as duas respostas (e a do remanejado, onde ele está, Devolver ou Tirar do dia, e
    a de quem veio de outro dia, de onde veio e as três respostas: a primeira da caixa, sem o traço de cima) */
 .escala-celula-pergunta {
@@ -105,9 +84,10 @@
   border-top: 0;
 }
 
-/* a pergunta que falta (o clique fora com a resposta pela metade): a borda e o fundo de erro da caixa numerada
-   (.grupo-caixa--erro); a frase vem embaixo, na nota de erro */
-.escala-celula-pergunta.escala-celula-pergunta--falta {
+/* a pergunta que falta (o clique fora com a resposta pela metade; no estagiário, o Posto sem nenhum posto marcado): a
+   borda e o fundo de erro da caixa numerada (.grupo-caixa--erro); a frase vem embaixo, na nota de erro */
+.escala-celula-pergunta.escala-celula-pergunta--falta,
+.escala-estagio-posto.escala-celula-pergunta--falta {
   padding: 8px;
   background-color: var(--erro-fundo);
   border: 1px solid var(--erro);
@@ -129,8 +109,10 @@
   font-size: 12px;
 }
 
-/* as perguntas do painel (a guarnição, a folga e a mudança), o Adicionar à guarnição e o campo do Oficial de Área do
-   título (com as perguntas embaixo: se quem entra sai do pelotão e o banco de horas de quem sai), sem a moldura delas */
+/* as perguntas do painel (a guarnição, a folga e a mudança), o Adicionar à guarnição, o campo do Oficial de Área do
+   título (com as perguntas embaixo: se quem entra sai do pelotão e o banco de horas de quem sai) e as do estagiário (o
+   Adicionar estagiário e o Mudar onde fica: o Estágio, o Militar, o Horário e o Posto, cada uma com o rótulo), sem a
+   moldura delas */
 .escala-celula-perguntas,
 .escala-celula-guarnicao,
 .escala-celula-oficial-campo {

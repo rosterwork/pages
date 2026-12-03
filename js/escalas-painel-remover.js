@@ -36,6 +36,9 @@
      (com as perguntas de sempre, as mesmas do analisarDoDia); quem veio
      de outro dia, do analisarMudanca(cpf), com as três respostas da
      sub-tela.
+   - horarioDaFolga(f, linha): o Mudar o horário da folga do menu da
+     linha da folga, o Horário dela embaixo da linha (o mesmo cálculo da
+     célula, escalas-painel-remover-listas.js › horarioDaFolga).
    - Na sub-tela, a folga começa no Não descontar (primeiro); o
      pontual, no Tirar as horas (no Corrigir, saindo só uma parte).
    Sem botão próprio: a resposta completa entra no rascunho do Dia ao
@@ -639,7 +642,37 @@
     pergunta = { el: el, vivo: a.tipo === 'folga' };
   }
 
-  window.RosterWork.escalasPainelRemover = { abrir: abrir, doDia: doDia, analisarDoDia: analisarDoDia,
+  /* o Mudar o horário da folga, embaixo da linha da folga (f = a linha dela no dia; o mesmo cálculo da caixa da célula,
+     escalas-painel-remover-listas.js › horarioDaFolga): o Horário dela, já com o de agora; cada campo mudado vai ao
+     rascunho ao vivo; fora do serviço dele, os campos vermelhos e a frase (nada vai e o Salvar espera); com extra dele
+     nas horas que saem da folga, o aviso do Cancelar a folga. Fica aberta até outra ação; o Cancelar volta ao que era */
+  function horarioDaFolga(f, linha) {
+    fecharPergunta('guardar');
+    var api = ed(), h = R().horarioDaFolga(f), el = h && linha ? RosterWork.tpl('tpl-escala-folga-horario') : null;
+    if (!el) return;
+    var q = function (s) { return el.querySelector(s); }, periodo = copiar(h.periodo), errado = false;
+    api.comecarVivo();
+    var montar = function () {
+      var lugar = q('.escala-folga-horario-periodo'), extra = errado ? [] : h.extraFora(periodo);
+      lugar.textContent = '';
+      R().campoHorario(lugar, h.servico, periodo, function (novo) {
+        periodo = novo;
+        errado = !R().horarioDentro(h.servico, periodo);
+        api.aoVivo(errado ? null : function () { h.aplicar(periodo); }, errado);
+        montar();
+      });
+      q('.escala-folga-horario-erro').classList.toggle('oculto', !errado);
+      q('.escala-folga-horario-erro .nota-texto').textContent = errado ? L().folgaHorarioErrado : '';
+      q('.escala-folga-horario-extra').classList.toggle('oculto', !extra.length);
+      q('.escala-folga-horario-extra .nota-texto').textContent = extra.length ? msg().cancelarFolgaExtra(extra) : '';
+    };
+    montar();
+    q('.escala-folga-horario-cancelar').addEventListener('click', function () { api.aoVivo(null, false); fecharPergunta('largar'); });
+    linha.insertAdjacentElement('afterend', el);
+    pergunta = { el: el, vivo: true };
+  }
+
+  window.RosterWork.escalasPainelRemover = { abrir: abrir, doDia: doDia, horarioDaFolga: horarioDaFolga, analisarDoDia: analisarDoDia,
     analisarRemanejado: analisarRemanejado, analisarMudanca: analisarMudanca, analisarFolgaDaMudanca: analisarFolgaDaMudanca,
     fecharPergunta: fecharPergunta,
     /* o menu da linha mostra o Remover do dia só com algo que sai por aqui (a extra muda na Extrajornada) */

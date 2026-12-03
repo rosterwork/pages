@@ -59,7 +59,9 @@
    aba Funções), o Devolver; quem saiu da guarnição (a linha riscada da
    caixa Saiu da guarnição), o Mudar a saída e o Cancelar a saída. No
    De folga e na linha riscada da célula (uma por folga e por
-   mudança de dia): Cancelar a folga, ou Desfazer a mudança (a folga
+   mudança de dia): Cancelar a folga e Mudar o horário da folga (o
+   Horário dela embaixo da linha; na célula, na caixa 2), ou Desfazer
+   a mudança (a folga
    que veio da mudança de dia), na hora, com o Desfazer (com a extra
    dele por cima da folga, o Cancelar a folga confirma antes, com o
    texto da página Folgas); na da mudança,
@@ -266,6 +268,9 @@
     } else if (cfg.tipo === 'folga') {
       var mudanca = !!(cfg.folga && cfg.folga.mudanca);
       r['cancelar-folga'] = !mudanca;
+      /* o horário da folga muda (num horário de serviço só: escalas-painel-remover-listas.js › horarioDaFolga) */
+      r['horario-folga'] = !mudanca && !!RosterWork.escalasPainelRemoverListas
+        && !!RosterWork.escalasPainelRemoverListas.horarioDaFolga(cfg.folga);
       r['desfazer-mudanca'] = mudanca;
       /* a mudança também vai para outra data (sem outra folga dele no dia: o banco não muda o pedaço que sobra dela) ou
          vira folga nos dois dias */
@@ -417,7 +422,7 @@
       if (R && R.mudaParte(cpf, fora)) { R.abrir({ cpf: cpf, parte: true, fora: fora }); return; }
       RosterWork.escalasPainelHorarioDia.abrir({ cpf: cpf });
     },
-    'onde-estagio': function (cfg) { RosterWork.escalasPainelOnde.abrirEstagio({ cpf: cfg.militar.cpf }); },
+    'onde-estagio': function (cfg) { RosterWork.escalasEstagioPosto.abrirMudar({ cpf: cfg.militar.cpf }); },
     'mudar-dia': function (cfg) { RosterWork.escalasPainelMudarDia.abrir({ cpf: cfg.militar.cpf }); },
     'mudar-unidade': function (cfg) { RosterWork.escalasPainelRemanejar.abrir({ cpf: cfg.militar.cpf }); },
     'oficial-area': function (cfg) { RosterWork.escalasCelulaOficial.perguntarNaLinha(cfg.militar.cpf, cfg.linha); },
@@ -443,6 +448,8 @@
     'mudar-entrada': function (cfg) { RosterWork.escalasPainelMudarEntrada.perguntar(cfg.militar, cfg.linha); },
     'cancelar-entrada': function (cfg) { RosterWork.escalasPainelMudarEntrada.cancelar(cfg.militar); },
     'cancelar-folga': cancelarFolga,
+    /* o Mudar o horário da folga: o Horário dela embaixo da linha (escalas-painel-remover.js) */
+    'horario-folga': function (cfg) { RosterWork.escalasPainelRemover.horarioDaFolga(cfg.folga, cfg.linha); },
     'desfazer-mudanca': desfazerMudanca,
     /* a linha da mudança, pelo dia de antes: o Mudar o dia com a mudança (a sub-tela) e o Dar folga (embaixo da linha) */
     'mudar-mudanca': function (cfg) {

@@ -40,7 +40,8 @@
    (escalas-rascunho-dias.js) e volta quando ele é aberto de novo, e
    o Salvar grava todos os dias (fechar o painel pergunta antes). Rascunho:
    { ajustes, pontuais, estornar, folgas, folgas_cancelar,
-   observacoes, abertas (as funções abertas sem ninguém, só na
+   folgas_horario ([{ id, cpf, hi, hf }]: o horário novo de uma folga
+   gravada no dia, o Mudar o horário da folga), observacoes, abertas (as funções abertas sem ninguém, só na
    prévia: salvas vazias, somem), remanejar, devolver, mudar_dia
    ([{ cpf, de, para, periodos, onde }]: o serviço pelo ciclo passa
    daqui para outro dia ou, com "de", de outro dia para este (a Folga
@@ -241,7 +242,7 @@
   function mudaAEscala() {
     if (!rasc || !base) return false;
     return !!rasc.automatico || !mesmosAjustes(base.ajustes, rasc.ajustes) || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0
-      || rasc.folgas_cancelar.length > 0 || rasc.abertas.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0
+      || rasc.folgas_cancelar.length > 0 || rasc.folgas_horario.length > 0 || rasc.abertas.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0
       || comMudancaDeDia() || difMantidos() > 0;
   }
   /* o rascunho mudou o dia gravado? (a escala ou as observações) */
@@ -254,7 +255,7 @@
   function novoRascunho() {
     rasc = { ajustes: copiar(base.ajustes), pontuais: copiar(base.pontuais), estagio_onde: copiar(base.estagio_onde || {}),
       postos_mantidos: copiar(base.postos_mantidos || []),
-      estornar: [], folgas: [], folgas_cancelar: [],
+      estornar: [], folgas: [], folgas_cancelar: [], folgas_horario: [],
       observacoes: { adicionar: [], remover: [] }, abertas: [], remanejar: [], devolver: [],
       mudar_dia: [], desfazer_mudanca: [], tirar_mudanca: [], remarcar_mudanca: [] };
   }
@@ -288,6 +289,9 @@
     if (difOnde() > 0) r.estagio_onde = ondeMudou();
     if (difMantidos() > 0) r.postos_mantidos = copiar(rasc.postos_mantidos);
     if (rasc.folgas_cancelar.length) r.folgas_cancelar = rasc.folgas_cancelar;
+    if (rasc.folgas_horario.length) {
+      r.folgas_horario = rasc.folgas_horario.map(function (x) { return { id: x.id, hi: x.hi, hf: x.hf }; });
+    }
     if (rasc.abertas.length) r.abertas = rasc.abertas;
     if (rasc.remanejar.length) {
       r.remanejar = rasc.remanejar.map(function (x) {
@@ -601,6 +605,20 @@
   /* Cancelar folga (a folga no dia): a folga sai e o militar volta ao serviço; o desfazer a dá de novo igual */
   function cancelarFolga(id) {
     if (rasc.folgas_cancelar.indexOf(id) < 0) rasc.folgas_cancelar.push(id);
+  }
+
+  /* Mudar o horário da folga (a folga gravada no dia, id = o lançamento dela): o horário novo (periodo); o gravado
+     (gravado = { hi, hf }) tira a mudança. As colocações manuais dele nas horas da folga saem */
+  function mudarHorarioFolga(id, cpf, periodo, gravado) {
+    rasc.folgas_horario = rasc.folgas_horario.filter(function (x) { return x.id !== id; });
+    if (gravado && gravado.hi === periodo.hi && gravado.hf === periodo.hf) return;
+    rasc.folgas_horario.push({ id: id, cpf: cpf, hi: periodo.hi, hf: periodo.hf });
+    cortarAjustes(cpf, [faixa(periodo)]);
+  }
+  /* o horário da folga no rascunho (null: o gravado) */
+  function horarioFolgaNoRascunho(id) {
+    var x = rasc && rasc.folgas_horario.filter(function (h) { return h.id === id; })[0];
+    return x ? { hi: x.hi, hf: x.hf } : null;
   }
 
   /* os ajustes manuais do militar nos postos desta unidade (aqui = true) ou nos das outras (aqui = false) saem */
@@ -2193,7 +2211,7 @@
   function refazDistribuicao() {
     if (!rasc || !base) return false;
     return !!rasc.automatico || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0 || rasc.folgas_cancelar.length > 0
-      || rasc.remanejar.length > 0 || rasc.devolver.length > 0 || comMudancaDeDia() || difMantidos() > 0;
+      || rasc.folgas_horario.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0 || comMudancaDeDia() || difMantidos() > 0;
   }
   /* gravar este rascunho muda a escala do dia, e o banco refaz os dias seguintes? (o rodízio conta o que cada um fez no
      dia: as funções, além de tudo o que refaz a distribuição; escrever uma observação, não) */
@@ -2205,8 +2223,10 @@
   function previaDia() {
     var r = copiar(paraSalvar());
     if (rasc.abertas.length) r.abertas = copiar(rasc.abertas);
-    /* o motivo do remanejamento não muda a escala: fica fora (escrever não refaz a prévia) */
+    /* o motivo do remanejamento e as observações não mudam a escala: ficam fora (escrever não refaz a prévia, e a nota
+       nova não volta na leitura dela: a lista a põe do rascunho, caixaObservacoes) */
     if (r.remanejar) r.remanejar.forEach(function (x) { delete x.motivo; });
+    delete r.observacoes;
     return r;
   }
   /* o que vai ao banco: o rascunho e o dia como a tela leu ("antes": se mudou depois, nada é gravado) */
@@ -2370,6 +2390,10 @@
       aplicarMilitar: aplicarMilitar,
       darFolga: darFolga,
       cancelarFolga: cancelarFolga,
+      mudarHorarioFolga: mudarHorarioFolga,
+      horarioFolgaNoRascunho: horarioFolgaNoRascunho,
+      /* as folgas do dia gravado (sem o rascunho): o Mudar o horário da folga compara com elas */
+      folgasGravadas: function () { return ((base && base.dados) || {}).folgas || []; },
       remanejar: remanejar,
       devolverRemanejado: devolverRemanejado,
       largarRemanejado: largarRemanejado,

@@ -5,9 +5,10 @@
    - na caixa 2: Mudar o horário do serviço (escalas-painel-horario-dia
      › criar), Mudar o dia do serviço (escalas-painel-mudar-dia ›
      criar), Mudar de unidade neste dia (escalas-painel-remanejar ›
-     criar, no Enviar), Mudar onde fica do estagiário (escalas-painel-onde ›
-     estagio), Dar folga neste dia (num horário de serviço só, com o
-     Horário dela) e Remover deste dia (escalas-painel-
+     criar, no Enviar), Mudar onde fica do estagiário (o Posto,
+     escalas-estagio-posto.js), Mudar o horário da folga da linha riscada (escalas-
+     painel-remover-listas › horarioDaFolga), Dar folga neste dia (num
+     horário de serviço só, com o Horário dela) e Remover deste dia (escalas-painel-
      remover › analisarDoDia), o Devolver e o Remover deste dia do
      remanejado (escalas-painel-remover › analisarRemanejado: onde ele
      está, Devolver ou Tirar do dia), o Remover deste dia de quem veio
@@ -43,7 +44,9 @@
      dia, ao vivo, nas horas livres, e a linha dele aparece na célula na
      hora; a caixa continua com o horário e o banco de horas, com o
      Contabilizar marcado; o mesmo no nome em vermelho do Fora da
-     escala, já com ele), Adicionar à guarnição
+     escala, já com ele), Adicionar estagiário (o Estágio, o Militar e,
+     escolhido ele, que entra na hora como no Adicionar neste dia, o
+     Horário e o Posto, escalas-estagio-posto.js), Adicionar à guarnição
      (escalas-painel-adicionar › lerGuarnicao e desenharGuarnicao; o
      mesmo no nome em vermelho do Fora da escala, escalas-celula-fora.js),
      Adicionar extra neste dia (escalas-celula-extra.js), Trazer de
@@ -84,6 +87,9 @@
 
   function vivo(a) { if (!a.vivo) { a.vivo = true; api().comecarVivo(); } }
 
+  /* quem está entrando no dia pela caixa (o Adicionar neste dia e o Adicionar estagiário: o horário na mesma caixa) */
+  function entrando(a) { return !!a && (a.acao === 'neste-dia' || a.acao === 'estagiario'); }
+
   /* a resposta está pela metade? (o horário fora de onde ele pode ficar, a pergunta do pontual sem resposta, a do
      Oficial de Área que vem de um pelotão, se sai de lá ou fica nas duas, escalas-celula-oficial.js, ou, nas perguntas do
      painel, o Mudar o dia, o Mudar de unidade e o Trazer, depois da primeira resposta, uma que falta ou a recusa do
@@ -94,11 +100,14 @@
       return !c.ok || (c.pergunta && !a.sessao.est.banco);
     }
     if (a.perguntas) return a.perguntas.pelaMetade();
+    /* o Posto do estagiário: Escolher os postos sem nenhum marcado */
+    if (a.acao === 'estagiario' || a.acao === 'onde') return !!a.posto && a.posto.falta();
     /* quem veio de outro dia: sem nenhuma das três respostas */
     if (a.acao === 'mudanca') return !a.mudancaFazer;
     /* o remanejado: sem Devolver nem Tirar do dia, ou o Tirar do pontual sem resposta */
     if (a.acao === 'remanejado') return !a.remanFazer || (a.remanFazer === 'tirar' && !!a.remocao && a.remocao.tipo === 'pontual' && !a.escolha);
-    return (!!a.remocao && a.remocao.tipo === 'pontual' && !a.escolha) || !!a.origemFalta || (a.acao === 'remover' && !!a.horarioErrado);
+    return (!!a.remocao && a.remocao.tipo === 'pontual' && !a.escolha) || !!a.origemFalta
+      || ((a.acao === 'remover' || a.acao === 'horario-folga') && !!a.horarioErrado);
   }
 
   /* o item termina: o que está concluído fica no rascunho (um passo do desfazer) e o dia é lido de novo com ele; o que
@@ -114,10 +123,10 @@
     if (acao === 'remover-guarnicao' || acao === 'mudar-saida' || acao === 'mudar-guarnicao' || acao === 'mudar-entrada') {
       RW.escalasPainelCiclo.fecharPergunta(modo === 'largar' || desistir ? modo : 'guardar');
     }
-    var metade = tinha && (desistir || ((acao === 'horario' || acao === 'remanejado' || acao === 'mudanca' || !!a.perguntas
-      || !!a.remocao || !!a.origemFalta) && pelaMetade(a)));
-    /* quem estava entrando pelo Adicionar neste dia: a linha dele, posta na célula na hora, sai */
-    if (desistir && acao === 'neste-dia' && a.escolhido) RW.escalasDiaNaGrade.tirarNova(a.unidadeId, a.iso, a.escolhido.cpf);
+    var metade = tinha && (desistir || ((acao === 'horario' || acao === 'remanejado' || acao === 'mudanca' || acao === 'horario-folga'
+      || acao === 'estagiario' || acao === 'onde' || !!a.perguntas || !!a.remocao || !!a.origemFalta) && pelaMetade(a)));
+    /* quem estava entrando pelo Adicionar neste dia (ou estagiário): a linha dele, posta na célula na hora, sai */
+    if (desistir && entrando(a) && a.escolhido) RW.escalasDiaNaGrade.tirarNova(a.unidadeId, a.iso, a.escolhido.cpf);
     a.origemFalta = false;
     a.vivo = false;
     a.acao = null;
@@ -143,7 +152,9 @@
     a.mudanca = null;
     a.mudancaFazer = null;
     a.entrada = null;
+    a.posto = null;
     a.sairam = null;
+    a.folgaHorario = null;
     a.escolha = a.escolhido = null;
     a.botao = null;
     if (!doVoltar && a.caixa) a.caixa.fecharSegunda();
@@ -180,7 +191,17 @@
     if (!el || !a || !a.caixa) return;
     var q = function (s) { return el.querySelector(s); };
     var horario = q('.escala-celula-cartao-horario'), caixa = q('.escala-celula-pergunta');
-    if (a.acao === 'remover') {
+    if (a.acao === 'horario-folga') {
+      /* o Mudar o horário da folga: só o Horário; embaixo, a frase do horário errado ou o aviso da extra */
+      var h = a.folgaHorario, extra = a.horarioErrado ? [] : h.extraFora(a.periodo);
+      RW.escalasPainelRemoverListas.campoHorario(horario, h.servico, a.periodo, function (p) { mudouHorarioFolga(c, p); });
+      var aviso = a.horarioErrado || extra.length ? RW.tpl('tpl-escala-nota') : null;
+      if (aviso) {
+        aviso.classList.add(a.horarioErrado ? 'nota--erro' : 'nota--alerta');
+        aviso.querySelector('.nota-texto').textContent = a.horarioErrado ? L().folgaHorarioErrado : msg().cancelarFolgaExtra(extra);
+        horario.insertAdjacentElement('afterend', aviso);
+      }
+    } else if (a.acao === 'remover') {
       /* o Dar folga num horário de serviço só: o Horário em cima da pergunta (errado: os campos vermelhos e a frase) */
       if (a.folgaBase) {
         RW.escalasPainelRemoverListas.campoHorario(horario, a.folgaBase.servico, a.periodo, function (p) { mudouFolga(c, p); });
@@ -231,7 +252,8 @@
     if (a.perguntas) { a.perguntas.marcarFalta(); return; }
     var el = a.el2;
     if (!el || !el.isConnected) return;
-    var ps = el.querySelectorAll('.escala-celula-pergunta:not(.oculto)'), p = ps[ps.length - 1];
+    /* o Posto do estagiário sem nenhum posto marcado; nas outras, a última pergunta à vista */
+    var ps = el.querySelectorAll('.escala-celula-pergunta:not(.oculto)'), p = a.posto && a.posto.falta() ? a.posto.el : ps[ps.length - 1];
     if (p) p.classList.add('escala-celula-pergunta--falta');
     if (el.querySelector('.escala-celula-falta')) return;
     var nota = RW.tpl('tpl-escala-nota');
@@ -239,6 +261,14 @@
     nota.classList.add('nota--erro', 'escala-celula-falta');
     nota.querySelector('.nota-texto').textContent = msg().responderOuDesistir;
     el.appendChild(nota);
+  }
+  /* a pergunta que faltava foi respondida (o Posto do estagiário): saem a marca e a frase */
+  function limparFalta(a) {
+    var el = a.el2;
+    if (!el) return;
+    [].forEach.call(el.querySelectorAll('.escala-celula-pergunta--falta'), function (p) { p.classList.remove('escala-celula-pergunta--falta'); });
+    var nota = el.querySelector('.escala-celula-falta');
+    if (nota) nota.remove();
   }
 
   /* o Motivo da folga (a do Remover do dia e as horas que viram folga no horário): ao rascunho a cada letra; o Enter fecha */
@@ -335,6 +365,33 @@
     a.horarioErrado = !RW.escalasPainelRemoverListas.horarioDentro(a.folgaBase.servico, p);
     if (!a.horarioErrado) a.remocao = a.folgaBase.comHorario(p);
     aplicarRemocao(a, a.motivo);
+    desenhar(c);
+  }
+
+  /* ---------- a caixa 2 do Mudar o horário da folga ---------- */
+
+  /* o Horário da folga da linha riscada (escalas-painel-remover-listas › horarioDaFolga, o mesmo do painel), já com o de
+     agora: cada campo mudado vai ao rascunho ao vivo; fora do serviço dele, os campos vermelhos e a frase, e o Salvar
+     espera; com extra dele nas horas que saem da folga, o aviso do Cancelar a folga */
+  function horarioFolga(botao, c) {
+    var a = c.a, h = RW.escalasPainelRemoverListas.horarioDaFolga(a.cfg && a.cfg.folga);
+    if (!h) return;
+    vivo(a);
+    a.acao = 'horario-folga';
+    a.folgaHorario = h;
+    a.periodo = copiar(h.periodo);
+    a.horarioErrado = false;
+    a.botao = botao;
+    desenhar(c);
+  }
+
+  /* o Horário da folga mudou num campo */
+  function mudouHorarioFolga(c, p) {
+    var a = c.a;
+    if (!a || a.acao !== 'horario-folga') return;
+    a.periodo = p;
+    a.horarioErrado = !RW.escalasPainelRemoverListas.horarioDentro(a.folgaHorario.servico, p);
+    api().aoVivo(a.horarioErrado ? null : function () { a.folgaHorario.aplicar(p); }, a.horarioErrado);
     desenhar(c);
   }
 
@@ -565,23 +622,23 @@
 
   /* ---------- a caixa 2 do Mudar onde fica (o estagiário) ---------- */
 
-  /* uma caixa de marcar por posto do estágio dele (todas = o sistema distribui; pelo menos uma); a escolha vai na hora ao
-     rascunho (a mesma do Onde fica do Adicionar: RosterWork.escalasPainelOnde.estagio) */
+  /* o Posto (o mesmo do Adicionar estagiário, escalas-estagio-posto.js), com a escolha dele no dia: o rodízio ou os
+     postos escolhidos; a escolha vai na hora ao rascunho (sem nenhum posto marcado, a pergunta está pela metade) */
   function ondeFica(botao, c) {
-    var a = c.a, el = RW.tpl('tpl-escala-celula-onde'), E = RW.escalasPainelOnde.estagio;
+    var a = c.a, el = RW.tpl('tpl-escala-celula-onde'), P = RW.escalasEstagioPosto;
     var dados = api().dados(), linhas = dados && dados.estagios && dados.estagios[a.cpf];
     if (!el || !linhas) return;
-    var lista = E.postos(linhas, dados), atuais = E.marcadas(a.cpf, linhas, dados);
-    var marcar = RW.escalasPainelQuem.marcar(el.querySelector('.escala-marcar-lista'),
-      lista.map(function (v, i) { return { texto: v.texto, marcado: atuais.indexOf(i) >= 0 }; }),
-      function (indices) {
-        if (!indices.length) { marcar(atuais); return; }
-        atuais = indices;
-        api().aoVivo(function () { E.aplicar(a.cpf, indices, linhas, dados); }, false);
-      });
     vivo(a);
     a.acao = 'onde';
     a.botao = botao;
+    a.el2 = el;
+    a.posto = P.criar(el.querySelector('.escala-celula-onde-posto'), { linhas: linhas, dados: dados,
+      inicial: P.inicial(a.cpf, linhas, dados),
+      aoMudar: function (indices) {
+        var falta = a.posto.falta();
+        if (!falta) limparFalta(a);
+        api().aoVivo(falta ? null : function () { P.aplicar(a.cpf, indices, linhas, dados); }, falta);
+      } });
     a.caixa.segunda(botao, el, textoDo(botao));
   }
 
@@ -600,6 +657,7 @@
       RW.escalasPainelLinhaMenu.cancelarFolga(c.a.cfg);
       c.fecharTudo();
     },
+    'horario-folga': horarioFolga,
     'desfazer-mudanca': function (botao, c) {
       RW.escalasPainelLinhaMenu.desfazerMudanca(c.a.cfg);
       c.fecharTudo();
@@ -688,15 +746,6 @@
     var p = menu.querySelector('[data-acao="' + acao + '"] .escala-edicao-opcoes-painel');
     if (s) s.classList.toggle('oculto', !seta);
     if (p) p.classList.toggle('oculto', !painel);
-  }
-
-  /* o militar que acabou de entrar já abre no horário */
-  function aoMostrarMenu(c, menu) {
-    var a = c.a;
-    if (!a || !menu || !a.novo) return;
-    var b = menu.querySelector('[data-acao="horario-dia"]');
-    if (b && !b.classList.contains('oculto')) fazer('horario-dia', b, c);
-    a.novo = false;
   }
 
   /* o dia chegou de novo com a caixa 2 aberta: o horário e a pergunta se refazem com ele */
@@ -859,14 +908,15 @@
     });
   }
 
-  /* ---------- quem entra pelo Adicionar neste dia: o horário e o banco de horas, na mesma caixa ---------- */
+  /* ---------- quem entra pelo Adicionar neste dia (e pelo Adicionar estagiário): o horário na mesma caixa ---------- */
 
   /* escolhido o nome: ele já entra no dia, ao vivo, nas horas livres dele (sem elas, o dia todo; o sistema distribui o
-     dia), com o Contabilizar marcado (o estagiário, sem pergunta: as horas dele são só registro); a linha dele aparece na
-     célula na hora, e a caixa ganha o horário e a pergunta. Outro nome no campo põe o novo no lugar */
+     dia), com o Contabilizar marcado (o estagiário, sem pergunta: as horas dele são só registro, e o Posto no rodízio); a
+     linha dele aparece na célula na hora (o estagiário, pela prévia do dia, no posto dele), e a caixa ganha o horário e a
+     pergunta (o estagiário, o Posto). Outro nome no campo põe o novo no lugar */
   function escolherNaCaixa(item, c, el) {
     var a = c.a;
-    if (!a || a.acao !== 'neste-dia') return;
+    if (!entrando(a)) return;
     if (a.escolhido && a.escolhido.cpf !== item.cpf) {
       a.sairam = (a.sairam || []).concat([a.escolhido.cpf]);
       RW.escalasDiaNaGrade.tirarNova(a.unidadeId, a.iso, a.escolhido.cpf);
@@ -877,9 +927,21 @@
     var livres = (item.m.livres || []).length ? item.m.livres.map(copiar) : [{ hi: '08:00', hf: '08:00' }];
     a.entrada = { livres: livres, periodos: livres.map(copiar), valido: livres.map(copiar), ok: true,
       banco: item.m.estagio ? null : 'sim' };
+    if (a.acao === 'estagiario') postoDoEstagiario(c, el);
     vivo(a);
     aplicarEntrada(c);
     desenharEntrada(c, el);
+  }
+
+  /* o estagiário escolhido: o Horário e o Posto aparecem (o Posto de novo, no rodízio) */
+  function postoDoEstagiario(c, el) {
+    var a = c.a, item = a.escolhido, caixa = el.querySelector('.escala-celula-estagiario-posto');
+    el.querySelector('.escala-celula-estagiario-horario').classList.remove('oculto');
+    caixa.classList.remove('oculto');
+    limparFalta(a);
+    a.posto = RW.escalasEstagioPosto.criar(caixa.querySelector('.escala-celula-estagiario-posto-lugar'), {
+      linhas: item.m.estagio_funcoes || [], dados: api().dados(), inicial: null,
+      aoMudar: function () { if (!a.posto.falta()) limparFalta(a); aplicarEntrada(c); } });
   }
 
   /* cada horário cabe no seu pedaço de horas livres */
@@ -892,16 +954,19 @@
   }
 
   /* a entrada no rascunho, ao vivo, e a linha dele na célula; o horário fora das horas livres fica vermelho, o rascunho
-     guarda o último que cabia e o Salvar fica desligado até resolver (ao fechar a caixa, vale o último que cabia) */
+     guarda o último que cabia e o Salvar fica desligado até resolver (ao fechar a caixa, vale o último que cabia). O
+     estagiário, com o Posto: o rodízio ou os postos marcados (sem nenhum, o rodízio, e o Salvar desligado) */
   function aplicarEntrada(c) {
-    var a = c.a, e = a.entrada, item = a.escolhido;
+    var a = c.a, e = a.entrada, item = a.escolhido, posto = a.acao === 'estagiario' ? a.posto : null;
     e.ok = entradaOk(e);
     if (e.ok) e.valido = e.periodos.map(copiar);
-    var periodos = e.valido.map(copiar);
+    var periodos = e.valido.map(copiar), falta = !!posto && posto.falta(), indices = posto && !falta ? posto.indices() : null;
     api().aoVivo(function () {
       api().aplicarColocacao({ cpf: item.cpf, periodos: periodos, sistema: true, refazer: true, pontual: { contabilizar: e.banco === 'sim' } });
-    }, !e.ok);
-    porNovaDe(a);
+      if (posto) RW.escalasEstagioPosto.aplicar(item.cpf, indices, item.m.estagio_funcoes || [], api().dados());
+    }, !e.ok || falta);
+    /* o estagiário aparece pela prévia do dia, já no posto dele (a linha do pontual o esconderia na página Estágios) */
+    if (a.acao === 'neste-dia') porNovaDe(a);
   }
 
   /* a linha dele na célula, com o horário do rascunho */
@@ -944,19 +1009,21 @@
 
   function mudouEntrada(c, el) {
     var a = c.a;
-    if (!a || a.acao !== 'neste-dia' || !a.entrada) return;
+    if (!entrando(a) || !a.entrada) return;
     aplicarEntrada(c);
     desenharEntrada(c, el);
   }
 
-  /* Adicionar estagiário: o campo com quem participa do estágio, livre no dia; com mais de um estágio na unidade no dia, a
-     escolha do estágio em cima (as bolinhas), e o campo mostra só os dele. Escolhido, ele entra como no Adicionar neste dia
-     (o sistema distribui; as horas, só registro) e, se o filtro da Escala esconde os estagiários, ele volta a mostrar */
+  /* Adicionar estagiário: o Estágio (as bolinhas, o primeiro marcado; um só, escrito), o Militar (quem participa do estágio
+     escolhido e tem horas livres no dia) e, escolhido ele, que já entra no dia como no Adicionar neste dia (as horas, só
+     registro), o Horário (os campos) e o Posto (o rodízio ou os postos escolhidos, escalas-estagio-posto.js); se o filtro
+     da Escala esconde os estagiários, ele volta a mostrar */
   function adicionarEstagiario(botao, c) {
     var a = c.a, el = RW.tpl('tpl-escala-celula-estagiario');
     if (!el) return;
     a.acao = 'estagiario';
     a.botao = botao;
+    a.el2 = el;   // a pergunta que falta (o Posto) é marcada nela
     var estagios = (api().dados() || {}).estagios_unidade || [], escolhido = estagios.length ? estagios[0].id : null;
     var inp = el.querySelector('input'), menu = el.querySelector('.dropdown-menu'), resposta = null;
     inp.id = 'escala-celula-estagiario-campo-' + (++conta);
@@ -964,7 +1031,7 @@
       atual: function () { return a.escolhido || null; },
       aoEscolher: function (item) {
         if (RW.escalasFiltros && RW.escalasFiltros.mostrarSituacao) RW.escalasFiltros.mostrarSituacao('estagio');
-        escolher(item, c);
+        escolherNaCaixa(item, c, el);
       },
       textos: { selecione: L().digiteOuEscolha, semNinguem: L().ninguemDisponivel, filtroVazio: msg().ninguemEncontrado }
     });
@@ -979,22 +1046,27 @@
       });
       combo.preencher(itens.length ? [{ titulo: est ? est.nome : '' }].concat(itens) : []);
     }
-    /* dois estágios ou mais: as bolinhas */
-    var lugar = el.querySelector('.escala-celula-estagios');
-    if (estagios.length > 1) {
-      var nome = 'escala-celula-estagio-' + (++conta);
-      estagios.forEach(function (e) {
-        var op = RW.tpl('tpl-escala-onde-fica-vaga');
-        if (!op) return;
-        var r = op.querySelector('input');
-        r.name = nome;
-        r.checked = e.id === escolhido;
-        op.querySelector('.escala-onde-fica-vaga-texto').textContent = e.nome;
-        r.addEventListener('change', function () { if (r.checked) { escolhido = e.id; preencher(); inp.focus(); combo.abrir(); } });
-        lugar.appendChild(op);
-      });
-      lugar.classList.remove('oculto');
+    /* outro estágio: quem já estava escolhido sai (do dia e da célula), e o Horário e o Posto somem até o nome novo */
+    function trocarEstagio(id) {
+      escolhido = id;
+      if (a.escolhido) {
+        a.sairam = (a.sairam || []).concat([a.escolhido.cpf]);
+        RW.escalasDiaNaGrade.tirarNova(a.unidadeId, a.iso, a.escolhido.cpf);
+        a.escolhido = null;
+        a.entrada = null;
+        a.posto = null;
+        api().aoVivo(null, false);
+        el.querySelector('.escala-celula-estagiario-horario').classList.add('oculto');
+        el.querySelector('.escala-celula-estagiario-posto').classList.add('oculto');
+        RW.escalasPainelAdicionar.notaViagem(el.querySelector('.escala-celula-adicionar-viagem'), null);
+        limparFalta(a);
+      }
+      inp.value = '';
+      preencher();
+      inp.focus(); combo.abrir();
     }
+    RW.escalasEstagioPosto.estagio(el.querySelector('.escala-celula-estagiario-estagio'),
+      { estagios: estagios, escolhido: escolhido, aoMudar: trocarEstagio });
     a.caixa.segunda(botao, el, textoDo(botao));
     var quandoChegar = faixasNaLista(combo, menu);
     RW.escalasDados.disponiveis(a.unidadeId, a.iso, a.unidadeId, null, false).then(function (r) {
@@ -1014,13 +1086,6 @@
     var livres = item.m.livres || [];
     return { cpf: item.cpf, periodos: livres.length ? livres.map(copiar) : [{ hi: '08:00', hf: '08:00' }], sistema: true,
       refazer: true, pontual: { contabilizar: !item.m.estagio } };
-  }
-
-  /* escolhido o estagiário: ele entra no dia, e a caixa dele abre quando o dia vem com ele */
-  function escolher(item, c) {
-    c.fecharTudo();
-    api().mudar(function () { api().aplicarColocacao(entrada(item)); });
-    c.abrirNovo(item.cpf);
   }
 
   /* Adicionar à guarnição: o campo de quem está fora da escala e, escolhido, a peça do Adicionar militar do painel (a frase
@@ -1058,7 +1123,7 @@
   }
 
   RW.escalasCelulaAcoes = {
-    fazer: fazer, menuDoPelotao: menuDoPelotao, prepararMenu: prepararMenu, aoMostrarMenu: aoMostrarMenu, chegou: chegou,
+    fazer: fazer, menuDoPelotao: menuDoPelotao, prepararMenu: prepararMenu, chegou: chegou,
     encerrar: encerrar, fechar: fechar, reporNova: reporNova, podeFechar: podeFechar,
     /* a página Estágios: a caixa do pelotão sem o Adicionar extra neste dia (escalas-celula-extra.js) */
     soEstagiarios: soEstagiarios,
