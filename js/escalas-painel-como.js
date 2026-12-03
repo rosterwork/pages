@@ -1,6 +1,8 @@
 /* ============================================================
    COMO A ESCALA FOI FEITA — o botão do painel do dia (à esquerda do
-   Imprimir, só na Escala, para todos) e o clique no nome da função.
+   Imprimir, só na Escala, para todos) e o clique no nome da função,
+   para quem só vê o dia (para quem edita, o clique no nome abre o
+   lugar vazio da função, escalas-painel-editar.js › nomeQueAdiciona).
    O botão abre o texto numa sub-tela, no lugar da lista do dia, com o
    Voltar ao dia (como o Imprimir); o nome da função abre a caixa
    flutuante (RosterWork.caixaFlutuante; no celular, a folha) com quem
@@ -12,7 +14,6 @@
         .botaoDoDia(aoClicar) -> botão (null fora da Escala)
         .abrirNoDia(corpo, rodape, { unidadeId, iso, aoSair })
         .rotulo(el, { unidadeId, iso, posto, funcoes })  (el = o .escala-edicao-funcao)
-        .item(b, peca, info)  (o Como foi escolhido do menu do nome da função, para quem edita o dia)
    ============================================================ */
 (function () {
   'use strict';
@@ -50,7 +51,7 @@
     b.setAttribute('data-dica', (antes ? antes + '\n' : '') + (p ? msg().salveAntes : b.dataset.dicaPadrao));
   }
   function atualizarLigados() {
-    [].forEach.call(document.querySelectorAll('#painel .escala-dia-como, #painel .escala-como-rotulo, #painel .escala-como-item'), ligar);
+    [].forEach.call(document.querySelectorAll('#painel .escala-dia-como, #painel .escala-como-rotulo'), ligar);
   }
 
   /* uma lista de frases: as do banco entram antes das fixas do molde (a regra dos Efetivos, o "Tudo foi cumprido") */
@@ -202,18 +203,5 @@
     });
   }
 
-  /* o item Como foi escolhido do menu do nome da função (escalas-painel-editar.js › menuNoNome): fecha o menu e abre a mesma
-     caixa, presa ao nome (peca); desliga com alteração não salva */
-  function item(b, peca, info) {
-    if (!b || !peca) return;
-    ligar(b);
-    b.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      if (b.disabled) return;
-      if (RW.fecharDropdowns) RW.fecharDropdowns();
-      abrirCaixa(peca, info);
-    });
-  }
-
-  RW.escalasPainelComo = { botaoDoDia: botaoDoDia, abrirNoDia: abrirNoDia, rotulo: rotulo, item: item };
+  RW.escalasPainelComo = { botaoDoDia: botaoDoDia, abrirNoDia: abrirNoDia, rotulo: rotulo };
 })();

@@ -110,9 +110,13 @@
      contexto (auto + manuais), com posto, origem e períodos — cobre também reforço em posto de
      outra unidade. Devolve um array (vazio = de serviço sem função) ou null em falha. */
   function lerMilitarDia(cpf, iso) {
-    return RosterWork.apiFetch('/rest/v1/rpc/ler_militar_dia', { metodo: 'POST', corpo: { p_cpf: String(cpf), p_data: iso } })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .catch(function () { return null; });
+    var corpo = { p_cpf: String(cpf), p_data: iso };
+    /* no dia que o rascunho toca, como ele deixa o dia (a porta única, abaixo) */
+    return comRascunho('ler_militar_dia', corpo, iso, function () {
+      return RosterWork.apiFetch('/rest/v1/rpc/ler_militar_dia', { metodo: 'POST', corpo: corpo })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    });
   }
 
   /* distribuição de um dia (RPC ler_distribuicao_dia): automático + manuais (e o rascunho,
@@ -122,6 +126,24 @@
     var corpo = corpoDia(unidadeId, iso);
     corpo.p_rascunho = rascunho;
     return emDados(buscarTexto('ler_distribuicao_dia', corpo));
+  }
+  /* o dia de outra unidade como o rascunho deixa (o Mudar de unidade, o Pôr um militar aqui com alguém de outra unidade):
+     no dia que o rascunho toca, do ensaio (a porta única, abaixo); nos outros, o gravado. null em falha */
+  function lerDiaComRascunho(unidadeId, iso) {
+    return comRascunho('ler_distribuicao_dia', corpoDia(unidadeId, iso), iso, function () { return lerDistribuicaoDia(unidadeId, iso); });
+  }
+  /* o dia de várias unidades de uma vez (o Trazer do Mudar de unidade): { unidade: o dia dela }, num ensaio só no dia que
+     o rascunho toca. null em falha de qualquer uma */
+  function lerDiasComRascunho(unidadesIds, iso) {
+    var ids = (unidadesIds || []).map(Number);
+    return comRascunho('dias_das_unidades', { p_unidade_ids: ids, p_data: iso }, iso, function () {
+      return Promise.all(ids.map(function (id) { return lerDistribuicaoDia(id, iso); })).then(function (ds) {
+        if (ds.some(function (d) { return !d; })) return null;
+        var r = {};
+        ids.forEach(function (id, i) { r[id] = ds[i]; });
+        return r;
+      });
+    });
   }
   function corpoDia(unidadeId, iso) { return { p_unidade_id: Number(unidadeId), p_data: iso }; }
 
@@ -154,7 +176,7 @@
     var g = guardados[chave];
     return g && performance.now() - g.em < GUARDA_MS ? g : null;
   }
-  function esquecerGuardados() { guardados = {}; adiantarDepois = null; junta = null; }
+  function esquecerGuardados() { guardados = {}; adiantarDepois = null; junta = null; comRascunhoGuardadas = {}; extrasDoEnsaio = null; }
   /* os dias que mudaram sozinhos (alguém mudou, saíram da fila do recálculo ou a cópia ficou pronta): as leituras guardadas
      deles saem, em todas as unidades (a conta do dia é da companhia inteira). chaves = ['unidade|dia'] */
   function esquecerDias(chaves) {
@@ -196,8 +218,8 @@
      { disponiveis (o Adicionar neste dia e o Adicionar estagiário), guarnicao (o Adicionar à guarnição) } */
   function adiantarListas(unidadeId, iso, quais) {
     if (!guardavel()) return;
-    if (quais.disponiveis) disponiveis(unidadeId, iso, unidadeId, null, false);
-    if (quais.guarnicao) continuosListar(unidadeId, iso);
+    if (quais.disponiveis) disponiveis(unidadeId, iso, unidadeId, null, false, true);
+    if (quais.guarnicao) continuosListar(unidadeId, iso, true);
   }
   window.addEventListener('rosterwork_escala_salva', esquecerGuardados);
   window.addEventListener('rosterwork_escala_recarregar', esquecerGuardados);
@@ -311,7 +333,8 @@
      Extrajornada, os afastamentos mexidos e as trocas canceladas na grade; escalas-painel-salvar.js), a leitura pedida já com o rascunho (o banco roda o Salvar num ensaio e desfaz
      tudo, nada é gravado). leitura = ler_escala_mes, ler_escala_militares, escala_dia_arvore, escala_minha_calendario,
      escala_guarnicoes_listar (a aba Guarnições) ou
-     ler_distribuicao_dia (o painel do dia, com erro_simulacao e erro_parte na recusa). Sem mudança, devolve null (a tela lê
+     ler_distribuicao_dia (o painel do dia, com erro_simulacao e erro_parte na recusa); as listas, o painel do militar, os
+     erros e o porquê e o dia de outra unidade vêm pela porta comRascunho (abaixo). Sem mudança, devolve null (a tela lê
      como sempre); a promessa resolve no mesmo que a leitura devolve, ou null em falha.
      Uma prévia por vez: cada uma segura a escala da companhia no banco até terminar, e duas juntas fariam fila lá dentro,
      gastando o tempo-limite de cada pedido. A próxima espera aqui; o pedido igual que ainda espera dá lugar ao mais novo e
@@ -320,7 +343,7 @@
      banco), a fila anda */
   var LIMITE_PREVIA_MS = 65000;
   var previaNoAr = null;
-  var previasEsperando = [];   // { chave, corpo, avisar: [o resolver de cada pedido] }
+  var previasEsperando = [];   // { chave, corpo, avisar: [o resolver de cada pedido], chegou: [quem guarda o que veio junto] }
 
   function lerPrevia(leitura, args, soAMaisNova) {
     var corpo = corpoPrevia(leitura, args);
@@ -342,8 +365,9 @@
     var iso = corpo.p_data, ids = ((args && args.p_unidade_ids) || []).map(Number);
     if (leitura !== 'ler_escala_mes' || !ids.length || !args.p_inicio || !args.p_fim || args.p_inicio === args.p_fim
         || iso < args.p_inicio || args.p_fim < iso) return null;
+    /* o porquê das linhas vem junto (os erros do período inteiro pesam: cada grade pede os dos dias tocados, à parte) */
     var pedido = enfileirar('dia_e_grade_periodo', Object.assign({}, corpo, { p_leitura: 'dia_e_grade',
-      p_args: { p_unidade_ids: ids, p_inicio: args.p_inicio, p_fim: args.p_fim } }));
+      p_args: { p_unidade_ids: ids, p_inicio: args.p_inicio, p_fim: args.p_fim, p_com: ['motivos'] } }), guardarExtras);
     var dia = pedido.then(function (r) { return r && r.dia ? r.dia : null; });
     window.dispatchEvent(new CustomEvent('rosterwork_escala_previa_dia', { detail: { unidadeId: corpo.p_unidade_id, iso: iso, pedido: dia } }));
     /* a grade tem de trazer o período (o banco de antes da leitura junta com o período devolve só o dia): sem ele, a grade
@@ -371,7 +395,10 @@
     var chave = JSON.stringify([corpo.p_unidade_id, iso, corpo.p_dia, corpo.p_ciclo, corpo.p_extra || null, corpo.p_dias || null,
       corpo.p_afastamentos || null, corpo.p_trocas || null, ids]);
     if (!junta || junta.chave !== chave) {
-      var pedido = enfileirar('dia_e_grade', Object.assign({}, corpo, { p_leitura: 'dia_e_grade', p_args: { p_unidade_ids: ids } }));
+      /* os erros da dica e da cor dos nomes e o porquê das linhas do dia vêm no mesmo ensaio (escalas-celula-erros.js e
+         escalas-celula-dica.js, pelo errosMes e pelo motivos) */
+      var pedido = enfileirar('dia_e_grade', Object.assign({}, corpo, { p_leitura: 'dia_e_grade',
+        p_args: { p_unidade_ids: ids, p_com: ['erros', 'motivos'] } }), guardarExtras);
       junta = { chave: chave,
         dia: pedido.then(function (r) { return r && r.dia ? r.dia : null; }),
         grade: pedido.then(function (r) { return r && r.grade ? r.grade : null; }) };
@@ -386,12 +413,14 @@
     return parte.then(function (r) { return r || enfileirar(leitura + '|' + JSON.stringify(args || {}), corpo); });
   }
 
-  /* a fila das prévias: uma no banco por vez; o pedido igual que ainda espera dá lugar ao mais novo */
-  function enfileirar(chave, corpo) {
+  /* a fila das prévias: uma no banco por vez; o pedido igual que ainda espera dá lugar ao mais novo. aoChegar(dados,
+     corpo): com a resposta, antes de quem pediu, e com o corpo que foi de fato ao banco (o mais novo) */
+  function enfileirar(chave, corpo, aoChegar) {
     return new Promise(function (resolver) {
       var igual = previasEsperando.filter(function (x) { return x.chave === chave; })[0];
       if (igual) { igual.corpo = corpo; igual.avisar.push(resolver); }
-      else previasEsperando.push({ chave: chave, corpo: corpo, avisar: [resolver] });
+      else previasEsperando.push(igual = { chave: chave, corpo: corpo, avisar: [resolver], chegou: [] });
+      if (aoChegar) igual.chegou.push(aoChegar);
       proximaPrevia();
     });
   }
@@ -404,6 +433,7 @@
       .catch(function () { return null; })
       .then(function (dados) {
         clearTimeout(limite);
+        vez.chegou.forEach(function (fn) { fn(dados, vez.corpo); });
         vez.avisar.forEach(function (resolver) { resolver(dados); });
         liberarPrevia(vez);
       });
@@ -427,6 +457,75 @@
     if (p.trocas && p.trocas.length) corpo.p_trocas = p.trocas;   // as trocas canceladas na grade
     return corpo;
   }
+
+  /* ---- a leitura como a tela mostra o dia (a porta única do rascunho) ----
+     No dia que uma mudança pendente toca (escalas-painel-salvar.js › tocaODia: a mesma data em qualquer unidade, os dias
+     do Ciclo e dos afastamentos mexidos), as listas, o dia de outra unidade, o painel do militar, os erros e o porquê
+     vêm do ensaio com o rascunho (escala_previa, a leitura pedida em p_leitura), nunca do gravado; nos outros dias, a
+     leitura de sempre (comum). A mesma leitura com o mesmo rascunho fica guardada (reabrir a lista é na hora) até a
+     grade ser lida de novo ou um Salvar. opcoes.adiantar: a leitura feita antes do clique (o menu da linha, a caixa 1
+     da célula), que só entra com a fila das prévias vazia, para nunca atrasar a do clique (devolve null quando não entra) */
+  var comRascunhoGuardadas = {};   // o corpo do ensaio -> a Promise da resposta
+  function comRascunho(leitura, args, iso, comum, opcoes) {
+    var S = RosterWork.escalasPainelSalvar;
+    var corpo = S && S.tocaODia && S.tocaODia(iso) ? corpoPrevia(leitura, args) : null;
+    if (!corpo) return comum();
+    var chave = JSON.stringify(corpo);
+    if (comRascunhoGuardadas[chave]) return comRascunhoGuardadas[chave].then(copiaDe);
+    if (opcoes && opcoes.adiantar && (previaNoAr || previasEsperando.length)) return null;
+    var pedido = enfileirar(chave, corpo).then(function (r) {
+      if (r == null && comRascunhoGuardadas[chave] === pedido) delete comRascunhoGuardadas[chave];
+      return r;
+    });
+    comRascunhoGuardadas[chave] = pedido;
+    return pedido.then(copiaDe);
+  }
+  /* cada um com a sua cópia, como as leituras guardadas (quem recebe pode mexer na dele) */
+  function copiaDe(r) { return r == null ? r : JSON.parse(JSON.stringify(r)); }
+
+  /* os erros e o porquê que vieram no ensaio da grade (dia_e_grade com p_com): quem pede os mesmos dias com o mesmo
+     rascunho usa estes, sem outro ensaio. { rascunho (o corpo sem a leitura), ids, inicio, fim, erros, motivos } */
+  var extrasDoEnsaio = null;
+  function semLeitura(corpo) { var c = Object.assign({}, corpo); delete c.p_leitura; delete c.p_args; return JSON.stringify(c); }
+  function guardarExtras(r, corpo) {
+    if (!r || (!r.erros && !r.motivos)) return;
+    var a = corpo.p_args || {};
+    extrasDoEnsaio = { rascunho: semLeitura(corpo), ids: (a.p_unidade_ids || []).map(Number), inicio: a.p_inicio || corpo.p_data,
+      fim: a.p_fim || corpo.p_data, erros: r.erros || null, motivos: r.motivos || null };
+  }
+  function extrasDe(tipo, leitura, ids, inicio, fim) {
+    var x = extrasDoEnsaio, corpo = x && x[tipo] ? corpoPrevia(leitura, {}) : null;
+    if (!corpo || semLeitura(corpo) !== x.rascunho || inicio < x.inicio || fim > x.fim) return null;
+    return ids.every(function (id) { return x.ids.indexOf(Number(id)) >= 0; }) ? x[tipo] : null;
+  }
+
+  /* os dias de inicio a fim que uma mudança pendente toca (do primeiro ao último): null quando nenhum */
+  function trechoTocado(inicio, fim) {
+    var S = RosterWork.escalasPainelSalvar, de = null, ate = null;
+    if (!S || !S.tocaODia || !inicio || !fim) return null;
+    for (var d = new Date(inicio + 'T12:00:00Z'); d <= new Date(fim + 'T12:00:00Z'); d = new Date(d.getTime() + 864e5)) {
+      var iso = d.toISOString().slice(0, 10);
+      if (!S.tocaODia(iso)) continue;
+      if (!de) de = iso;
+      ate = iso;
+    }
+    return de ? { inicio: de, fim: ate } : null;
+  }
+  /* a leitura de um período com os dias tocados pelo rascunho vindos do ensaio: a de sempre para o período (sem ela,
+     quando o trecho tocado é o período inteiro) e a do ensaio para o trecho tocado (a que veio com a grade, ou um ensaio
+     só dele); juntar(sempre, doEnsaio, trecho) põe os dias do trecho no lugar. null em falha de qualquer uma */
+  function comTrechoDoRascunho(tipo, leitura, ids, inicio, fim, sempre, juntar) {
+    var t = trechoTocado(inicio, fim);
+    if (!t) return sempre();
+    var args = { p_unidade_ids: ids.map(Number), p_inicio: t.inicio, p_fim: t.fim };
+    var guardado = extrasDe(tipo, leitura, ids, t.inicio, t.fim);
+    var doEnsaio = guardado ? Promise.resolve(guardado) : comRascunho(leitura, args, t.inicio, function () { return Promise.resolve(null); });
+    var base = t.inicio === inicio && t.fim === fim ? Promise.resolve({}) : sempre();
+    return Promise.all([base, doEnsaio]).then(function (rs) {
+      return rs[0] && rs[1] ? juntar(rs[0], rs[1], t) : null;
+    });
+  }
+  function noTrecho(iso, t) { return iso >= t.inicio && iso <= t.fim; }
   /* o Salvar do rodapé do painel do dia (RPC escala_painel_salvar): o Dia (o rascunho, com o "antes"), o Ciclo (as
      mudanças) e a Extrajornada ({competencia, mudancas, motivo}) de uma vez, tudo ou nada; a parte sem mudança vai nula
      (a extra, só com mudança). Resolve no objeto da RPC ({success, logs, mudou, dia}, ou {success:false, error, parte,
@@ -479,8 +578,10 @@
 
   /* ---- Guarnições (o ciclo automático) ---- */
   /* quem está fora da escala, em outra guarnição ou de serviço no dia (o campo de militar do Adicionar militar) */
-  function continuosListar(unidadeId, iso) {
-    return lerGuardado('guarnicao|' + Number(unidadeId) + '|' + iso, 'escala_continuos_listar', corpoDia(unidadeId, iso));
+  function continuosListar(unidadeId, iso, adiantar) {
+    return comRascunho('escala_continuos_listar', corpoDia(unidadeId, iso), iso, function () {
+      return lerGuardado('guarnicao|' + Number(unidadeId) + '|' + iso, 'escala_continuos_listar', corpoDia(unidadeId, iso));
+    }, { adiantar: !!adiantar });
   }
   /* a aba Guarnições (RPC escala_guarnicoes_listar): os períodos a partir do dia, cada um com as guarnições lado a lado e
      as marcas do que muda, e quem está fora da escala. Com mudança do painel esperando o Salvar, já com o rascunho (a
@@ -509,13 +610,15 @@
      primeiro; "assume" = vira o Chefe de Socorro / Oficial de Área. Com a vaga ({viatura_id, instalacao_id,
      funcao, periodos, cpf}, o seletor do nome), também quem está de serviço, com o grupo, as funções e o
      pode/motivo de cada um. oficial: só os subtenentes e oficiais (o Oficial de Área do título). null em falha */
-  function disponiveis(unidadeId, iso, unidadeBusca, vaga, oficial) {
+  function disponiveis(unidadeId, iso, unidadeBusca, vaga, oficial, adiantar) {
     var corpo = { p_unidade_id: Number(unidadeId), p_data: iso, p_unidade_busca: Number(unidadeBusca) };
     if (vaga) corpo.p_vaga = vaga;
     if (oficial) corpo.p_oficial = true;
-    /* sem a vaga, a lista fica guardada (as leituras guardadas, acima) */
-    if (vaga) return emDados(buscarTexto('escala_dia_disponiveis', corpo));
-    return lerGuardado('disponiveis|' + [Number(unidadeId), iso, Number(unidadeBusca), oficial ? 1 : 0].join('|'), 'escala_dia_disponiveis', corpo);
+    return comRascunho('escala_dia_disponiveis', corpo, iso, function () {
+      /* sem a vaga, a lista fica guardada (as leituras guardadas, acima) */
+      if (vaga) return emDados(buscarTexto('escala_dia_disponiveis', corpo));
+      return lerGuardado('disponiveis|' + [Number(unidadeId), iso, Number(unidadeBusca), oficial ? 1 : 0].join('|'), 'escala_dia_disponiveis', corpo);
+    }, { adiantar: !!adiantar });
   }
 
   /* o calendário do Mudar o dia do serviço (RPC escala_mudar_dia_dias): para cada dia do período (até 63 dias), a
@@ -547,17 +650,47 @@
      para onde foi o remanejado. { 'AAAA-MM-DD': { guarnicao, militares } }, ou null em falha */
   function motivos(unidadesIds, inicio, fim) {
     var corpo = { p_unidade_ids: (unidadesIds || []).map(Number), p_inicio: inicio, p_fim: fim };
-    return RosterWork.apiFetch('/rest/v1/rpc/escala_motivos', { metodo: 'POST', corpo: corpo })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .catch(function () { return null; });
+    function sempre() {
+      return RosterWork.apiFetch('/rest/v1/rpc/escala_motivos', { metodo: 'POST', corpo: corpo })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    /* os dias que o rascunho toca vêm do ensaio, inteiros (a porta única, acima) */
+    return comTrechoDoRascunho('motivos', 'escala_motivos', corpo.p_unidade_ids, inicio, fim, sempre, function (r, doEnsaio, t) {
+      Object.keys(r).forEach(function (iso) { if (noTrecho(iso, t)) delete r[iso]; });
+      Object.keys(doEnsaio).forEach(function (iso) { if (noTrecho(iso, t)) r[iso] = doEnsaio[iso]; });
+      return r;
+    });
+  }
+
+  /* os erros da dica do gráfico e da cor dos nomes (RPC escala_erros_mes: { hoje: { unidade: { dia: [linhas] } } }),
+     para escalas-celula-erros.js; copia: aceita a cópia de antes do dia que ainda vai mudar, como a grade. Os dias que o
+     rascunho toca vêm do ensaio (a porta única, acima). null em falha */
+  function errosMes(unidadesIds, inicio, fim, copia) {
+    var corpo = { p_unidade_ids: (unidadesIds || []).map(Number), p_inicio: inicio, p_fim: fim };
+    if (copia) corpo.p_aceita_copia = true;
+    function sempre() { return RosterWork.rpc('escala_erros_mes', corpo).catch(function () { return null; }); }
+    return comTrechoDoRascunho('erros', 'escala_erros_mes', corpo.p_unidade_ids, inicio, fim, sempre, function (r, doEnsaio, t) {
+      var hoje = r.hoje || {}, novos = doEnsaio.hoje || {};
+      corpo.p_unidade_ids.forEach(function (uid) {
+        var dias = hoje[uid] = hoje[uid] || {};
+        Object.keys(dias).forEach(function (iso) { if (noTrecho(iso, t)) delete dias[iso]; });
+        Object.keys(novos[uid] || {}).forEach(function (iso) { if (noTrecho(iso, t)) dias[iso] = novos[uid][iso]; });
+      });
+      r.hoje = hoje;
+      return r;
+    });
   }
 
   /* quem pode ficar de sobreaviso no dia (RPC sobreaviso_candidatos), na ordem da fila: { metade, grupos: [{ grupo,
      militares }] }; cpf = quem sai (o Pôr outro no lugar dele; sem ele, o Adicionar). null em falha */
   function sobreavisoCandidatos(unidadeId, iso, cpf) {
-    return RosterWork.apiFetch('/rest/v1/rpc/sobreaviso_candidatos', { metodo: 'POST', corpo: { p_unidade_id: Number(unidadeId), p_data: iso, p_cpf: cpf || null } })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .catch(function () { return null; });
+    var corpo = { p_unidade_id: Number(unidadeId), p_data: iso, p_cpf: cpf || null };
+    return comRascunho('sobreaviso_candidatos', corpo, iso, function () {
+      return RosterWork.apiFetch('/rest/v1/rpc/sobreaviso_candidatos', { metodo: 'POST', corpo: corpo })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    });
   }
 
   /* a aba Militares da página Sobreaviso (RPC sobreaviso_militares): { unidade: { companhia_id, por_pelotao, militares } };
@@ -587,7 +720,7 @@
     mostrarFalha: mostrarFalha,
     sobreavisoCandidatos: sobreavisoCandidatos, sobreavisoMilitares: sobreavisoMilitares,
     carregar: carregar, antecipar: antecipar, reorganizar: reorganizar, carregarMilitares: carregarMilitares, lerMilitarDia: lerMilitarDia,
-    motivos: motivos,
+    motivos: motivos, errosMes: errosMes, lerDiaComRascunho: lerDiaComRascunho, lerDiasComRascunho: lerDiasComRascunho,
     lerDiasAtualizando: lerDiasAtualizando, diaNaFrente: diaNaFrente, lerDistribuicaoDia: lerDistribuicaoDia, adiantarDia: adiantarDia, adiantarListas: adiantarListas, lerAlteracoesDia: lerAlteracoesDia, lerPrevia: lerPrevia, corpoPrevia: corpoPrevia, painelSalvar: painelSalvar, painelSalvarDias: painelSalvarDias,
     marcaDoSalvar: marcaDoSalvar, depoisDoSalvar: depoisDoSalvar, lerCerto: lerCerto, esquecerCertos: esquecerCertos, esquecerDias: esquecerDias,
     lerImpressao: lerImpressao, lerImpressaoErros: lerImpressaoErros, lerSysbm: lerSysbm,

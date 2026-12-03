@@ -29,6 +29,11 @@
   /* a lista com a palavra antes de cada um: lista('no', [A, B]) = "no A e no B" */
   function lista(antes, itens) { return juntarComE(itens.map(function (x) { return antes + ' ' + x; })); }
 
+  /* "no 2ºPEL das 08h às 20h e na 2ªCIBM das 20h às 08h": partes = [{ unidade, periodos }] (periodos vazio = o dia todo) */
+  function nasUnidades(partes) {
+    return juntarComE(partes.map(function (p) { return 'n' + artigo(p.unidade) + ' ' + p.unidade + (p.periodos ? ' ' + p.periodos : ''); }));
+  }
+
   /* um lugar escrito como nas listas do painel do dia: "ABTR-14462 · Efetivo" (sem o posto, só a função) */
   function lugarNaLista(posto, funcao) { return (posto ? posto + ' · ' : '') + funcao; }
 
@@ -1259,9 +1264,8 @@
       rotuloEstagiario: 'Estagiário',
       /* a Operação Verão do dia, depois das viaturas (escalas-painel-editar.js › caixaOpVerao) */
       blocoOpVerao: 'Operação Verão',
-      /* as caixas da aba Funções depois do De folga: quem foi remanejado daqui e quem saiu da guarnição (a linha riscada,
-         com o Cancelar a saída; o texto embaixo do nome também é a dica na grade) */
-      blocoOutraUnidade: 'Em outra unidade',
+      /* a caixa da aba Funções depois do De folga: quem saiu da guarnição (a linha riscada, com o Cancelar a saída; o
+         texto embaixo do nome também é a dica na grade) */
       blocoSaiuGuarnicao: 'Saiu da guarnição',
       saiuDaGuarnicao: function (data) { return 'Saiu da guarnição em ' + data; },
       /* a linha riscada de quem saiu à mão: o último serviço dele, a data que a pergunta do Mudar a saída usa */
@@ -1309,6 +1313,8 @@
         /* o Pôr um militar aqui da vaga sem ninguém (o Quem cobre): o grupo de quem já está de serviço no dia, os dias do
            Dia da folga, a nota do que acontece e o motivo do remanejamento, que o sistema escreve */
         grupoNesteDia: 'De serviço neste dia',
+        /* a dica do nome nessa lista: onde ele já está no dia, um lugar por linha */
+        jaEstaEm: function (linhas) { return 'Já está em:\n' + linhas.join('\n'); },
         ficamNoDia: function (n, minimo) {
           var t = n === 0 ? 'não fica ninguém' : n === 1 ? 'fica 1' : 'ficam ' + n;
           if (!minimo) return t;
@@ -1317,6 +1323,8 @@
         diaCobre: 'Cobre',
         diaServico: 'Serviço',
         diaFolga: 'Folga',
+        /* o dia da folga com alteração não salva (o rascunho de vários dias): ela é gravada antes */
+        salveAntesFolga: function (dia) { return 'Salve as alterações de ' + dia + ' antes de pôr a folga nesse dia.'; },
         efeitoFolgaOutroDia: function (militar, dia, folga, ficam) {
           return 'O ' + militar + ' trabalha em ' + dia + ' e folga em ' + folga + ', no lugar do serviço dele. O banco de horas não muda. Em '
             + folga + ' ' + ficam + '.';
@@ -1330,8 +1338,6 @@
         /* o pontual já contabilizado que muda o total de horas: o banco de horas acompanha ou fica como estava */
         bancoCorrigir: function (horas) { return 'Corrigir para +' + horas; },
         bancoManter: function (horas) { return 'Manter +' + horas; },
-        /* o que acontece com quem sai */
-        efeitoSai: function (militar, funcao) { return 'O ' + militar + ' sai do ' + funcao + '.'; },
         /* Onde ele já está: quem entra e já tem outra função no horário; os lugares vêm nas caixas de marcar, embaixo */
         deixaPergunta: function (militar, quantos) {
           return 'Nesse horário, o ' + militar + ' também está '
@@ -1363,7 +1369,7 @@
         tirarPontualTexto: function (militar, horas) { return 'Este pontual somou +' + horas + ' ao banco de horas do ' + militar + '. No banco de horas:'; },
         tirarPontualSim: function (horas) { return 'Tirar as ' + horas; },
         tirarPontualNao: 'Manter as horas',
-        /* a lista das alterações do rodapé largo: uma frase por militar; e o atalho no topo da lista do dia */
+        /* a lista das alterações do rodapé largo: uma frase por militar */
         mudouEntrou: function (militar, depois) { return 'O ' + militar + ' entrou ' + lista('no', depois) + '.'; },
         mudouPassou: function (militar, antes, depois) { return 'O ' + militar + ' passou ' + lista('do', antes) + ' para ' + lista('o', depois) + '.'; },
         mudouSemFuncao: function (militar, antes) { return 'O ' + militar + ' saiu ' + lista('do', antes) + ' e ficou sem função.'; },
@@ -1372,8 +1378,6 @@
         mudouHorario: function (militar, periodos) { return 'O ' + militar + ' continua nas mesmas funções, agora ' + (periodos || 'o dia todo') + '.'; },
         mudouDeixou: function (militar, deixou) { return 'O ' + militar + ' deixou ' + lista('o', deixou) + '.'; },
         mudouGanhou: function (militar, ganhou) { return 'O ' + militar + ' passou a fazer também ' + lista('o', ganhou) + '.'; },
-        atalho: function (militar, funcao) { return 'Pôr o ' + militar + ' no ' + funcao; },
-        atalhoLugar: function (militar, outro) { return 'Pôr o ' + militar + ' no lugar que o ' + outro + ' deixou'; },
         /* Voltar o dia ao automático */
         automaticoConfirmar: function (data) {
           return 'Voltar o dia ' + data + ' ao automático? Os ajustes manuais desta unidade no dia saem e o sistema distribui de novo.';
@@ -1405,8 +1409,16 @@
           return 'O ' + militar + ' sai ' + lista('do', funcoes) + ' e fica sem função' + (periodos ? ' ' + periodos : '') + '.';
         },
         lugarSaiContinua: function (militar, funcoes, outras) { return 'O ' + militar + ' sai ' + lista('do', funcoes) + ' e continua ' + lista('no', outras) + '.'; },
-        /* Mudar para outra função: quem não pode na função escolhida (o motivo do banco) */
+        /* Editar funções: quem não pode na função escolhida (o motivo do banco) */
         naoPodeFuncao: function (militar, motivo) { return 'O ' + militar + ' não pode nesta função.' + (motivo ? ' ' + motivo + '.' : ''); },
+        /* Editar funções: a situação de cada função na lista da Função, nas horas em que ele entraria ("Vazio", "Com o Sd.
+           Fulano"), a dica da função que ele já tem (clara, sem o clique) e a dica do horário de uma função dele, que
+           abre o menu do horário (o nome da função está ao lado; o leitor de tela ouve o nome junto) */
+        funcoesVazio: 'Vazio',
+        funcoesCom: function (nomes) { return 'Com o ' + nomes.join(' e o '); },
+        funcoesJaEsta: function (militar) { return 'O ' + militar + ' já está nesta função'; },
+        funcoesHorarioDica: 'Mudar o horário',
+        funcoesHorario: function (funcao) { return 'Mudar o horário no ' + funcao; },
         /* Mudar o horário do serviço: o serviço dele, o que muda e o horário em que ele não está livre */
         horarioDiaServico: function (militar, data, origem, periodos) {
           return 'O ' + militar + ' está de serviço '
@@ -1573,8 +1585,6 @@
         },
         /* o Onde fica do dia novo: a vaga sem ninguém no horário */
         vaga: function (lugar) { return 'No ' + lugar + ', que está sem ninguém'; },
-        /* o Para qual função: o lugar aberto sem ninguém (o Adicionar mais um), onde ele fica a mais */
-        vagaAberta: function (lugar) { return 'No lugar novo de ' + lugar; },
         /* o que o banco conferiu: o dia de antes abaixo do mínimo ("o 2ºPEL", "a ABT-01") e quem assume o Chefe de Socorro
            ou o Oficial de Área */
         quemUnidade: function (unidade) { return artigo(unidade) + ' ' + unidade; },
@@ -1590,6 +1600,10 @@
       },
       seletorMotivo: {
         horario: function (periodos) { return 'De serviço só ' + periodos; },
+        /* também de serviço em outro pelotão no dia: outros = [{ unidade, periodos }] */
+        horarioOutros: function (periodos, outros) { return 'De serviço aqui só ' + periodos + ' e ' + nasUnidades(outros); },
+        /* de serviço em mais de um outro pelotão, sem cobrir a vaga: partes = [{ unidade, periodos }] */
+        outrosPelotoes: function (partes) { return 'De serviço ' + nasUnidades(partes); },
         regra: function (alvo) { return 'Regra: não pode ' + alvo; },
         cnh: function (cnh) { return 'Sem a CNH ' + cnh; }
       },
@@ -1787,12 +1801,11 @@
         extra: 'Editar a extrajornada',
         estagiarios: 'Editar os estagiários'
       },
-      /* o nome da função no painel do dia, para quem edita (escalas-painel-editar.js › menuNoNome): a dica diz o que o
-         menu dele tem */
+      /* o nome da função no painel do dia, para quem edita (escalas-painel-editar.js › nomeQueAdiciona): a dica diz o que
+         o clique faz (abrir o lugar vazio da função ou, com ele aberto, fechar) */
       nomeFuncao: {
-        maisUmOuComo: function (funcao) { return 'Adicionar mais um ' + funcao + ' ou ver como foi escolhido'; },
         maisUm: function (funcao) { return 'Adicionar mais um ' + funcao; },
-        como: 'Ver como foi escolhido'
+        fecharVazio: function (funcao) { return 'Remover o lugar vazio do ' + funcao; }
       },
       /* linha da cadeira vazia (sem ninguém), no lugar do nome do militar */
       /* a cadeira vazia; 'aberta' = a função que o administrador abriu sem ninguém (em cinza, não é erro) */
@@ -3182,7 +3195,6 @@
       ajustesConta: { passos: ['Fazendo as contas'] },
       /* as leituras curtas dentro de um pedaço da tela (etapas.frase): a pergunta, a nota, a lista pequena */
       escalaDiaOutra: { passos: ['Buscando o dia da outra unidade'] },
-      escalaPodeFuncao: { passos: ['Conferindo se ele pode nessa função'] },
       trocaDias: { passos: ['Buscando os dias da troca'] },
       trocaSaldoCancelar: { passos: ['Calculando o saldo'] },
       trocaOQueMuda: { passos: ['Conferindo o que muda'] },

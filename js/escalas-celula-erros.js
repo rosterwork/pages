@@ -8,8 +8,10 @@
    do ideal, que o gráfico não pinta), pedida depois da grade numa
    leitura só para as células da tela com vermelho ou amarelo e lida de
    novo quando o gráfico da célula muda; como a grade, o dia que mudou
-   e ainda não foi refeito vem da cópia de antes (a borda amarela), e o
-   dia que o Salvar acabou de gravar, do dado real; na Extrajornada, quem desenha
+   e ainda não foi refeito vem da cópia de antes (a borda amarela), o
+   dia que o Salvar acabou de gravar, do dado real, e o dia que uma
+   mudança pendente toca, do ensaio com o rascunho, como a célula
+   (escalas-dados.js › errosMes); na Extrajornada, quem desenha
    o gráfico entrega a lista (a da escala sem as extras, a de hoje ou a
    do rascunho). Sem a leitura (o banco falhou), a dica fica só com os
    militares. Na Escala, a mesma lista pinta o nome e o horário de
@@ -83,10 +85,9 @@
       if (!ini || dia < ini) ini = dia;
       if (!fim || dia > fim) fim = dia;
     });
-    var corpo = { p_unidade_ids: unidades, p_inicio: ini, p_fim: fim };
-    /* o modo treino não pede a cópia (escalas-dados.js › carregar) */
-    if (copia && !(RW.treino && RW.treino.ligado())) corpo.p_aceita_copia = true;
-    RW.rpc('escala_erros_mes', corpo).then(function (r) {
+    /* o modo treino não pede a cópia (escalas-dados.js › carregar); o dia que o rascunho toca vem do ensaio com ele
+       (escalas-dados.js › errosMes) */
+    RW.escalasDados.errosMes(unidades, ini, fim, copia && !(RW.treino && RW.treino.ligado())).then(function (r) {
       if (!r) { console.error('[Escala] Erros da dica: a leitura escala_erros_mes não veio'); return; }
       chaves.forEach(function (k) {
         var p = k.split('|');

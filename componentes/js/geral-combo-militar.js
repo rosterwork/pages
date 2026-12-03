@@ -11,9 +11,10 @@
    filtro esvaziou. Quem não pode ser escolhido fica
    apagado no lugar dele, com o motivo. Usado nas Trocas (que
    desenham os itens delas) e no painel do dia da Escala (o molde
-   daqui: o nome e, à direita, o que ele faz hoje ou o motivo; com
-   o ícone de origem do serviço à esquerda, quando o item o traz,
-   na lista e no campo já escolhido).
+   daqui: o nome e, à direita, o que ele faz hoje ou o motivo, ou
+   só o nome, com o que ele faz hoje na dica; com o ícone de origem
+   do serviço à esquerda, quando o item o traz, na lista e no campo
+   já escolhido).
    O campo é o .dropdown.campo-combo com o input e o .dropdown-menu.
    ============================================================ */
 (function () {
@@ -28,7 +29,8 @@
     if (icone) svg.querySelector('use').setAttribute('href', 'icones/todos.svg#' + icone);
   }
 
-  /* o item do molde geral: { cpf, grad, nome, info, inativo, icone, situacao } (situacao: a marca data-situacao, por onde o treino acha o exemplo) */
+  /* o item do molde geral: { cpf, grad, nome, info, dica, inativo, icone, situacao } (dica: o que aparece com o mouse
+     por cima do nome; situacao: a marca data-situacao, por onde o treino acha o exemplo) */
   function itemPadrao(m) {
     var el = RW.tpl('tpl-combo-militar-item');
     if (!el) return null;
@@ -38,6 +40,7 @@
     el.querySelector('.combo-militar-info').textContent = m.info || '';
     if (m.inativo) { el.classList.add('dropdown-item--inativo'); el.setAttribute('aria-disabled', 'true'); }
     if (m.situacao) el.setAttribute('data-situacao', m.situacao);
+    if (m.dica) el.setAttribute('data-dica', m.dica);
     return el;
   }
   function nomePadrao(m) { return ((m.grad || '') + ' ' + (m.nome || '')).trim(); }

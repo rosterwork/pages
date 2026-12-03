@@ -12,7 +12,8 @@
    - de folga no pelotão do painel: Folga em outro dia (sim, não, ou
      pela Extrajornada para quem pediu o dia); no sim, o Dia da folga
      (o calendário com os dias de serviço dele: o serviço desse dia
-     passa para o da vaga, a mudança de dia com o "de"); no não, o
+     passa para o da vaga, a mudança de dia com o "de"; o dia com
+     alteração não salva no pelotão pede o Salvar antes); no não, o
      Banco de horas (o serviço a mais, como o Adicionar militar);
    - de folga em outra unidade: o Banco de horas;
    - de serviço em outra unidade: Na unidade de origem (fica só aqui
@@ -29,7 +30,8 @@
    (os horários da vaga), periodos() (o Horário escolhido), unidadeNome,
    aoDoDia(item) (quem está de serviço neste dia: o cartão segue), aoQuem()
    (mudou quem cobre: o Horário volta às janelas), aoMudar() (redesenha o
-   cartão), sair() (a Extrajornada: o cartão fecha e a aba abre) }
+   cartão), sair() (a Extrajornada: o cartão fecha e a aba abre) };
+   .adiantar(linha) começa a ler a lista quando o menu da linha vazia abre.
    ============================================================ */
 (function () {
   'use strict';
@@ -53,6 +55,21 @@
   function dataDeIso(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function diaMes(s) { var p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
   function inicioDoMes(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
+
+  /* a vaga da linha no formato do banco (escala_dia_disponiveis › p_vaga): linha = a da linha (posto, funcao), periodos =
+     os horários da vaga. A mesma no cartão e na leitura adiantada */
+  function vagaDaLinha(linha, periodos) {
+    return { viatura_id: linha.posto.tipo === 'viatura' ? linha.posto.id : null,
+      instalacao_id: linha.posto.tipo === 'instalacao' ? linha.posto.id : null, funcao: linha.funcao,
+      periodos: (periodos || []).map(function (p) { return { hi: p.hi, hf: p.hf }; }), cpf: null };
+  }
+  /* o menu da linha vazia abriu: no dia que o rascunho toca, a lista do Pôr um militar aqui começa a ser lida (do ensaio
+     com o rascunho, escalas-dados.js › comRascunho), para chegar junto com o clique; nos outros dias, o cartão lê ao abrir */
+  function adiantar(linha) {
+    var api = ed(), S = RosterWork.escalasPainelSalvar;
+    if (!api.dados() || !linha || !linha.posto || !S || !S.tocaODia || !S.tocaODia(api.iso())) return;
+    RosterWork.escalasDados.disponiveis(api.unidadeId(), api.iso(), api.unidadeId(), vagaDaLinha(linha, linha.periodos), false, true);
+  }
 
   /* as bolinhas de uma caixa: cada escolha chama aoEscolher(valor); devolve marcar(valor) */
   function ligarRadios(caixa, aoEscolher) {
@@ -132,14 +149,13 @@
       combo.preencher(Q().itensCobrir(est.resp, est.unidade, uid, nomeDaUnidade(est.unidade)));
     }
 
-    var vaga = { viatura_id: linha.posto.tipo === 'viatura' ? linha.posto.id : null,
-      instalacao_id: linha.posto.tipo === 'instalacao' ? linha.posto.id : null, funcao: linha.funcao,
-      periodos: cfg.original.map(function (p) { return { hi: p.hi, hf: p.hf }; }), cpf: null };
+    /* no dia que o rascunho toca, a lista vem do ensaio com ele (a mesma que o menu da linha começou a ler: adiantar) */
+    var vaga = vagaDaLinha(linha, cfg.original);
     RosterWork.escalasDados.disponiveis(uid, dia, uid, vaga).then(function (resp) {
       if (!inp.isConnected) return;
       if (!resp) { combo.definir(msg().falhaCarregar, true); RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) }); return; }
-      est.resp = resp;
-      est.unidades = Q().unidadesCobrir(resp, uid, cfg.unidadeNome);
+      est.resp = Q().comoNaTela(resp, vaga);   // quem está aqui e onde, como o painel mostra o dia
+      est.unidades = Q().unidadesCobrir(est.resp, uid, cfg.unidadeNome);
       if (!est.unidades.some(function (u) { return u.id === est.unidade; }) && est.unidades.length) est.unidade = est.unidades[0].id;
       montarUnidades();
       preencherLista();
@@ -176,11 +192,12 @@
       cfg.aoQuem();
     }
 
-    /* de serviço em outra unidade: o dia de lá (as colocações dele, que saem com ele, e se o serviço é extra) */
+    /* de serviço em outra unidade: o dia de lá (as colocações dele, que saem com ele, e se o serviço é extra), como o
+       rascunho deixa no dia que ele toca (escalas-dados.js › lerDiaComRascunho; lido antes da escolha entrar nele) */
     function lerOutra() {
       var meu = ++pedido, cpf = est.item.cpf;
       est.lendoOutra = true;
-      RosterWork.escalasDados.lerDistribuicaoDia(est.unidade, dia).then(function (d) {
+      RosterWork.escalasDados.lerDiaComRascunho(est.unidade, dia).then(function (d) {
         if (meu !== pedido || !inp.isConnected || !est.item || est.item.cpf !== cpf) return;
         est.lendoOutra = false;
         if (!d) { RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) }); cfg.aoMudar(); return; }
@@ -253,7 +270,19 @@
       var escolhido = diaIso === est.dia;
       if (escolhido) botao.classList.add('mini-calendario-dia--selecionado');
       texto.textContent = escolhido ? L().diaFolga : L().diaServico;
-      botao.addEventListener('click', function () { est.dia = diaIso; desenharCalendario(); cfg.aoMudar(); });
+      botao.addEventListener('click', function () { escolherDia(diaIso); });
+    }
+    /* o dia da folga escolhido. O dia com alteração não salva na mesma unidade (o rascunho de vários dias,
+       escalas-rascunho-dias.js) não entra, como no Mudar o dia: as duas mudariam o mesmo dia, e ela é gravada antes */
+    function escolherDia(diaIso) {
+      var G = RosterWork.escalasRascunhoDias;
+      if (G && G.porDia().some(function (d) { return String(d.unidadeId) === uid && d.iso === diaIso; })) {
+        RosterWork.avisar({ tipo: 'aviso', mensagem: L().salveAntesFolga(diaMes(diaIso)) });
+        return;
+      }
+      est.dia = diaIso;
+      desenharCalendario();
+      cfg.aoMudar();
     }
 
     /* ---------- desenho ---------- */
@@ -367,5 +396,5 @@
     };
   }
 
-  window.RosterWork.escalasPainelLinhaCobrir = { criar: criar };
+  window.RosterWork.escalasPainelLinhaCobrir = { criar: criar, adiantar: adiantar };
 })();

@@ -80,7 +80,8 @@
 
     function aberto() { return drop.classList.contains('dropdown--aberto'); }
     function abrir() { if (!aberto() && RW.abrirDropdown) RW.abrirDropdown(drop); }
-    function fechar() { if (aberto() && RW.fecharDropdowns) RW.fecharDropdowns(); }
+    /* fecha a lista dele (o menu de fora, quando o campo mora num menu, fica) */
+    function fechar() { if (aberto() && RW.fecharDropdowns) RW.fecharDropdowns(drop.parentElement); }
     function visiveis() { return itens.filter(function (it) { return !it.classList.contains('oculto'); }); }
     function realcar(item) {
       if (realce) realce.classList.remove('dropdown-item--realce');

@@ -3,8 +3,8 @@
    Adicionar estagiário (a caixa 2 do pelotão na célula,
    escalas-celula-editar-acoes.js, e a sub-tela do painel do dia,
    escalas-painel-adicionar.js) e no Mudar onde fica (a caixa 2 do
-   nome na célula e a sub-tela do lápis no painel, aqui), com o mesmo
-   código.
+   nome na célula e, no painel, o menu ao lado do menu da linha,
+   aqui), com o mesmo código.
    - Estágio: uma bolinha por estágio da unidade no dia (o primeiro
      marcado); com um só, o nome escrito, sem escolha.
    - Posto: O sistema distribui pelo rodízio OU Escolher os postos, e
@@ -20,7 +20,8 @@
      estagio(lugar, { estagios, escolhido, aoMudar(id) })
      criar(lugar, { linhas, dados, inicial (null = o rodízio, ou os índices), aoMudar(indices) })
        devolve { el, indices() (null = o rodízio), falta() }
-     inicial(cpf, linhas, dados), aplicar(cpf, indices, linhas, dados), abrirMudar({ cpf })
+     inicial(cpf, linhas, dados), aplicar(cpf, indices, linhas, dados), abrirMudar(cpf, item) (item = o
+       Mudar onde fica do menu da linha)
    Não cria HTML (clona os moldes) nem escreve estilo.
    ============================================================ */
 (function () {
@@ -31,8 +32,6 @@
   var conta = 0;   // nome único para as bolinhas de cada pergunta
 
   function ed() { return RosterWork.escalasPainelEditar.sub; }
-  function L() { return RosterWork.mensagens.escala.linha; }
-  function nomeDe(m) { return ((m.grad || '') + ' ' + (m.nome || '')).trim(); }
   function mostra(no, sim) { no.classList.toggle('oculto', !sim); }
 
   /* ---------- os postos do estágio ---------- */
@@ -136,24 +135,24 @@
     return api;
   }
 
-  /* ---------- o Mudar onde fica do lápis do estagiário no painel do dia ---------- */
+  /* ---------- o Mudar onde fica do estagiário no painel do dia ---------- */
 
-  /* a sub-tela: o Posto, com a escolha dele no dia; ao vivo no rascunho (sem nenhum posto marcado, o Salvar desliga) */
-  function abrirMudar(opcoes) {
-    var api = ed(), cpf = opcoes && opcoes.cpf, dados = api.dados();
-    var linhas = dados && dados.estagios && dados.estagios[cpf], mil = linhas ? api.militarDoDia(cpf) : null;
-    if (!mil) return;
-    api.abrir(function (corpo) {
-      var tela = RosterWork.tpl('tpl-escala-onde-estagio');
-      if (!tela) return;
-      var p = String(api.iso() || '').split('-');
-      tela.querySelector('.escala-onde-estagio-quem').textContent = L().noDia(nomeDe(mil), p.length === 3 ? p[2] + '/' + p[1] : '');
-      var posto = criar(tela.querySelector('.escala-onde-estagio-posto'), { linhas: linhas, dados: dados, inicial: inicial(cpf, linhas, dados),
-        aoMudar: function (indices) {
-          var falta = posto.falta();
-          api.aoVivo(falta ? null : function () { aplicar(cpf, indices, linhas, dados); }, falta);
-        } });
-      corpo.appendChild(tela);
+  /* o menu ao lado do menu da linha (escalas-painel-ao-lado.js, o mesmo do Editar funções), com o Posto e a escolha dele
+     no dia, na altura do item; ao vivo no rascunho (sem nenhum posto marcado, o Salvar desliga e, ao fechar, nada muda) */
+  function abrirMudar(cpf, item) {
+    var dados = ed().dados(), linhas = dados && dados.estagios && dados.estagios[cpf];
+    var el = linhas ? RosterWork.tpl('tpl-escala-onde-estagio') : null;
+    if (!el || !item) return;
+    var lugar = el.querySelector('.escala-onde-estagio-posto');
+    RosterWork.escalasPainelAoLado.abrir(item, el, {
+      alinhar: lugar,
+      montar: function () {
+        var posto = criar(lugar, { linhas: linhas, dados: dados, inicial: inicial(cpf, linhas, dados),
+          aoMudar: function (indices) {
+            var falta = posto.falta();
+            ed().aoVivo(falta ? null : function () { aplicar(cpf, indices, linhas, dados); }, falta);
+          } });
+      }
     });
   }
 

@@ -25,7 +25,8 @@
   white-space: nowrap;
 }
 
-.dropdown--aberto .dropdown-menu {
+/* só o menu do próprio dropdown: o campo de seleção que mora num menu aberto não abre junto */
+.dropdown--aberto > .dropdown-menu {
   display: block;
 }
 
@@ -39,7 +40,7 @@
   overflow: hidden;
 }
 
-.dropdown--aberto .dropdown-menu--largo {
+.dropdown--aberto > .dropdown-menu--largo {
   display: flex;
 }
 

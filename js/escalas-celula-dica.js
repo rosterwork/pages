@@ -12,7 +12,9 @@
    células aparecem, uma só para as células desenhadas juntas (a
    grade inteira ou a célula refeita depois do Salvar), sem atrasar
    a grade. Até ela chegar (ou se falhar), a dica mostra o que a
-   grade já sabe. Só com a Escala na tela (a Extrajornada usa a
+   grade já sabe. No dia que uma mudança pendente toca, o porquê vem
+   do ensaio com o rascunho, como a célula (escalas-dados.js ›
+   motivos). Só com a Escala na tela (a Extrajornada usa a
    mesma célula e fica como está).
    Os erros do militar no dia (os da célula, a mesma leitura da dica
    do gráfico: escalas-celula-erros.js, que chega depois da grade e
@@ -217,7 +219,9 @@
     icones.set(el, { p: p, iso: iso, uid: uid });
     el.setAttribute('data-dica-origem', '');
     escreverIcone(el);
-    if (iso && uid && !lidos[uid + '|' + iso]) pedir(uid, iso);
+    /* o dia que uma mudança pendente toca é lido de novo a cada vez (o porquê vem do ensaio com o rascunho) */
+    var S = RW.escalasPainelSalvar;
+    if (iso && uid && (!lidos[uid + '|' + iso] || (S && S.tocaODia && S.tocaODia(iso)))) pedir(uid, iso);
   }
 
   /* os erros da unidade e do dia chegaram (escalas-celula-erros.js): a cor e a dica das linhas das células deles */

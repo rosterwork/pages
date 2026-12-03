@@ -2,7 +2,9 @@
    ESCALAS — as escolhas do painel do dia: quem e onde
    Quem: os itens do campo de militar (o componente geral
    geral-combo-militar) para a vaga de uma função, vindos do banco
-   (escala_dia_disponiveis com a vaga), em grupos que abrem e fecham:
+   (escala_dia_disponiveis com a vaga) e ajustados ao dia que o painel
+   mostra, com o rascunho (comoNaTela: quem está aqui e onde), em
+   grupos que abrem e fecham:
    de serviço na unidade, de serviço em outra unidade, de folga e,
    no fim, fechados e apagados, quem não pode, com o motivo. Embaixo
    de cada nome, uma frase por função, cada uma na sua linha
@@ -13,7 +15,13 @@
    de quem pode e, de uma unidade, quem está de serviço nela primeiro
    (aberto), os de folga (fechado, aberto só sem ninguém de serviço) e
    quem não pode (fechado); quem serve em outro pelotão fica na
-   unidade onde serve no dia.
+   unidade onde serve no dia. Ali a lista é só de nomes: onde ele já
+   está vai na dica ("Já está em:" e uma função por linha, também
+   as dos outros pelotões no dia, com o pelotão na frente), como o
+   que já ocupa o dia de quem está de folga e o motivo de quem a
+   regra não deixa; quem não pode fica com o motivo à vista (o
+   serviço aqui que não cobre a vaga diz também o dos outros
+   pelotões; quem se divide entre outros pelotões, os pelotões).
    Onde: o posto e a função, cada um numa lista; a função traz a
    situação dela no horário ("vazia", "Sd. Godoy sai").
    Caixas de marcar: as respostas de várias escolhas de uma pergunta.
@@ -68,10 +76,26 @@
     return itens;
   }
 
-  /* o motivo de quem não pode, do código que o banco manda */
+  /* os horários de cada pelotão, na ordem em que aparecem: [{ unidade, periodos ("das 08h às 20h") }].
+     lista = [{ unidade, hi, hf }] (as funções nos outros pelotões ou o serviço em cada um) */
+  function periodosPorUnidade(lista) {
+    var H = ed().horas, por = {}, ordem = [];
+    (lista || []).forEach(function (l) {
+      if (!por[l.unidade]) { por[l.unidade] = []; ordem.push(l.unidade); }
+      por[l.unidade].push(H.faixa(l));
+    });
+    return ordem.map(function (u) { return { unidade: u, periodos: H.textoPeriodos(H.uniao(por[u]).map(H.periodo)) }; });
+  }
+
+  /* o motivo de quem não pode, do código que o banco manda; o serviço aqui que não cobre a vaga diz também o dos outros
+     pelotões no dia */
   function motivoTexto(c) {
     var mm = msg().seletorMotivo, H = ed().horas, mo = c.motivo || {};
-    if (mo.codigo === 'horario') return mm.horario(H.textoPeriodos(mo.servico || []));
+    if (mo.codigo === 'horario') {
+      var outros = periodosPorUnidade(c.outras_unidades);
+      return outros.length ? mm.horarioOutros(H.textoPeriodos(mo.servico || []), outros) : mm.horario(H.textoPeriodos(mo.servico || []));
+    }
+    if (mo.codigo === 'outros_pelotoes') return mm.outrosPelotoes(periodosPorUnidade(mo.servico));
     if (mo.codigo === 'ocupado') {
       var ocupado = (mo.ocupado || []).map(function (o) { return { hi: H.curta(o.hi), hf: H.curta(o.hf), tipo: o.tipo }; });
       return ocupado.length ? msg().ocupadoNoDia(ocupado) : '';
@@ -115,17 +139,21 @@
   }
 
   /* quem a regra do militar não deixa nesta cadeira (o "não pode"): o administrador põe mesmo assim, e fica o aviso
-     amarelo. Vai para o fim do grupo dele, com o motivo no lugar da informação */
+     amarelo. Vai para o fim do grupo dele, com o motivo no lugar da informação (naDica: no lugar da dica, na lista só
+     de nomes do Pôr um militar aqui) */
   function contraRegra(c) { return !!(c.motivo && c.motivo.codigo === 'regra'); }
-  function regraPorUltimo(itens) {
-    itens.forEach(function (x) { if (contraRegra(x.c)) x.info = motivoTexto(x.c); });
+  function regraPorUltimo(itens, naDica) {
+    itens.forEach(function (x) {
+      if (!contraRegra(x.c)) return;
+      if (naDica) x.dica = motivoTexto(x.c); else x.info = motivoTexto(x.c);
+    });
     return itens.filter(function (x) { return !contraRegra(x.c); }).concat(itens.filter(function (x) { return contraRegra(x.c); }));
   }
 
   /* o banco lê o dia gravado; quem ele manda de serviço aqui segue o que o painel mostra (o rascunho, já com a prévia):
-     null = o rascunho tirou ele do dia; senão { mil, info }, com as funções dele no painel. Sem o dia no painel, fica o
+     null = o rascunho tirou ele do dia; senão { mil, frases, info }, com as funções dele no painel. Sem o dia no painel, fica o
      que o banco mandou */
-  /* as funções em frases, uma por função (cada uma numa linha do campo), na ordem das horas: "ABTR-14462 · Condutor,
+  /* as funções em frases, uma por função (cada uma na sua linha), na ordem das horas: "ABTR-14462 · Condutor,
      das 08h às 08h"; as partes da mesma função na mesma frase, e as seguidas juntas ("das 08h às 14h e das 20h às 08h").
      lista = [{ posto, funcao, hi, hf }] */
   function frasesDasFuncoes(lista) {
@@ -162,19 +190,73 @@
       return { posto: f.posto || '', funcao: f.funcao, hi: f.hi || '08:00', hf: f.hf || '08:00' };
     }));
   }
+  /* as dele no dia nos outros pelotões, com o pelotão na frente: "2ºPEL · ABT-14935 · Efetivo, das 08h às 20h" */
+  function frasesOutras(c) {
+    return frasesDasFuncoes((c.outras_unidades || []).map(function (f) {
+      return { posto: msg().lugarNaLista(f.unidade, f.posto || ''), funcao: f.funcao, hi: f.hi || '08:00', hf: f.hf || '08:00' };
+    }));
+  }
 
   function deServicoAqui(c) { return c.grupo !== 'folga' && c.grupo !== 'outro_pelotao'; }
   function naTela(c) {
     var api = ed();
-    if (!api.dados()) return { mil: null, info: c.grupo === 'sem_funcao' ? L().infoSemFuncao : frasesDoBanco(c.funcoes).join('\n') };
+    if (!api.dados()) {
+      var doBanco = c.grupo === 'sem_funcao' ? null : frasesDoBanco(c.funcoes);
+      return { mil: null, frases: doBanco || [], info: doBanco ? doBanco.join('\n') : L().infoSemFuncao };
+    }
     var mil = api.militarDoDia(c.cpf);
     if (!mil || !mil.janelas.length) return null;
     var frases = frasesDoDia(c.cpf);
-    return { mil: mil, info: frases.length ? frases.join('\n') : L().infoSemFuncao };
+    return { mil: mil, frases: frases, info: frases.length ? frases.join('\n') : L().infoSemFuncao };
+  }
+
+  /* ---------- a lista do banco como a tela mostra o dia ---------- */
+
+  /* o banco lê o dia gravado, e o painel mostra o dia com o rascunho (a prévia): a lista de quem pode sentar na vaga
+     segue o painel. Quem está de serviço nesta unidade no painel é daqui (também quem o rascunho pôs no dia), com as
+     funções que o painel mostra nas horas da vaga; quem o banco tem aqui e o rascunho tirou do dia sai da lista. Sem o
+     dia no painel, a lista do banco. vaga = a do pedido ({ viatura_id, instalacao_id, periodos }) */
+  function comoNaTela(resp, vaga) {
+    var d = ed().dados();
+    if (!d || !vaga) return resp || [];
+    var aqui = {}, lista = [];
+    (((d.picker || []).filter(function (u) { return u.editando; })[0] || {}).militares || []).forEach(function (m) {
+      if ((m.disp || []).length) aqui[m.cpf] = true;
+    });
+    (resp || []).forEach(function (c) {
+      if (aqui[c.cpf]) {
+        var fs = funcoesNaVaga(c.cpf, vaga);
+        var noPosto = fs.some(function (f) { return f.viatura_id === vaga.viatura_id && f.instalacao_id === vaga.instalacao_id; });
+        lista.push(Object.assign({}, c, { grupo: !fs.length ? 'sem_funcao' : noPosto ? 'posto' : 'outro_posto', funcoes: fs }));
+        return;
+      }
+      if (deServicoAqui(c)) return;
+      lista.push(c);
+    });
+    return lista;
+  }
+  /* as funções dele no dia, como o painel mostra, cortadas nas horas da vaga, no formato das que o banco manda:
+     [{ funcao, viatura_id, instalacao_id, posto, hi, hf }] */
+  function funcoesNaVaga(cpf, vaga) {
+    var api = ed(), H = api.horas, janelas = (vaga.periodos || []).map(H.faixa), r = [];
+    api.funcoesDoMilitar(cpf).forEach(function (f) {
+      var po = f.posto;
+      (f.periodos.length ? f.periodos : [{ hi: '08:00', hf: '08:00' }]).forEach(function (p) {
+        janelas.forEach(function (w) {
+          var x = H.cruza(H.faixa(p), w);
+          if (!x) return;
+          var pr = H.periodo(x);
+          r.push({ funcao: f.funcao, viatura_id: po.tipo === 'viatura' ? po.id : null,
+            instalacao_id: po.tipo === 'instalacao' ? po.id : null, posto: po.nome, hi: pr.hi, hf: pr.hf });
+        });
+      });
+    });
+    return r;
   }
 
   /* a lista do banco em itens do campo de militar, com os títulos dos grupos; militar = quem está na linha (fica de
-     fora). Cada item: { cpf, grad, nome, info, inativo, icone, c } (c = o que o banco mandou). opcoes.soDoDia = só quem
+     fora). Cada item: { cpf, grad, nome, info, inativo, icone, c } (c = o militar da lista; resp já passou pelo
+     comoNaTela). opcoes.soDoDia = só quem
      está de serviço aqui no dia (o lápis): sem quem está de folga e sem quem serve em outra unidade, cada um com o ícone
      de origem */
   function itensDaVaga(resp, militar, unidadeNome, opcoes) {
@@ -223,40 +305,47 @@
     return lista.sort(function (a, b) { return (a.id === String(uid) ? 0 : 1) - (b.id === String(uid) ? 0 : 1); });
   }
 
-  /* de folga, na unidade escolhida: o que ele já tem no dia (e quem vira o Chefe de Socorro); o dia todo livre fica sem
-     texto */
-  function infoFolgaDia(c) {
+  /* a dica de quem está de folga, na unidade escolhida: o que ele já tem no dia, com o "Já está em:" (ou que vira o
+     Chefe de Socorro); o dia todo livre fica sem dica */
+  function dicaFolgaDia(c) {
     var H = ed().horas;
     var ocupado = (c.ocupado || []).map(function (o) { return { hi: H.curta(o.hi), hf: H.curta(o.hf), tipo: o.tipo }; });
-    return c.assume ? msg().seletorAssume[c.assume] : ocupado.length ? msg().ocupadoNoDia(ocupado) : '';
+    if (c.assume) return msg().seletorAssume[c.assume];
+    return ocupado.length ? L().jaEstaEm([msg().ocupadoNoDia(ocupado)]) : '';
+  }
+  /* a dica de quem está de serviço: "Já está em:" e uma função por linha, as deste pelotão e depois as dos outros (com o
+     pelotão na frente); sem função, o "Sem função" */
+  function dicaOnde(frases, c) {
+    var todas = frases.concat(frasesOutras(c));
+    return todas.length ? L().jaEstaEm(todas) : L().infoSemFuncao;
   }
 
   /* a lista do Quem cobre de uma unidade: quem está de serviço nela primeiro (aberto: neste dia, na unidade do painel;
      nas outras, vem por remanejamento), os de folga (fechado, aberto só sem ninguém de serviço) e quem não pode
-     (fechado, com o motivo). item.situacao =
-     'folga' | 'dia' | 'outra' (o cartão faz cada um de um jeito; o treino acha o exemplo por ele) */
-  function itensCobrir(resp, unidadeId, uid, unidadeNome) {
-    var folga = [], servico = [], nao = [], aqui = String(unidadeId) === String(uid);
+     (fechado, com o motivo à vista). Só o nome: o resto vai em item.dica. item.situacao =
+     'folga' | 'dia' | 'outra' (o cartão faz cada um de um jeito; o treino acha o exemplo por ele). opcoes.todas = de
+     qualquer unidade (o Estagiário do lugar aberto, escalas-painel-linha-estagiario.js: a lista já vem só com os dele) */
+  function itensCobrir(resp, unidadeId, uid, unidadeNome, opcoes) {
+    var folga = [], servico = [], nao = [], aqui = String(unidadeId) === String(uid), todas = !!(opcoes && opcoes.todas);
     (resp || []).forEach(function (c) {
-      if (unidadeDe(c, uid) !== String(unidadeId)) return;
+      if (!todas && unidadeDe(c, uid) !== String(unidadeId)) return;
       var daqui = deServicoAqui(c), tela = daqui ? naTela(c) : null;
       if (daqui && !tela) return;
       var item = { cpf: c.cpf, grad: c.grad, nome: c.nome, c: c };
       if (!c.pode) { item.inativo = true; item.info = motivoTexto(c); nao.push(item); return; }
-      if (c.grupo === 'folga') { item.situacao = 'folga'; item.info = infoFolgaDia(c); folga.push(item); return; }
+      if (c.grupo === 'folga') { item.situacao = 'folga'; item.dica = dicaFolgaDia(c); folga.push(item); return; }
       if (c.grupo === 'outro_pelotao') {
         item.situacao = 'outra';
-        var fora = frasesDoBanco(c.funcoes);
-        item.info = fora.length ? fora.join('\n') : L().infoSemFuncao;
+        item.dica = dicaOnde(frasesDoBanco(c.funcoes), c);
         servico.push(item);
         return;
       }
       item.situacao = 'dia'; item.icone = tela.mil ? iconeDe(tela.mil.janelas) : null;
-      item.info = tela.info;
+      item.dica = dicaOnde(tela.frases, c);
       servico.push(item);
     });
     var lista = [];
-    function grupo(titulo, itens, aberto) { if (itens.length) lista = lista.concat([{ titulo: titulo, aberto: aberto }], regraPorUltimo(itens)); }
+    function grupo(titulo, itens, aberto) { if (itens.length) lista = lista.concat([{ titulo: titulo, aberto: aberto }], regraPorUltimo(itens, true)); }
     grupo(aqui ? L().grupoNesteDia : L().grupoAqui(unidadeNome), servico, true);
     grupo(L().grupoFolga, folga, !servico.length);
     grupo(L().grupoNaoPodem, nao, false);
@@ -266,6 +355,8 @@
   /* ---------- Onde ---------- */
 
   /* lugar = onde as duas listas entram; cfg = { postos, posto, funcao, situacao(posto, nomeFuncao) -> texto,
+     jaEsta(posto, nomeFuncao) -> a dica da função que ele já tem (opcional: ela fica clara, sem o clique),
+     curto (opcional: os nomes abreviados, "Central" e "Rádio Op.", no menu estreito do Editar funções),
      aoMudar(posto, funcao) }. Devolve { valor() -> { posto, funcao } } */
   function onde(lugar, cfg) {
     lugar.textContent = '';
@@ -276,12 +367,19 @@
     var vazioPosto = dPosto.querySelector('.campo-selecao-texto').textContent;
     var vazioFuncao = dFuncao.querySelector('.campo-selecao-texto').textContent;
 
-    function item(menu, texto, situacao, aoEscolher) {
+    /* um item da lista; com a dica (a função que ele já tem), claro e sem o clique */
+    function item(menu, texto, situacao, aoEscolher, dica) {
       var it = RosterWork.tpl('tpl-escala-onde-item');
       if (!it) return;
       it.querySelector('.escala-onde-item-nome').textContent = texto;
-      it.querySelector('.escala-onde-item-situacao').textContent = situacao || '';
-      it.addEventListener('click', aoEscolher);
+      it.querySelector('.escala-onde-item-situacao').textContent = dica ? '' : (situacao || '');
+      if (dica) {
+        it.classList.add('dropdown-item--inativo');
+        it.setAttribute('aria-disabled', 'true');
+        it.setAttribute('data-dica', dica);
+      } else {
+        it.addEventListener('click', aoEscolher);
+      }
       menu.appendChild(it);
     }
     function texto(dropdown, valor, vazio) {
@@ -297,30 +395,34 @@
     /* os nomes das funções do posto ("Efetivo", com a situação ao lado); a função que o posto ainda não tem é "Nova
        função: Efetivo" */
     var P = RosterWork.escalasPainel.pecas;
-    function textoNova(nome) { return msg().novaFuncao(nome); }
+    function nomeFuncao(nome) { return cfg.curto ? P.abreviarFuncao(nome) : nome; }
+    function nomePosto(nome) { return cfg.curto ? P.abreviarPosto(nome) : nome; }
+    function textoNova(nome) { return msg().novaFuncao(nomeFuncao(nome)); }
     function desenhar() {
-      if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
+      /* as listas fecham (o menu de fora, quando os campos moram num menu, fica) */
+      if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns(el);
       var menu = dFuncao.querySelector('.dropdown-menu');
       menu.textContent = '';
       if (est.posto) {
         var nomes = [];
         (est.posto.funcoes || []).forEach(function (f) { if (!BLOQUEADAS.test(f.nome) && nomes.indexOf(f.nome) < 0) nomes.push(f.nome); });
         nomes.forEach(function (nm) {
-          item(menu, P.rotuloDaFuncao(est.posto, nm), cfg.situacao(est.posto, nm), function () { est.funcao = nm; mudou(); });
+          var ja = cfg.jaEsta ? cfg.jaEsta(est.posto, nm) : '';
+          item(menu, nomeFuncao(P.rotuloDaFuncao(est.posto, nm)), ja ? '' : cfg.situacao(est.posto, nm), function () { est.funcao = nm; mudou(); }, ja);
         });
         var nova = est.posto.adicionar && est.posto.adicionar.nome_funcao;
         if (nova && !est.posto.cheio && nomes.indexOf(nova) < 0) {
-          item(menu, textoNova(nova), msg().itemVazia, function () { est.funcao = nova; mudou(); });
+          item(menu, textoNova(nova), cfg.situacao(est.posto, nova), function () { est.funcao = nova; mudou(); });
         }
       }
-      texto(dPosto, est.posto && est.posto.nome, vazioPosto);
-      texto(dFuncao, est.funcao && (eNova(est.funcao) ? textoNova(est.funcao) : P.rotuloDaFuncao(est.posto, est.funcao)), vazioFuncao);
+      texto(dPosto, est.posto && nomePosto(est.posto.nome), vazioPosto);
+      texto(dFuncao, est.funcao && (eNova(est.funcao) ? textoNova(est.funcao) : nomeFuncao(P.rotuloDaFuncao(est.posto, est.funcao))), vazioFuncao);
     }
     function mudou() { desenhar(); if (cfg.aoMudar) cfg.aoMudar(est.posto, est.funcao); }
 
     var menuPosto = dPosto.querySelector('.dropdown-menu');
     (cfg.postos || []).forEach(function (po) {
-      item(menuPosto, po.nome, '', function () { est.posto = po; est.funcao = null; mudou(); });
+      item(menuPosto, nomePosto(po.nome), '', function () { est.posto = po; est.funcao = null; mudou(); });
     });
     lugar.appendChild(el);
     desenhar();
@@ -361,5 +463,5 @@
 
   window.RosterWork.escalasPainelQuem = { itensDaVaga: itensDaVaga, itensCobrir: itensCobrir, unidadesCobrir: unidadesCobrir,
     itemServico: itemServico, iconeDe: iconeDe, lugares: lugares, lugaresItens: lugaresItens, chaveLugar: chaveLugar, onde: onde,
-    marcar: marcar, nomeDe: nomeDe };
+    marcar: marcar, nomeDe: nomeDe, comoNaTela: comoNaTela };
 })();

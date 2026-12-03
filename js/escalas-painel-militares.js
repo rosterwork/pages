@@ -10,15 +10,13 @@
      (só para quem edita o dia) traz só o dia da pessoa e o Ver as
      funções (escalas-painel-linha-menu.js, visao 'militares');
      ninguém, o vazio dela;
-   - na aba Funções, depois do De folga, duas caixas como as dela:
-     Em outra unidade (quem foi remanejado daqui para outra unidade
-     neste dia, com o Devolver no lápis) e Saiu da guarnição (quem saiu
-     da guarnição e não faz mais o serviço deste dia, a lista saidas do
-     ler_distribuicao_dia, riscado, com o último serviço (a saída à
-     mão; nas outras, a data da saída) e o Mudar a saída e o Cancelar a
-     saída no lápis).
-   API: RosterWork.escalasPainelMilitares.estagiarios(corpo, dados),
-   caixaOutraUnidade(dados) e caixaSaidas(dados) (a caixa, ou null)
+   - na aba Funções, depois do De folga, uma caixa como a dela: Saiu
+     da guarnição (quem saiu da guarnição e não faz mais o serviço
+     deste dia, a lista saidas do ler_distribuicao_dia, riscado, com o
+     último serviço (a saída à mão; nas outras, a data da saída) e o
+     Mudar a saída e o Cancelar a saída no lápis).
+   API: RosterWork.escalasPainelMilitares.estagiarios(corpo, dados) e
+   caixaSaidas(dados) (a caixa, ou null)
    ============================================================ */
 (function () {
   'use strict';
@@ -27,7 +25,6 @@
 
   function ed() { return RosterWork.escalasPainelEditar.sub; }
   function msg() { return RosterWork.mensagens.escala; }
-  function L() { return RosterWork.mensagens.escala.linha; }
   function Q() { return RosterWork.escalasPainelQuem; }
   function diaMes(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
 
@@ -60,9 +57,9 @@
     linha.appendChild(el);
   }
 
-  /* quem está no dia, na ordem da lista de militares do dia: { servico: [pm], fora: [pm] } */
+  /* quem está de serviço no dia, na ordem da lista de militares do dia: [pm] */
   function pessoasDoDia(dados) {
-    var uid = String(ed().unidadeId()), noDia = {}, visto = {}, servico = [], fora = [];
+    var uid = String(ed().unidadeId()), noDia = {}, visto = {}, servico = [];
     (dados.postos || []).forEach(function (po) {
       (po.funcoes || []).forEach(function (f) { (f.militares || []).forEach(function (m) { noDia[m.cpf] = true; }); });
     });
@@ -73,16 +70,13 @@
         var rm = pm.remanejado;
         /* remanejado daqui para outra unidade (sem ficar nas duas): não serve aqui no dia; só uma parte foi, ele serve aqui
            no resto */
-        if (rm && !rm.fica && String(rm.de) === uid) {
-          fora.push(pm);
-          if (!rm.parte) { visto[pm.cpf] = true; return; }
-        }
+        if (rm && !rm.fica && String(rm.de) === uid && !rm.parte) { visto[pm.cpf] = true; return; }
         if (!noDia[pm.cpf]) return;
         visto[pm.cpf] = true;
         servico.push(pm);
       });
     });
-    return { servico: servico, fora: fora };
+    return servico;
   }
 
   /* a linha de quem está de serviço no dia, com as funções embaixo e o lápis */
@@ -109,7 +103,7 @@
     (dados.sem_funcao || []).forEach(function (m) { semFuncao[m.cpf] = m; });
     var nomes = {};
     (dados.estagios_unidade || []).forEach(function (e) { nomes[e.id] = e.nome; });
-    pessoasDoDia(dados).servico.forEach(function (pm) {
+    pessoasDoDia(dados).forEach(function (pm) {
       if (!estagios[pm.cpf]) return;
       var id = de[pm.cpf] || '';
       if (!porId[id]) { porId[id] = { nome: nomes[id] || msg().estagiariosSemNome, pessoas: [] }; grupos.push(porId[id]); }
@@ -125,28 +119,6 @@
       var vazio = RosterWork.tpl('tpl-escala-distribuicao-estado');
       if (vazio) { vazio.textContent = msg().estagiariosVazio; corpo.appendChild(vazio); }
     }
-  }
-
-  /* na aba Funções: quem foi remanejado daqui para outra unidade neste dia, com "Remanejado para o 1ºPEL" embaixo do nome e
-     o Devolver no lápis (só para quem edita o dia); ninguém, sem a caixa */
-  function caixaOutraUnidade(dados) {
-    var fora = pessoasDoDia(dados).fora;
-    if (!fora.length) return null;
-    var P = ed().lista, g = caixaGrupo(msg().blocoOutraUnidade, true);
-    if (!g) return null;
-    fora.forEach(function (pm) {
-      /* só uma parte foi: o horário dela na linha e embaixo do nome */
-      var rm = pm.remanejado, m = { cpf: pm.cpf, grad: pm.grad, nome: pm.nome, periodos: rm.parte ? [{ hi: rm.parte.hi, hf: rm.parte.hf }] : [] };
-      var linha = P.linhaMilitar(m, { icone: 'icone-remanejado' });
-      if (!linha) return;
-      var el = RosterWork.tpl('tpl-escala-militares-funcoes'), H = ed().horas;
-      var texto = rm.parte ? L().remanejadoParaParte(rm.para_nome || '', msg().dasAs(H.curta(rm.parte.hi), H.curta(rm.parte.hf)))
-        : L().remanejadoPara(rm.para_nome || '');
-      if (el) { el.querySelector('.escala-militares-funcoes-texto').textContent = texto; linha.appendChild(el); }
-      P.menuNaLinha(linha, { tipo: 'fora', militar: m, origem: rm.de_nome || '' });
-      g.linhas.appendChild(linha);
-    });
-    return g.caixa;
   }
 
   /* na aba Funções: quem saiu da guarnição e não faz mais o serviço deste dia, riscado, com o último serviço (ou a data da
@@ -172,6 +144,5 @@
     return g.caixa;
   }
 
-  window.RosterWork.escalasPainelMilitares = { estagiarios: montarEstagiarios, caixaOutraUnidade: caixaOutraUnidade,
-    caixaSaidas: caixaSaidas };
+  window.RosterWork.escalasPainelMilitares = { estagiarios: montarEstagiarios, caixaSaidas: caixaSaidas };
 })();

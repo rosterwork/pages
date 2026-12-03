@@ -9,7 +9,9 @@
      desmarcados, que ficam vazios;
    - o horário nesta função, o "Ninguém" (a função fica vazia no
      horário; na função que o modelo acumula, o fixado sai e o acúmulo
-     volta) e liberar (o ícone da linha).
+     volta) e liberar (o ícone da linha);
+   - aplicarFuncoes: o menu Editar funções (escalas-painel-funcoes.js)
+     inteiro, dentro do aoVivo dele.
    cfg = { tipo, posto, funcao, militar, periodos } (a linha)
    ============================================================ */
 (function () {
@@ -73,10 +75,10 @@
     return { pessoas: menor, minimo: minimo, saiDaEscala: Number(posto.sem_minimo) === 1 && !mantido };
   }
 
-  /* trocar: c = quem entra (o que o banco mandou, já de serviço no dia), no lugar da pessoa da linha (na vaga, a mais;
-     no lugar aberto, ele deixa de ser aberto). ficam = as chaves (escalasPainelQuem.chaveLugar) dos lugares do Onde ele
-     já está em que ele continua: neles, ele fica fixado também nas horas desta função (as funções que o banco mandou,
-     desta unidade, fora a função especial, que vai junto com ele, e o que ele já tem fixado lá). Em todos, nada mais
+  /* trocar: c = quem entra (da lista do banco, já de serviço no dia, com as funções como o painel mostra:
+     escalasPainelQuem.comoNaTela), no lugar da pessoa da linha (na vaga, a mais; no lugar aberto, ele deixa de ser
+     aberto). ficam = as chaves (escalasPainelQuem.chaveLugar) dos lugares do Onde ele já está em que ele continua: neles,
+     ele fica fixado também nas horas desta função (as funções dele nas horas da vaga, desta unidade, fora a função especial, que vai junto com ele, e o que ele já tem fixado lá). Em todos, nada mais
      muda. Com algum desmarcado (ou sem a pergunta), ele deixa as outras funções do horário: o automático deixa de valer
      ali (acumula = false) e o que ele tinha fixado nos desmarcados sai. Quem entra a mais e continua com o Chefe de
      Socorro ou o Oficial de Área não fica sem acúmulo (seria só a mais: o plano do dia o tiraria da equipe e o dia todo
@@ -96,13 +98,7 @@
       perguntados.push(Q.chaveLugar(posto.tipo, posto.id, f.funcao));
       if (!fica(posto, f.funcao)) return;
       mantidos++;
-      periodos.forEach(function (w) {
-        var x = H.cruza(H.faixa(w), H.faixa({ hi: f.hi, hf: f.hf }));
-        var ja = !!x && r.ajustes.some(function (a) {
-          return a.acao === 'colocar' && a.cpf === c.cpf && api.noLocal(a, posto, f.funcao) && !!H.cruza(H.faixa(a), x);
-        });
-        if (x && !ja) api.aplicarColocacao({ cpf: c.cpf, posto: posto, funcao: f.funcao, periodos: [H.periodo(x)], sistema: false, pontual: null });
-      });
+      fixarEm(c.cpf, posto, f.funcao, [{ hi: f.hi, hf: f.hf }], periodos);
     });
     if (outros && mantidos === outros) return;
     var papel = c.funcoes.some(function (f) { return PAPEL.test(f.funcao); });
@@ -127,23 +123,56 @@
     });
   }
 
-  /* o atalho no topo da lista do dia: quem saiu e ficou sem função vai para o lugar que quem entrou deixou (só daqui; os
-     lugares em que quem entrou continua, ficam, não). Sem atalho quando quem entrou é o Chefe de Socorro ou o Oficial
-     de Área: o sistema refaz o dia em volta dele */
-  function sugestao(cfg, c, textos, ficam) {
-    var api = ed(), m = cfg.militar, Q = RosterWork.escalasPainelQuem;
-    if (!c || !m || cfg.tipo !== 'funcao' || c.grupo === 'outro_pelotao' || !(c.funcoes || []).length) return null;
-    if (c.funcoes.some(function (f) { return PAPEL.test(f.funcao); })) return null;
-    /* a nota só mostra o atalho se quem saiu ficou sem função (ele pode perder também o acúmulo da cadeira) */
-    var lugares = [];
-    c.funcoes.forEach(function (f) {
-      var posto = api.acharPosto(f.viatura_id, f.instalacao_id);
-      if (posto && (ficam || []).indexOf(Q.chaveLugar(posto.tipo, posto.id, f.funcao)) < 0) {
-        lugares.push({ posto: posto, funcao: f.funcao, periodos: [{ hi: f.hi, hf: f.hf }] });
-      }
+  /* ele fica fixado no lugar (o posto e a função) nas horas em que as do lugar (doLugar) cruzam as janelas, fora as que
+     ele já tem postas ali: o automático não o tira dali (o trocar e o Editar funções) */
+  function fixarEm(cpf, posto, funcao, doLugar, janelas) {
+    var api = ed(), H = api.horas, r = api.rascunho();
+    janelas.forEach(function (w) {
+      doLugar.forEach(function (p) {
+        var x = H.cruza(H.faixa(w), H.faixa(p));
+        var ja = !!x && r.ajustes.some(function (a) {
+          return a.acao === 'colocar' && a.cpf === cpf && api.noLocal(a, posto, funcao) && !!H.cruza(H.faixa(a), x);
+        });
+        if (x && !ja) api.aplicarColocacao({ cpf: cpf, posto: posto, funcao: funcao, periodos: [H.periodo(x)], sistema: false, pontual: null });
+      });
     });
-    if (!lugares.length) return null;
-    return { cpf: m.cpf, texto: lugares.length === 1 ? textos.um(lugares[0].funcao) : textos.varios, lugares: lugares };
+  }
+
+  /* o Editar funções (escalas-painel-funcoes.js), sobre a foto de quando o menu abriu. linhas = [{ posto, funcao, m (ele
+     na lista do dia; nada na adicionada agora), original, periodos, marcada }]; papel = ele tem o Chefe de Socorro ou o
+     Oficial de Área (vai com ele). A desmarcada, ele deixa (o Remover desta função); a de horário mudado, o Mudar o
+     horário nesta função; a adicionada, ele entra nas horas dela sem tirar ninguém (onde já há gente, a mais; só a
+     mais, fora da equipe do plano, quando não fica com mais nada no dia). Nas horas que ele deixa e nas da função nova,
+     as outras marcadas dele ficam fixadas: o automático não o tira delas (o Rancheiro que vem do Efetivo do ABTR, por
+     exemplo, fica com ele) */
+  function aplicarFuncoes(cpf, linhas, papel) {
+    var api = ed(), H = api.horas, janelas = [];
+    function faixas(ps) { return H.uniao((ps || []).map(H.faixa)); }
+    function cfgDe(l) { return { tipo: 'funcao', posto: l.posto, funcao: l.funcao, militar: l.m, periodos: l.original }; }
+    linhas.forEach(function (l) {
+      if (!l.m) return;
+      if (!l.marcada) {
+        tirarDaFuncao(cfgDe(l), l.original);
+        janelas = janelas.concat(faixas(l.original));
+        return;
+      }
+      if (JSON.stringify(faixas(l.original)) === JSON.stringify(faixas(l.periodos))) return;
+      mudarHorario(cfgDe(l), l.periodos);
+      janelas = janelas.concat(H.menos(faixas(l.original), faixas(l.periodos)));
+    });
+    linhas.forEach(function (l) {
+      if (l.m || !l.marcada) return;
+      var antes = api.rascunho().ajustes.slice();
+      var outra = papel || linhas.some(function (x) { return x !== l && x.marcada; });
+      api.aplicarColocacao({ cpf: cpf, posto: l.posto, funcao: l.funcao, periodos: l.periodos, sistema: false, pontual: null, aberta: true });
+      api.rascunho().ajustes.forEach(function (a) { if (antes.indexOf(a) < 0 && a.a_mais) a.acumula = outra; });
+      janelas = janelas.concat(faixas(l.periodos));
+    });
+    if (!janelas.length) return;
+    var horas = H.uniao(janelas).map(H.periodo);
+    linhas.forEach(function (l) {
+      if (l.m && l.marcada && !l.m.fixado) fixarEm(cpf, l.posto, l.funcao, l.periodos, horas);
+    });
   }
 
   /* o "Ninguém": a função fica vazia nos horários dados, ou em todos os dele (ele continua de serviço). Fixado no lugar
@@ -305,8 +334,8 @@
   }
 
   window.RosterWork.escalasPainelLinhaAplicar = {
-    ocupantes: ocupantes, abaixoDoMinimo: abaixoDoMinimo, trocar: trocar, sugestao: sugestao, tirarDaFuncao: tirarDaFuncao,
-    mudarHorario: mudarHorario, acumuladas: acumuladas, textosAcumulo: textosAcumulo, deixarVazia: deixarVazia,
-    liberar: liberar, podeLiberar: podeLiberar
+    ocupantes: ocupantes, abaixoDoMinimo: abaixoDoMinimo, trocar: trocar, aplicarFuncoes: aplicarFuncoes,
+    tirarDaFuncao: tirarDaFuncao, mudarHorario: mudarHorario, acumuladas: acumuladas, textosAcumulo: textosAcumulo,
+    deixarVazia: deixarVazia, liberar: liberar, podeLiberar: podeLiberar
   };
 })();

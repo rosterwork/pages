@@ -31,7 +31,8 @@
    Conferindo a mudança e a recusa (escalas-painel-remanejar-conferir.js:
    o banco confere numa prévia das duas unidades). O dia da outra
    unidade vem da mesma
-   leitura do painel (ler_distribuicao_dia). As listas ficam em
+   leitura do painel (ler_distribuicao_dia), com o rascunho no dia que ele toca (escalas-dados.js ›
+   lerDiaComRascunho; no Trazer, as outras unidades num ensaio só, lerDiasComRascunho). As listas ficam em
    escalas-painel-remanejar-listas.js. Sem botão próprio: com tudo
    respondido, o remanejamento entra no rascunho do Dia ao vivo
    (escalas-painel-editar.js › aoVivo); depois da primeira resposta, a
@@ -217,7 +218,7 @@
       preencherTroca();
       atualizar();
       if (!u) return;
-      RosterWork.escalasDados.lerDistribuicaoDia(u.unidade_id, iso).then(function (d) {
+      RosterWork.escalasDados.lerDiaComRascunho(u.unidade_id, iso).then(function (d) {
         if (meu !== pedido || !tela.isConnected) return;
         if (!d) { RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) }); return; }
         est.outraDados = d;
@@ -232,8 +233,10 @@
       combo.esvaziar();
       combo.habilitar(false);
       combo.definir(L().carregando, true);
-      Promise.all(outras.map(function (u) { return RosterWork.escalasDados.lerDistribuicaoDia(u.unidade_id, iso); })).then(function (ds) {
+      var ids = outras.map(function (u) { return u.unidade_id; });
+      RosterWork.escalasDados.lerDiasComRascunho(ids, iso).then(function (porUnidade) {
         if (meu !== pedido || !tela.isConnected) return;
+        var ds = outras.map(function (u) { return porUnidade ? porUnidade[u.unidade_id] : null; });
         if (ds.some(function (d) { return !d; })) {
           RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) });
           combo.definir(msg().falhaCarregar, true);
@@ -557,7 +560,7 @@
     /* o Mudar o horário da parte: o dia da outra unidade (onde está a parte ou o resto dele) */
     function lerOutraDaParte() {
       var u = outra(), meu = ++pedido;
-      RosterWork.escalasDados.lerDistribuicaoDia(u.unidade_id, iso).then(function (d) {
+      RosterWork.escalasDados.lerDiaComRascunho(u.unidade_id, iso).then(function (d) {
         if (meu !== pedido || !tela.isConnected) return;
         if (!d) { RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) }); return; }
         est.outraDados = d;

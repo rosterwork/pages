@@ -84,6 +84,10 @@
     if (n === 'radio operador' || n === 'rádio operador') return 'Rádio Op.';
     return nome || '';
   }
+  /* abrevia os postos longos ("Central de Operações 2" → "Central 2"), como a Nova distribuição; os demais ficam */
+  function abreviarPosto(nome) {
+    return String(nome || '').replace(/^Central de Operações/, 'Central');
+  }
 
   /* a hora cabe na janela de disponibilidade [hi, hf]? (relógio circular; hi==hf = 24h) */
   function dentroDaJanela(hora, hi, hf) {
@@ -1688,6 +1692,7 @@
       marcarOutraUnidade: marcarOutraUnidade,
       dataPorExtenso: dataPorExtenso,
       abreviarFuncao: abreviarFuncao,
+      abreviarPosto: abreviarPosto,
       linha: montarLinhaEscalado,
       grupo: montarGrupoFuncao,
       mesclarFuncoes: mesclarFuncoesViatura,
