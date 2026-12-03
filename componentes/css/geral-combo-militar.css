@@ -3,7 +3,8 @@
    O campo é o .dropdown.campo-combo (geral-campo) com o menu do
    geral-dropdown; aqui, a lista: o nome à esquerda (sempre inteiro,
    com o ícone de origem antes, quando há) e, à direita, o que ele
-   faz hoje ou o motivo (quebra em linhas); quem não pode fica
+   faz hoje ou o motivo (quebra em linhas; na lista --linhas, embaixo
+   do nome, uma frase por linha); quem não pode fica
    apagado, com o motivo em amarelo. Os títulos dos grupos abrem e
    fecham a lista deles. O campo já escolhido mostra o
    ícone dele à esquerda (.campo-combo-icone)
@@ -105,6 +106,24 @@
 
 .combo-militar-item.dropdown-item--inativo .combo-militar-info {
   color: var(--alerta);
+}
+
+/* a lista com as funções embaixo do nome (o cartão da linha do painel do dia): o nome e, embaixo, uma frase por função,
+   cada uma na sua linha ("ABTR-14462 · Condutor, das 08h às 08h"); sem texto, só o nome. A largura é a de Unidade e
+   Militar juntos (data-flutuante-medida, geral-flutuante) */
+.combo-militar-menu--linhas .combo-militar-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.combo-militar-menu--linhas .combo-militar-info {
+  text-align: left;
+  white-space: pre-line;
+}
+
+.combo-militar-menu--linhas .combo-militar-info:empty {
+  display: none;
 }
 
 /* ============================================================

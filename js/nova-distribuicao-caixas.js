@@ -1,16 +1,18 @@
 /* ============================================================
    NOVA DISTRIBUIÇÃO — as mudanças dos postos com data
-   A substituição temporária (só a viatura: outra viatura no lugar,
-   com o prefixo e a CNH dela), o fora de serviço (o posto sai da
-   escala de uma data até outra) e a exclusão (o posto sai a partir
-   da data; até lá, continua na lista com o aviso). Cada uma abre
+   Pôr outra viatura no lugar (só a viatura: a viatura temporária,
+   com o prefixo e a CNH dela), Tirar da escala (o posto fica fora
+   da escala de uma data até outra, ou sem data marcada) e Remover
+   da unidade (o posto sai a partir da data; até lá, continua na
+   lista com o aviso). Os mesmos nomes do menu do posto no painel
+   do dia da Escala. Cada uma abre
    numa caixa no lugar do posto (o Nº fora da linha, o posto como
    título fixo, os campos nas mesmas colunas), com Cancelar e
    Concluir, e fica no rascunho, como o resto da página: vai no
    Salvar e sai no Cancelar do rodapé. Embaixo do posto, as linhas
    fechadas, com editar e excluir. Só do posto gravado (com o
-   código); a substituição, uma por viatura enquanto não terminou;
-   a exclusão, uma por posto.
+   código); a viatura temporária, uma por viatura enquanto não
+   terminou; a remoção, uma por posto.
    ============================================================ */
 (function () {
   'use strict';
@@ -66,7 +68,7 @@
   function texto(e) {
     var v = { prefixo: e.prefixo || '?', cnh: e.cnh || '?', inicio: e.inicio || '?', fim: e.fim || '?' };
     if (e.tipo === 'substituicao') return P().texto(M().trocaTexto, v);
-    if (e.tipo === 'fora') return P().texto(e.id && !e.fim ? M().foraSemFim : M().foraTexto, v);
+    if (e.tipo === 'fora') return P().texto(!e.fim ? M().foraSemFim : M().foraTexto, v);
     return P().texto(M().exclusaoTexto, v);
   }
 
@@ -110,7 +112,8 @@
     api.redesenhar();
   }
 
-  /* as frases de uma mudança, por campo; edições voltam no máximo até o limite */
+  /* as frases de uma mudança, por campo; edições voltam no máximo até o limite; fora da escala sem o fim = sem data
+     marcada */
   function errosDe(f, limite) {
     var e = {};
     var trava = P().texto(M().trocaLimite, { data: br(limite) });
@@ -123,15 +126,15 @@
     }
     if (!de) e.inicio = M().erroInicio;
     else if (de < limite && !f.comecou_antes) e.inicio = trava;
-    if (f.tipo === 'exclusao') return e;
+    if (f.tipo === 'exclusao' || (f.tipo === 'fora' && !f.fim)) return e;
     if (!ate) e.fim = M().trocaErroFim;
     else if (de && ate < de) e.fim = M().erroOrdemDatas;
     else if (ate < limite) e.fim = trava;
     return e;
   }
 
-  /* a caixa no lugar do posto: o Nº, o posto como título fixo e os campos com os rótulos (a substituição com a
-     substituta e a CNH; a exclusão só com a data); as frases de erro embaixo (somem do campo que muda) */
+  /* a caixa no lugar do posto: o Nº, o posto como título fixo e os campos com os rótulos (a viatura temporária com a
+     viatura que entra e a CNH; a remoção só com a data); as frases de erro embaixo (somem do campo que muda) */
   function caixa(destino, api, ctx, posto, numero, f) {
     var no = P().tpl('troca-caixa');
     var tipo = f.tipo;
@@ -139,7 +142,8 @@
     no.querySelector('.nova-distribuicao-troca-viatura').textContent = posto.cnh ? P().texto(M().tituloViatura, { nome: posto.nome, cnh: posto.cnh }) : posto.nome;
     no.querySelector('.nova-distribuicao-troca-tipo-gravada').classList.toggle('oculto', tipo !== 'substituicao' || !f.id);
     no.querySelector('.nova-distribuicao-troca-tipo-nova').classList.toggle('oculto', tipo !== 'substituicao' || !!f.id);
-    no.querySelector('.nova-distribuicao-troca-tipo-fora').classList.toggle('oculto', tipo !== 'fora');
+    no.querySelector('.nova-distribuicao-troca-tipo-fora').classList.toggle('oculto', tipo !== 'fora' || !f.id);
+    no.querySelector('.nova-distribuicao-troca-tipo-fora-nova').classList.toggle('oculto', tipo !== 'fora' || !!f.id);
     no.querySelector('.nova-distribuicao-troca-tipo-exclusao').classList.toggle('oculto', tipo !== 'exclusao');
     no.querySelectorAll('.nova-distribuicao-troca-so-substituicao').forEach(function (x) { x.classList.toggle('oculto', tipo !== 'substituicao'); });
     no.querySelectorAll('.nova-distribuicao-troca-com-fim').forEach(function (x) { x.classList.toggle('oculto', tipo === 'exclusao'); });
@@ -199,7 +203,7 @@
 
   /* embaixo do posto: as mudanças dele (as gravadas e as do rascunho) em linhas fechadas e a aberta na caixa.
      posto = { id, nome, cnh }; devolve se a linha do posto some (a caixa aberta toma o lugar), se há uma
-     substituição que não terminou e se a exclusão já está marcada */
+     viatura temporária que não terminou e se a remoção já está marcada */
   function listar(destino, api, ctx, posto, numero) {
     var hoje = api.dados().hoje;
     var todas = gravadas(api.dados(), posto.id)
@@ -256,7 +260,7 @@
       return {
         tipo: e.tipo, id: e.id, posto_id: e.posto_id, prefixo: e.tipo === 'substituicao' ? e.prefixo : null,
         cnh: e.tipo === 'substituicao' ? e.cnh : null,
-        inicio: RosterWork.data.paraISO(e.inicio), fim: e.tipo === 'exclusao' ? null : RosterWork.data.paraISO(e.fim)
+        inicio: RosterWork.data.paraISO(e.inicio), fim: e.tipo === 'exclusao' || !e.fim ? null : RosterWork.data.paraISO(e.fim)
       };
     });
   }

@@ -489,8 +489,9 @@
     </div>
   </div>
 
-  <!-- MODAL DE DATA: "a partir de qual data recalcular a escala" (recálculo direcionado ao alterar modelo/regra/viatura/instalação/ritmo).
-       Modo sugerido (configuração): a data vem escrita e o campo só aparece em "Escolher outra data" -->
+  <!-- MODAL DE DATA: "a partir de quando vale" (recálculo direcionado ao alterar modelo/regra/viatura/instalação/ritmo).
+       A pergunta com três respostas, nenhuma marcada (os dias com o nome vêm do JS); o campo da data só aparece em
+       "De outra data" -->
   <div class="modal-veu" id="veu-data">
     <div class="modal modal--data" role="dialog" aria-modal="true" aria-labelledby="data-modal-titulo">
       <div class="modal-cabecalho">
@@ -498,13 +499,18 @@
       </div>
       <div class="modal-corpo">
         <span class="data-modal-mensagem"></span>
-        <p class="modal-texto data-modal-sugestao oculto"><span class="data-modal-sugestao-antes">A escala será refeita a partir de </span><span class="data-modal-sugestao-data"></span><span class="data-modal-sugestao-depois">.</span></p>
-        <button type="button" class="botao botao--texto data-modal-outra oculto">Escolher outra data</button>
-        <label class="campo">
-          <span class="campo-rotulo">A partir de</span>
-          <input class="campo-entrada" type="text" name="recalculo-data" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-recalculo-data autocomplete="off" />
-          <span class="campo-erro-texto"></span>
-        </label>
+        <div class="data-modal-pergunta">
+          <span class="campo-rotulo" id="data-modal-pergunta">A partir de quando vale?</span>
+          <div class="data-modal-opcoes" role="radiogroup" aria-labelledby="data-modal-pergunta">
+            <label class="geral-opcao data-modal-opcao-proximo"><input type="radio" name="data-modal-opcao" value="proximo" /><span>Do próximo serviço: <span class="data-modal-dia"></span></span></label>
+            <label class="geral-opcao data-modal-opcao-hoje"><input type="radio" name="data-modal-opcao" value="hoje" /><span>Do serviço de hoje: <span class="data-modal-dia"></span> (já começou às 08h)</span></label>
+            <label class="geral-opcao"><input type="radio" name="data-modal-opcao" value="outra" /><span>De outra data</span></label>
+            <label class="campo data-modal-outra oculto">
+              <input class="campo-entrada" type="text" name="recalculo-data" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" data-recalculo-data autocomplete="off" aria-label="De outra data" />
+              <span class="campo-erro-texto"></span>
+            </label>
+          </div>
+        </div>
         <div class="data-modal-conteudo oculto"></div>
       </div>
       <div class="modal-rodape">
@@ -3799,8 +3805,9 @@
        Adicionar estagiário; Adicionar extra neste dia; Trazer de outra unidade, escalas-painel-remanejar.js), o
        afastamento (as perguntas da página Afastamentos: na grade, na caixa 2; no painel, no lugar da lista,
        afastamentos-celula.js), o dia todo (Registrar troca de serviço, o formulário da troca, escalas-painel-troca.js;
-       Voltar o dia ao automático, só no painel e com ajuste manual nas funções do dia) e o Abrir o painel do dia (só na
-       grade). Sem títulos: cada item já diz o que faz. O que é de um militar fica no lápis dele -->
+       Voltar o dia ao automático, só no painel e com ajuste manual nas funções do dia), a viatura (só no painel: Adicionar
+       viatura neste dia, as perguntas no painel, escalas-painel-viatura-perguntas.js; Adicionar viatura na Distribuição,
+       que abre a Distribuição) e o Abrir o painel do dia (só na grade). Sem títulos: cada item já diz o que faz. O que é de um militar fica no lápis dele -->
   <template id="tpl-escala-edicao-acoes">
     <div class="dropdown escala-edicao-menu">
       <button type="button" class="botao">
@@ -3825,6 +3832,11 @@
         <div class="escala-edicao-menu-parte" data-parte="dia">
           <button type="button" class="dropdown-item" data-acao="registrar-troca"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-troca"/></svg><span>Registrar troca de serviço</span><span class="escala-edicao-opcoes-painel" data-dica="Abre no painel do dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-painel-lateral"/></svg></span></button>
           <button type="button" class="dropdown-item" data-acao="automatico"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-restaurar"/></svg><span>Voltar o dia ao automático</span></button>
+        </div>
+        <div class="dropdown-divisor escala-edicao-menu-traco"></div>
+        <div class="escala-edicao-menu-parte" data-parte="viatura">
+          <button type="button" class="dropdown-item" data-acao="viatura-dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-viatura"/></svg><span>Adicionar viatura neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item" data-acao="viatura-distribuicao"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-viatura"/></svg><span>Adicionar viatura na Distribuição</span></button>
         </div>
         <div class="dropdown-divisor escala-edicao-menu-traco"></div>
         <div class="escala-edicao-menu-parte" data-parte="painel">
@@ -4010,7 +4022,7 @@
                 <svg class="icone campo-combo-icone oculto" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-base"/></svg>
                 <input class="campo-entrada" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Militar" />
                 <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
-                <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Militares do dia"></div>
+                <div class="dropdown-menu combo-militar-menu combo-militar-menu--linhas" role="listbox" aria-label="Militares do dia" data-flutuante-medida=".campo-unidade-militar"></div>
               </div>
             </div>
           </div>
@@ -4153,24 +4165,14 @@
     </div>
   </template>
 
-  <!-- o Qual erro fica (escalas-painel-falta.js): a pergunta embaixo do erro que o da unidade abaixo do mínimo causou, com
-       o posto fora da escala (o automático) ou na escala, abaixo do mínimo, com quem está nele (os textos com o posto vêm
-       do JS). A resposta já faz, no rascunho, com o Desfazer; o Cancelar fecha sem mudar nada -->
-  <template id="tpl-escala-falta-escolha">
-    <div class="grupo-caixa pergunta-linha">
-      <span class="rotulo-secao escala-falta-titulo"></span>
-      <span class="subtela-ajuda escala-falta-ajuda"></span>
-      <label class="geral-opcao"><input type="radio" value="fora" /><span class="escala-falta-fora"></span></label>
-      <label class="geral-opcao"><input type="radio" value="manter" /><span class="escala-falta-manter"></span></label>
-      <div class="pergunta-linha-acoes">
-        <button type="button" class="botao escala-falta-cancelar">Cancelar</button>
-      </div>
-    </div>
+  <!-- o botão do que dá para mudar no posto do dia, só para quem edita o dia (escalas-painel-falta.js › botao), o mesmo no
+       erro do alto da lista e na nota do cartão do posto: o Pôr na escala mantém na escala, abaixo do mínimo, o posto que
+       ficou fora; o Remover da escala devolve ao automático o posto que o administrador manteve -->
+  <template id="tpl-escala-falta-por">
+    <button type="button" class="botao botao--pequeno escala-distribuicao-aviso-acao">Pôr na escala</button>
   </template>
-
-  <!-- o Mudar no erro causado que dá para trocar, só para o administrador (escalas-painel.js › montarAvisoCausados) -->
-  <template id="tpl-escala-falta-mudar">
-    <button type="button" class="botao botao--pequeno escala-distribuicao-aviso-acao">Mudar</button>
+  <template id="tpl-escala-falta-remover">
+    <button type="button" class="botao botao--pequeno escala-distribuicao-aviso-acao">Remover da escala</button>
   </template>
 
   <!-- o Remover da guarnição do menu da linha (escalas-painel-ciclo.js › perguntarSaida): a pergunta embaixo da linha (na
@@ -4722,6 +4724,73 @@
         <div class="escala-horario-dia-contabilizar">
           <label class="geral-opcao"><input type="radio" value="sim" /><span class="escala-horario-dia-contabilizar-sim"></span></label>
           <label class="geral-opcao"><input type="radio" value="nao" /><span class="escala-horario-dia-contabilizar-nao">Não contabilizar</span></label>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ===== As perguntas da viatura no painel do dia (sub-tela; escalas-painel-viatura-perguntas.js): o título é o do item
+       do menu (do nome do posto ou do Editar) e o subtítulo, a viatura e o dia (do JS). As caixas de pergunta (o número vem
+       do CSS), só as que valem: a Viatura que entra (Pôr outra viatura no lugar e Mudar a viatura temporária) ou a Viatura
+       (Adicionar viatura neste dia e Mudar o prefixo da só deste dia), com o Prefixo e a CNH; e o Até quando? (Pôr outra
+       viatura no lugar, Tirar da escala e Mudar o período), sem nada marcado ao abrir (no Mudar o período, com a resposta de
+       agora), com o campo da data só no Até uma data e o Sem data marcada só no Tirar da escala e na que está fora dela
+       (apagado, com o motivo, quando outra mudança da viatura vem depois). Na que começou antes do dia, o Só neste dia vira
+       Até este dia. A resposta completa entra no rascunho ao vivo ===== -->
+  <template id="tpl-escala-viatura">
+    <div class="subtela escala-viatura">
+      <div class="subtela-cab">
+        <span class="subtela-titulo">
+          <span class="escala-viatura-titulo" data-acao="por-no-lugar">Pôr outra viatura no lugar</span>
+          <span class="escala-viatura-titulo" data-acao="tirar">Tirar da escala</span>
+          <span class="escala-viatura-titulo" data-acao="periodo">Mudar o período</span>
+          <span class="escala-viatura-titulo" data-acao="mudar-temporaria">Mudar a viatura temporária</span>
+          <span class="escala-viatura-titulo" data-acao="adicionar-dia">Adicionar viatura neste dia</span>
+          <span class="escala-viatura-titulo" data-acao="prefixo-dia">Mudar o prefixo</span>
+        </span>
+        <span class="subtela-subtitulo escala-viatura-sub"></span>
+      </div>
+      <div class="grupo-caixa subtela-pergunta escala-viatura-qual oculto">
+        <span class="rotulo-secao"><span class="escala-viatura-qual-rotulo" data-rotulo="entra">Viatura que entra</span><span class="escala-viatura-qual-rotulo" data-rotulo="viatura">Viatura</span></span>
+        <div class="escala-viatura-campos">
+          <label class="campo">
+            <span class="campo-rotulo">Prefixo</span>
+            <input type="text" class="campo-entrada escala-viatura-prefixo" placeholder="Ex.: ABT-01" maxlength="12" autocomplete="off" />
+          </label>
+          <div class="campo">
+            <span class="campo-rotulo">CNH</span>
+            <div class="dropdown escala-viatura-cnh">
+              <button type="button" class="campo-entrada campo-selecao" aria-label="CNH">
+                <span class="campo-selecao-texto campo-selecao-texto--vazio">Selecione</span>
+                <svg class="icone seletor-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+              </button>
+              <div class="dropdown-menu">
+                <button type="button" class="dropdown-item" data-valor="A">A</button>
+                <button type="button" class="dropdown-item" data-valor="B">B</button>
+                <button type="button" class="dropdown-item" data-valor="C">C</button>
+                <button type="button" class="dropdown-item" data-valor="D">D</button>
+                <button type="button" class="dropdown-item" data-valor="E">E</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="nota nota--erro escala-viatura-erro-qual oculto">
+          <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
+          <span class="nota-texto"></span>
+        </div>
+      </div>
+      <div class="grupo-caixa subtela-pergunta escala-viatura-ate oculto">
+        <span class="rotulo-secao">Até quando?</span>
+        <label class="geral-opcao"><input type="radio" value="dia" /><span class="escala-viatura-so-dia" data-so="dia">Só neste dia</span><span class="escala-viatura-so-dia" data-so="ate">Até este dia</span></label>
+        <label class="geral-opcao"><input type="radio" value="data" /><span>Até uma data</span></label>
+        <div class="escala-viatura-data oculto">
+          <input type="text" class="campo-entrada escala-viatura-campo-data" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" aria-label="Até quando" />
+        </div>
+        <label class="geral-opcao escala-viatura-sem-data"><input type="radio" value="sem" /><span>Sem data marcada (volta pelo Voltar à escala)</span></label>
+        <span class="subtela-ajuda subtela-ajuda--opcao escala-viatura-sem-data-motivo oculto"></span>
+        <div class="nota nota--erro escala-viatura-erro-ate oculto">
+          <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
+          <span class="nota-texto"></span>
         </div>
       </div>
     </div>
@@ -6353,9 +6422,26 @@
     <span class="escala-distribuicao-funcao-rotulo"></span>
   </template>
 
-  <!-- troca de viatura com data: embaixo do prefixo, a viatura de sempre e o último dia da troca -->
+  <!-- troca de viatura com data: embaixo do prefixo, a viatura de sempre e o último dia da troca (no painel do dia, só a
+       viatura de sempre: o último dia vai no selo ao lado do nome, escalas-painel-viatura.js) -->
   <template id="tpl-escala-posto-no-lugar">
     <span class="escala-posto-no-lugar"></span>
+  </template>
+
+  <!-- o selo da viatura ao lado do nome do posto, no painel do dia (escalas-painel-viatura.js): a temporária ("Temporária
+       até 10/12") e a que está fora da escala ("Fora da escala até 10/12" ou "Fora da escala desde 04/12", sem data
+       marcada), com as datas do JS; a só deste dia, com o texto fixo -->
+  <template id="tpl-escala-viatura-selo">
+    <span class="selo escala-viatura-selo"></span>
+  </template>
+  <template id="tpl-escala-viatura-selo-dia">
+    <span class="selo escala-viatura-selo">Só neste dia</span>
+  </template>
+
+  <!-- a nota do posto que dá para mudar no dia, embaixo do nome (escalas-painel-falta.js › nota): uma linha do aviso do alto
+       da lista (tpl-escala-distribuicao-aviso-item) para cada erro dele, na cor do erro, com o botão para quem edita o dia -->
+  <template id="tpl-escala-posto-nota">
+    <div class="escala-distribuicao-aviso escala-posto-nota"></div>
   </template>
 
   <!-- o nome da função na lista do painel do dia, para quem edita o dia (escalas-painel-editar.js › menuNoNome): o clique
@@ -6373,12 +6459,12 @@
   </template>
 
   <!-- o nome do título de uma caixa do painel do dia que tem ação, para quem edita (escalas-painel.js › menuNoTitulo): o
-       .rotulo-secao vai para dentro do botão, e o clique abre embaixo os itens dela (o nome abre o menu do que é dele): no
-       posto, um Adicionar mais um para cada função (#tpl-escala-mais-um); no Sobreaviso, nas Observações, na Extrajornada
-       e nos Estagiários, o item fixo dele (#tpl-escala-titulo-*) -->
+       .rotulo-secao vai para dentro do botão, antes do lápis (o sinal de que ali abre um menu, como o das linhas), e o
+       clique abre embaixo os itens dela (o nome abre o menu do que é dele): no posto, as partes do #tpl-escala-posto-menu;
+       no Sobreaviso, nas Observações, na Extrajornada e nos Estagiários, o item fixo dele (#tpl-escala-titulo-*) -->
   <template id="tpl-escala-titulo-menu">
     <div class="dropdown escala-funcao-menu">
-      <button type="button" class="botao-discreto escala-funcao-menu-botao"></button>
+      <button type="button" class="botao-discreto escala-funcao-menu-botao"><span class="escala-titulo-lapis" aria-hidden="true"><svg class="icone" width="14" height="14"><use href="icones/todos.svg#icone-editar"/></svg></span></button>
       <div class="dropdown-menu"></div>
     </div>
   </template>
@@ -6408,6 +6494,40 @@
        um lugar aberto vazio da função no posto, fica inativo até alguém entrar nele -->
   <template id="tpl-escala-mais-um">
     <button type="button" class="dropdown-item escala-mais-um"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lista"/></svg><span>Adicionar mais um <span class="escala-mais-um-funcao"></span></span></button>
+  </template>
+
+  <!-- as partes do menu do nome do posto (escalas-painel-editar.js › montarTituloPosto e escalas-painel-viatura.js), cada
+       uma com o título de quanto tempo vale e só com os itens que valem para o posto (o JS tira os outros): Neste dia, com
+       um Adicionar mais um para cada função (#tpl-escala-mais-um, postos pelo JS antes dos itens daqui) e, na viatura só
+       deste dia, o Mudar o prefixo e o Remover deste dia; Temporariamente, só na viatura (na da unidade, o Pôr outra
+       viatura no lugar e o Tirar da escala; na temporária, o Mudar o período, o Mudar a viatura temporária e o Voltar à
+       viatura de sempre; na que está fora da escala, o Mudar o período e o Voltar à escala); e, só na viatura da unidade
+       (a temporária, a só deste dia e a instalação não têm), o Para sempre, que abre a Distribuição (Ajustes) nela: o
+       prefixo, para mudar, ou a caixa da remoção. O item que o banco recusaria fica apagado, com o motivo embaixo -->
+  <template id="tpl-escala-posto-menu">
+    <div class="escala-posto-menu">
+      <div class="escala-posto-menu-parte" data-parte="dia">
+        <div class="dropdown-titulo">Neste dia</div>
+        <button type="button" class="dropdown-item" data-acao="prefixo-dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Mudar o prefixo</span></button>
+        <button type="button" class="dropdown-item dropdown-item--perigo" data-acao="remover-dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lixeira"/></svg><span class="escala-posto-menu-texto"><span>Remover deste dia</span><span class="escala-posto-menu-motivo oculto"></span></span></button>
+      </div>
+      <div class="dropdown-divisor escala-posto-menu-traco" data-traco="temporariamente"></div>
+      <div class="escala-posto-menu-parte" data-parte="temporariamente">
+        <div class="dropdown-titulo">Temporariamente</div>
+        <button type="button" class="dropdown-item" data-acao="por-no-lugar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg><span class="escala-posto-menu-texto"><span>Pôr outra viatura no lugar</span><span class="escala-posto-menu-motivo oculto"></span></span></button>
+        <button type="button" class="dropdown-item" data-acao="tirar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg><span class="escala-posto-menu-texto"><span>Tirar da escala</span><span class="escala-posto-menu-motivo oculto"></span></span></button>
+        <button type="button" class="dropdown-item" data-acao="periodo"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-agendado"/></svg><span>Mudar o período</span></button>
+        <button type="button" class="dropdown-item" data-acao="mudar-temporaria"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Mudar a viatura temporária</span></button>
+        <button type="button" class="dropdown-item" data-acao="voltar-viatura"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-restaurar"/></svg><span class="escala-posto-menu-texto"><span>Voltar à <span class="escala-posto-menu-titular"></span></span><span class="escala-posto-menu-motivo oculto"></span></span></button>
+        <button type="button" class="dropdown-item" data-acao="voltar-escala"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-restaurar"/></svg><span class="escala-posto-menu-texto"><span>Voltar à escala</span><span class="escala-posto-menu-motivo oculto"></span></span></button>
+      </div>
+      <div class="dropdown-divisor escala-posto-menu-traco" data-traco="sempre"></div>
+      <div class="escala-posto-menu-parte" data-parte="sempre">
+        <div class="dropdown-titulo">Para sempre, na Distribuição</div>
+        <button type="button" class="dropdown-item" data-acao="prefixo"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Mudar o prefixo</span></button>
+        <button type="button" class="dropdown-item dropdown-item--perigo" data-acao="remover"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lixeira"/></svg><span>Remover da unidade</span></button>
+      </div>
+    </div>
   </template>
 
   <!-- a linha do título do posto, para quem edita o dia (a mesma linha de título das outras caixas): o nome (o

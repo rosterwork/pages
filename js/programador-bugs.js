@@ -97,10 +97,12 @@
 
   function avisarSubtitulo() { if (config.aoMudarSubtitulo) config.aoMudarSubtitulo(); }
 
-  /* bugs ainda a corrigir (abertos + em correção) */
+  /* bugs ainda a corrigir (abertos + em correção): o número da aba e o subtítulo */
+  function aCorrigir() {
+    return bugs.filter(function (b) { return b.situacao === 'aberto' || b.situacao === 'em_correcao'; }).length;
+  }
   function subtitulo() {
-    var n = bugs.filter(function (b) { return b.situacao === 'aberto' || b.situacao === 'em_correcao'; }).length;
-    return M().subtitulo(n);
+    return M().subtitulo(aCorrigir());
   }
 
   /* ---------- filtros ---------- */
@@ -403,6 +405,7 @@
     quandoCarregado: quandoCarregado,
     pintarGravidade: pintarGravidade,
     subtitulo: subtitulo,
+    aCorrigir: aCorrigir,
     pintarSituacao: pintarSituacao,
     abrirDeRecado: abrirDeRecado,
     mostrarBug: mostrarBug

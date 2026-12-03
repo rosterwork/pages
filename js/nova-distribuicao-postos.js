@@ -2,15 +2,15 @@
    NOVA DISTRIBUIÇÃO — bloco 2 (Postos)
    Dois cartões que abrem para editar (fechados, a lista em texto).
    As instalações, uma por linha (o nome; a segunda do mesmo tipo
-   com o número, "Central de Operações 2"), com Nova instalação
-   pelo tipo; e as viaturas, uma por linha: Nº (a contagem começa
+   com o número, "Central de Operações 2"), com Adicionar
+   instalação pelo tipo; e as viaturas, uma por linha: Nº (a contagem começa
    nas instalações e segue nas viaturas), prefixo (vale ao
    sair do campo; fora do formato fica só no campo, em vermelho),
-   CNH de A a E alinhadas, setas, Substituir temporariamente, Fora
-   de serviço e excluir. O posto gravado sai pela exclusão com data
-   (a caixa); o novo, ainda não salvo, sai da lista na hora; a
-   Central de Operações do pelotão não tem o excluir nem o Fora de
-   serviço. Embaixo
+   CNH de A a E alinhadas, setas, Pôr outra viatura no lugar,
+   Tirar da escala e Remover da unidade. O posto gravado sai pela
+   remoção com data (a caixa); o novo, ainda não salvo, sai da
+   lista na hora; a Central de Operações do pelotão não tem o
+   Remover nem o Tirar da escala. Embaixo
    de cada posto, os erros, o que muda na mudança agendada e as
    mudanças com data (-caixas).
    ============================================================ */
@@ -32,7 +32,7 @@
     return tipo + ' ' + n;
   }
 
-  /* as ações de um posto: Fora de serviço e excluir (o gravado abre a caixa da exclusão; o novo sai da lista);
+  /* as ações de um posto: Tirar da escala e Remover da unidade (o gravado abre a caixa da remoção; o novo sai da lista);
      só no lado da unidade (os postos da companhia mudam na página da companhia) */
   function acoesPosto(linha, ctx, api, posto, marcas, tirar) {
     var gravado = !!posto.id && ctx.lado === 'unidade';
@@ -215,7 +215,7 @@
       if (!insts.length) P().respostas(lista, [M().nenhuma]);
       insts.forEach(function (inst, i) { linhaInstalacao(lista, ctx, api, inst, i); });
       lugar.appendChild(tabela);
-      /* Nova instalação: o botão abre o menu dos tipos */
+      /* Adicionar instalação: o botão abre o menu dos tipos */
       var nova = P().tpl('nova-instalacao');
       nova.querySelector('.botao').disabled = ctx.soLeitura;
       var nomes = insts.map(function (o) { return o.nome; });

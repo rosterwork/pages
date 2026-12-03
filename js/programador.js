@@ -86,7 +86,21 @@
     });
   }
 
+  function naoResolvidas() { return recados.filter(function (r) { return r.status !== 'resolvido'; }).length; }
+
+  /* o número de cada aba é o do subtítulo dela (some no zero); o menu soma só Mensagens e Erros */
+  function escreverContagem(id, n) {
+    var s = raiz.querySelector(id);
+    if (!s) return;
+    s.textContent = n ? String(n) : '';
+    s.classList.toggle('oculto', !n);
+  }
+
+  /* o subtítulo diz a aba aberta; os números das abas vão junto, a cada mudança */
   function atualizarSubtitulo() {
+    escreverContagem('#programador-contagem-mensagens', naoResolvidas());
+    if (RosterWork.programadorBugs) escreverContagem('#programador-contagem-bugs', RosterWork.programadorBugs.aCorrigir());
+    if (RosterWork.programadorErros) escreverContagem('#programador-contagem-erros', RosterWork.programadorErros.novos());
     var sub = raiz.querySelector('.pagina-titulo-contagem');
     if (!sub) return;
     if (abaAtual === 'guia') { sub.textContent = ''; return; }
@@ -95,7 +109,7 @@
       return;
     }
     if (abaAtual === 'erros' && RosterWork.programadorErros) { sub.textContent = RosterWork.programadorErros.subtitulo(); return; }
-    var n = recados.filter(function (r) { return r.status !== 'resolvido'; }).length;
+    var n = naoResolvidas();
     sub.textContent = n ? (n === 1 ? '1 não resolvida' : n + ' não resolvidas') : 'Tudo resolvido';
   }
 

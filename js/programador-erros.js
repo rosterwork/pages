@@ -72,10 +72,13 @@
 
   function avisarSubtitulo() { if (config.aoMudarSubtitulo) config.aoMudarSubtitulo(); }
 
-  /* erros com vez ainda não vista */
+  /* erros com vez ainda não vista (o número da aba e o subtítulo); antes da lista chegar, nenhum */
+  function novos() {
+    return carregou ? erros.filter(function (e) { return e.novos > 0; }).length : 0;
+  }
   function subtitulo() {
     if (!carregou) return '';
-    return M().subtitulo(erros.filter(function (e) { return e.novos > 0; }).length);
+    return M().subtitulo(novos());
   }
 
   /* ---------- lista ---------- */
@@ -160,7 +163,8 @@
     tela.abrir(assinatura);
   }
 
-  /* cada vez: quando · quem e a unidade; embaixo, a página e o aparelho (o banco manda as 50 mais recentes) */
+  /* cada vez: quando · quem e a unidade; embaixo, a página, o aparelho e, na chamada cortada por tempo, os segundos
+     (o banco manda as 50 mais recentes) */
   function montarVezes(no, erro) {
     var lista = no.querySelector('.erro-det-lista');
     var vezes = vezesDo(erro);
@@ -170,7 +174,7 @@
       linha.querySelector('.programador-bug-passo-quando').textContent = quando(vez.quando);
       linha.querySelector('.programador-bug-passo-texto').textContent =
         RosterWork.programadorBugsFormulario.rotuloMilitar(vez.militar || M().naoInformado, vez.unidade);
-      linha.querySelector('.programador-bug-passo-nota').textContent = M().ondeFoi(nomeDaPagina(vez.pagina), M().aparelhos[vez.aparelho] || '');
+      linha.querySelector('.programador-bug-passo-nota').textContent = M().ondeFoi(nomeDaPagina(vez.pagina), M().aparelhos[vez.aparelho] || '', vez.segundos);
       lista.appendChild(linha);
     });
     no.querySelector('.erro-det-mais').classList.toggle('oculto', !(erro.vezes > vezes.length));
@@ -219,6 +223,7 @@
 
   window.RosterWork.programadorErros = {
     iniciar: iniciar,
-    subtitulo: subtitulo
+    subtitulo: subtitulo,
+    novos: novos
   };
 })();

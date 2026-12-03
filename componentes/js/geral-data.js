@@ -84,6 +84,16 @@
     return DIAS_SEMANA[d.getDay()] + ', ' + br;
   }
 
+  var DIAS_NOMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+  /* AAAA-MM-DD -> "sexta, 04/12" ('' se vazio) */
+  function diaComNome(iso) {
+    var br = isoParaBR(iso);
+    if (!br) return '';
+    var p = String(iso).slice(0, 10).split('-');
+    return DIAS_NOMES[new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()] + ', ' + br.slice(0, 5);
+  }
+
   var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
   /* AAAA-MM-DD -> "28 de outubro" ('' se vazio) */
@@ -117,6 +127,7 @@
     isoParaBR: isoParaBR,
     comDiaSemana: comDiaSemana,
     comDiaCurto: comDiaCurto,
+    diaComNome: diaComNome,
     diaMesExtenso: diaMesExtenso,
     comDiaSemanaExtenso: comDiaSemanaExtenso,
     diaDeServico: diaDeServico

@@ -135,9 +135,9 @@
   function noDia(item, fn) { return E().noDia(item, fn); }
   function listaCiclo(item) { return C().gaveta.lista(item); }
   /* o Dia de um item para a prévia: o do Salvar, as funções abertas e o "antes" (com outros dias, o banco junta a camada
-     manual de cada um sobre a do outro) */
+     manual de cada um sobre a do outro; o Dia só com as viaturas vai sem ele) */
   function previaDe(item) {
-    return noDia(item, function () { var r = E().previaDia(); r.antes = E().antesDoDia(); return r; });
+    return noDia(item, function () { var r = E().previaDia(); if (!E().soPostos()) r.antes = E().antesDoDia(); return r; });
   }
 
   function contar() {

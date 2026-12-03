@@ -452,4 +452,33 @@
   html[data-celular] .manual--indice-aberto .geral-corpo-lateral {
     display: none;
   }
+
+  /* a folha com o respiro e a letra do celular (os papéis do tema) */
+  html[data-celular] .manual-folha {
+    padding: var(--respiro-pagina);
+    font-size: var(--fonte-padrao);
+  }
+
+  /* a zona do administrador com menos recuo, para o texto de dentro não ficar estreito */
+  html[data-celular] .manual-zona-admin {
+    padding: 12px;
+  }
+
+  /* a imagem larga no tamanho real, numa moldura que desliza para o lado; a legenda fica parada embaixo */
+  html[data-celular] .manual-figura--larga,
+  html[data-celular] .manual-figura--cheia {
+    width: auto;
+    overflow-x: auto;
+  }
+
+  html[data-celular] .manual-figura--larga img,
+  html[data-celular] .manual-figura--cheia img {
+    max-width: none;
+  }
+
+  html[data-celular] .manual-figura--larga figcaption,
+  html[data-celular] .manual-figura--cheia figcaption {
+    position: sticky;
+    left: 0;
+  }
 }

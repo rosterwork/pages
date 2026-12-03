@@ -101,7 +101,7 @@
       if (np) caixa.classList.add('grupo-caixa--posto-' + np);
       var funcoes = pecas.mesclarFuncoes ? pecas.mesclarFuncoes(posto) : (posto.funcoes || []);
       funcoes.forEach(function (funcao) {
-        var grupo = pecas.grupo(funcao);
+        var grupo = pecas.grupo(funcao, false, posto);
         if (grupo) caixa.appendChild(grupo);
       });
       container.appendChild(caixa);

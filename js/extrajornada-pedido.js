@@ -99,11 +99,12 @@
     }
     var mes = comp.toLocaleDateString('pt-BR', { month: 'long' });
     /* sem nenhum dia livre no mês não há pedido: o Sim e o Não ficam apagados, e o calendário mostra o motivo */
-    ed ={ v: v, inicial: dados(v), r: r, leitura: r.prazo.estado !== 'aberto', semDia: !!r.sem_dia_livre, btn: null };
+    var meu = ed = { v: v, inicial: dados(v), r: r, leitura: r.prazo.estado !== 'aberto', semDia: !!r.sem_dia_livre, btn: null };
     RW.painel.abrir({
       titulo: msg().tituloPainel(mes),
       subtitulo: msg().prazoPainel(r.prazo.fecha.slice(8, 10) + '/' + r.prazo.fecha.slice(5, 7)),
-      aoFechar: function () { ed = null; },
+      /* aberto de novo com o painel já aberto, o fechar do anterior roda aqui dentro: ele não apaga o pedido novo */
+      aoFechar: function () { if (ed === meu) ed = null; },
       aoTentarFechar: function () { if (!sujo()) return false; tentarFechar(); return true; }
     });
     if (!guardaLigada && RW.guardaSaida) { RW.guardaSaida.registrar(sujo); guardaLigada = true; }

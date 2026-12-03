@@ -197,6 +197,12 @@
   var CORTE_SEM_RESPOSTA_MS = 10000;
   var ultimaFalha = null;   // { motivo: 'internet' | 'demorou' | 'erro', quando }
 
+  /* a última vez que a página ficou escondida (o celular bloqueado, outra aba na frente): a espera que passou por ela
+     não é demora do banco, e não vai para a aba Erros */
+  var escondidaEm = document.hidden ? Date.now() : 0;
+  document.addEventListener('visibilitychange', function () { if (document.hidden) escondidaEm = Date.now(); });
+  function esteveEscondida(desde) { return document.hidden || escondidaEm >= desde; }
+
   function nomeDaRpc(caminho) {
     var achou = /^\/rest\/v1\/rpc\/([a-z0-9_]+)/.exec(caminho);
     return achou ? achou[1] : null;
@@ -226,11 +232,13 @@
     return { motivo: 'demorou', corte: window.RosterWork.mensagens.geral.corteSemResposta(s) };
   }
 
-  /* anota o motivo (a frase do que fazer) e manda o corte para a aba Erros do Programador */
-  function anotarFalha(falha, caminho) {
+  /* anota o motivo (a frase do que fazer) e manda o corte para a aba Erros do Programador (inicio: quando a chamada
+     saiu; com a página escondida no meio, não manda) */
+  function anotarFalha(falha, caminho, inicio) {
     ultimaFalha = { motivo: falha.motivo, quando: Date.now() };
     var nome = nomeDaRpc(caminho), erros = window.RosterWork.erros;
-    if (falha.corte && nome && nome !== 'erro_tela_registrar' && erros && erros.registrarCorte) erros.registrarCorte(falha.corte, 'rpc/' + nome);
+    if (!falha.corte || !nome || nome === 'erro_tela_registrar' || esteveEscondida(inicio)) return;
+    if (erros && erros.registrarCorte) erros.registrarCorte(falha.corte, 'rpc/' + nome);
   }
 
   /* só lê: o GET, ou a RPC da lista de leituras do site (a LEITURAS do geral-treino.js) */
@@ -255,12 +263,12 @@
     return chamar(caminho, opcoes).then(function (resp) {
       return falhaDaResposta(resp, Date.now() - inicio).then(function (falha) {
         if (!falha) return resp;
-        anotarFalha(falha, caminho);
+        anotarFalha(falha, caminho, inicio);
         return podeRepetir(falha) ? deNovo() : resp;
       });
     }, function (erro) {
       var falha = falhaSemResposta(Date.now() - inicio);
-      anotarFalha(falha, caminho);
+      anotarFalha(falha, caminho, inicio);
       if (podeRepetir(falha)) return deNovo();
       throw erro;
     });

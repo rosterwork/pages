@@ -182,7 +182,6 @@
     if (!grupos.length || !RW.pedirData) return;
     RW.pedirData({
       textoConfirmar: RW.mensagens.botoes.salvar,
-      sugerida: true,
       aoConfirmar: function (iso) { enviar(grupos, iso); }
     });
   }

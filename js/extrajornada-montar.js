@@ -186,8 +186,10 @@
   function itensDoAviso(lista) { return lista.map(function (x) { return { nome: u().nome(x.cpf), dia: u().br(x.data) }; }); }
 
   /* o resumo, o rodapé, a lista e o calendário; soCabeca = o calendário já foi refeito no dia que mudou. Nos Ajustes
-     antes de encerrar a distribuição, só o aviso de que eles abrem depois */
+     antes de encerrar a distribuição, só o aviso de que eles abrem depois. A resposta que chega depois de a pessoa
+     sair da página (o Preencher ou o Salvar demorado) não tem o que desenhar */
   function redesenhar(soCabeca) {
+    if (!naPagina()) return;
     var ajuste = G().modo() === 'ajustes', lancada = G().lancada(), encerrada = G().encerrada(), travado = G().travado(), soLeitura = G().soLeitura();
     var semEncerrar = ajuste && !encerrada;
     q('#p3-sem-lancamento').classList.toggle('oculto', !semEncerrar);

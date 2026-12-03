@@ -340,7 +340,7 @@
     RosterWork.escalasPainelLinha.abrir({
       linha: cfg.linha, grupo: cfg.grupo(), modo: modo, tipo: cfg.tipo === 'vaga' ? 'vaga' : cfg.tipo === 'sem' ? 'sem' : 'funcao',
       posto: cfg.posto || null, funcao: cfg.funcao || null, rotulo: cfg.rotulo || null, militar: cfg.militar || null,
-      periodos: (cfg.periodos || []).map(copiar)
+      periodos: (cfg.periodos || []).map(copiar), aberta: !!cfg.aberta
     });
   }
 

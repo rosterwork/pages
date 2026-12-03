@@ -1,0 +1,250 @@
+/* ============================================================
+   ESCALAS — as perguntas da viatura no painel do dia (sub-tela; só
+   admin), a partir do dia do painel (o sistema já sabe, não
+   pergunta):
+   - Pôr outra viatura no lugar: a Viatura que entra (Prefixo e CNH)
+     e o Até quando? (Só neste dia ou Até uma data).
+   - Tirar da escala: o Até quando? (Só neste dia, Até uma data ou Sem
+     data marcada, que volta pelo Voltar à escala).
+   - Mudar o período (a temporária e a que está fora da escala): o
+     mesmo Até quando?, com a resposta de agora marcada; na que
+     começou antes do dia, o Só neste dia é o Até este dia.
+   - Mudar a viatura temporária: o Prefixo e a CNH dela (o mesmo
+     período).
+   - Adicionar viatura neste dia (o Editar) e o Mudar o prefixo da só
+     deste dia: a Viatura (Prefixo e CNH). A nova entra com o Condutor
+     e o Efetivo abertos, vazios.
+   O Até quando? abre sem nada marcado; o campo da data só aparece no
+   Até uma data. O que o banco recusaria (a data depois de outra
+   mudança da viatura, o Sem data marcada com outra mudança depois)
+   fica em vermelho ou apagado, com o motivo, e o Salvar desliga. A
+   resposta completa entra no rascunho ao vivo (escalas-painel-
+   editar.js › aoVivo, rasc.postos pelo escalas-painel-viatura.js) e
+   grava no Salvar do rodapé largo.
+   API: RosterWork.escalasPainelViaturaPerguntas.abrir(acao, id, tipo)
+   (acao: 'por-no-lugar', 'tirar', 'periodo', 'mudar-temporaria',
+   'adicionar-dia' ou 'prefixo-dia'; id = a viatura, nulo no
+   Adicionar; tipo, no Mudar o período: 'substituicao' ou 'fora').
+   ============================================================ */
+(function () {
+  'use strict';
+
+  window.RosterWork = window.RosterWork || {};
+
+  var conta = 0;   // nome único para os rádios de cada abertura
+  var FORMATO_PREFIXO = /^[A-Z]+-[0-9]+$/;
+
+  function ed() { return RosterWork.escalasPainelEditar.sub; }
+  function V() { return RosterWork.escalasPainelViatura; }
+  function M() { return RosterWork.mensagens.escala.viatura; }
+  function mostra(no, sim) { no.classList.toggle('oculto', !sim); }
+
+  /* o código da viatura nova (o banco grava com ele: quem entra nela no mesmo rascunho já a acha) */
+  function novoCodigo() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 15) | 64;
+    b[8] = (b[8] & 63) | 128;
+    var h = [].map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+
+  /* o que cada pergunta mostra e o que começa respondido. est = { prefixo, cnh, ate ('dia' | 'data' | 'sem' | ''),
+     data (dd/mm/aaaa) } */
+  function preparar(acao, id, tipo) {
+    var api = ed(), iso = api.iso(), v = V(), g = id ? v.gravada(id) || {} : {};
+    var viatura = id ? v.prefixoDe(id) : '', dia = RosterWork.data.diaComNome(iso);
+    var c = { acao: acao, id: id, iso: iso, viatura: viatura, qual: '', ate: false, sem: false, soDia: 'dia', sub: '',
+      est: { prefixo: '', cnh: null, ate: '', data: '' }, minimo: iso, maximo: null, motivoSem: '' };
+    var proxima = g.proxima_mudanca;
+    if (acao === 'por-no-lugar') {
+      c.qual = 'entra'; c.ate = true;
+      c.sub = v.texto(M().subPorNoLugar, { viatura: viatura, dia: dia });
+    } else if (acao === 'tirar') {
+      c.ate = true; c.sem = true;
+      c.sub = v.texto(M().subTirar, { viatura: viatura, dia: dia });
+    } else if (acao === 'periodo') {
+      var x = tipo === 'fora' ? v.fora(id) : v.temporaria(id);
+      if (!x) return null;
+      c.tipo = tipo; c.atual = x; c.ate = true; c.sem = tipo === 'fora';
+      if (x.inicio < iso) c.soDia = 'ate';
+      c.sub = tipo === 'fora' ? v.texto(M().subPeriodoFora, { viatura: viatura, dia: RosterWork.data.diaComNome(x.inicio) })
+        : v.texto(M().subPeriodoTemporaria, { prefixo: x.prefixo, viatura: viatura, dia: RosterWork.data.diaComNome(x.inicio) });
+      c.est.ate = !x.fim ? 'sem' : x.fim === iso ? 'dia' : 'data';
+      if (c.est.ate === 'data') c.est.data = RosterWork.data.isoParaBR(x.fim);
+      /* a temporária não cruza com a outra que vem depois */
+      var outra = tipo !== 'fora' ? g.outra_temporaria : null;
+      if (outra && outra.inicio > iso) c.maximo = outra.inicio;
+    } else if (acao === 'mudar-temporaria') {
+      var t = v.temporaria(id);
+      if (!t) return null;
+      c.atual = t; c.qual = 'entra';
+      c.est.prefixo = t.prefixo; c.est.cnh = t.cnh;
+      c.sub = t.inicio === t.fim ? v.texto(M().subMudarTemporariaDia, { viatura: viatura, data: v.diaMes(t.inicio) })
+        : v.texto(M().subMudarTemporaria, { viatura: viatura, inicio: v.diaMes(t.inicio), fim: v.diaMes(t.fim) });
+    } else if (acao === 'adicionar-dia') {
+      c.qual = 'viatura'; c.novoId = novoCodigo();
+      c.sub = v.texto(M().subAdicionar, { dia: dia });
+    } else if (acao === 'prefixo-dia') {
+      var s = v.soDia(id);
+      if (!s) return null;
+      c.atual = s; c.qual = 'viatura';
+      c.est.prefixo = s.prefixo; c.est.cnh = s.cnh;
+      c.sub = v.texto(M().subPrefixoDia, { dia: dia });
+    }
+    /* o fora da escala não passa da próxima mudança da viatura (no fora gravado, a de depois da volta) */
+    if (acao === 'tirar' || (acao === 'periodo' && tipo === 'fora')) {
+      if (proxima) {
+        c.maximo = proxima.data;
+        c.motivoSem = v.texto(M().outraMudanca, { viatura: viatura, data: v.diaMes(proxima.data) });
+      }
+      /* o que já está gravado sem data continua podendo ficar assim */
+      if (c.atual && !c.atual.fim) c.motivoSem = '';
+    }
+    return c;
+  }
+
+  /* as respostas de agora: { pronto (completa), erroQual, erroAte } */
+  function conferir(c) {
+    var e = c.est, r = { pronto: true, erroQual: '', erroAte: '' };
+    if (c.qual) {
+      if (!e.prefixo) r.pronto = false;
+      else if (!FORMATO_PREFIXO.test(e.prefixo)) { r.pronto = false; r.erroQual = M().prefixoInvalido; }
+      else if (c.qual === 'entra' && e.prefixo === c.viatura) { r.pronto = false; r.erroQual = M().mesmoPrefixo; }
+      if (!e.cnh) r.pronto = false;
+    }
+    if (c.ate) {
+      if (!e.ate) r.pronto = false;
+      else if (e.ate === 'sem' && c.motivoSem) r.pronto = false;
+      else if (e.ate === 'data') {
+        var fim = e.data.length === 10 ? RosterWork.data.paraISO(e.data) : '';
+        if (!fim) { r.pronto = false; if (e.data.length === 10) r.erroAte = M().dataInvalida; }
+        else if (fim < c.minimo) { r.pronto = false; r.erroAte = V().texto(M().dataAntes, { data: V().diaMes(c.minimo) }); }
+        else if (c.maximo && fim >= c.maximo) { r.pronto = false; r.erroAte = V().texto(M().dataDepois, { data: V().diaMes(c.maximo) }); }
+      }
+    }
+    return r;
+  }
+
+  /* o fim escolhido no Até quando? (nulo = sem data marcada) */
+  function fimDe(c) {
+    if (c.est.ate === 'dia') return c.iso;
+    if (c.est.ate === 'data') return RosterWork.data.paraISO(c.est.data);
+    return null;
+  }
+
+  /* a resposta completa vai para o rascunho (sobre a foto de quando a sub-tela abriu) */
+  function aplicar(c) {
+    var v = V(), e = c.est, id = c.id, iso = c.iso;
+    if (c.acao === 'por-no-lugar') {
+      v.porOp('substituicao', id, { tipo: 'substituicao', id: null, posto_id: id, prefixo: e.prefixo, cnh: e.cnh, inicio: iso, fim: fimDe(c) });
+    } else if (c.acao === 'tirar') {
+      v.porOp('fora', id, { tipo: 'fora', id: null, posto_id: id, inicio: iso, fim: fimDe(c) });
+    } else if (c.acao === 'periodo' || c.acao === 'mudar-temporaria') {
+      var x = c.atual, tipo = c.acao === 'periodo' ? c.tipo : 'substituicao';
+      var op = { tipo: tipo, id: x.id, posto_id: id, inicio: x.inicio, fim: c.acao === 'periodo' ? fimDe(c) : x.fim };
+      if (tipo === 'substituicao') {
+        op.prefixo = c.acao === 'mudar-temporaria' ? e.prefixo : x.prefixo;
+        op.cnh = c.acao === 'mudar-temporaria' ? e.cnh : x.cnh;
+      }
+      /* a gravada que volta a ser como está gravada sai do rascunho */
+      var g = x.id ? (tipo === 'fora' ? (v.gravada(id) || {}).fora : (v.gravada(id) || {}).temporaria) : null;
+      var igual = g && g.inicio === op.inicio && (g.fim || null) === (op.fim || null)
+        && (tipo === 'fora' || (g.prefixo === op.prefixo && g.cnh === op.cnh));
+      v.porOp(tipo, id, igual ? null : op);
+    } else if (c.acao === 'adicionar-dia') {
+      v.porOp('so_no_dia', c.novoId, { tipo: 'so_no_dia', id: null, novo_id: c.novoId, unidade_id: Number(ed().unidadeId()),
+        prefixo: e.prefixo, cnh: e.cnh, data: iso });
+      /* o Condutor e o Efetivo abertos, vazios: quem vai entra pelo lápis */
+      var r = ed().rascunho();
+      ['Condutor', 'Efetivo'].forEach(function (nome) {
+        r.abertas.push({ viatura_id: c.novoId, instalacao_id: null, nome_funcao: nome });
+      });
+    } else if (c.acao === 'prefixo-dia') {
+      var s = c.atual, gs = v.gravada(id) || {};
+      if (s.novo) {
+        var o = v.opDe('so_no_dia', id);
+        v.porOp('so_no_dia', id, Object.assign({}, o, { prefixo: e.prefixo, cnh: e.cnh }));
+      } else {
+        var mesma = gs.prefixo === e.prefixo && gs.cnh === e.cnh;
+        v.porOp('so_no_dia', id, mesma ? null : { tipo: 'so_no_dia', id: id, prefixo: e.prefixo, cnh: e.cnh, data: iso });
+      }
+    }
+  }
+
+  function abrir(acao, id, tipo) {
+    var api = ed();
+    if (!api.livre()) return;
+    var c = preparar(acao, id || null, tipo);
+    if (!c) return;
+    var el = {};
+
+    function atualizar() {
+      var r = conferir(c);
+      mostra(el.erroQual, !!r.erroQual);
+      el.erroQual.querySelector('.nota-texto').textContent = r.erroQual;
+      mostra(el.erroAte, !!r.erroAte);
+      el.erroAte.querySelector('.nota-texto').textContent = r.erroAte;
+      mostra(el.data, c.est.ate === 'data');
+      if (r.pronto) api.aoVivo(function () { aplicar(c); }, false);
+      else api.aoVivo(null, true);
+    }
+
+    function montar(corpo) {
+      var tela = RosterWork.tpl('tpl-escala-viatura');
+      if (!tela) return;
+      var q = function (x) { return tela.querySelector(x); };
+      el = {
+        sub: q('.escala-viatura-sub'), qual: q('.escala-viatura-qual'), ate: q('.escala-viatura-ate'), prefixo: q('.escala-viatura-prefixo'),
+        cnh: q('.escala-viatura-cnh .campo-selecao'), data: q('.escala-viatura-data'), campoData: q('.escala-viatura-campo-data'),
+        sem: q('.escala-viatura-sem-data'), motivoSem: q('.escala-viatura-sem-data-motivo'),
+        erroQual: q('.escala-viatura-erro-qual'), erroAte: q('.escala-viatura-erro-ate')
+      };
+      [].forEach.call(tela.querySelectorAll('.escala-viatura-titulo'), function (t) { mostra(t, t.getAttribute('data-acao') === acao); });
+      el.sub.textContent = c.sub;
+      /* Viatura que entra ou Viatura: o Prefixo e a CNH */
+      mostra(el.qual, !!c.qual);
+      [].forEach.call(tela.querySelectorAll('.escala-viatura-qual-rotulo'), function (t) { mostra(t, t.getAttribute('data-rotulo') === c.qual); });
+      el.prefixo.value = c.est.prefixo;
+      el.prefixo.addEventListener('input', function () {
+        var pos = el.prefixo.selectionStart;
+        el.prefixo.value = el.prefixo.value.toUpperCase();
+        try { el.prefixo.setSelectionRange(pos, pos); } catch (e) {}
+        c.est.prefixo = el.prefixo.value.trim();
+        atualizar();
+      });
+      RosterWork.campos.definirSelecao(el.cnh, c.est.cnh || '');
+      RosterWork.campos.ligarSelecao(el.cnh, function (valor) { c.est.cnh = valor; atualizar(); });
+      /* Até quando?: sem nada marcado (no Mudar o período, a resposta de agora) */
+      mostra(el.ate, c.ate);
+      [].forEach.call(tela.querySelectorAll('.escala-viatura-so-dia'), function (t) { mostra(t, t.getAttribute('data-so') === c.soDia); });
+      mostra(el.sem, c.sem);
+      var radioSem = el.sem.querySelector('input');
+      radioSem.disabled = !!c.motivoSem && c.est.ate !== 'sem';
+      el.motivoSem.textContent = c.motivoSem;
+      mostra(el.motivoSem, c.sem && !!c.motivoSem);
+      var nome = 'escala-viatura-ate-' + (++conta);
+      [].forEach.call(el.ate.querySelectorAll('input[type="radio"]'), function (r) {
+        r.name = nome;
+        r.checked = r.value === c.est.ate;
+        r.addEventListener('change', function () {
+          if (!r.checked) return;
+          c.est.ate = r.value;
+          atualizar();
+          if (r.value === 'data') el.campoData.focus();
+        });
+      });
+      el.campoData.value = c.est.data;
+      el.campoData.setAttribute('data-minimo', c.minimo);
+      RosterWork.campos.ligarData(el.campoData);
+      el.campoData.addEventListener('input', function () { c.est.data = el.campoData.value; atualizar(); });
+      corpo.appendChild(tela);
+      atualizar();
+      if (c.qual && !c.est.prefixo) el.prefixo.focus();
+    }
+
+    api.abrir(montar);
+  }
+
+  window.RosterWork.escalasPainelViaturaPerguntas = { abrir: abrir };
+})();

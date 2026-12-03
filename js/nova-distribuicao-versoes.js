@@ -98,10 +98,32 @@
     conteudo.appendChild(no);
   }
 
+  /* o começo da em vigor (AAAA-MM-DD); sem nada em vigor, o banco manda a própria agendada como em vigor: aí, nenhum */
+  function inicioEmVigor(c) {
+    var vigor = c.dados && c.dados.em_vigor;
+    var agendada = c.dados && c.dados.agendada;
+    return vigor && !(agendada && agendada.id === vigor.id) ? vigor.inicio : null;
+  }
+
+  /* a mudança agendada vai do próximo serviço em diante e começa depois da em vigor (o mesmo que o banco confere); a
+     data dela já vem marcada */
   function mudarData(c, ag) {
     c.confirmar(function () {
+      var Dt = RosterWork.data;
+      var dia = Dt.diaDeServico();
+      dia.setDate(dia.getDate() + 1);
+      var minimo = Dt.paraIsoDeData(dia);
+      var mensagemMinimo = M().mudarDataAntesDoProximo;
+      var inicio = inicioEmVigor(c);
+      if (inicio && inicio >= minimo) {
+        dia = Dt.paraData(br(inicio));
+        dia.setDate(dia.getDate() + 1);
+        minimo = Dt.paraIsoDeData(dia);
+        mensagemMinimo = P().texto(M().mudarDataDepoisDoInicio, { data: br(inicio) });
+      }
       RosterWork.pedirData({
-        titulo: M().mudarDataTitulo, mensagem: M().mudarDataMensagem, data: ag.inicio, textoConfirmar: M().botaoSalvar,
+        titulo: M().mudarDataTitulo, pergunta: M().mudarDataPergunta, data: ag.inicio,
+        minimo: minimo, mensagemMinimo: mensagemMinimo, textoConfirmar: M().botaoSalvar,
         aoConfirmar: function (iso) {
           var etapas = gravando('ajustesAgendadaData');
           D().agendadaData(c.unidadeId, iso).then(function (r) {
@@ -212,10 +234,12 @@
         return;
       }
       var escolhidos = [];
-      /* a primeira data que pode ser escolhida vem da prévia: o dia de serviço em curso, ou o começo da em vigor */
+      /* a primeira data que pode ser escolhida: o dia de serviço em curso, ou o começo da em vigor, quando ela só começa
+         no próximo serviço (o banco recusa antes dele) */
+      var inicio = inicioEmVigor(c);
       RosterWork.pedirData({
-        sugerida: true, titulo: M().salvarTitulo, sugestaoAntes: M().salvarAntes, sugestaoDepois: M().salvarDepois,
-        minimo: previa.minimo, mensagemMinimo: previa.minimo ? P().texto(M().antesDoInicio, { data: br(previa.minimo) }) : '',
+        titulo: M().salvarTitulo,
+        minimo: inicio, mensagemMinimo: inicio ? P().texto(M().antesDoInicio, { data: br(inicio) }) : '',
         textoConfirmar: M().botaoSalvar, conteudo: montarResumo(previa.itens || [], escolhidos, previa.substituicoes, previa.ritmo),
         aoConfirmar: function (iso) {
           var etapas = gravando('ajustesSalvar', valores);

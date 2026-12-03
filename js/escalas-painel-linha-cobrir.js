@@ -5,7 +5,7 @@
    as que valem e sem nada marcado:
    - a Unidade (as que têm alguém que pode, a do painel primeiro) e o
      Militar, só daquela unidade (escalas-painel-quem.js › itensCobrir:
-     de folga, aberto; de serviço; não podem), sem título;
+     de serviço, aberto; de folga; não podem), sem título;
    - o Horário (o do cartão, escalas-painel-linha.js), dentro das
      horas que valem (janelas): as da vaga; de serviço em outra
      unidade, só as do serviço dele lá dentro da vaga;

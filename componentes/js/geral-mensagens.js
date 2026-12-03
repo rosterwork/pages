@@ -209,7 +209,10 @@
         return (n === 1 ? '1 vez' : n + ' vezes') + (novas && novas < n ? ', ' + (novas === 1 ? '1 nova' : novas + ' novas') : '');
       },
       pessoas: function (n) { return n === 1 ? '1 pessoa' : n + ' pessoas'; },
-      ondeFoi: function (pagina, aparelho) { return pagina ? pagina + ', ' + aparelho : aparelho; },
+      /* a página e o aparelho de cada vez e, na chamada cortada por tempo, quanto ela esperou */
+      ondeFoi: function (pagina, aparelho, segundos) {
+        return [pagina, aparelho, segundos ? 'depois de ' + segundos + ' s' : ''].filter(Boolean).join(', ');
+      },
       /* o texto do bug criado a partir do erro (o "O que acontece" do formulário) */
       descricaoBug: function (e) {
         return 'Erro gravado pelo sistema na tela das pessoas (Programador, aba Erros).\n' +
@@ -261,9 +264,7 @@
     postos: {
       transferenciaAPartir: 'Transferência para {unidade} a partir de {data}',
       confirmarCancelarMudanca: 'Cancelar a mudança marcada ({mudanca})? A escala é refeita a partir dessa data.',
-      falhaCancelarMudanca: 'Não foi possível cancelar a mudança. Tente de novo.',
-      /* ponto crítico: postos alimentam a distribuição da escala */
-      impactoDistribuicao: 'Este é um ponto crítico do sistema: as viaturas e instalações alimentam a distribuição da escala. Vá até a Distribuição para conferir e corrigir o que for necessário.'
+      falhaCancelarMudanca: 'Não foi possível cancelar a mudança. Tente de novo.'
     },
 
     /* edição de posto (componente geral-posto-editar: painel do dia da Escala e painel de Postos) */
@@ -490,19 +491,15 @@
         sobraVaoPara: function (funcao) { return 'Vão para ' + funcao; },
         acumuloLinha: function (acumula, quem) { return 'Acumula ' + acumula + ': quem está em ' + quem; },
         nenhumAcumulo: 'Nenhum acúmulo.',
-        /* o Salvar de um estágio que já começou: a data, já sugerida */
+        /* o Salvar de um estágio que já começou: o modal de data */
         salvarTitulo: 'Salvar os estágios',
-        salvarAntes: 'A escala muda a partir de ',
-        salvarDepois: ' (próximo serviço). Para mudar desde o plantão de hoje, escolha outra data.',
         botaoSalvar: 'Salvar',
         nadaMudou: 'Não há alterações para salvar.'
       },
-      /* aba Sobreaviso (ajustes-sobreaviso.js): o Salvar das quatro respostas, com a data já sugerida */
+      /* aba Sobreaviso (ajustes-sobreaviso.js): o Salvar das quatro respostas, com o modal de data */
       sobreaviso: {
         pagina: 'Ajustes',
         salvarTitulo: 'Salvar o sobreaviso',
-        salvarAntes: 'A fila do sobreaviso muda a partir de ',
-        salvarDepois: ' (próximo serviço). Para mudar desde o plantão de hoje, escolha outra data.',
         botaoSalvar: 'Salvar'
       },
       /* aba Op. Verão (ajustes-op-verao.js): o Não com lançamentos e o Salvar */
@@ -524,8 +521,7 @@
       pontuacao: {
         pagina: 'Ajustes',
         salvarTitulo: 'Salvar a pontuação',
-        salvarAntes: 'A escala de todas as unidades muda a partir de ',
-        salvarDepois: ' (próximo serviço). Para mudar desde o plantão de hoje, escolha outra data.',
+        salvarMensagem: 'A escala de todas as unidades muda.',
         botaoSalvar: 'Salvar',
         unidade: function (nome, dias) { return nome + ', ' + dias + (dias === 1 ? ' dia' : ' dias'); },
         semMudanca: function (nomes) { return nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : nomes[0]; },
@@ -1027,8 +1023,9 @@
         semServico:          { texto: 'Militar sem serviço no dia',        icone: 'icone-alerta', nivel: 'erro' },
         /* o afastamento ainda no rascunho: ele continua na função até o Salvar refazer a escala (neutro, não é erro) */
         saiAoSalvar:         { texto: '{militar} sai da função ao salvar ({afastamento})', icone: 'icone-afastamentos', nivel: 'neutro' },
-        /* dois militares no mesmo horário numa função de um lugar (o Adicionar mais um): amarelo */
-        sobreposicao:        { texto: 'Dois militares no mesmo horário',    icone: 'icone-alerta', nivel: 'alerta' },
+        /* dois militares no mesmo horário numa função de um lugar (o Adicionar mais um), sem o estagiário: vermelho; a
+           linha do alto diz a função, o posto e quem (doisNaFuncao) */
+        sobreposicao:        { texto: 'Dois militares no mesmo horário',    icone: 'icone-alerta', nivel: 'erro' },
         faltaModelo:         { texto: 'Falta modelo de distribuição',       icone: 'icone-alerta', nivel: 'erro' },
         distribuicaoTravada: { texto: 'Distribuição com erro, corrija a distribuição', icone: 'icone-alerta', nivel: 'erro' },
         /* lista do topo: uma linha por trecho, com a composição ("Modelo de distribuição com erro: 2ºPEL: 3 praças, 08h às 08h") */
@@ -1066,8 +1063,9 @@
         regraProibida:       { texto: 'Função proibida pela regra: {militar} em {funcao}', icone: 'icone-alerta', nivel: 'alerta' },
         exclusivoFora:       { texto: 'Militar exclusivo fora da sua função: {militar} em {funcao}', icone: 'icone-alerta', nivel: 'alerta' },
         grauDiferente:       { texto: 'Grau diferente do ideal: {militar} em {funcao}', icone: 'icone-alerta', nivel: 'alerta' },
-        /* o Chefe de Socorro posto de Condutor pelo administrador contra a regra "O Chefe de Socorro dirige" da Distribuição */
-        chefeDirigeRegra:    { texto: 'Chefe de Socorro dirigindo contra a regra da Distribuição', icone: 'icone-alerta', nivel: 'alerta' },
+        /* o Chefe de Socorro posto de Condutor pelo administrador contra a regra "O Chefe de Socorro dirige" da Distribuição;
+           {posto} = a viatura */
+        chefeDirigeRegra:    { texto: 'Chefe de Socorro dirigindo contra a regra da Distribuição: {militar} na {posto}', icone: 'icone-alerta', nivel: 'alerta' },
         /* o mesmo militar em funções de duas unidades no mesmo horário; {unidades} = "2ºPEL e 1ºPEL" (a dele primeiro);
            {faixas} = ", das 08:00 às 20:00" quando é só parte do dia */
         duasUnidades:        { texto: '{militar} está em duas unidades diferentes ao mesmo tempo ({unidades}){faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'erro' },
@@ -1107,15 +1105,19 @@
           administrador: 'Só pode {alvo}. Colocado aqui pelo administrador.'
         }
       },
-      /* o erro da unidade abaixo do mínimo aberto: os erros que ele causou e, no que dá para trocar, a pergunta Qual erro
-         fica (escalas-painel-falta.js). {posto} = "AA-0020"; {faixa} e {faixas} = "das 20:00 às 08:00" */
+      /* o erro da unidade abaixo do mínimo aberto: os erros que ele causou. {posto} = "AA-0020"; {faixas} = ", das 20:00 às
+         08:00". E a nota do cartão do posto que dá para mudar no dia, embaixo do nome (escalas-painel-falta.js), com o Pôr na
+         escala ou o Remover da escala: {faixas} = " das 20:00 às 08:00" (vazio no dia todo); {unidade} = "1ºPEL" */
       falta: {
         semCondutor: 'Viatura sem condutor: {posto}{faixas}',
-        titulo: 'Qual erro fica {faixa}',
-        ajuda: 'Falta gente para o mínimo da {posto} ({minimo}).',
-        fora: '{posto} fora da escala (automático): quem estaria nela vai para os outros postos.',
-        manter: '{posto} na escala, abaixo do mínimo: quem está nela continua nela.',
-        mantida: '{posto} abaixo do mínimo ({pessoas} de {minimo}): quem está nela continua nela.'
+        foraUnidade: function (faixas, unidade, pessoas, total, minimo) {
+          return 'Fora da escala' + faixas + ': falta gente n' + artigo(unidade) + ' ' + unidade + ' (' + pessoas + ' de ' + total +
+            ') para o mínimo de ' + minimo + '. Quem estaria nela vai para outras funções.';
+        },
+        foraRegras: 'Fora da escala{faixas}: pelas regras da Distribuição, falta gente para o mínimo de {minimo}. Quem estaria nela vai para outras funções.',
+        mantidaAbaixo: 'Na escala abaixo do mínimo: {pessoas} de {minimo}.',
+        mantidaSemCondutor: 'Na escala abaixo do mínimo: {pessoas} de {minimo}, sem condutor.',
+        mantidaVazia: 'Na escala sem ninguém: mínimo de {minimo}.'
       },
       /* o subtítulo do painel do dia com a guarnição de serviço: "Terça-feira, 24 de novembro de 2026 · Guarnição C" */
       subtituloGuarnicao: function (data, letra) { return data + ' · Guarnição ' + letra; },
@@ -1554,6 +1556,8 @@
         },
         /* o Onde fica do dia novo: a vaga sem ninguém no horário */
         vaga: function (lugar) { return 'No ' + lugar + ', que está sem ninguém'; },
+        /* o Para qual função: o lugar aberto sem ninguém (o Adicionar mais um), onde ele fica a mais */
+        vagaAberta: function (lugar) { return 'No lugar novo de ' + lugar; },
         /* o que o banco conferiu: o dia de antes abaixo do mínimo ("o 2ºPEL", "a ABT-01") e quem assume o Chefe de Socorro
            ou o Oficial de Área */
         quemUnidade: function (unidade) { return artigo(unidade) + ' ' + unidade; },
@@ -1598,6 +1602,25 @@
       /* "Condutor da AA-01", "Rancheiro do Rancho" */
       funcaoNoPosto: function (funcao, posto, feminino) { return funcao + (feminino ? ' da ' : ' do ') + posto; },
       dasAs: function (hi, hf) { return 'das ' + hi + ' às ' + hf; },
+      /* os horários juntos: "das 08h às 14h e das 20h às 08h" ([{ hi, hf }], já no formato curto) */
+      dasAsVarios: function (periodos) { return juntarComE(periodos.map(function (p) { return 'das ' + p.hi + ' às ' + p.hf; })); },
+      /* uma função do militar na lista do campo de militar do cartão da linha, uma por linha:
+         "ABTR-14462 · Condutor, das 08h às 08h" */
+      funcaoNaLista: function (posto, funcao, horas) { return (posto ? posto + ' · ' : '') + funcao + ', ' + horas; },
+      /* dois ou mais militares no mesmo horário numa função de um lugar (o vermelho da função): "Dois condutores no mesmo
+         horário nesta viatura: Sub.Ten. Rezende e 2ºSgt. Sergio, das 20h às 08h". onde = nestePosto ou noPosto; sem os
+         nomes, a frase acaba no lugar; horas vazias = o dia todo */
+      doisNaFuncao: function (funcao, quantos, onde, nomes, horas) {
+        var plural = { 'Condutor': 'condutores', 'Chefe de Socorro': 'chefes de socorro', 'Oficial de Área': 'oficiais de área',
+          'Rádio Operador': 'rádio operadores', 'Rancheiro': 'rancheiros' }[funcao];
+        var qt = ['', '', 'Dois', 'Três', 'Quatro', 'Cinco'][quantos] || String(quantos);
+        return (plural ? qt + ' ' + plural : qt + ' militares como ' + funcao) + ' no mesmo horário ' + onde
+          + (nomes && nomes.length ? ': ' + juntarComE(nomes) : '') + (horas ? ', ' + horas : '');
+      },
+      /* o lugar na dica do rótulo da função, pelo tipo do posto */
+      nestePosto: { viatura: 'nesta viatura', instalacao: 'nesta instalação' },
+      /* o lugar na linha do alto: "na ABTR-14462", "no Rancho" */
+      noPosto: function (posto, feminino) { return (feminino ? 'na ' : 'no ') + posto; },
       formBotaoAplicar: 'Aplicar',
       ninguemEncontrado: 'Ninguém encontrado.',
       novaFuncao: function (nome) { return 'Nova função: ' + nome; },
@@ -1696,6 +1719,45 @@
       },
       /* embaixo do prefixo, na troca de viatura com data */
       noLugarDe: 'No lugar da {prefixo} até {data}',
+      /* a viatura no painel do dia (escalas-painel-viatura.js e -perguntas.js): o selo ao lado do nome, a linha embaixo
+         dele, o motivo do item apagado do menu, os subtítulos das perguntas, as frases de erro e as da lista do rodapé */
+      viatura: {
+        seloTemporaria: 'Temporária até {data}',
+        seloFora: 'Fora da escala até {data}',
+        seloForaDesde: 'Fora da escala desde {data}',
+        noLugarDa: 'No lugar da {prefixo}',
+        jaEntra: 'A {prefixo} já entra de {inicio} a {fim}',
+        jaEntraDia: 'A {prefixo} já entra em {data}',
+        outraMudanca: 'A {viatura} tem outra mudança marcada em {data}',
+        limite: 'Só dá para mudar a partir de {data}',
+        comGente: 'Tire antes quem está nela',
+        subPorNoLugar: 'No lugar da {viatura}, a partir de {dia}.',
+        subTirar: '{viatura}, a partir de {dia}. Quem estaria nela vai para os outros postos.',
+        subPeriodoTemporaria: '{prefixo} no lugar da {viatura}, desde {dia}.',
+        subPeriodoFora: '{viatura} fora da escala, desde {dia}.',
+        subMudarTemporaria: 'No lugar da {viatura}, de {inicio} a {fim}.',
+        subMudarTemporariaDia: 'No lugar da {viatura}, só em {data}.',
+        subAdicionar: 'Só em {dia}. Ela começa com o Condutor e o Efetivo vazios, e você põe quem vai.',
+        subPrefixoDia: 'Só em {dia}.',
+        prefixoInvalido: 'Prefixo inválido (use LETRAS-NÚMERO, ex.: ABT-01).',
+        mesmoPrefixo: 'Use outro prefixo: este é o da própria viatura.',
+        dataInvalida: 'Escolha a data.',
+        dataAntes: 'Escolha uma data a partir de {data}.',
+        dataDepois: 'Escolha uma data antes de {data}.',
+        /* a lista das alterações do rodapé largo */
+        fraseTemporaria: '{prefixo} (CNH {cnh}) no lugar da {viatura}, {periodo}',
+        fraseFora: '{viatura} fora da escala, {periodo}',
+        fraseVoltaViatura: 'A {viatura} volta em {data}',
+        fraseVoltaEscala: 'A {viatura} volta à escala em {data}',
+        fraseCancelaTemporaria: 'A {prefixo} não entra mais no lugar da {viatura}',
+        fraseCancelaFora: 'A {viatura} não sai mais da escala',
+        fraseSoNesteDia: '{prefixo} (CNH {cnh}), só neste dia',
+        fraseMudaPrefixo: 'A {viatura} passa a ser {prefixo} (CNH {cnh}), só neste dia',
+        fraseRemovidaDia: 'A {prefixo} sai deste dia',
+        periodoDia: 'só em {data}',
+        periodoAte: 'de {inicio} a {fim}',
+        periodoSem: 'desde {inicio}, sem data marcada'
+      },
       /* linha da cadeira vazia (sem ninguém), no lugar do nome do militar */
       /* a cadeira vazia; 'aberta' = a função que o administrador abriu sem ninguém (em cinza, não é erro) */
       vagaVazia: function (motivo) { return motivo === 'aberta' ? 'Vazio' : motivo === 'trava' ? 'Sem solução automática' : (motivo === 'habilitado' ? 'Vazio por falta de habilitado' : 'Vazio por falta de efetivo'); },
@@ -2083,16 +2145,16 @@
       prefixoInvalido: 'Prefixo inválido (use LETRAS-NÚMERO, ex.: ABT-01).',
       prefixoVazio: 'Digite o prefixo da viatura.',
       cnhEscolha: 'Escolha a CNH da viatura.',
-      trocaTexto: 'Substituída por {prefixo} (CNH {cnh}) de {inicio} a {fim}',
+      trocaTexto: '{prefixo} (CNH {cnh}) no lugar, de {inicio} a {fim}',
       trocaMesmoPrefixo: 'Use outro prefixo: este é o da própria viatura.',
       trocaEscolhaCnh: 'Escolha a CNH.',
       trocaErroFim: 'Escolha a data de fim.',
       trocaLimite: 'Só dá para mudar a partir de {data}.',
-      trocaUmaPorVez: 'A {viatura} já tem uma substituição temporária.',
-      foraTexto: 'Fora de serviço de {inicio} a {fim}',
-      foraSemFim: 'Fora de serviço desde {inicio}',
-      exclusaoTexto: 'Será removida a partir de {inicio}',
-      exclusaoMarcada: 'A exclusão já está marcada.',
+      trocaUmaPorVez: 'A {viatura} já tem outra viatura no lugar.',
+      foraTexto: 'Fora da escala de {inicio} a {fim}',
+      foraSemFim: 'Fora da escala desde {inicio}, sem data marcada',
+      exclusaoTexto: 'Sai da unidade em {inicio}',
+      exclusaoMarcada: 'A remoção da unidade já está marcada.',
       /* bloco 3: efetivo */
       tituloViatura: '{nome} · CNH {cnh}',
       viaturaSemCnh: '{nome} · CNH sem resposta',
@@ -2224,12 +2286,14 @@
       blocoDiferente: 'Diferente da em vigor',
       lista: { e: ' e ', virgula: ', ' },
       salvarTitulo: 'Salvar a distribuição',
-      salvarAntes: 'A partir de ',
-      salvarDepois: ' (próximo serviço). Para mudar desde o plantão de hoje, escolha outra data.',
-      antesDoInicio: 'A distribuição em vigor começou em {data}. Escolha essa data ou uma depois.',
+      /* a em vigor que só começa no próximo serviço (salva hoje): o mínimo do Salvar */
+      antesDoInicio: 'A distribuição em vigor começa em {data}. Escolha essa data ou uma depois.',
       vaiTitulo: 'Vai também para a mudança agendada para {data}:',
       mudarDataTitulo: 'Mudar a data da mudança agendada',
-      mudarDataMensagem: 'A partir de quando vale a mudança agendada?',
+      mudarDataPergunta: 'A partir de quando vale a mudança agendada?',
+      /* o mínimo do Mudar a data: o próximo serviço, ou o dia depois do começo da em vigor */
+      mudarDataAntesDoProximo: 'Escolha o próximo serviço ou um dia depois.',
+      mudarDataDepoisDoInicio: 'A distribuição em vigor começa em {data}. Escolha um dia depois.',
       cancelarConfirmar: 'Cancelar a mudança agendada para {data}? A distribuição em vigor continua valendo.',
       botaoCancelarMudanca: 'Cancelar a mudança',
       botaoManter: 'Manter',
@@ -2258,7 +2322,7 @@
       escalaBaixa: 'Fica inativo nessa data, sai da escala e pode ser readmitido depois.',
       escalaSetor: 'Sai da escala nessa data. As extras dele continuam.',
       /* a data da saída da escala de quem deixa de ser Operacional (modal de data) */
-      setorData: 'Deixando de ser Operacional, o militar sai da escala a partir dessa data.',
+      setorData: 'Deixando de ser Operacional, o militar sai da escala.',
       /* os dias da troca, em ordem: "dia 30/10/2026" ou "dias 05/12/2026 e 11/12/2026" */
       diasTroca: function (lista) { return (lista.length > 1 ? 'dias ' : 'dia ') + lista.join(' e '); },
       /* "Com Sd. Sampaio, dia 30/10/2026 (aguardando aprovação): será cancelada." */
@@ -2315,6 +2379,8 @@
         return 'Mudar o setor ' + (pessoa ? 'de ' + pessoa + ' ' : '') + 'para ' + setor + ' a partir de ' + data + '? O que vai acontecer:';
       },
       dataFutura: 'A data não pode ser futura.',
+      /* o modal de data da CNH que mudou na ficha (ela alimenta a distribuição: o Condutor) */
+      cnhData: 'A CNH muda quem pode ser Condutor.',
       confirmarPromocao: 'Promover {pessoa} a {grau} em {data}?',
       promocaoDataAnterior: 'A data deve ser posterior à última promoção (ou à data de inclusão).',
       /* a nota da sub-tela Promover: de quando a data tem que ser depois */
@@ -3291,8 +3357,7 @@
       /* linha do resumo para o que saiu junto com a troca (datas já em DD/MM) */
       folgaSaiuJunto: function (quem, data) { return 'A folga do ' + quem + ' em ' + data + ' saiu junto com a troca.'; },
       mudancaSaiuJunto: function (quem, de, para) { return 'A mudança do serviço do ' + quem + ' de ' + de + ' para ' + para + ' saiu junto com a troca.'; },
-      /* modal de data — recálculo direcionado ao alterar modelo/regra/viatura/instalação/ritmo */
-      recalcularDesde: 'A partir de qual data a escala deve ser recalculada?',
+      /* modal de data (a pergunta "A partir de quando vale?" fica no HTML) */
       dataMuitoAntiga: 'A data não pode ser mais de uma semana no passado.',
       /* a configuração (sem data própria) vale do dia de serviço em curso em diante */
       dataAntesDoServico: 'Escolha o serviço de hoje ou um dia depois.',

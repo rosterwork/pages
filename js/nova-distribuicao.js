@@ -11,7 +11,9 @@
    -graduacao (9), -conferir (10); peças comuns em -pecas; as
    mudanças dos postos com data em -caixas; o aviso, o Salvar com a
    data e o começo da unidade em -versoes. Cancelar e a unidade
-   moram aqui. O banco grava no Histórico a cada Salvar.
+   moram aqui, e o pedido da Escala (o Para sempre do nome da
+   viatura: a unidade, no bloco Postos, com a viatura). O banco
+   grava no Histórico a cada Salvar.
    ============================================================ */
 (function () {
   'use strict';
@@ -413,7 +415,50 @@
       RosterWork.guardaSaida.registrar(function () { return montada() && temEdicao(); });
     }
     E.aberto = null;
-    return carregar(E.unidadeId);   /* volta para a última unidade vista (na 1ª vez, a do administrador) */
+    /* volta para a última unidade vista (na 1ª vez, a do administrador); com o pedido da Escala, a dele, no bloco Postos */
+    var pedido = lerPedido();
+    if (!pedido) return carregar(E.unidadeId);
+    E.bloco = 0;
+    return carregar(pedido.unidade).then(function () { irAoPedido(pedido); });
+  }
+
+  /* o pedido da Escala (o Para sempre do nome da viatura e o Adicionar viatura na Distribuição do Editar do painel, em
+     escalas-painel-editar.js › abrirNaDistribuicao): { unidade, viatura (o código), acao: prefixo, remover ou nova };
+     null sem ele */
+  function lerPedido() {
+    var valor = RosterWork.referenciaPedida ? RosterWork.referenciaPedida('ajustes') : null;
+    var pedido = null;
+    try { pedido = valor ? JSON.parse(valor).distribuicao : null; } catch (erro) { pedido = null; }
+    return pedido && pedido.unidade ? pedido : null;
+  }
+
+  /* a unidade pedida já desenhada: o cartão das viaturas aberto e, nele, o mesmo que o clique da tela faria (o cursor no
+     prefixo da viatura, o Remover da unidade dela ou o Adicionar viatura; o botão travado não faz nada). Sem respostas,
+     ou sem a viatura na lista, só o cartão aberto. O cartão abre no mesmo desenho; o resto vem logo depois da troca de
+     tela, que ao terminar põe o foco no título da página (index-navegacao.js › anunciarTela): assim o campo fica com o
+     foco, sem o aviso de campo vazio de quem saiu dele */
+  function irAoPedido(pedido) {
+    if (!montada() || !E.periodo || !E.calc || Number(E.unidadeId) !== Number(pedido.unidade)) return;
+    E.aberto = 'unidade:viaturas';
+    desenhar();
+    setTimeout(function () {
+      if (!montada() || Number(E.unidadeId) !== Number(pedido.unidade)) return;
+      var ids = ((E.resp && E.resp.viaturas) || []).map(function (v) { return String(v.id); });
+      var i = pedido.viatura == null ? -1 : ids.indexOf(String(pedido.viatura));
+      var campo = i >= 0 ? document.querySelector('#nova-distribuicao-prefixo-unidade-' + i) : null;
+      var botao = null;
+      if (pedido.acao === 'prefixo') {
+        if (campo) campo.focus();
+        return;
+      }
+      if (pedido.acao === 'remover') {
+        var linha = campo && campo.closest('.nova-distribuicao-viatura');
+        botao = linha && linha.querySelector('.nova-distribuicao-remover');
+      } else if (pedido.acao === 'nova') {
+        botao = el('nova-distribuicao-corpo').querySelector('.nova-distribuicao-nova-viatura');
+      }
+      if (botao && !botao.disabled) botao.click();
+    }, 0);
   }
 
   /* sair da aba: com edição não salva, pergunta; descartando, volta ao que está gravado e segue; senão, fica */

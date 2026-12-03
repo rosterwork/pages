@@ -4,7 +4,8 @@
    na aba Erros (Programador): quem, quando, em que página e aparelho.
    Pega o erro solto (error) e a promessa recusada que ninguém tratou
    (unhandledrejection), só do código do site: o de extensão do
-   navegador e o de outro endereço ficam fora; o erro que o próprio
+   navegador, o de outro endereço e o aviso do ResizeObserver ficam
+   fora; o erro que o próprio
    código pegou vem por RosterWork.erros.registrar. No máximo 5 por aba,
    sem repetir o mesmo; nada vai no modo treino nem sem login, e a
    falha do envio fica calada. É o primeiro arquivo do carregador
@@ -78,9 +79,12 @@
     else esperando.push(erro);
   }
 
+  /* aviso do próprio navegador, não erro do código: nada quebra para a pessoa */
+  var AVISO_DO_NAVEGADOR = /^ResizeObserver loop/;
+
   window.addEventListener('error', function (evento) {
     var arquivo = arquivoDoSite(evento.filename);
-    if (arquivo === null) return;
+    if (arquivo === null || AVISO_DO_NAVEGADOR.test(String(evento.message || ''))) return;
     guardar(evento.error instanceof Error ? String(evento.error) : evento.message, arquivo + (evento.lineno ? ':' + evento.lineno : ''));
   });
 

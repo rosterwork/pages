@@ -26,6 +26,9 @@
      do gatilho), virando para o outro lado sem espaço.
    Fora o 'baixo', o painel cabe inteiro na janela (desliza para
    dentro) e marca .flutuante--esquerda quando abre à esquerda.
+   No 'baixo', o painel com data-flutuante-medida (um seletor) toma a
+   largura e a esquerda da peça de cima do gatilho que casa com ele
+   (a lista do Militar na largura de Unidade e Militar juntos).
 
    API: RosterWork.flutuante.ancorar(gatilho, painel, opcoes) -> desligar()
         opcoes = { limitarAltura (padrão true), aoSair(), lado, distancia, alinhar, deslocar, retangulo, ponto,
@@ -103,9 +106,12 @@
     var rect = gatilho.getBoundingClientRect();
     var lim = obterLimite(gatilho);
     var folga = 4;
+    /* a medida da largura e da esquerda: o gatilho, ou a peça de cima dele do data-flutuante-medida */
+    var medida = painel.getAttribute('data-flutuante-medida');
+    var base = ((medida && gatilho.closest(medida)) || gatilho).getBoundingClientRect();
 
     /* a largura do gatilho fica disponível (campos de seleção a usam) */
-    setVar(painel, '--flutuante-w', rect.width + 'px');
+    setVar(painel, '--flutuante-w', base.width + 'px');
 
     /* prefere ABAIXO; só abre para cima se não couber embaixo E couber melhor acima */
     var espacoAbaixo = lim.bottom - rect.bottom - folga;
@@ -123,7 +129,7 @@
 
     /* horizontal: alinha pela esquerda do gatilho; desliza para caber no limite */
     var largura = painel.offsetWidth;
-    var x = rect.left;
+    var x = base.left;
     if (x + largura > lim.right - folga) x = lim.right - largura - folga;
     if (x < lim.left + folga) x = lim.left + folga;
     setVar(painel, '--flutuante-x', Math.round(x) + 'px');

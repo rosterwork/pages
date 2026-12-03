@@ -11,8 +11,13 @@
    grade, prepararMenuDoDia: Adicionar neste dia, Adicionar à
    guarnição, Adicionar estagiário, Adicionar extra neste dia, Trazer
    de outra unidade, Adicionar afastamento, Adicionar autorização de
-   viagem, Registrar troca de serviço e Voltar o dia ao automático, à
-   esquerda) fica no subcabeçalho;
+   viagem, Registrar troca de serviço, Voltar o dia ao automático e,
+   só no painel, Adicionar viatura neste dia e Adicionar viatura na
+   Distribuição, à esquerda) fica no subcabeçalho; o nome do posto
+   abre o menu dele (Neste dia; na viatura, o Temporariamente e, na da
+   unidade, o Para sempre, que leva à Distribuição;
+   escalas-painel-viatura.js, que também põe as viaturas fora da
+   escala, numa caixa fechada, no fim das viaturas);
    cada linha que ele edita tem o lápis, que abre o menu da linha
    (escalas-painel-linha-menu.js: na Funções, o que é do lugar e o dia
    da pessoa; na Estagiários, o dia da pessoa), e a linha inteira também abre; quem o
@@ -54,7 +59,9 @@
    antes, que continua com a mesma marca), automatico (o
    sistema decide o dia de novo, sem devolver cada um ao lugar de
    antes: o Voltar ao automático e o Adicionar com O sistema
-   distribui) }.
+   distribui), postos (as mudanças das viaturas: o Temporariamente e
+   a viatura só deste dia, no formato das mudanças dos postos da
+   Distribuição; escalas-painel-viatura.js) }.
    O menu da linha e o cartão embaixo dela, o Adicionar militar, o
    Remover do dia, o Mudar de unidade neste dia, o Mudar o horário do
    serviço e o Mudar o dia do serviço (sub-telas) e a folga no dia
@@ -176,12 +183,8 @@
       && (a.viatura_id || null) === vidPosto(posto)
       && (a.instalacao_id || null) === iidPosto(posto);
   }
-  /* "da AA-01", "do Rancho": viatura é feminino; instalação pelo nome */
-  function postoFeminino(posto) {
-    if (!posto) return false;
-    if (posto.tipo === 'viatura') return true;
-    return /^(central|sala|base|casa|sede|guarita)/i.test(posto.nome || '') || /a$/i.test(posto.nome || '');
-  }
+  /* "da AA-01", "do Rancho": viatura é feminino; instalação pelo nome (a regra é a do escalas-painel.js) */
+  function postoFeminino(posto) { return pecas().postoFeminino(posto); }
   /* "Efetivo da ABTR-14462": a função com o nome da tela (com a pessoa, cpf, o estagiário no Efetivo é "Estagiário") */
   function funcaoNoPosto(funcao, posto, cpf) {
     return msg().funcaoNoPosto(pecas().rotuloDaFuncao(posto, funcao, cpf), posto.nome, postoFeminino(posto));
@@ -224,7 +227,7 @@
   }
   function difOnde() { return Object.keys(ondeMudou()).length; }
 
-  /* os postos que o administrador manteve na escala no horário, mesmo abaixo do mínimo (o Qual erro fica,
+  /* os postos que o administrador manteve na escala no horário, mesmo abaixo do mínimo (o Pôr na escala,
      escalas-painel-falta.js): [{posto_id, hi, hf}]; mudou = o conjunto não é o gravado */
   function chavesMantidos(lista) {
     return (lista || []).map(function (m) { return m.posto_id + '|' + m.hi + '|' + m.hf; }).sort().join(',');
@@ -243,7 +246,7 @@
     if (!rasc || !base) return false;
     return !!rasc.automatico || !mesmosAjustes(base.ajustes, rasc.ajustes) || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0
       || rasc.folgas_cancelar.length > 0 || rasc.folgas_horario.length > 0 || rasc.abertas.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0
-      || comMudancaDeDia() || difMantidos() > 0;
+      || comMudancaDeDia() || difMantidos() > 0 || rasc.postos.length > 0;
   }
   /* o rascunho mudou o dia gravado? (a escala ou as observações) */
   function haMudanca() {
@@ -257,7 +260,7 @@
       postos_mantidos: copiar(base.postos_mantidos || []),
       estornar: [], folgas: [], folgas_cancelar: [], folgas_horario: [],
       observacoes: { adicionar: [], remover: [] }, abertas: [], remanejar: [], devolver: [],
-      mudar_dia: [], desfazer_mudanca: [], tirar_mudanca: [], remarcar_mudanca: [] };
+      mudar_dia: [], desfazer_mudanca: [], tirar_mudanca: [], remarcar_mudanca: [], postos: [] };
   }
 
   /* o dia gravado (a leitura, ou o que o banco devolve ao gravar) vira a base */
@@ -268,7 +271,7 @@
       pontuais: (dados.pontuais || []).map(function (x) { return { cpf: x.cpf, periodos: x.periodos || [] }; }),
       /* o Onde fica dos estagiários (os postos do estágio marcados para cada um; sem ele, o sistema distribui) */
       estagio_onde: dados.estagio_onde || {},
-      /* os postos mantidos na escala no dia, mesmo abaixo do mínimo (o Qual erro fica) */
+      /* os postos mantidos na escala no dia, mesmo abaixo do mínimo (o Pôr na escala) */
       postos_mantidos: dados.postos_mantidos || []
     };
     novoRascunho();
@@ -311,7 +314,16 @@
       r.remarcar_mudanca = rasc.remarcar_mudanca.map(function (x) { return { id: x.id, para: x.para, onde: x.onde }; });
     }
     if (rasc.automatico) r.automatico = true;
+    if (rasc.postos.length) r.postos = copiar(rasc.postos);
     return r;
+  }
+  /* o rascunho só muda as viaturas (e abre os lugares da viatura nova)? Aí o Dia vai só com elas, sem o resto e sem o
+     "antes": o banco grava só as viaturas */
+  function soPostos() {
+    return !!rasc && !!base && rasc.postos.length > 0 && !rasc.automatico && mesmosAjustes(base.ajustes, rasc.ajustes)
+      && difPontuais() === 0 && difOnde() === 0 && difMantidos() === 0 && !comMudancaDeDia() && !rasc.folgas.length
+      && !rasc.folgas_cancelar.length && !rasc.folgas_horario.length && !rasc.remanejar.length && !rasc.devolver.length
+      && !rasc.estornar.length && !rasc.observacoes.adicionar.length && !rasc.observacoes.remover.length;
   }
   /* o que vai ao banco no Salvar (com o automatico, o sistema distribui o dia de novo; o remanejar, com o motivo); as
      funções abertas não vão: a que ficou vazia some */
@@ -748,7 +760,6 @@
     if (RosterWork.escalasPainelLinha) RosterWork.escalasPainelLinha.fechar(modo);
     if (RosterWork.escalasPainelRemover) RosterWork.escalasPainelRemover.fecharPergunta(modo);
     if (RosterWork.escalasPainelCiclo && RosterWork.escalasPainelCiclo.fecharPergunta) RosterWork.escalasPainelCiclo.fecharPergunta(modo);
-    if (RosterWork.escalasPainelFalta) RosterWork.escalasPainelFalta.fechar();
   }
 
   /* abre a mudança ao vivo: a foto do rascunho do Dia e do Ciclo de agora (o do Ciclo passa antes a ser o deste dia) */
@@ -938,7 +949,7 @@
       if (!dados) { mostrarFalha(function () { mostrarPrevia(); }); return; }
       if (dados.erro_simulacao) {
         RosterWork.avisar({ tipo: 'erro', mensagem: dados.erro_simulacao });
-        if (dados.erro_parte === 'dia' && pilhaDesfazer.length) { rasc = pilhaDesfazer.pop(); desenhar(); return; }
+        if ((dados.erro_parte === 'dia' || dados.erro_parte === 'postos') && pilhaDesfazer.length) { rasc = pilhaDesfazer.pop(); desenhar(); return; }
       }
       if (c.semLista) { exibir(dados); return; }
       var rolagem = c.corpo.scrollTop;
@@ -1032,6 +1043,7 @@
     var antes = o ? [base.dados, o.antes] : base.dados, depois = o ? [vista.dados, o.depois] : vista.dados;
     var leituras = [vista.dados, base.dados].concat(o ? [o.depois, o.antes] : []).filter(Boolean);
     ((vista.dados && vista.dados.sem_funcao) || []).forEach(function (m) { semFuncao[m.cpf] = true; });
+    if (RosterWork.escalasPainelViatura) frases = frases.concat(RosterWork.escalasPainelViatura.frases());
     diferenca(antes, depois).forEach(function (x) {
       /* quem passou o serviço daqui para outro dia: a frase da mudança de dia */
       var md = mudancas[x.cpf];
@@ -1166,7 +1178,9 @@
         afastamento: function () { abrirAfastamento('adicionar'); },
         viagem: function () { abrirAfastamento('viagem'); },
         'registrar-troca': function () { abrirTroca(true); },
-        automatico: voltarAoAutomatico
+        automatico: voltarAoAutomatico,
+        'viatura-dia': function () { if (RosterWork.escalasPainelViaturaPerguntas) RosterWork.escalasPainelViaturaPerguntas.abrir('adicionar-dia', null); },
+        'viatura-distribuicao': function () { abrirNaDistribuicao('nova', null); }
       };
       [].forEach.call(lista.querySelectorAll('[data-acao]'), function (b) {
         var fazer = acoes[b.getAttribute('data-acao')];
@@ -1299,22 +1313,6 @@
     return linha;
   }
 
-  /* cpfs dos militares cuja faixa se sobrepõe a outra na mesma função */
-  function cpfsSobrepostos(funcao) {
-    var set = {};
-    if (!funcao || !funcao.sobreposicao) return set;
-    var ms = funcao.militares || [];
-    for (var i = 0; i < ms.length; i++) {
-      for (var j = i + 1; j < ms.length; j++) {
-        var cruzam = (ms[i].periodos || []).some(function (a) {
-          return (ms[j].periodos || []).some(function (b) { return !!cruza(faixa(a), faixa(b)); });
-        });
-        if (cruzam) { set[ms[i].cpf] = true; set[ms[j].cpf] = true; }
-      }
-    }
-    return set;
-  }
-
   /* o bloco de uma função: militares e os horários sem ninguém, com a função no meio da altura de todas as linhas
      (na comparação, também quem saiu, riscado). O grupo ("Efetivo", "Estagiário") junta as entradas com o mesmo nome na
      tela (f.partes, do mesclarFuncoes): as pessoas na ordem de antiguidade, cada linha com o lápis da pessoa na função
@@ -1327,7 +1325,7 @@
     var p = pecas();
     var temErro = partes.some(function (pt) { return (!!pt.vazio && pt.vazio_motivo !== 'aberta') || (pt.vao || []).length > 0; });
     var rotulos = (f.nomes && f.nomes.length) ? f.nomes : [f.nome];
-    var grupo = novoGrupo(rotulos, temErro ? 'erro' : p.nivelFuncao(f));
+    var grupo = novoGrupo(rotulos, temErro ? 'erro' : p.nivelFuncao(f, posto));
     if (!grupo) return;
     /* o nome da função: para quem edita o dia, o clique abre o menu do nome (o Adicionar mais um da função e o Como foi
        escolhido); para quem só vê, o Como foi escolhido (a escala gravada; na comparação, não; a busca pelos nomes
@@ -1340,10 +1338,19 @@
     /* o Adicionar mais um: no Chefe de Socorro que dirige, o Condutor; o estagiário que vai junto não tem */
     if (editavel()) menuNoNome(elFuncao, posto, como, f.estagiario ? null : (condutor || rotulos[0]));
     else if (como) RosterWork.escalasPainelComo.rotulo(elFuncao, como);
+    /* o vermelho de dois no mesmo horário diz quem, na dica do nome da função (no botão que já tem a dica dele, o
+       "Como foi escolhido" de quem só vê, as duas, uma em cada linha) */
+    var dicaSob = p.dicaSobreposicao(f, posto);
+    if (dicaSob) {
+      var comDica = elFuncao.querySelector('.escala-como-rotulo[data-dica]');
+      if (comDica) comDica.setAttribute('data-dica', dicaSob + '\n' + comDica.getAttribute('data-dica'));
+      else elFuncao.setAttribute('data-dica', dicaSob);
+    }
     function ancora() { return grupo.el; }
     function por(linha) { if (linha) grupo.linhas.appendChild(linha); }
+    /* quem está no mesmo horário que outro da mesma função no posto (sem o estagiário) */
     var sobrepostos = {};
-    partes.forEach(function (pt) { Object.assign(sobrepostos, cpfsSobrepostos(pt)); });
+    rotulos.forEach(function (nome) { Object.assign(sobrepostos, p.sobreposicaoNaFuncao(posto, nome).cpfs); });
     (f.militares || []).forEach(function (m) {
       var cfg = { tipo: 'funcao', grupo: ancora, posto: posto, funcao: m.funcaoDoLugar || f.nome, militar: m, periodos: m.periodos || [] };
       if (condutor) {
@@ -1366,12 +1373,11 @@
       /* na comparação, as marcas vêm do banco ("Novo" = quem entra pelo pedido; só a barra = quem o
          sistema remanejou); na edição não há marca, porque cada mudança já está gravada */
       var linha = menuNaLinha(linhaMilitar(m, { novo: !!(ctx.comparar && m.novo), alterada: ctx.comparar && !!m.mudou }), cfg);
-      /* o horário vermelho fora da disponibilidade; o amarelo de dois no mesmo horário na função de um lugar (a mais) */
-      if (linha && !m.saiAoSalvar && (m.periodos || []).some(function (per) { return foraDaDisponibilidade(per, m); })) {
-        linha.classList.add('escala-edicao-linha--erro');
-      } else if (linha && sobrepostos[m.cpf]) {
-        linha.classList.add('escala-edicao-linha--alerta');
-      }
+      /* a linha toda (graduação, nome e horário) na cor do erro dela: vermelha fora da disponibilidade e com dois no
+         mesmo horário na função de um lugar; senão a do militar (os problemas e os avisos dele) */
+      var foraDisp = !m.saiAoSalvar && (m.periodos || []).some(function (per) { return foraDaDisponibilidade(per, m); });
+      var nivelLinha = (foraDisp || sobrepostos[m.cpf]) ? 'erro' : p.nivelMilitar(m);
+      if (linha && nivelLinha) linha.classList.add('escala-edicao-linha--' + nivelLinha);
       por(linha);
     });
     /* riscados: na comparação, quem saiu */
@@ -1390,17 +1396,29 @@
     if (grupo.linhas.children.length) caixa.appendChild(grupo.el);
   }
 
-  /* o título do posto, para quem edita o dia: o nome abre o menu do posto (um Adicionar mais um para cada função dele,
-     até a que ainda não aparece na lista); o posto sem nenhuma função mostra ao lado o "Vazio, fora da escala"; na
-     troca de viatura com data, embaixo vem "No lugar da ... até ..." */
+  /* o título do posto, para quem edita o dia: o nome abre o menu do posto (#tpl-escala-posto-menu): Neste dia, um
+     Adicionar mais um para cada função dele, até a que ainda não aparece na lista; na viatura, as partes dela
+     (escalas-painel-viatura.js: o Temporariamente e, na da unidade, o Para sempre, que abre a Distribuição nela). O posto
+     sem nenhuma função mostra ao lado o "Vazio, fora da escala"; na viatura, o selo ao lado do nome e, na temporária,
+     "No lugar da ..." embaixo (para todos) */
   function montarTituloPosto(caixa, posto) {
     var ancora = caixa.querySelector('.rotulo-secao');
     var semFuncao = !(posto.funcoes || []).length;
     var funcoes = editavel() ? funcoesDoPosto(posto) : [];
     /* o menu no título, a mesma peça das outras caixas (escalas-painel.js › menuNoTitulo), na linha do posto */
     var menu = ancora && funcoes.length ? pecas().menuNoTitulo(caixa, 'tpl-escala-posto-titulo') : null;
-    if (menu) {
-      funcoes.forEach(function (nome) { var item = itemMaisUm(posto, nome); if (item) menu.appendChild(item); });
+    var partes = menu ? RosterWork.tpl('tpl-escala-posto-menu') : null;
+    var V = RosterWork.escalasPainelViatura;
+    if (partes) {
+      var dia = partes.querySelector('[data-parte="dia"]'), depois = dia.querySelector('[data-acao]');
+      funcoes.forEach(function (nome) { var item = itemMaisUm(posto, nome); if (item) dia.insertBefore(item, depois); });
+      if (posto.tipo === 'viatura' && V) V.partes(partes, posto);
+      else {
+        /* a instalação só tem o Neste dia */
+        [].forEach.call(partes.querySelectorAll('[data-acao], [data-parte="temporariamente"], [data-parte="sempre"], .escala-posto-menu-traco'),
+          function (no) { no.remove(); });
+      }
+      while (partes.firstChild) menu.appendChild(partes.firstChild);
     } else if (ancora && editavel() && semFuncao) {
       var linha = RosterWork.tpl('tpl-escala-posto-titulo');
       if (linha) { caixa.insertBefore(linha, ancora); linha.insertBefore(ancora, linha.firstChild); }
@@ -1410,8 +1428,21 @@
       if (!semFuncao) { var vazio = titulo.querySelector('.escala-posto-vazio'); if (vazio) vazio.remove(); }
       ancora = titulo;
     }
+    if (posto.tipo === 'viatura' && V) { V.marcas(caixa, posto); return; }
     var noLugar = pecas().noLugar ? pecas().noLugar(posto) : null;
     if (noLugar && ancora) ancora.insertAdjacentElement('afterend', noLugar);
+  }
+
+  /* o Para sempre do posto e o Adicionar viatura na Distribuição do Editar: a Distribuição (Ajustes) da unidade do
+     painel, no bloco Postos, com as viaturas abertas e, nelas, o que o clique pede (o prefixo da viatura, a caixa da
+     exclusão dela ou a viatura nova; nova-distribuicao.js › irAoPedido). Com alteração não salva no painel, a troca de
+     página pergunta antes */
+  function abrirNaDistribuicao(acao, posto) {
+    if (!ctx || ctx.salvando || ctx.carregando || !RosterWork.irParaPagina) return;
+    if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
+    RosterWork.irParaPagina('ajustes', null, JSON.stringify({
+      distribuicao: { unidade: Number(ctx.unidadeId), viatura: posto ? String(posto.id) : null, acao: acao }
+    }));
   }
 
   /* as funções em que cabe o Adicionar mais um: todas, menos o Chefe de Socorro e o Oficial de Área (o sistema define) */
@@ -1492,7 +1523,8 @@
     abrirOuFechar(posto, { abrir: nomeFuncao });
   }
 
-  function caixaPosto(posto) {
+  /* problemas = os erros do dia (com o rascunho), para a nota do posto */
+  function caixaPosto(posto, problemas) {
     var p = pecas();
     /* posto sem nenhuma função no dia (a reserva sem ninguém, o que fica fora da escala): só quem edita o dia vê, numa
        linha só, com o "Vazio, fora da escala" (montarTituloPosto); o Adicionar militar também chega nele pelo Onde */
@@ -1500,6 +1532,16 @@
     var caixa = RosterWork.painel.criarCaixa(posto.nome);
     if (!caixa) return null;
     montarTituloPosto(caixa, posto);
+    /* o que dá para mudar no posto (fora da escala ou mantido nela), embaixo do nome e do "No lugar da ...", com o botão
+       para quem edita o dia (escalas-painel-falta.js); a nota diz por que ele está fora, no lugar do "Vazio, fora da escala" */
+    var F = RosterWork.escalasPainelFalta;
+    var nota = F ? F.nota(posto, problemas, rasc ? rasc.postos_mantidos : null) : null;
+    if (nota) {
+      var vazio = caixa.querySelector('.escala-posto-vazio');
+      if (vazio) vazio.remove();
+      var antes = caixa.querySelector('.escala-posto-no-lugar') || caixa.querySelector('.escala-posto-titulo') || caixa.querySelector('.rotulo-secao');
+      if (antes) antes.insertAdjacentElement('afterend', nota);
+    }
     /* o posto sem ninguém fica na cor do que falta nele (o fora da escala, na cor escolhida na Distribuição; a reserva
        sem cor) */
     var np = p.nivelPosto(posto);
@@ -1818,6 +1860,8 @@
       viagem: afastamentos,
       'registrar-troca': true,
       automatico: !celula && podeVoltarAoAutomatico(),
+      'viatura-dia': !celula && !!RosterWork.escalasPainelViatura,
+      'viatura-distribuicao': !celula,
       painel: celula
     };
     var letra = d.guarnicao || null;
@@ -1882,14 +1926,15 @@
       abrirMenuPedido();
       return;
     }
-    var aviso = p.montarAvisoProblemas(problemasComRascunho(dados.problemas), dados.postos, dados.faltam_modelos, dados.modelos_com_erro, ctx.admin);
+    var problemas = problemasComRascunho(dados.problemas);
+    var aviso = p.montarAvisoProblemas(problemas, dados.postos, dados.faltam_modelos, dados.modelos_com_erro, ctx.admin);
     if (aviso) corpo.appendChild(aviso);
     if (ctx.admin) notasPapeis(corpo, dados);
     var alguem = false;
     function por(caixa) { if (caixa) { corpo.appendChild(caixa); alguem = true; } }
     /* o posto sem ninguém (só para quem edita) entra na lista, mas não tira o "Sem distribuição" do dia vazio */
     function porPosto(posto) {
-      var caixa = caixaPosto(posto);
+      var caixa = caixaPosto(posto, problemas);
       if (caixa && !(posto.funcoes || []).length) corpo.appendChild(caixa);
       else por(caixa);
     }
@@ -1904,6 +1949,7 @@
     /* o sobreaviso da companhia (escalas-painel-sobreaviso.js) */
     if (RosterWork.escalasPainelSobreaviso && !ctx.comparar) RosterWork.escalasPainelSobreaviso.montar(corpo, dados, ctx);
     blocos.viaturas.forEach(porPosto);
+    if (RosterWork.escalasPainelViatura) RosterWork.escalasPainelViatura.caixasFora(dados).forEach(function (c) { corpo.appendChild(c); });
     /* a Operação Verão, como o sobreaviso, não tira o "Sem distribuição" do dia vazio */
     var opVerao = ctx.comparar ? null : caixaOpVerao(dados.op_verao);
     if (opVerao) corpo.appendChild(opVerao);
@@ -2211,7 +2257,8 @@
   function refazDistribuicao() {
     if (!rasc || !base) return false;
     return !!rasc.automatico || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0 || rasc.folgas_cancelar.length > 0
-      || rasc.folgas_horario.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0 || comMudancaDeDia() || difMantidos() > 0;
+      || rasc.folgas_horario.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0 || comMudancaDeDia() || difMantidos() > 0
+      || rasc.postos.length > 0;
   }
   /* gravar este rascunho muda a escala do dia, e o banco refaz os dias seguintes? (o rodízio conta o que cada um fez no
      dia: as funções, além de tudo o que refaz a distribuição; escrever uma observação, não) */
@@ -2221,6 +2268,11 @@
   }
   /* o rascunho do Dia para a prévia das telas: o da gravação e as funções abertas (só na prévia) */
   function previaDia() {
+    if (soPostos()) {
+      var s = { postos: copiar(rasc.postos) };
+      if (rasc.abertas.length) s.abertas = copiar(rasc.abertas);
+      return s;
+    }
     var r = copiar(paraSalvar());
     if (rasc.abertas.length) r.abertas = copiar(rasc.abertas);
     /* o motivo do remanejamento e as observações não mudam a escala: ficam fora (escrever não refaz a prévia, e a nota
@@ -2231,6 +2283,7 @@
   }
   /* o que vai ao banco: o rascunho e o dia como a tela leu ("antes": se mudou depois, nada é gravado) */
   function paraGravar() {
+    if (soPostos()) return { postos: copiar(rasc.postos) };
     var r = copiar(paraSalvar());
     r.antes = antesDoDia();
     return r;
@@ -2290,6 +2343,8 @@
     aposGravar: aposGravar,
     descartar: descartar,
     antesDoDia: antesDoDia,
+    /* o rascunho só muda as viaturas (o Dia vai sem o "antes") */
+    soPostos: soPostos,
     /* uma lista aberta numa sub-tela (o Desfazer do rodapé espera ela fechar) */
     emSub: function () { return !!ctx && !!ctx.emSub; },
     /* fn (paraGravar, previaDia, outrosDias, antesDoDia...) com o rascunho de um item da gaveta: o de agora ou um guardado */
@@ -2383,6 +2438,9 @@
       iso: function () { return ctx && ctx.iso; },
       unidadeId: function () { return ctx && ctx.unidadeId; },
       rascunho: function () { return rasc; },
+      /* a leitura gravada do dia (sem o rascunho) e o Para sempre da viatura (escalas-painel-viatura.js) */
+      gravado: function () { return base && base.dados; },
+      naDistribuicao: abrirNaDistribuicao,
       abrir: abrirSub,
       rodapeProprio: rodapeProprio,
       concluir: concluirSub,

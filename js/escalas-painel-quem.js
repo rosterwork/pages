@@ -4,12 +4,16 @@
    geral-combo-militar) para a vaga de uma função, vindos do banco
    (escala_dia_disponiveis com a vaga), em grupos que abrem e fecham:
    de serviço na unidade, de serviço em outra unidade, de folga e,
-   no fim, fechados e apagados, quem não pode, com o motivo. Ao lado
-   de cada nome, o que ele faz hoje. Quem está de serviço leva à
+   no fim, fechados e apagados, quem não pode, com o motivo. Embaixo
+   de cada nome, uma frase por função, cada uma na sua linha
+   ("ABTR-14462 · Condutor, das 08h às 08h"); de quem está de folga,
+   só o que já ocupa parte do dia. Quem está de serviço leva à
    esquerda o ícone de origem (o lápis, o Remover e o Remanejar). Na
    vaga sem ninguém (o Pôr um militar aqui), o Quem cobre: as unidades
-   de quem pode e, de uma unidade, os de folga primeiro (aberto),
-   quem está de serviço nela (fechado) e quem não pode (fechado).
+   de quem pode e, de uma unidade, quem está de serviço nela primeiro
+   (aberto), os de folga (fechado, aberto só sem ninguém de serviço) e
+   quem não pode (fechado); quem serve em outro pelotão fica na
+   unidade onde serve no dia.
    Onde: o posto e a função, cada um numa lista; a função traz a
    situação dela no horário ("vazia", "Sd. Godoy sai").
    Caixas de marcar: as respostas de várias escolhas de uma pergunta.
@@ -99,18 +103,52 @@
   /* o banco lê o dia gravado; quem ele manda de serviço aqui segue o que o painel mostra (o rascunho, já com a prévia):
      null = o rascunho tirou ele do dia; senão { mil, info }, com as funções dele no painel. Sem o dia no painel, fica o
      que o banco mandou */
+  /* as funções em frases, uma por função (cada uma numa linha do campo), na ordem das horas: "ABTR-14462 · Condutor,
+     das 08h às 08h"; as partes da mesma função na mesma frase, e as seguidas juntas ("das 08h às 14h e das 20h às 08h").
+     lista = [{ posto, funcao, hi, hf }] */
+  function frasesDasFuncoes(lista) {
+    var H = ed().horas, porFuncao = {}, ordem = [];
+    lista.forEach(function (l) {
+      var k = l.posto + '|' + l.funcao;
+      if (!porFuncao[k]) { porFuncao[k] = { posto: l.posto, funcao: l.funcao, faixas: [] }; ordem.push(k); }
+      porFuncao[k].faixas.push(H.faixa(l));
+    });
+    function inicio(f) { return H.emMin(f.periodos[0].hi); }
+    return ordem.map(function (k) {
+      var f = porFuncao[k];
+      f.periodos = H.uniao(f.faixas).map(H.periodo);
+      return f;
+    }).sort(function (a, b) { return inicio(a) - inicio(b); }).map(function (f) {
+      var horas = msg().dasAsVarios(f.periodos.map(function (p) { return { hi: H.curta(p.hi), hf: H.curta(p.hf) }; }));
+      return msg().funcaoNaLista(f.posto, f.funcao, horas);
+    });
+  }
+  /* as do militar no dia, pelo painel (a prévia) */
+  function frasesDoDia(cpf) {
+    var api = ed(), r = [];
+    api.funcoesDoMilitar(cpf).forEach(function (f) {
+      var nome = RosterWork.escalasPainel.pecas.rotuloDaFuncao(f.posto, f.funcao, cpf);
+      (f.periodos.length ? f.periodos : [{ hi: '08:00', hf: '08:00' }]).forEach(function (p) {
+        r.push({ posto: f.posto.nome, funcao: nome, hi: p.hi, hf: p.hf });
+      });
+    });
+    return frasesDasFuncoes(r);
+  }
+  /* as que o banco mandou (quem serve em outro pelotão) */
+  function frasesDoBanco(funcoes) {
+    return frasesDasFuncoes((funcoes || []).map(function (f) {
+      return { posto: f.posto || '', funcao: f.funcao, hi: f.hi || '08:00', hf: f.hf || '08:00' };
+    }));
+  }
+
   function deServicoAqui(c) { return c.grupo !== 'folga' && c.grupo !== 'outro_pelotao'; }
   function naTela(c) {
     var api = ed();
-    if (!api.dados()) return { mil: null, info: c.grupo === 'sem_funcao' ? L().infoSemFuncao : juntar(lugares(c.funcoes, c.cpf)) };
+    if (!api.dados()) return { mil: null, info: c.grupo === 'sem_funcao' ? L().infoSemFuncao : frasesDoBanco(c.funcoes).join('\n') };
     var mil = api.militarDoDia(c.cpf);
     if (!mil || !mil.janelas.length) return null;
-    var nomes = [];
-    api.funcoesDoMilitar(c.cpf).forEach(function (f) {
-      var t = api.funcaoNoPosto(f.funcao, f.posto, c.cpf);
-      if (nomes.indexOf(t) < 0) nomes.push(t);
-    });
-    return { mil: mil, info: nomes.length ? juntar(nomes) : L().infoSemFuncao };
+    var frases = frasesDoDia(c.cpf);
+    return { mil: mil, info: frases.length ? frases.join('\n') : L().infoSemFuncao };
   }
 
   /* a lista do banco em itens do campo de militar, com os títulos dos grupos; militar = quem está na linha (fica de
@@ -143,10 +181,13 @@
 
   /* ---------- Quem cobre (o Pôr um militar aqui da vaga sem ninguém) ---------- */
 
-  /* a unidade de quem pode cobrir: a dele, para quem está de folga ou de serviço em outra unidade; senão, a do painel */
+  /* a unidade de quem pode cobrir: a dele, para quem está de folga; a do serviço no dia, para quem serve em outro
+     pelotão (sem ela, a dele); senão, a do painel */
   function unidadeDe(c, uid) {
-    return c.grupo === 'folga' || c.grupo === 'outro_pelotao' ? String(c.unidade_id) : String(uid);
+    if (c.grupo === 'outro_pelotao') return String(c.servico_unidade_id || c.unidade_id);
+    return c.grupo === 'folga' ? String(c.unidade_id) : String(uid);
   }
+  function nomeDaUnidadeDe(c) { return (c.grupo === 'outro_pelotao' && c.servico_unidade) || c.unidade || ''; }
 
   /* as unidades que têm alguém que pode cobrir a vaga, a do painel primeiro: [{ id, nome }] */
   function unidadesCobrir(resp, uid, unidadeNome) {
@@ -155,20 +196,22 @@
       var id = unidadeDe(c, uid);
       if (!c.pode || ja[id]) return;
       ja[id] = true;
-      lista.push({ id: id, nome: id === String(uid) ? unidadeNome : c.unidade || '' });
+      lista.push({ id: id, nome: id === String(uid) ? unidadeNome : nomeDaUnidadeDe(c) });
     });
     return lista.sort(function (a, b) { return (a.id === String(uid) ? 0 : 1) - (b.id === String(uid) ? 0 : 1); });
   }
 
-  /* de folga, na unidade escolhida: o que ele já tem no dia, ou o dia livre (e quem vira o Chefe de Socorro) */
+  /* de folga, na unidade escolhida: o que ele já tem no dia (e quem vira o Chefe de Socorro); o dia todo livre fica sem
+     texto */
   function infoFolgaDia(c) {
     var H = ed().horas;
     var ocupado = (c.ocupado || []).map(function (o) { return { hi: H.curta(o.hi), hf: H.curta(o.hf), tipo: o.tipo }; });
-    return c.assume ? msg().seletorAssume[c.assume] : ocupado.length ? msg().ocupadoNoDia(ocupado) : L().infoLivre;
+    return c.assume ? msg().seletorAssume[c.assume] : ocupado.length ? msg().ocupadoNoDia(ocupado) : '';
   }
 
-  /* a lista do Quem cobre de uma unidade: os de folga primeiro (aberto), quem está de serviço nela (fechado: neste dia,
-     na unidade do painel; nas outras, vem por remanejamento) e quem não pode (fechado, com o motivo). item.situacao =
+  /* a lista do Quem cobre de uma unidade: quem está de serviço nela primeiro (aberto: neste dia, na unidade do painel;
+     nas outras, vem por remanejamento), os de folga (fechado, aberto só sem ninguém de serviço) e quem não pode
+     (fechado, com o motivo). item.situacao =
      'folga' | 'dia' | 'outra' (o cartão faz cada um de um jeito; o treino acha o exemplo por ele) */
   function itensCobrir(resp, unidadeId, uid, unidadeNome) {
     var folga = [], servico = [], nao = [], aqui = String(unidadeId) === String(uid);
@@ -181,7 +224,8 @@
       if (c.grupo === 'folga') { item.situacao = 'folga'; item.info = infoFolgaDia(c); folga.push(item); return; }
       if (c.grupo === 'outro_pelotao') {
         item.situacao = 'outra';
-        item.info = (c.funcoes || []).length ? juntar(lugares(c.funcoes, c.cpf)) : L().infoSemFuncao;
+        var fora = frasesDoBanco(c.funcoes);
+        item.info = fora.length ? fora.join('\n') : L().infoSemFuncao;
         servico.push(item);
         return;
       }
@@ -191,8 +235,8 @@
     });
     var lista = [];
     function grupo(titulo, itens, aberto) { if (itens.length) lista = lista.concat([{ titulo: titulo, aberto: aberto }], regraPorUltimo(itens)); }
-    grupo(L().grupoFolga, folga, true);
-    grupo(aqui ? L().grupoNesteDia : L().grupoAqui(unidadeNome), servico, !folga.length);
+    grupo(aqui ? L().grupoNesteDia : L().grupoAqui(unidadeNome), servico, true);
+    grupo(L().grupoFolga, folga, !servico.length);
     grupo(L().grupoNaoPodem, nao, false);
     return lista;
   }

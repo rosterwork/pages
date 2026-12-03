@@ -273,11 +273,84 @@
     return temAlerta ? 'alerta' : '';
   }
 
+  /* "na ABTR-14462", "na Central", "no Rancho": a viatura e as instalações de nome feminino */
+  function postoFeminino(posto) {
+    if (!posto) return false;
+    if (posto.tipo === 'viatura') return true;
+    return /^(central|sala|base|casa|sede|guarita)/i.test(posto.nome || '') || /a$/i.test(posto.nome || '');
+  }
+
+  /* os nomes de função de uma entrada da tela (a mescla do mesmo militar tem dois, em nomes) */
+  function nomesDaFuncao(funcao) { return (funcao && funcao.nomes && funcao.nomes.length) ? funcao.nomes : [funcao && funcao.nome]; }
+
+  /* dois ou mais no mesmo horário numa função de um lugar (o banco marca a entrada: sobreposicao), sem o estagiário, que
+     vai junto: quem se cruza nas entradas da função no posto e em que horas. { nomes: ["Sub.Ten. Rezende", ...],
+     cpfs: { cpf: true }, faixas: [[início, fim]] } */
+  function sobreposicaoNaFuncao(posto, nome) {
+    var H = RosterWork.horario, r = { nomes: [], cpfs: {}, faixas: [] }, ms = [];
+    ((posto && posto.funcoes) || []).forEach(function (f) {
+      if (f.nome === nome && f.sobreposicao) (f.militares || []).forEach(function (m) { if (!m.estagio) ms.push(m); });
+    });
+    ms.forEach(function (a, i) {
+      ms.slice(i + 1).forEach(function (b) {
+        if (a.cpf === b.cpf) return;
+        (a.periodos || []).forEach(function (pa) {
+          (b.periodos || []).forEach(function (pb) {
+            var x = H.cruza(H.faixa(pa), H.faixa(pb));
+            if (!x) return;
+            r.faixas.push(x);
+            [a, b].forEach(function (m) {
+              if (r.cpfs[m.cpf]) return;
+              r.cpfs[m.cpf] = true;
+              r.nomes.push(((m.grad || '') + ' ' + (m.nome || '')).trim());
+            });
+          });
+        });
+      });
+    });
+    r.faixas = H.uniao(r.faixas);
+    return r;
+  }
+
+  /* as horas em que se cruzam ("das 20h às 08h"); vazio quando é o dia todo */
+  function horasDaSobreposicao(faixas) {
+    var H = RosterWork.horario;
+    if (faixas.length === 1 && faixas[0][1] - faixas[0][0] >= 1440) return '';
+    return RosterWork.mensagens.escala.dasAsVarios(faixas.map(function (f) {
+      var p = H.periodo(f);
+      return { hi: H.curta(p.hi), hf: H.curta(p.hf) };
+    }));
+  }
+
+  /* a entrada da tela tem alguém no mesmo horário que outro da mesma função? Com o posto, pela conta acima (sem o
+     estagiário); sem ele, pela marca do banco */
+  function temSobreposicao(funcao, posto) {
+    if (!posto) return !!(funcao && funcao.sobreposicao);
+    var cpfs = ((funcao && funcao.militares) || []).map(function (m) { return m.cpf; });
+    return nomesDaFuncao(funcao).some(function (nome) {
+      var s = sobreposicaoNaFuncao(posto, nome);
+      return cpfs.some(function (c) { return s.cpfs[c]; });
+    });
+  }
+
+  /* a dica do rótulo vermelho por dois no mesmo horário: uma frase por função da entrada que tem ("Dois condutores no
+     mesmo horário nesta viatura: Sub.Ten. Rezende e 2ºSgt. Sergio") */
+  function dicaSobreposicao(funcao, posto) {
+    if (!posto || !funcao) return '';
+    var M = RosterWork.mensagens.escala;
+    var cpfs = (funcao.militares || []).map(function (m) { return m.cpf; });
+    return nomesDaFuncao(funcao).map(function (nome) {
+      var s = sobreposicaoNaFuncao(posto, nome);
+      if (!cpfs.some(function (c) { return s.cpfs[c]; })) return '';
+      return M.doisNaFuncao(nome, s.nomes.length, M.nestePosto[posto.tipo] || M.nestePosto.viatura, s.nomes, horasDaSobreposicao(s.faixas));
+    }).filter(Boolean).join('\n');
+  }
+
   /* nível da função: cadeira vazia = erro (menos a que o administrador abriu sem ninguém); dois no mesmo horário numa
-     função de um lugar = alerta (o administrador pôs a mais); senão o pior dos militares dela */
-  function nivelDaFuncao(funcao) {
+     função de um lugar = erro (sem o estagiário; com o posto, a conta da tela); senão o pior dos militares dela */
+  function nivelDaFuncao(funcao, posto) {
     if (funcao && funcao.vazio && funcao.vazio_motivo !== 'aberta') return 'erro';
-    var nivel = (funcao && funcao.sobreposicao) ? 'alerta' : '';
+    var nivel = temSobreposicao(funcao, posto) ? 'erro' : '';
     ((funcao && funcao.militares) || []).forEach(function (m) { nivel = piorNivel(nivel, nivelDoMilitar(m)); });
     return nivel;
   }
@@ -292,7 +365,7 @@
     var nivel = (posto && (posto.sem_condutor || (posto.abaixo_minimo && !fora))) ? 'erro'
       : (fora ? (NIVEL_FORA[fora.aviso] || '') : (posto && posto.abaixo_ideal ? 'alerta' : ''));
     if (posto && posto.acima_maximo) nivel = piorNivel(nivel, 'alerta');
-    ((posto && posto.funcoes) || []).forEach(function (f) { nivel = piorNivel(nivel, nivelDaFuncao(f)); });
+    ((posto && posto.funcoes) || []).forEach(function (f) { nivel = piorNivel(nivel, nivelDaFuncao(f, posto)); });
     return nivel;
   }
 
@@ -306,11 +379,11 @@
     }).join(' + ');
   }
 
-  /* uma linha [ícone + texto] na lista do aviso; nivel 'alerta' pinta de amarelo (erro fica vermelho) */
+  /* uma linha [ícone + texto] na lista do aviso; nivel 'alerta' pinta de amarelo (erro fica vermelho). Devolve a linha */
   function avisoItem(lista, icone, texto, nivel) {
-    if (!lista) return;
+    if (!lista) return null;
     var item = RosterWork.tpl('tpl-escala-distribuicao-aviso-item');
-    if (!item) return;
+    if (!item) return null;
     if (nivel === 'alerta') item.classList.add('escala-distribuicao-aviso-item--alerta');
     if (nivel === 'neutro') item.classList.add('escala-distribuicao-aviso-item--neutro');
     var svg = item.querySelector('.icone');
@@ -318,6 +391,7 @@
     var sp = item.querySelector('span');
     if (sp) sp.textContent = texto;
     lista.appendChild(item);
+    return item;
   }
 
   /* o posto tem alguém em alguma função? (no Ver, o posto sem ninguém não aparece; o que a Central exibe vai nos blocos
@@ -467,8 +541,9 @@
 
   /* o erro da unidade abaixo do mínimo abre, recuados e na cor deles, os erros que ele causou (o posto fora da escala e o
      sem condutor dele, o abaixo do mínimo e do ideal dos postos na escala), um por posto e tipo, com os horários juntos.
-     No que dá para trocar (o posto fora fica na escala; o mantido volta ao automático), o administrador tem o Mudar, que
-     abre embaixo a pergunta Qual erro fica (escalas-painel-falta.js). Aberto, ele continua aberto quando o painel redesenha */
+     No que dá para trocar, quem edita o dia tem o Pôr na escala (o posto fora fica na escala) ou o Remover da escala (o
+     mantido volta ao automático), o mesmo da nota do cartão do posto (escalas-painel-falta.js). Aberto, ele continua aberto
+     quando o painel redesenha */
   var causadosAbertos = {};
   function montarAvisoCausados(lista, l, admin) {
     var grupo = RosterWork.tpl('tpl-escala-distribuicao-aviso-grupo');
@@ -500,14 +575,8 @@
       if (!item) return;
       if (Number(c.nivel) === 2) item.classList.add('escala-distribuicao-aviso-item--alerta');
       item.querySelector('span').textContent = texto;
-      var E = RosterWork.escalasPainelEditar && RosterWork.escalasPainelEditar.sub;
-      if (admin && c.mudar && RosterWork.escalasPainelFalta && E && E.diaAberto()) {
-        var mudar = RosterWork.tpl('tpl-escala-falta-mudar');
-        if (mudar) {
-          mudar.addEventListener('click', function () { RosterWork.escalasPainelFalta.perguntar(item, c); });
-          item.appendChild(mudar);
-        }
-      }
+      var mudar = admin && RosterWork.escalasPainelFalta ? RosterWork.escalasPainelFalta.botao(c) : null;
+      if (mudar) item.appendChild(mudar);
       detalhes.appendChild(item);
     });
     var cab = grupo.querySelector('.escala-distribuicao-aviso-cabecalho');
@@ -531,7 +600,8 @@
      vermelho primeiro e amarelo depois; no vermelho: o modelo, quem ficou sem função, os postos e o
      militar em situação errada. faltamModelos e modelosComErro trazem a composição de cada trecho.
      O detalhe amarelo expansível (quem + vaga + motivo) segue montado pelos dados dos postos (sem os
-     postos, pela própria lista). Devolve as linhas [{ def, texto }] e, no detalhe, [{ def, texto, tipo, itens }];
+     postos, pela própria lista). Devolve as linhas [{ def, texto }] e, no detalhe, [{ def, texto, tipo, itens }]; o erro da
+     unidade, com os que causou ({ causados }), e o do posto que dá para mudar, com o botão dele ({ mudar });
      a mesma lista serve à caixa do topo. Com admin, também a Central sem Cabo de Dia (dos postos).
      opcoes (a dica do gráfico e o relatório da Extrajornada): nomes = quem o erro toca nos textos que não dizem (o
      detalhe amarelo vira uma linha com os nomes); semFaixas = sem os horários (a dica já é de uma hora) */
@@ -589,7 +659,11 @@
         /* a unidade abaixo do mínimo leva os erros que ela causou (do banco), para a linha abrir */
         var causados = [];
         itens.forEach(function (p) { causados = causados.concat(p.causados || []); });
+        /* o posto fora e o mantido abaixo do mínimo levam o que dá para mudar nele (o botão, escalas-painel-falta.js) */
+        var comMudar = itens.filter(function (p) { return p.mudar; });
         if (causados.length) linhas.push({ def: def, texto: texto, causados: causados });
+        else if (comMudar.length) linhas.push({ def: def, texto: texto, mudar: { posto_id: id, mudar: comMudar[0].mudar,
+          periodos: comMudar.map(function (p) { return { hi: p.hi, hf: p.hf }; }) } });
         else linha(def, texto);
       });
     }
@@ -692,7 +766,25 @@
     /* o militar em situação errada */
     if (tem('fora_disponibilidade') && cat.foraDisponibilidade) linha(cat.foraDisponibilidade, comNomes(cat.foraDisponibilidade.texto, por.fora_disponibilidade));
     if (tem('sem_servico') && cat.semServico) linha(cat.semServico, comNomes(cat.semServico.texto, por.sem_servico));
-    if (tem('sobreposicao') && cat.sobreposicao) linha(cat.sobreposicao, comNomes(cat.sobreposicao.texto, por.sobreposicao));
+    /* dois no mesmo horário numa função de um lugar: uma linha por função e posto, com quem (pelos postos, sem o
+       estagiário) e as horas ("Dois condutores no mesmo horário na ABTR-14462: Sub.Ten. Rezende e 2ºSgt. Sergio") */
+    if (tem('sobreposicao') && cat.sobreposicao) {
+      var Me = RosterWork.mensagens.escala, curtaSob = RosterWork.horario.curta, sobVistas = {};
+      por.sobreposicao.forEach(function (p) {
+        var k = p.posto_id + '|' + p.funcao;
+        if (sobVistas[k]) return;
+        sobVistas[k] = true;
+        var po = (postos || []).filter(function (x) { return String(x.id) === String(p.posto_id); })[0];
+        var s = po ? sobreposicaoNaFuncao(po, p.funcao) : null;
+        if (s && !s.nomes.length) return;
+        var itens = por.sobreposicao.filter(function (x) { return x.posto_id + '|' + x.funcao === k; });
+        var diaTodo = itens.length === 1 && itens[0].hi === '08:00' && itens[0].hf === '08:00';
+        var horas = semFaixas ? '' : s ? horasDaSobreposicao(s.faixas)
+          : (diaTodo ? '' : Me.dasAsVarios(itens.map(function (x) { return { hi: curtaSob(x.hi), hf: curtaSob(x.hf) }; })));
+        linha(cat.sobreposicao, Me.doisNaFuncao(p.funcao, s ? s.nomes.length : 2, Me.noPosto(p.posto || '', po ? postoFeminino(po) : true),
+          s ? s.nomes : null, horas));
+      });
+    }
     porOcorrencia('cnh_incompativel', cat.cnhIncompativel, function (p) { return p.cpf + '|' + p.posto_id; },
       function (p) { return { militar: militar(p), posto: p.posto || '' }; });
     linhasDuasUnidades(cat.duasUnidades);   // o mesmo militar em duas unidades ao mesmo tempo não pode
@@ -735,7 +827,7 @@
       function (p) { return { militar: militar(p), funcao: p.funcao }; });
     /* o Chefe de Socorro posto de Condutor pelo administrador contra a regra da Distribuição (uma linha por viatura) */
     porOcorrencia('chefe_dirige_regra', cat.chefeDirigeRegra, function (p) { return p.cpf + '|' + p.posto_id; },
-      function () { return {}; });
+      function (p) { return { militar: militar(p), posto: p.posto || '' }; });
     /* troca em cima de troca (o administrador registrou uma troca em conflito): o militar duas vezes por troca e o
        serviço trocado duas vezes, até cancelar ou mudar uma das trocas */
     linhasDuasVezes(cat.duasVezes, 2);
@@ -766,7 +858,11 @@
     linhas.forEach(function (l) {
       if (l.itens) montarAvisoGrupo(alvo, l.tipo, l.itens, l.def);
       else if (l.causados) montarAvisoCausados(alvo, l, admin);
-      else avisoItem(alvo, l.def.icone, l.texto, l.def.nivel);
+      else {
+        var item = avisoItem(alvo, l.def.icone, l.texto, l.def.nivel);
+        var mudar = item && l.mudar && admin && RosterWork.escalasPainelFalta ? RosterWork.escalasPainelFalta.botao(l.mudar) : null;
+        if (mudar) item.appendChild(mudar);
+      }
     });
     if (!alvo.children.length) return null;
     return aviso;
@@ -993,13 +1089,16 @@
     return estagiario ? RosterWork.mensagens.escala.rotuloEstagiario : (nome || '');
   }
 
-  /* um grupo: rótulo da função + as linhas dos militares daquela função */
-  function montarGrupoFuncao(funcao, editar) {
+  /* um grupo: rótulo da função + as linhas dos militares daquela função (posto = o do grupo, para o vermelho e a dica
+     de dois no mesmo horário) */
+  function montarGrupoFuncao(funcao, editar, posto) {
     var grupo = RosterWork.tpl('tpl-escala-distribuicao-grupo');
     if (!grupo) return null;
     var fnEl = grupo.querySelector('.escala-distribuicao-funcao');
-    var nf = nivelDaFuncao(funcao);
+    var nf = nivelDaFuncao(funcao, posto);
     if (nf) fnEl.classList.add('escala-distribuicao-funcao--' + nf);
+    var dicaSob = dicaSobreposicao(funcao, posto);
+    if (dicaSob) fnEl.setAttribute('data-dica', dicaSob);
     /* mescla: papel especial + Condutor do mesmo militar = dois rótulos empilhados, um nome
        só (funcao.nomes); senão, um rótulo (funcao.nome) */
     var rotulos = (funcao.nomes && funcao.nomes.length) ? funcao.nomes : [funcao.nome];
@@ -1420,9 +1519,9 @@
   }
 
   /* o menu no título da caixa (o nome abre o menu do que é dele; para quem edita): o .rotulo-secao vai para dentro do
-     botão do menu (#tpl-escala-titulo-menu), numa linha de título (moldeLinha; sem ele, #tpl-escala-titulo-linha) quando
-     ele está solto na caixa, ou na linha que ele já tem (a do Copiar das Observações). Devolve o .dropdown-menu, para os
-     itens; null sem o título */
+     botão do menu (#tpl-escala-titulo-menu), antes do lápis, numa linha de título (moldeLinha; sem ele,
+     #tpl-escala-titulo-linha) quando ele está solto na caixa, ou na linha que ele já tem (a do Copiar das Observações).
+     Devolve o .dropdown-menu, para os itens; null sem o título */
   function menuNoTitulo(caixa, moldeLinha) {
     var rotulo = caixa && caixa.querySelector('.rotulo-secao');
     var dd = rotulo ? RosterWork.tpl('tpl-escala-titulo-menu') : null;
@@ -1435,7 +1534,8 @@
     } else {
       rotulo.parentNode.insertBefore(dd, rotulo);
     }
-    dd.querySelector('.escala-funcao-menu-botao').appendChild(rotulo);
+    var botao = dd.querySelector('.escala-funcao-menu-botao');
+    botao.insertBefore(rotulo, botao.querySelector('.escala-titulo-lapis'));
     return dd.querySelector('.dropdown-menu');
   }
   /* um item fixo do menu do título (o molde dele, #tpl-escala-titulo-*), com o clique; o item inativo não faz nada. O menu
@@ -1587,7 +1687,11 @@
       alteracoes: montarAlteracoes,
       temAlguem: temAlguem,
       nivelFuncao: nivelDaFuncao,
+      nivelMilitar: nivelDoMilitar,
       nivelPosto: nivelDoPosto,
+      postoFeminino: postoFeminino,
+      sobreposicaoNaFuncao: sobreposicaoNaFuncao,
+      dicaSobreposicao: dicaSobreposicao,
       montarAvisoProblemas: montarAvisoProblemas,
       linhasDoAviso: linhasDoAviso,
       anexarProblemas: anexarProblemas,

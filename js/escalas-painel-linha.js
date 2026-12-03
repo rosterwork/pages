@@ -18,7 +18,9 @@
      função;
    - funcao (Mudar para outra função, Pôr numa função): Para qual
      função, na caixa Onde fica (escalas-painel-onde.js, só com as vagas
-     sem ninguém no horário dele e o Escolher a função). A função
+     sem ninguém no horário dele, antes delas o lugar aberto pelo
+     Adicionar mais um, onde ele fica a mais sem tirar ninguém, e o
+     Escolher a função). A função
      escolhida faz o que o Pôr outro no lugar dele faria nela, com ele
      escolhido: o banco diz se ele pode nela (escala_dia_disponiveis),
      e quem não pode fica em vermelho, com o Salvar desligado.
@@ -77,7 +79,7 @@
   }
 
   /* cfg = { linha, grupo, modo: 'quem' | 'horario' | 'funcao', tipo: 'funcao' | 'vaga' | 'sem', posto, funcao, rotulo,
-     militar, periodos } */
+     militar, periodos, aberta (o lugar aberto pelo Adicionar mais um: quem entra fica a mais, ninguém sai) } */
   function abrir(cfg) {
     /* outro cartão aberto com mudança: ela fica e a lista é refeita (a linha clicada sai com ela; clica-se de novo) */
     fechar();
@@ -210,6 +212,7 @@
         periodos: function () { return est.periodos; },
         cpf: function () { return eu.cpf; },
         vagas: true,
+        abertas: true,
         so: ['funcao'],
         aoMudar: escolherFuncao
       });
@@ -232,10 +235,12 @@
         atualizar();
         return;
       }
-      var ocupantes = A().ocupantes(posto, funcao, est.periodos, eu.cpf).map(function (o) { return o.m; });
+      /* o lugar aberto (o Adicionar mais um): ninguém sai, ele fica a mais, como no Pôr um militar aqui da linha Vazio */
+      var aberta = e.onde === 'vaga' && !!e.vaga && !!e.vaga.aberta;
+      var ocupantes = aberta ? [] : A().ocupantes(posto, funcao, est.periodos, eu.cpf).map(function (o) { return o.m; });
       var quem = ocupantes.filter(function (m, i) { return ocupantes.map(function (x) { return x.cpf; }).indexOf(m.cpf) === i; });
       var cfgAlvo = { tipo: quem.length ? 'funcao' : 'vaga', posto: posto, funcao: funcao, militar: quem.length === 1 ? quem[0] : null,
-        periodos: est.periodos.map(copiar) };
+        periodos: est.periodos.map(copiar), aberta: aberta };
       est.conferindo = true;
       atualizar();
       RosterWork.escalasDados.disponiveis(api.unidadeId(), api.iso(), api.unidadeId(), vagaDe(cfgAlvo, est.periodos, cfgAlvo.militar && cfgAlvo.militar.cpf)).then(function (resp) {

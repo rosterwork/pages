@@ -9,7 +9,7 @@
    Com a mudança, a prévia dos próximos 14 dias aparece sozinha
    (pontuacao_escala_previa): de cada unidade, duas contas, com os pesos
    que valem (guardada na visita) e com os da tela, e só o que muda. O
-   Salvar do rodapé largo pergunta a data (pedirData, já sugerida) e
+   Salvar do rodapé largo pergunta a data (pedirData) e
    grava (pontuacao_escala_salvar → a escala refeita dali → Histórico →
    resumo). RosterWork.ajustesPontuacao.
    ============================================================ */
@@ -221,12 +221,11 @@
     });
   }
 
-  /* o Salvar: a data em que os pesos novos começam (já sugerida: o próximo dia de serviço) */
+  /* o Salvar: a data em que os pesos novos começam (o modal de data, com o aviso de que todas as unidades mudam) */
   function salvar() {
     if (!sujo()) return;
     RW.pedirData({
-      sugerida: true, titulo: msg().salvarTitulo, sugestaoAntes: msg().salvarAntes, sugestaoDepois: msg().salvarDepois,
-      textoConfirmar: msg().botaoSalvar,
+      titulo: msg().salvarTitulo, mensagem: msg().salvarMensagem, textoConfirmar: msg().botaoSalvar,
       aoConfirmar: enviar
     });
   }

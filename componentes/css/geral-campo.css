@@ -137,7 +137,7 @@ textarea.campo-entrada {
    resto; com a unidade escondida, o militar ocupa a linha toda */
 .campo-unidade-militar {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-columns: 92px minmax(0, 1fr);
   align-items: end;
   gap: 8px;
 }

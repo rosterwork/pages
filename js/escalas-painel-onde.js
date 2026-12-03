@@ -6,8 +6,10 @@
    - As vagas sem ninguém (só com cfg.vagas: o Mudar o dia do serviço
      e o Para qual função do cartão da linha): uma bolinha por função
      vazia em todo o horário dele, fora o Chefe de Socorro e o Oficial
-     de Área; a primeira vem marcada, com o selo Recomendado, até a
-     pessoa escolher outra;
+     de Área; com cfg.abertas (o Para qual função), antes delas, o
+     lugar aberto sem ninguém (o Adicionar mais um), onde quem entra
+     fica a mais e ninguém sai; a primeira vem marcada, com o selo
+     Recomendado, até a pessoa escolher outra;
    - O sistema distribui: o sistema refaz o dia com ele (quem está
      fixado fica);
    - Escolher a função: o posto e a função (escalas-painel-quem.js),
@@ -27,7 +29,8 @@
      paraBanco() (a escolha no formato do banco: o Mudar o dia grava pelo escala_dia_salvar) };
    cfg = { dados() (a leitura do dia da unidade onde ele entra),
            periodos() (os horários dele), cpf() (quem entra),
-           vagas (true: as vagas sem ninguém no horário), so (['funcao']: só as opções da lista, sem o "O sistema
+           vagas (true: as vagas sem ninguém no horário), abertas (true: também o lugar aberto, antes das vagas),
+           so (['funcao']: só as opções da lista, sem o "O sistema
            distribui", que deixa de ser a resposta de começo: o cartão Para qual função),
            refaz (true: o dia é refeito ao salvar e quem chama mostra o que acontece em volta, pela conta do banco: sem
            a nota daqui no Escolher a função e no No lugar de outro militar; o Mudar de unidade), aoMudar() }
@@ -90,14 +93,25 @@
     /* o dia ou o horário mudou: tudo volta ao começo (com as vagas, a recomendada volta a vir marcada) */
     function reiniciar() { est.onde = padrao; est.escolheu = false; chaveVagas = null; limpar(); }
 
-    /* as vagas sem ninguém em todo o horário de quem entra, na ordem da lista do dia: [{ chave, posto, funcao }] (a
-       função aberta, não) */
+    /* as vagas sem ninguém em todo o horário de quem entra, na ordem da lista do dia: [{ chave, posto, funcao, aberta }];
+       com cfg.abertas, os lugares abertos (o Adicionar mais um, o dia todo) vêm antes */
     function vagasLivres() {
-      var horas = H.uniao(cfg.periodos().map(H.faixa)), lista = [];
+      var horas = H.uniao(cfg.periodos().map(H.faixa)), lista = [], abertas = [];
       if (!horas.length) return lista;
       (((cfg.dados() || {}).postos) || []).forEach(function (po) {
         (po.funcoes || []).forEach(function (f) {
-          if (BLOQUEADAS.test(f.nome) || f.vazio_motivo === 'aberta') return;
+          if (BLOQUEADAS.test(f.nome)) return;
+          /* o lugar aberto da função que já é dele, não */
+          if (f.vazio_motivo === 'aberta') {
+            var chaveAberta = po.tipo + ':' + po.id + '|' + f.nome + '|aberta';
+            var dele = (po.funcoes || []).some(function (g) {
+              return g.nome === f.nome && (g.militares || []).some(function (m) { return m.cpf === cfg.cpf(); });
+            });
+            if (cfg.abertas && !dele && !abertas.some(function (v) { return v.chave === chaveAberta; })) {
+              abertas.push({ chave: chaveAberta, posto: po, funcao: f.nome, aberta: true });
+            }
+            return;
+          }
           /* o lugar vazio, só nas horas em que ele faz falta (vazio_periodos); sem elas, o dia todo */
           var vazio = f.vazio ? (f.vazio_periodos ? H.uniao(f.vazio_periodos.map(H.faixa)) : [[0, 1440]]) : H.uniao((f.vao || []).map(H.faixa));
           if (!vazio.length || H.menos(horas, vazio).length) return;
@@ -107,7 +121,7 @@
           lista.push({ chave: chave, posto: po, funcao: f.nome });
         });
       });
-      return lista;
+      return abertas.concat(lista);
     }
 
     /* as bolinhas das vagas (redesenhadas só quando a lista muda). A vaga escolhida que não serve mais sai; sem resposta da
@@ -124,7 +138,8 @@
           if (!op) return;
           var r = op.querySelector('input');
           r.name = nomeRadios;
-          op.querySelector('.escala-onde-fica-vaga-texto').textContent = msg().mudarDia.vaga(api.funcaoNoPosto(v.funcao, v.posto));
+          op.querySelector('.escala-onde-fica-vaga-texto').textContent =
+            (v.aberta ? msg().mudarDia.vagaAberta : msg().mudarDia.vaga)(api.funcaoNoPosto(v.funcao, v.posto));
           mostra(op.querySelector('.escala-onde-fica-recomendado'), i === 0);
           r.addEventListener('change', function () {
             if (!r.checked) return;
@@ -237,7 +252,8 @@
     function aplicar(pontual) {
       var cpf = cfg.cpf(), periodos = cfg.periodos(), dados = cfg.dados();
       if (est.onde === 'vaga') {
-        api.aplicarColocacao({ cpf: cpf, posto: est.vaga.posto, funcao: est.vaga.funcao, periodos: periodos, sistema: false, pontual: pontual, dados: dados });
+        api.aplicarColocacao({ cpf: cpf, posto: est.vaga.posto, funcao: est.vaga.funcao, periodos: periodos, sistema: false, pontual: pontual, dados: dados,
+          aberta: !!est.vaga.aberta });
       } else if (est.onde === 'funcao') {
         api.aplicarColocacao({ cpf: cpf, posto: est.posto, funcao: est.funcao, periodos: periodos, sistema: false, pontual: pontual, dados: dados });
       } else if (est.onde === 'lugar') {

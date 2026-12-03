@@ -8,8 +8,8 @@
    inteira): o Novo estágio, cada resposta e o Remover estágio. O
    Desfazer e o Refazer (também Ctrl+Z e Ctrl+Y) andam por ele, e o
    Salvar do rodapé largo grava a lista inteira (estagios_salvar).
-   A mudança num estágio que já começou pergunta a data (pedirData,
-   já sugerida); a do que ainda não começou vale da data dele.
+   A mudança num estágio que já começou pergunta a data (pedirData);
+   a do que ainda não começou vale da data dele.
    Trocar de unidade ou de aba com mudança pergunta antes.
    Não cria HTML (clona moldes) nem escreve estilo (só classList).
    RosterWork.ajustesEstagios.
@@ -253,8 +253,7 @@
     var lista = limpos(rascunho);
     if (!mudouAlgoQueComecou(lista)) { enviar(lista, null); return; }
     RW.pedirData({
-      sugerida: true, titulo: msg().salvarTitulo, sugestaoAntes: msg().salvarAntes, sugestaoDepois: msg().salvarDepois,
-      textoConfirmar: msg().botaoSalvar,
+      titulo: msg().salvarTitulo, textoConfirmar: msg().botaoSalvar,
       aoConfirmar: function (iso) { enviar(lista, iso); }
     });
   }

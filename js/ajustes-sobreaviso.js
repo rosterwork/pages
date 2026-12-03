@@ -8,7 +8,7 @@
    modernos (as metades da antiguidade). As outras caixas, as bolinhas
    e a lista de 1 a 10 estão no ajustes.html; aqui só os valores.
    Edita na própria tela; o Salvar do rodapé largo pergunta a data
-   (pedirData, já sugerida) e grava todas (ajustes_sobreaviso_salvar →
+   (pedirData) e grava todas (ajustes_sobreaviso_salvar →
    Histórico → resumo); a fila é refeita dali. Só o Onde aparece
    mudou: grava sem a data (vale para todos os dias; a fila fica). O
    Salvar fica desligado com pergunta sem resposta. Só o administrador
@@ -211,14 +211,13 @@
     });
   }
 
-  /* o Salvar: a data em que a fila nova começa (já sugerida: o próximo dia de serviço); só o Onde aparece mudou, sem a
+  /* o Salvar: a data em que a fila nova começa (o modal de data); só o Onde aparece mudou, sem a
      data (vale para todos os dias e a fila fica) */
   function salvar() {
     if (!sujo() || !respondida()) return;
     if (soOnde()) { enviar(null); return; }
     RW.pedirData({
-      sugerida: true, titulo: msg().salvarTitulo, sugestaoAntes: msg().salvarAntes, sugestaoDepois: msg().salvarDepois,
-      textoConfirmar: msg().botaoSalvar,
+      titulo: msg().salvarTitulo, textoConfirmar: msg().botaoSalvar,
       aoConfirmar: enviar
     });
   }

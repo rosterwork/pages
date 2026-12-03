@@ -1,15 +1,11 @@
 /* ============================================================
-   MODAL DE DATA — pergunta "a partir de qual data recalcular"
-   Usa a casca do modal (geral-modal) + o campo padrão (.campo).
-   Pequeno (380px, --modal-largura-pequeno). Comportamento: geral-data-modal.js
+   MODAL DE DATA — pergunta "a partir de quando vale"
+   Usa a casca do modal (geral-modal), as bolinhas (geral-opcao) e o
+   campo padrão (.campo). Largura normal (480px, --modal-largura),
+   para cada resposta caber numa linha. Comportamento: geral-data-modal.js
    ============================================================ */
 
 .modal--data {
-  width: var(--modal-largura-pequeno);
-}
-
-/* com conteúdo da página embaixo do campo (ex.: o resumo do Salvar da Nova distribuição), a largura normal */
-.modal--data-largo {
   width: var(--modal-largura);
 }
 
@@ -17,4 +13,23 @@
   font-size: var(--fonte-padrao);
   line-height: 1.45;
   color: var(--texto);
+}
+
+/* a pergunta: o rótulo e as três respostas, uma embaixo da outra */
+.data-modal-pergunta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.data-modal-opcoes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* o campo da outra data, embaixo dela, alinhado ao texto das respostas (8 + 16 + 8 da bolinha) */
+.data-modal-outra {
+  margin-left: 32px;
+  max-width: 180px;
 }

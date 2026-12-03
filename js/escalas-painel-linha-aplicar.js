@@ -17,6 +17,9 @@
 
   window.RosterWork = window.RosterWork || {};
 
+  /* Chefe de Socorro e Oficial de Área: a função especial vai junto com quem a tem */
+  var PAPEL = /^(chefe de socorro|oficial de área)$/i;
+
   function ed() { return RosterWork.escalasPainelEditar.sub; }
   function mesmoLugar(e, posto, funcao) { return e.posto.id === posto.id && e.funcao === funcao; }
   function cruzaAlgum(per, periodos) {
@@ -41,9 +44,11 @@
 
   /* trocar: c = quem entra (o que o banco mandou, já de serviço no dia), no lugar da pessoa da linha (na vaga, a mais;
      no lugar aberto, ele deixa de ser aberto). Sai de lá: ele deixa as outras funções do
-     horário (o automático deixa de valer ali, acumula = false, e o que ele tinha fixado sai). fica (Fica também lá): ele
-     fica fixado também nas outras funções do horário que a pergunta mostrou (as que o banco mandou, desta unidade),
-     fora a função especial (vai junto com ele) e o que ele já tem fixado */
+     horário (o automático deixa de valer ali, acumula = false, e o que ele tinha fixado sai). Quem entra a mais e
+     continua com o Chefe de Socorro ou o Oficial de Área não fica sem acúmulo (seria só a mais: o plano do dia o tiraria
+     da equipe e o dia todo mudaria em volta): nesses trechos, o automático das outras funções sai pelo "tirar". fica (Fica
+     também lá): ele fica fixado também nas outras funções do horário que a pergunta mostrou (as que o banco mandou, desta
+     unidade), fora a função especial (vai junto com ele) e o que ele já tem fixado */
   function trocar(cfg, c, periodos, fica) {
     var api = ed(), H = api.horas, r = api.rascunho();
     api.aplicarColocacao({ cpf: c.cpf, posto: cfg.posto, funcao: cfg.funcao, periodos: periodos, sistema: false, pontual: null,
@@ -63,11 +68,22 @@
       });
       return;
     }
-    r.ajustes.forEach(function (a) { if (a.acao === 'colocar' && a.cpf === c.cpf && api.noLocal(a, cfg.posto, cfg.funcao)) a.acumula = false; });
+    var papel = c.funcoes.some(function (f) { return PAPEL.test(f.funcao); });
+    var comPapel = [];   // os trechos em que ele está a mais e continua com o papel
+    r.ajustes.forEach(function (a) {
+      if (a.acao !== 'colocar' || a.cpf !== c.cpf || !api.noLocal(a, cfg.posto, cfg.funcao)) return;
+      if (papel && a.a_mais) { a.acumula = true; comPapel.push(H.faixa(a)); return; }
+      a.acumula = false;
+    });
     api.funcoesDoMilitar(c.cpf).forEach(function (e) {
-      if (!e.fixado || mesmoLugar(e, cfg.posto, cfg.funcao)) return;
+      if (mesmoLugar(e, cfg.posto, cfg.funcao) || (!e.fixado && (!comPapel.length || PAPEL.test(e.funcao)))) return;
       e.periodos.forEach(function (per) {
-        periodos.forEach(function (w) { var x = H.cruza(H.faixa(w), H.faixa(per)); if (x) api.deixarFuncao(c.cpf, e.posto, e.funcao, H.periodo(x)); });
+        periodos.forEach(function (w) {
+          var x = H.cruza(H.faixa(w), H.faixa(per));
+          if (!x) return;
+          if (e.fixado) { api.deixarFuncao(c.cpf, e.posto, e.funcao, H.periodo(x)); return; }
+          comPapel.forEach(function (y) { var z = H.cruza(x, y); if (z) api.deixarFuncao(c.cpf, e.posto, e.funcao, H.periodo(z)); });
+        });
       });
     });
   }

@@ -229,9 +229,8 @@
         && String(corpo.p_cnh || '').toUpperCase() !== String(cnhAntes).toUpperCase()
         && RosterWork.pedirData) {
       RosterWork.pedirData({
-        mensagem: RosterWork.mensagens.postos.impactoDistribuicao,
+        mensagem: RosterWork.mensagens.usuarios.cnhData,
         textoConfirmar: RosterWork.mensagens.botoes.salvar,
-        sugerida: true,
         aoConfirmar: function (iso) { corpo.p_recalcular_desde = iso; enviar(corpo, botao); }
       });
       return;
