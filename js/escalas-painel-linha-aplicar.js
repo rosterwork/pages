@@ -88,11 +88,12 @@
     if (!(c.funcoes || []).length) return;
     ficam = ficam || [];
     function fica(posto, funcao) { return ficam.indexOf(Q.chaveLugar(posto.tipo, posto.id, funcao)) >= 0; }
-    var outros = 0, mantidos = 0;   // os lugares da pergunta e os marcados
+    var outros = 0, mantidos = 0, perguntados = [];   // os lugares da pergunta (e as chaves deles) e os marcados
     c.funcoes.forEach(function (f) {
       var posto = api.acharPosto(f.viatura_id, f.instalacao_id);
       if (!posto || mesmoLugar({ posto: posto, funcao: f.funcao }, cfg.posto, cfg.funcao) || PAPEL.test(f.funcao)) return;
       outros++;
+      perguntados.push(Q.chaveLugar(posto.tipo, posto.id, f.funcao));
       if (!fica(posto, f.funcao)) return;
       mantidos++;
       periodos.forEach(function (w) {
@@ -111,8 +112,10 @@
       if (papel && a.a_mais) { a.acumula = true; comPapel.push(H.faixa(a)); return; }
       a.acumula = false;
     });
+    /* o lugar fixado que não estava na pergunta (posto nesta edição, ainda não salvo) fica: ele sai só dos desmarcados */
     api.funcoesDoMilitar(c.cpf).forEach(function (e) {
       if (mesmoLugar(e, cfg.posto, cfg.funcao) || fica(e.posto, e.funcao) || (!e.fixado && (!comPapel.length || PAPEL.test(e.funcao)))) return;
+      if (e.fixado && perguntados.indexOf(Q.chaveLugar(e.posto.tipo, e.posto.id, e.funcao)) < 0) return;
       e.periodos.forEach(function (per) {
         periodos.forEach(function (w) {
           var x = H.cruza(H.faixa(w), H.faixa(per));
