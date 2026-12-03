@@ -14,9 +14,10 @@
    vai para o grupo do tipo dele; o afastamento que não tira da guarnição
    deixa também, no dia de serviço dela, a linha riscada na Guarnição.
    Na página Estágios, a caixa dos estagiários vai por posto (o banco
-   manda o "posto" de cada um: a viatura ou a instalação onde ele
-   está), cada posto com o título (o mesmo da Op. Verão, tituloPosto);
-   quem não está em nenhum fica por último, no Sem posto.
+   manda os "postos" de cada um: as viaturas, ou as instalações, onde
+   ele está; em dois, ele aparece nos dois), cada posto com o título
+   (o mesmo da Op. Verão, tituloPosto); quem não está em nenhum fica
+   por último, no Sem posto.
    Fora da Escala (a grade da Extrajornada usa a mesma célula), as
    linhas vão uma embaixo da outra, como sempre.
    Não cria HTML nem escreve estilo.
@@ -51,13 +52,17 @@
   }
 
   /* os estagiários do dia por posto: as viaturas na ordem delas, depois as instalações pelo nome; dentro do posto, a ordem
-     do banco (a antiguidade). Quem não está em nenhum fica por último, no Sem posto */
+     do banco (a antiguidade). Quem está em mais de um posto (os "postos" do banco) aparece em cada um; sem a lista (a
+     cópia guardada de antes), o "posto". Quem não está em nenhum fica por último, no Sem posto */
   function porPosto(estagiarios) {
     var postos = [], de = {}, sem = [];
     estagiarios.forEach(function (p) {
-      if (!p.posto) { sem.push(p); return; }
-      if (!de[p.posto]) { de[p.posto] = { nome: p.posto, ordem: p.posto_ordem, lista: [] }; postos.push(de[p.posto]); }
-      de[p.posto].lista.push(p);
+      var dele = p.postos && p.postos.length ? p.postos : (p.posto ? [{ posto: p.posto, posto_ordem: p.posto_ordem }] : []);
+      if (!dele.length) { sem.push(p); return; }
+      dele.forEach(function (x) {
+        if (!de[x.posto]) { de[x.posto] = { nome: x.posto, ordem: x.posto_ordem, lista: [] }; postos.push(de[x.posto]); }
+        de[x.posto].lista.push(p);
+      });
     });
     postos.sort(function (a, b) {
       var semA = a.ordem == null ? 1 : 0, semB = b.ordem == null ? 1 : 0;

@@ -1274,7 +1274,28 @@
       p.marcarAviso(linha, m);
       p.marcarProblemas(linha, m);
     }
+    dicaDoNome(linha, m, op);
     return linha;
+  }
+
+  /* a dica do nome (o ícone, a graduação e o nome): por que ele está na escala, a mesma da grade (escalas-celula-dica.js,
+     só na Escala), e embaixo os erros da linha (marcados acima na linha, que fica sem dica), numa dica só. O porquê vai
+     só na linha cujo ícone é o da origem dele (sem op.icone, fora da comparação): a folga, o remanejado para outra
+     unidade, a saída e o estagiário da aba Estagiários já dizem o deles na própria linha. O remanejado para cá diz só de
+     onde veio (a origem dele é a da guarnição da unidade dele) */
+  function dicaDoNome(linha, m, op) {
+    var pessoa = linha.querySelector('.escala-edicao-pessoa');
+    var erros = linha.getAttribute('data-dica') || '';
+    linha.removeAttribute('data-dica');
+    var D = RosterWork.escalasCelulaDica;
+    if (D && !op.icone && !op.ghost && !op.folga && m.origem) {
+      var per = (m.periodos || [])[0] || {};
+      D.nome(pessoa, { cpf: m.cpf, origem: m.remanejado ? null : m.origem, estagio: !!m.estagio, mudanca_de: m.mudanca_de,
+        remanejado: !!m.remanejado, grupo: m.remanejado ? 'remanejado' : null, horaInicio: per.hi, horaFim: per.hf },
+        ctx.iso, ctx.unidadeId, erros);
+    } else if (erros) {
+      pessoa.setAttribute('data-dica', erros);
+    }
   }
 
   /* a lista edita só no Dia do admin (não na comparação) */
@@ -1327,24 +1348,24 @@
     var rotulos = (f.nomes && f.nomes.length) ? f.nomes : [f.nome];
     var grupo = novoGrupo(rotulos, temErro ? 'erro' : p.nivelFuncao(f, posto));
     if (!grupo) return;
-    /* o nome da função: para quem edita o dia, o clique abre o menu do nome (o Adicionar mais um da função e o Como foi
-       escolhido); para quem só vê, o Como foi escolhido (a escala gravada; na comparação, não; a busca pelos nomes
-       guardados dos lugares, o título com o nome da tela) */
+    /* o nome da função: o clique abre o Como foi escolhido, para todos (a escala gravada; na comparação, não; a busca
+       pelos nomes guardados dos lugares, o título com o nome da tela). O Adicionar mais um fica no menu do título do posto */
     var elFuncao = grupo.el.querySelector('.escala-edicao-funcao');
     var como = (RosterWork.escalasPainelComo && !ctx.comparar && !ctx.consulta)
       ? { unidadeId: ctx.unidadeId, iso: ctx.iso, posto: posto.nome, rotulos: rotulos,
           funcoes: f.partes ? partes.map(function (pt) { return pt.nome; }) : rotulos } : null;
-    var condutor = rotulos.length > 1 ? rotulos[1] : null;
-    /* o Adicionar mais um: no Chefe de Socorro que dirige, o Condutor; o estagiário que vai junto não tem */
-    if (editavel()) menuNoNome(elFuncao, posto, como, f.estagiario ? null : (condutor || rotulos[0]));
-    else if (como) RosterWork.escalasPainelComo.rotulo(elFuncao, como);
-    /* o vermelho de dois no mesmo horário diz quem, na dica do nome da função (no botão que já tem a dica dele, o
-       "Como foi escolhido" de quem só vê, as duas, uma em cada linha) */
+    if (como) RosterWork.escalasPainelComo.rotulo(elFuncao, como);
+    /* o vermelho de dois no mesmo horário diz quem, na dica do nome da função (no botão do Como foi escolhido, antes da
+       dica dele, que fica embaixo: data-dica-antes, escalas-painel-como.js › ligar) */
     var dicaSob = p.dicaSobreposicao(f, posto);
     if (dicaSob) {
       var comDica = elFuncao.querySelector('.escala-como-rotulo[data-dica]');
-      if (comDica) comDica.setAttribute('data-dica', dicaSob + '\n' + comDica.getAttribute('data-dica'));
-      else elFuncao.setAttribute('data-dica', dicaSob);
+      if (comDica) {
+        comDica.setAttribute('data-dica-antes', dicaSob);
+        comDica.setAttribute('data-dica', dicaSob + '\n' + comDica.getAttribute('data-dica'));
+      } else {
+        elFuncao.setAttribute('data-dica', dicaSob);
+      }
     }
     function ancora() { return grupo.el; }
     function por(linha) { if (linha) grupo.linhas.appendChild(linha); }
@@ -1406,7 +1427,8 @@
     var semFuncao = !(posto.funcoes || []).length;
     var funcoes = editavel() ? funcoesDoPosto(posto) : [];
     /* o menu no título, a mesma peça das outras caixas (escalas-painel.js › menuNoTitulo), na linha do posto */
-    var menu = ancora && funcoes.length ? pecas().menuNoTitulo(caixa, 'tpl-escala-posto-titulo') : null;
+    var dica = posto.tipo === 'viatura' ? msg().titulo.viatura(posto.nome) : msg().titulo.posto(posto.nome);
+    var menu = ancora && funcoes.length ? pecas().menuNoTitulo(caixa, 'tpl-escala-posto-titulo', dica) : null;
     var partes = menu ? RosterWork.tpl('tpl-escala-posto-menu') : null;
     var V = RosterWork.escalasPainelViatura;
     if (partes) {
@@ -1473,27 +1495,6 @@
     return item;
   }
 
-  /* o nome da função, para quem edita o dia: o clique abre embaixo o Adicionar mais um da função (maisUm = o nome dela;
-     nulo = sem o item) e o Como foi escolhido (como = a informação do escalas-painel-como.js; sem ela, o item não
-     aparece). Sem nenhum dos dois, o nome fica como está */
-  function menuNoNome(el, posto, como, maisUm) {
-    var temMais = podeMaisUm(maisUm);
-    var temComo = !!(como && RosterWork.escalasPainelComo);
-    if (!el || (!temMais && !temComo)) return null;
-    var dd = RosterWork.tpl('tpl-escala-funcao-menu');
-    if (!dd) return null;
-    var botao = dd.querySelector('.escala-funcao-menu-botao');
-    while (el.firstChild) botao.appendChild(el.firstChild);
-    el.appendChild(dd);
-    var traco = dd.querySelector('.escala-funcao-menu-traco'), item = dd.querySelector('.escala-como-item');
-    var mais = temMais ? itemMaisUm(posto, maisUm) : null;
-    if (mais) traco.parentNode.insertBefore(mais, traco);
-    if (temComo) RosterWork.escalasPainelComo.item(item, botao, como);
-    else item.remove();
-    if (!mais || !temComo) traco.remove();
-    return dd;
-  }
-
   /* a função sem ninguém aberta (ou fechada) no rascunho, com o Desfazer; salva vazia, a função some. Cada abrir é mais
      um lugar (a função de vários lugares pode ter mais de um aberto); o fechar tira um */
   function abrirOuFechar(posto, mudanca) {
@@ -1514,7 +1515,7 @@
     }
   }
 
-  /* o Adicionar mais um (o menu do nome do posto e o do nome da função): abre um lugar da função no posto, sem limite (o
+  /* o Adicionar mais um (o menu do nome do posto): abre um lugar da função no posto, sem limite (o
      máximo e os dois no mesmo horário ficam amarelos) e, quando a lista volta com ele, o cartão do lugar novo abre para
      escolher quem entra */
   function abrirLugar(posto, nomeFuncao) {
@@ -1563,7 +1564,7 @@
      a aba Extrajornada do painel, onde a extra muda (a mesma do Mudar a extrajornada do lápis). Devolve a caixa */
   function menuDaExtra(caixa) {
     if (caixa && editavel() && RosterWork.escalasPainel.temAba('extra') && RosterWork.sessao.podeAdministrar('companhia', ctx.unidadeId)) {
-      pecas().itemNoTitulo(pecas().menuNoTitulo(caixa), 'tpl-escala-titulo-extra', function () { RosterWork.escalasPainel.abrirAba('extra'); });
+      pecas().itemNoTitulo(pecas().menuNoTitulo(caixa, null, msg().titulo.extra), 'tpl-escala-titulo-extra', function () { RosterWork.escalasPainel.abrirAba('extra'); });
     }
     return caixa;
   }
@@ -1571,7 +1572,7 @@
      Editar o dia da aba Estagiários). Devolve a caixa */
   function menuDosEstagiarios(caixa, dados) {
     if (caixa && editavel() && ((dados && dados.estagios_unidade) || []).length && RosterWork.escalasPainelAdicionar) {
-      pecas().itemNoTitulo(pecas().menuNoTitulo(caixa), 'tpl-escala-titulo-estagiario', function () {
+      pecas().itemNoTitulo(pecas().menuNoTitulo(caixa, null, msg().titulo.estagiarios), 'tpl-escala-titulo-estagiario', function () {
         RosterWork.escalasPainelAdicionar.abrir({ estagiario: true });
       });
     }
@@ -2005,7 +2006,8 @@
     }
     if (!cpf || !RosterWork.escalasPainelLinhaMenu) return;
     setTimeout(function () {
-      var linha = corpo.querySelector('.escala-edicao-linha--menu[data-cpf="' + cpf + '"]');
+      /* a linha do lápis do Dia (data-linha), não a do Sobreaviso, que também tem o menu na linha */
+      var linha = corpo.querySelector('.escala-edicao-linha--menu[data-linha][data-cpf="' + cpf + '"]');
       if (!linha) return;
       /* o item pedido pela célula da grade (o Devolver, o Remover deste dia e o que não cabe na caixa): a sub-tela dele, já
          com ele; { acao, trocaId }: o Remover deste dia já na parte da troca (o Cancelar a troca da linha riscada) */

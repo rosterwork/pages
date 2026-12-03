@@ -42,9 +42,8 @@
   font-weight: 600;
 }
 
-/* o nome da função (e o nome do posto), clicável na Escala: o botão discreto em volta dos rótulos, com a cor e a letra
-   deles (o Como foi escolhido, para quem só vê; para quem edita o dia, o menu do nome da função, com o Adicionar mais um
-   e o Como foi escolhido, e o do nome do posto, com um Adicionar mais um para cada função dele) */
+/* o nome da função e o título da caixa, clicáveis na Escala: o botão discreto em volta dos rótulos, com a cor e a letra
+   deles (no nome da função, o Como foi escolhido, para todos; no título, o menu da caixa, para quem edita o dia) */
 .escala-como-rotulo,
 .escala-funcao-menu-botao {
   flex-direction: column;
@@ -120,7 +119,6 @@
   }
 }
 
-.escala-edicao-funcao > .escala-funcao-menu > .escala-funcao-menu-botao,
 .escala-edicao-funcao > .escala-como-rotulo {
   justify-content: center;
   width: 100%;
@@ -808,6 +806,15 @@
 /* o texto de mais de uma linha fica à esquerda, como o das bolinhas */
 .escala-marcar {
   text-align: left;
+}
+
+/* o selo Sai ao lado do lugar desmarcado do Onde ele já está (de onde quem entra sai); nas outras perguntas, nunca */
+.escala-marcar .escala-marcar-sai {
+  display: none;
+}
+
+.escala-linha-deixa-lista .escala-marcar[aria-checked="false"] .escala-marcar-sai {
+  display: inline-flex;
 }
 
 /* a caixa de marcar em destaque (o dia clicado, no Cancelar a troca) */

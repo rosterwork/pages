@@ -12,7 +12,6 @@
         .botaoDoDia(aoClicar) -> botão (null fora da Escala)
         .abrirNoDia(corpo, rodape, { unidadeId, iso, aoSair })
         .rotulo(el, { unidadeId, iso, posto, funcoes })  (el = o .escala-edicao-funcao)
-        .item(b, peca, info)  (o Como foi escolhido do menu do nome da função, para quem edita o dia)
    ============================================================ */
 (function () {
   'use strict';
@@ -40,15 +39,17 @@
   window.addEventListener('rosterwork_escala_salva', function () { cache = {}; atualizarLigados(); });
   window.addEventListener('rosterwork_escala_rascunho', function () { atualizarLigados(); });
 
-  /* o botão e os nomes desligam com alteração não salva (a dica diz o motivo) */
+  /* o botão e os nomes desligam com alteração não salva (a dica diz o motivo); data-dica-antes: a frase que fica sempre
+     antes da dica (no nome da função, os dois no mesmo horário, escalas-painel-editar.js › linhasFuncao) */
   function ligar(b) {
     if (!b.dataset.dicaPadrao) b.dataset.dicaPadrao = b.getAttribute('data-dica') || '';
     var p = pendente();
+    var antes = b.getAttribute('data-dica-antes');
     b.disabled = p;
-    b.setAttribute('data-dica', p ? msg().salveAntes : b.dataset.dicaPadrao);
+    b.setAttribute('data-dica', (antes ? antes + '\n' : '') + (p ? msg().salveAntes : b.dataset.dicaPadrao));
   }
   function atualizarLigados() {
-    [].forEach.call(document.querySelectorAll('#painel .escala-dia-como, #painel .escala-como-rotulo, #painel .escala-como-item'), ligar);
+    [].forEach.call(document.querySelectorAll('#painel .escala-dia-como, #painel .escala-como-rotulo'), ligar);
   }
 
   /* uma lista de frases: as do banco entram antes das fixas do molde (a regra dos Efetivos, o "Tudo foi cumprido") */
@@ -200,18 +201,5 @@
     });
   }
 
-  /* o item Como foi escolhido do menu do nome da função (escalas-painel-editar.js › menuNoNome): fecha o menu e abre a mesma
-     caixa, presa ao nome (peca); desliga com alteração não salva */
-  function item(b, peca, info) {
-    if (!b || !peca) return;
-    ligar(b);
-    b.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      if (b.disabled) return;
-      if (RW.fecharDropdowns) RW.fecharDropdowns();
-      abrirCaixa(peca, info);
-    });
-  }
-
-  RW.escalasPainelComo = { botaoDoDia: botaoDoDia, abrirNoDia: abrirNoDia, rotulo: rotulo, item: item };
+  RW.escalasPainelComo = { botaoDoDia: botaoDoDia, abrirNoDia: abrirNoDia, rotulo: rotulo };
 })();

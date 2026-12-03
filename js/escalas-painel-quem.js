@@ -46,6 +46,28 @@
     return nomes;
   }
 
+  /* a chave de um lugar (o posto e a função), a mesma no cartão da linha e no que ele muda no rascunho */
+  function chaveLugar(tipo, id, funcao) { return tipo + ':' + id + '|' + funcao; }
+  /* as mesmas funções, uma por lugar, para as caixas de marcar do Onde ele já está: [{ chave, texto ("ABTR-14462 ·
+     Efetivo"), posto (o do painel, ou null de outra unidade), funcao, periodos }] */
+  function lugaresItens(funcoes, cpf) {
+    var api = ed(), itens = [], porChave = {};
+    (funcoes || []).forEach(function (f) {
+      var posto = api.acharPosto(f.viatura_id, f.instalacao_id);
+      var chave = posto ? chaveLugar(posto.tipo, posto.id, f.funcao)
+        : chaveLugar(f.viatura_id ? 'viatura' : 'instalacao', f.viatura_id || f.instalacao_id, f.funcao);
+      var item = porChave[chave];
+      if (!item) {
+        var nome = posto ? RosterWork.escalasPainel.pecas.rotuloDaFuncao(posto, f.funcao, cpf) : f.funcao;
+        item = porChave[chave] = { chave: chave, texto: msg().lugarNaLista(posto ? posto.nome : (f.posto || ''), nome),
+          posto: posto, funcao: f.funcao, periodos: [] };
+        itens.push(item);
+      }
+      item.periodos.push({ hi: f.hi, hf: f.hf });
+    });
+    return itens;
+  }
+
   /* o motivo de quem não pode, do código que o banco manda */
   function motivoTexto(c) {
     var mm = msg().seletorMotivo, H = ed().horas, mo = c.motivo || {};
@@ -338,5 +360,6 @@
   }
 
   window.RosterWork.escalasPainelQuem = { itensDaVaga: itensDaVaga, itensCobrir: itensCobrir, unidadesCobrir: unidadesCobrir,
-    itemServico: itemServico, iconeDe: iconeDe, lugares: lugares, onde: onde, marcar: marcar, nomeDe: nomeDe };
+    itemServico: itemServico, iconeDe: iconeDe, lugares: lugares, lugaresItens: lugaresItens, chaveLugar: chaveLugar, onde: onde,
+    marcar: marcar, nomeDe: nomeDe };
 })();

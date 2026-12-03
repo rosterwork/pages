@@ -19,9 +19,11 @@
    vem da cópia guardada) pintam a graduação, o nome e o horário da
    linha na cor do pior deles (vermelho ou amarelo) e entram no fim
    da dica, com os textos do painel do dia.
+   O nome da linha do painel do dia usa o mesmo porquê (nome), com os
+   erros da linha embaixo, pela mesma leitura dos motivos.
    Não cria HTML nem escreve estilo: só o data-dica (geral-dica) e as
    classes da cor (linha-escalado--erro e --alerta).
-   RosterWork.escalasCelulaDica.{ ligada, marcar, celula, erros }.
+   RosterWork.escalasCelulaDica.{ ligada, marcar, celula, erros, nome }.
    ============================================================ */
 (function () {
   'use strict';
@@ -31,6 +33,8 @@
   var pessoas = new WeakMap();   // a linha da grade -> o militar dela (da leitura da grade)
   var motivos = {};              // 'AAAA-MM-DD' -> { guarnicao: { unidade: 'A' }, militares: { cpf: {...} } }
   var esperando = null;          // as células desenhadas que esperam a leitura: { unidades: {}, dias: {} }
+  var nomes = new WeakMap();     // o nome no painel do dia -> { p, iso, uid, resto }
+  var lidos = {};                // 'unidade|AAAA-MM-DD' -> os motivos dele já lidos
 
   function msg() { return RW.mensagens.escala; }
   function diaMes(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
@@ -167,12 +171,24 @@
           guarnicao: Object.assign({}, antes.guarnicao, novo.guarnicao),
           militares: Object.assign({}, antes.militares, novo.militares)
         };
+        ids.forEach(function (uid) { lidos[uid + '|' + iso] = true; });
       });
       [].forEach.call(document.querySelectorAll('.escala-mes-celula .linha-escalado'), function (linha) {
         var cel = linha.closest('.escala-mes-celula');
         if (cel && e.dias[cel.dataset.iso] && e.unidades[cel.dataset.unidadeId]) escrever(linha);
       });
+      [].forEach.call(document.querySelectorAll('#painel .escala-edicao-pessoa[data-dica-nome]'), function (el) {
+        var n = nomes.get(el);
+        if (n && e.dias[n.iso] && e.unidades[n.uid]) escreverNome(el);
+      });
     });
+  }
+
+  /* os motivos do dia e da unidade, para a leitura da vez (as células e os nomes do painel pedidos juntos, uma leitura) */
+  function pedir(uid, iso) {
+    if (!esperando) { esperando = { unidades: {}, dias: {} }; setTimeout(ler, 0); }
+    esperando.unidades[uid] = true;
+    esperando.dias[iso] = true;
   }
 
   /* a célula desenhada (escalas-celula.js › preencherCelula): as dicas já com o que se sabe e, depois que as células da vez
@@ -181,9 +197,27 @@
     [].forEach.call(cel.querySelectorAll('.linha-escalado'), escrever);
     var iso = cel.dataset.iso, uid = cel.dataset.unidadeId;
     if (!iso || !uid) return;
-    if (!esperando) { esperando = { unidades: {}, dias: {} }; setTimeout(ler, 0); }
-    esperando.unidades[uid] = true;
-    esperando.dias[iso] = true;
+    pedir(uid, iso);
+  }
+
+  /* ---------- o nome no painel do dia ----------
+     a dica do nome da linha do painel (escalas-painel-editar.js › linhaMilitar): o mesmo porquê da grade e, embaixo, o
+     resto (os erros da linha), numa dica só. Com os motivos do dia e da unidade ainda não lidos (o painel aberto num dia
+     que a grade não desenhou), a mesma leitura da grade, e a dica refeita quando ela chega */
+  function escreverNome(el) {
+    var n = nomes.get(el);
+    if (!n) return;
+    var t = [texto(n.p, motivos[n.iso], n.uid), n.resto].filter(Boolean).join('\n');
+    if (t) el.setAttribute('data-dica', t);
+    else el.removeAttribute('data-dica');
+  }
+  function nome(el, p, iso, uid, resto) {
+    if (!el || !p) return;
+    uid = String(uid);
+    nomes.set(el, { p: p, iso: iso, uid: uid, resto: resto || '' });
+    el.setAttribute('data-dica-nome', '');
+    escreverNome(el);
+    if (iso && uid && !lidos[uid + '|' + iso]) pedir(uid, iso);
   }
 
   /* os erros da unidade e do dia chegaram (escalas-celula-erros.js): a cor e a dica das linhas das células deles */
@@ -192,5 +226,5 @@
     [].forEach.call(document.querySelectorAll('.escala-mes-celula[data-unidade-id="' + uid + '"][data-iso="' + iso + '"] .linha-escalado'), escrever);
   }
 
-  RW.escalasCelulaDica = { ligada: ligada, marcar: marcar, celula: celula, erros: erros };
+  RW.escalasCelulaDica = { ligada: ligada, marcar: marcar, celula: celula, erros: erros, nome: nome };
 })();

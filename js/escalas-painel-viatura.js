@@ -246,7 +246,7 @@
       var caixa = RosterWork.painel.criarCaixa(s.prefixo);
       if (!caixa) return null;
       var posto = { id: s.id, tipo: 'viatura', nome: s.prefixo, funcoes: [] };
-      var menu = pecas().menuNoTitulo(caixa, 'tpl-escala-posto-titulo');
+      var menu = pecas().menuNoTitulo(caixa, 'tpl-escala-posto-titulo', RosterWork.mensagens.escala.titulo.viatura(s.prefixo));
       var molde = menu ? RosterWork.tpl('tpl-escala-posto-menu') : null;
       if (molde) {
         partes(molde, posto, true);

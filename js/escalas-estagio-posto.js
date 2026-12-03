@@ -12,7 +12,7 @@
      postos do estágio (o Efetivo, o nome do posto; outra função, a
      função no posto), desmarcadas; pelo menos uma (sem nenhuma, a
      pergunta está pela metade). Uma marcada, ele fica nela; duas ou
-     mais, o sistema escolhe entre elas. Com um posto só, o nome
+     mais, ele fica em todas ao mesmo tempo. Com um posto só, o nome
      escrito, sem escolha (o sistema distribui pelo estágio).
    A escolha vai ao rascunho do Dia na chave estagio_onde ({cpf: as
    linhas marcadas}; o rodízio não guarda nada).
@@ -51,25 +51,25 @@
     return lista;
   }
 
-  /* a escolha dele no rascunho: null (o rodízio: nada guardado, ou todos os postos) ou os índices dos postos marcados */
+  /* a escolha dele no rascunho: null (o rodízio: nada guardado) ou os índices dos postos marcados */
   function inicial(cpf, linhas, dados) {
     var lista = postos(linhas, dados), r = ed().rascunho(), sel = r && r.estagio_onde ? r.estagio_onde[cpf] : null;
     if (!sel || !sel.length) return null;
     var indices = lista.map(function (v, i) {
       return sel.some(function (m) { return m.posto === v.posto.id && m.funcao === v.funcao; }) ? i : -1;
     }).filter(function (i) { return i >= 0; });
-    return indices.length && indices.length < lista.length ? indices : null;
+    return indices.length ? indices : null;
   }
 
-  /* põe no rascunho os postos marcados dele (null ou todos = o rodízio, sem guardar) e tira o fixado dele nos postos do
-     estágio */
+  /* põe no rascunho os postos marcados dele (null = o rodízio, sem guardar; todos marcados = em todos) e tira o fixado
+     dele nos postos do estágio */
   function aplicar(cpf, indices, linhas, dados) {
     var r = ed().rascunho(), lista = postos(linhas, dados);
     r.ajustes = r.ajustes.filter(function (a) {
       return !(a.acao === 'colocar' && a.cpf === cpf && lista.some(function (v) { return noPosto(a, v.posto); }));
     });
     r.estagio_onde = r.estagio_onde || {};
-    if (!indices || !indices.length || indices.length >= lista.length) delete r.estagio_onde[cpf];
+    if (!indices || !indices.length) delete r.estagio_onde[cpf];
     else r.estagio_onde[cpf] = indices.map(function (i) { return { posto: lista[i].posto.id, funcao: lista[i].funcao }; });
   }
 

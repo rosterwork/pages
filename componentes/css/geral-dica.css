@@ -36,6 +36,13 @@
   transition: opacity 0.15s ease var(--dica-atraso), visibility 0s var(--dica-atraso);
 }
 
+/* dica dentro de dica (o ícone com a dica dele dentro do nome que tem a sua): com o mouse na de dentro, só ela aparece */
+[data-dica]:has([data-dica]:hover)::after {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+
 /* Quando não há espaço acima — JS adiciona essa classe */
 [data-dica].dica--baixo::after {
   bottom: auto;

@@ -29,6 +29,9 @@
   /* a lista com a palavra antes de cada um: lista('no', [A, B]) = "no A e no B" */
   function lista(antes, itens) { return juntarComE(itens.map(function (x) { return antes + ' ' + x; })); }
 
+  /* um lugar escrito como nas listas do painel do dia: "ABTR-14462 · Efetivo" (sem o posto, só a função) */
+  function lugarNaLista(posto, funcao) { return (posto ? posto + ' · ' : '') + funcao; }
+
   /* "A extra de Sd. Fulano em 15/12 foi alterada" / "As extras de ... e ... foram alteradas": itens = [{ nome, dia }] */
   function extrasMudaram(itens) {
     var nomes = juntarComE(itens.map(function (x) { return x.nome + ' em ' + x.dia; }));
@@ -1324,8 +1327,17 @@
         bancoManter: function (horas) { return 'Manter +' + horas; },
         /* o que acontece com quem sai */
         efeitoSai: function (militar, funcao) { return 'O ' + militar + ' sai do ' + funcao + '.'; },
-        /* Onde ele já está: quem entra e já tem outra função no horário */
-        deixaPergunta: function (militar, lugares) { return 'O ' + militar + ' também está ' + lista('no', lugares) + ' nesse horário.'; },
+        /* Onde ele já está: quem entra e já tem outra função no horário; os lugares vêm nas caixas de marcar, embaixo */
+        deixaPergunta: function (militar, quantos) {
+          return 'Nesse horário, o ' + militar + ' também está '
+            + (quantos > 1 ? 'nestes lugares. Marque onde ele continua:' : 'neste lugar. Marque se ele continua:');
+        },
+        /* o lugar que ele deixa e fica abaixo do mínimo sem ele; saiDaEscala = o posto sai da escala abaixo do mínimo
+           (a Distribuição o tira, e o administrador não o pôs na escala) */
+        deixaAbaixoMinimo: function (posto, feminino, pessoas, minimo, saiDaEscala) {
+          return 'Sem ele, ' + (feminino ? 'a ' : 'o ') + posto + ' fica com ' + pessoas + ' de ' + minimo
+            + (minimo === 1 ? ' militar' : ' militares') + ', abaixo do mínimo' + (saiDaEscala ? ', e sai da escala.' : '.');
+        },
         /* Acúmulo: a cadeira leva uma função que o modelo acumula (o Rancheiro do Efetivo do ABTR); vazios = o posto da
            instalação ("Rancho") ou a função da viatura ("Condutor da ABT-41") */
         acumulaPergunta: function (funcoes) { return 'Esta posição acumula o ' + juntarComE(funcoes) + '.'; },
@@ -1606,7 +1618,9 @@
       dasAsVarios: function (periodos) { return juntarComE(periodos.map(function (p) { return 'das ' + p.hi + ' às ' + p.hf; })); },
       /* uma função do militar na lista do campo de militar do cartão da linha, uma por linha:
          "ABTR-14462 · Condutor, das 08h às 08h" */
-      funcaoNaLista: function (posto, funcao, horas) { return (posto ? posto + ' · ' : '') + funcao + ', ' + horas; },
+      funcaoNaLista: function (posto, funcao, horas) { return lugarNaLista(posto, funcao) + ', ' + horas; },
+      /* um lugar do militar nas caixas de marcar do Onde ele já está: "ABTR-14462 · Efetivo" */
+      lugarNaLista: lugarNaLista,
       /* dois ou mais militares no mesmo horário numa função de um lugar (o vermelho da função): "Dois condutores no mesmo
          horário nesta viatura: Sub.Ten. Rezende e 2ºSgt. Sergio, das 20h às 08h". onde = nestePosto ou noPosto; sem os
          nomes, a frase acaba no lugar; horas vazias = o dia todo */
@@ -1757,6 +1771,16 @@
         periodoDia: 'só em {data}',
         periodoAte: 'de {inicio} a {fim}',
         periodoSem: 'desde {inicio}, sem data marcada'
+      },
+      /* o título que abre o menu do bloco no painel do dia (escalas-painel.js › menuNoTitulo): o que o menu edita, na dica
+         do nome e do lápis e no nome lido pelo leitor de tela */
+      titulo: {
+        viatura: function (nome) { return 'Editar a viatura ' + nome; },
+        posto: function (nome) { return 'Editar o posto ' + nome; },
+        sobreaviso: 'Editar o sobreaviso',
+        observacoes: 'Editar as observações',
+        extra: 'Editar a extrajornada',
+        estagiarios: 'Editar os estagiários'
       },
       /* linha da cadeira vazia (sem ninguém), no lugar do nome do militar */
       /* a cadeira vazia; 'aberta' = a função que o administrador abriu sem ninguém (em cinza, não é erro) */

@@ -1521,8 +1521,9 @@
   /* o menu no título da caixa (o nome abre o menu do que é dele; para quem edita): o .rotulo-secao vai para dentro do
      botão do menu (#tpl-escala-titulo-menu), antes do lápis, numa linha de título (moldeLinha; sem ele,
      #tpl-escala-titulo-linha) quando ele está solto na caixa, ou na linha que ele já tem (a do Copiar das Observações).
-     Devolve o .dropdown-menu, para os itens; null sem o título */
-  function menuNoTitulo(caixa, moldeLinha) {
+     dica: o que o menu edita ("Editar a viatura ABT-14935"), na dica do nome e do lápis e no nome lido pelo leitor de
+     tela. Devolve o .dropdown-menu, para os itens; null sem o título */
+  function menuNoTitulo(caixa, moldeLinha, dica) {
     var rotulo = caixa && caixa.querySelector('.rotulo-secao');
     var dd = rotulo ? RosterWork.tpl('tpl-escala-titulo-menu') : null;
     if (!dd) return null;
@@ -1536,6 +1537,10 @@
     }
     var botao = dd.querySelector('.escala-funcao-menu-botao');
     botao.insertBefore(rotulo, botao.querySelector('.escala-titulo-lapis'));
+    if (dica) {
+      botao.setAttribute('data-dica', dica);
+      botao.setAttribute('aria-label', dica);
+    }
     return dd.querySelector('.dropdown-menu');
   }
   /* um item fixo do menu do título (o molde dele, #tpl-escala-titulo-*), com o clique; o item inativo não faz nada. O menu
@@ -1615,7 +1620,7 @@
           fechar();
           if (texto && opcoes.aoAdicionar) opcoes.aoAdicionar(texto);
         };
-        item = itemNoTitulo(menuNoTitulo(caixa), 'tpl-escala-titulo-observacao', abrir);
+        item = itemNoTitulo(menuNoTitulo(caixa, null, m.titulo.observacoes), 'tpl-escala-titulo-observacao', abrir);
         cancelar.addEventListener('click', fechar);
         salvar.addEventListener('click', gravar);
         input.addEventListener('input', atualizar);

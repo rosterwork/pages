@@ -5,8 +5,8 @@
    que grava como um passo só):
    - trocar: quem entra (já de serviço no dia) senta na função
      (fixado) e quem estava sai daquele horário; quem entra, pelo Onde
-     ele já está, deixa as outras funções do horário, que ficam vazias
-     (Sai de lá), ou fica fixado nelas também (Fica também lá);
+     ele já está, fica fixado também nos lugares marcados e deixa os
+     desmarcados, que ficam vazios;
    - o horário nesta função, o "Ninguém" (a função fica vazia no
      horário; na função que o modelo acumula, o fixado sai e o acúmulo
      volta) e liberar (o ícone da linha).
@@ -42,32 +42,68 @@
     return r;
   }
 
+  /* o posto abaixo do mínimo sem o militar cpf nas faixas dadas ([início, fim] em minutos): { pessoas (o menor número de
+     militares no posto nelas, sem ele e sem o estagiário), minimo, saiDaEscala (o posto que a Distribuição tira da escala
+     abaixo do mínimo, sem o administrador tê-lo posto na escala no horário) }, ou null */
+  function abaixoDoMinimo(posto, faixas, cpf) {
+    var api = ed(), H = api.horas, minimo = Number(posto && posto.efetivo_minimo) || 0;
+    if (minimo < 1 || !faixas.length) return null;
+    var ocup = [], cortes = [], menor = null;
+    (posto.funcoes || []).forEach(function (f) {
+      (f.militares || []).forEach(function (m) {
+        if (m.cpf === cpf || m.estagio) return;
+        (m.periodos || []).forEach(function (p) { var x = H.faixa(p); ocup.push({ cpf: m.cpf, x: x }); cortes.push(x[0], x[1]); });
+      });
+    });
+    /* o dia cortado onde alguém entra ou sai: em cada pedaço, quantos estão lá */
+    faixas.forEach(function (fx) {
+      var pts = [fx[0], fx[1]].concat(cortes.filter(function (t) { return t > fx[0] && t < fx[1]; })).sort(function (a, b) { return a - b; });
+      for (var i = 0; i + 1 < pts.length; i++) {
+        var a = pts[i], b = pts[i + 1], quem = {};
+        if (b <= a) continue;
+        ocup.forEach(function (o) { if (o.x[0] <= a && o.x[1] >= b) quem[o.cpf] = true; });
+        var n = Object.keys(quem).length;
+        if (menor === null || n < menor) menor = n;
+      }
+    });
+    if (menor === null || menor >= minimo) return null;
+    var mantido = (api.rascunho().postos_mantidos || []).some(function (mt) {
+      return String(mt.posto_id) === String(posto.id) && faixas.some(function (fx) { return !!H.cruza(H.faixa(mt), fx); });
+    });
+    return { pessoas: menor, minimo: minimo, saiDaEscala: Number(posto.sem_minimo) === 1 && !mantido };
+  }
+
   /* trocar: c = quem entra (o que o banco mandou, já de serviço no dia), no lugar da pessoa da linha (na vaga, a mais;
-     no lugar aberto, ele deixa de ser aberto). Sai de lá: ele deixa as outras funções do
-     horário (o automático deixa de valer ali, acumula = false, e o que ele tinha fixado sai). Quem entra a mais e
-     continua com o Chefe de Socorro ou o Oficial de Área não fica sem acúmulo (seria só a mais: o plano do dia o tiraria
-     da equipe e o dia todo mudaria em volta): nesses trechos, o automático das outras funções sai pelo "tirar". fica (Fica
-     também lá): ele fica fixado também nas outras funções do horário que a pergunta mostrou (as que o banco mandou, desta
-     unidade), fora a função especial (vai junto com ele) e o que ele já tem fixado */
-  function trocar(cfg, c, periodos, fica) {
-    var api = ed(), H = api.horas, r = api.rascunho();
+     no lugar aberto, ele deixa de ser aberto). ficam = as chaves (escalasPainelQuem.chaveLugar) dos lugares do Onde ele
+     já está em que ele continua: neles, ele fica fixado também nas horas desta função (as funções que o banco mandou,
+     desta unidade, fora a função especial, que vai junto com ele, e o que ele já tem fixado lá). Em todos, nada mais
+     muda. Com algum desmarcado (ou sem a pergunta), ele deixa as outras funções do horário: o automático deixa de valer
+     ali (acumula = false) e o que ele tinha fixado nos desmarcados sai. Quem entra a mais e continua com o Chefe de
+     Socorro ou o Oficial de Área não fica sem acúmulo (seria só a mais: o plano do dia o tiraria da equipe e o dia todo
+     mudaria em volta): nesses trechos, o automático dos lugares desmarcados sai pelo "tirar" */
+  function trocar(cfg, c, periodos, ficam) {
+    var api = ed(), H = api.horas, r = api.rascunho(), Q = RosterWork.escalasPainelQuem;
     api.aplicarColocacao({ cpf: c.cpf, posto: cfg.posto, funcao: cfg.funcao, periodos: periodos, sistema: false, pontual: null,
       sai: cfg.militar ? cfg.militar.cpf : null, aberta: !!cfg.aberta });
     if (!(c.funcoes || []).length) return;
-    if (fica) {
-      c.funcoes.forEach(function (f) {
-        var posto = api.acharPosto(f.viatura_id, f.instalacao_id);
-        if (!posto || mesmoLugar({ posto: posto, funcao: f.funcao }, cfg.posto, cfg.funcao) || /^(chefe de socorro|oficial de área)$/i.test(f.funcao)) return;
-        periodos.forEach(function (w) {
-          var x = H.cruza(H.faixa(w), H.faixa({ hi: f.hi, hf: f.hf }));
-          var ja = !!x && r.ajustes.some(function (a) {
-            return a.acao === 'colocar' && a.cpf === c.cpf && api.noLocal(a, posto, f.funcao) && !!H.cruza(H.faixa(a), x);
-          });
-          if (x && !ja) api.aplicarColocacao({ cpf: c.cpf, posto: posto, funcao: f.funcao, periodos: [H.periodo(x)], sistema: false, pontual: null });
+    ficam = ficam || [];
+    function fica(posto, funcao) { return ficam.indexOf(Q.chaveLugar(posto.tipo, posto.id, funcao)) >= 0; }
+    var outros = 0, mantidos = 0;   // os lugares da pergunta e os marcados
+    c.funcoes.forEach(function (f) {
+      var posto = api.acharPosto(f.viatura_id, f.instalacao_id);
+      if (!posto || mesmoLugar({ posto: posto, funcao: f.funcao }, cfg.posto, cfg.funcao) || PAPEL.test(f.funcao)) return;
+      outros++;
+      if (!fica(posto, f.funcao)) return;
+      mantidos++;
+      periodos.forEach(function (w) {
+        var x = H.cruza(H.faixa(w), H.faixa({ hi: f.hi, hf: f.hf }));
+        var ja = !!x && r.ajustes.some(function (a) {
+          return a.acao === 'colocar' && a.cpf === c.cpf && api.noLocal(a, posto, f.funcao) && !!H.cruza(H.faixa(a), x);
         });
+        if (x && !ja) api.aplicarColocacao({ cpf: c.cpf, posto: posto, funcao: f.funcao, periodos: [H.periodo(x)], sistema: false, pontual: null });
       });
-      return;
-    }
+    });
+    if (outros && mantidos === outros) return;
     var papel = c.funcoes.some(function (f) { return PAPEL.test(f.funcao); });
     var comPapel = [];   // os trechos em que ele está a mais e continua com o papel
     r.ajustes.forEach(function (a) {
@@ -76,7 +112,7 @@
       a.acumula = false;
     });
     api.funcoesDoMilitar(c.cpf).forEach(function (e) {
-      if (mesmoLugar(e, cfg.posto, cfg.funcao) || (!e.fixado && (!comPapel.length || PAPEL.test(e.funcao)))) return;
+      if (mesmoLugar(e, cfg.posto, cfg.funcao) || fica(e.posto, e.funcao) || (!e.fixado && (!comPapel.length || PAPEL.test(e.funcao)))) return;
       e.periodos.forEach(function (per) {
         periodos.forEach(function (w) {
           var x = H.cruza(H.faixa(w), H.faixa(per));
@@ -88,17 +124,20 @@
     });
   }
 
-  /* o atalho no topo da lista do dia: quem saiu e ficou sem função vai para o lugar que quem entrou deixou (só daqui). Sem
-     atalho quando quem entrou é o Chefe de Socorro ou o Oficial de Área: o sistema refaz o dia em volta dele */
-  function sugestao(cfg, c, textos) {
-    var api = ed(), m = cfg.militar;
+  /* o atalho no topo da lista do dia: quem saiu e ficou sem função vai para o lugar que quem entrou deixou (só daqui; os
+     lugares em que quem entrou continua, ficam, não). Sem atalho quando quem entrou é o Chefe de Socorro ou o Oficial
+     de Área: o sistema refaz o dia em volta dele */
+  function sugestao(cfg, c, textos, ficam) {
+    var api = ed(), m = cfg.militar, Q = RosterWork.escalasPainelQuem;
     if (!c || !m || cfg.tipo !== 'funcao' || c.grupo === 'outro_pelotao' || !(c.funcoes || []).length) return null;
-    if (c.funcoes.some(function (f) { return /^(chefe de socorro|oficial de área)$/i.test(f.funcao); })) return null;
+    if (c.funcoes.some(function (f) { return PAPEL.test(f.funcao); })) return null;
     /* a nota só mostra o atalho se quem saiu ficou sem função (ele pode perder também o acúmulo da cadeira) */
     var lugares = [];
     c.funcoes.forEach(function (f) {
       var posto = api.acharPosto(f.viatura_id, f.instalacao_id);
-      if (posto) lugares.push({ posto: posto, funcao: f.funcao, periodos: [{ hi: f.hi, hf: f.hf }] });
+      if (posto && (ficam || []).indexOf(Q.chaveLugar(posto.tipo, posto.id, f.funcao)) < 0) {
+        lugares.push({ posto: posto, funcao: f.funcao, periodos: [{ hi: f.hi, hf: f.hf }] });
+      }
     });
     if (!lugares.length) return null;
     return { cpf: m.cpf, texto: lugares.length === 1 ? textos.um(lugares[0].funcao) : textos.varios, lugares: lugares };
@@ -263,7 +302,7 @@
   }
 
   window.RosterWork.escalasPainelLinhaAplicar = {
-    ocupantes: ocupantes, trocar: trocar, sugestao: sugestao, tirarDaFuncao: tirarDaFuncao,
+    ocupantes: ocupantes, abaixoDoMinimo: abaixoDoMinimo, trocar: trocar, sugestao: sugestao, tirarDaFuncao: tirarDaFuncao,
     mudarHorario: mudarHorario, acumuladas: acumuladas, textosAcumulo: textosAcumulo, deixarVazia: deixarVazia,
     liberar: liberar, podeLiberar: podeLiberar
   };

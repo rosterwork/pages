@@ -195,7 +195,7 @@
     var editavel = !!ctx.admin && !!(RW.sessao && RW.sessao.podeAdministrar(quem[0], quem[1])) && noLimite(ctx.iso);
     /* para quem edita o sobreaviso do dia, o nome do título abre o Adicionar ao sobreaviso (a linha nova, na ordem da fila) */
     var P = RW.escalasPainel && RW.escalasPainel.pecas;
-    var item = editavel && P ? P.itemNoTitulo(P.menuNoTitulo(bloco), 'tpl-escala-titulo-sobreaviso', function () {
+    var item = editavel && P ? P.itemNoTitulo(P.menuNoTitulo(bloco, null, RW.mensagens.escala.titulo.sobreaviso), 'tpl-escala-titulo-sobreaviso', function () {
       aberta = { cpf: null, modo: 'militar' };
       desenhar();
     }) : null;
@@ -258,8 +258,23 @@
       hora.querySelector('.escala-distribuicao-hora-fim').textContent = soHora(m.horaFim);
       el.querySelector('.escala-distribuicao-horas').appendChild(hora);
     }
-    if (tela.editavel) el.querySelector('.escala-edicao-acoes').appendChild(lapis(m));
+    if (tela.editavel) {
+      var dd = lapis(m);
+      el.querySelector('.escala-edicao-acoes').appendChild(dd);
+      menuNaLinha(el, dd);
+    }
     return el;
+  }
+
+  /* a linha toda abre o menu dela, como a do Dia (escalas-painel-linha-menu.js): o cinza com o mouse e com o menu aberto
+     é o da .escala-edicao-linha--menu; o clique não segue para o document, que fecharia o menu em seguida */
+  function menuNaLinha(el, dd) {
+    el.classList.add('escala-edicao-linha--menu');
+    el.addEventListener('click', function (ev) {
+      if (ev.target.closest('.dropdown')) return;
+      ev.stopPropagation();
+      if (RW.abrirDropdown) RW.abrirDropdown(dd);
+    });
   }
 
   /* quem falta para a regra da companhia, em amarelo */

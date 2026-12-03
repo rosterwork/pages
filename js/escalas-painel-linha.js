@@ -28,9 +28,11 @@
    vivo (escalas-painel-editar.js › aoVivo) e as telas mostram como
    fica; o X e o Esc (só o cartão: o painel fica) fecham, a mudança vira um passo do desfazer e a lista
    mostra o dia como vai ficar. Quem entra e já tem outra função no
-   horário responde Onde ele já está: Sai de lá (o lugar fica vazio;
-   o atalho no topo da lista põe quem saiu nesse lugar) ou
-   Fica também lá; sem a resposta, nada muda e o Salvar espera. O
+   horário responde Onde ele já está: uma caixa de marcar por lugar,
+   todas marcadas de começo (ele continua lá); a desmarcada, com o
+   selo Sai, é de onde ele sai (o lugar fica vazio; o atalho no topo
+   da lista põe quem saiu nesse lugar), com o aviso do posto que fica
+   abaixo do mínimo sem ele. O
    acúmulo da cadeira (o Rancho do Efetivo do ABTR) vai junto com ela,
    pelo banco. O que cada mudança faz no rascunho fica em
    escalas-painel-linha-aplicar.js.
@@ -94,10 +96,10 @@
        nela. { cfg, m (quem está nela), original (os horários) } */
     var alvo = modo === 'funcao' ? null : { cfg: cfg, m: eu, original: (cfg.periodos || []).map(copiar) };
     /* item = quem fica (o da linha ou outro do dia); c = o que o banco mandou de quem entra; naoPode = o motivo de quem não
-       pode na função escolhida; conferindo = o banco ainda não respondeu; deixa = a resposta do Onde ele já está ('sai' |
-       'fica' | null) */
+       pode na função escolhida; conferindo = o banco ainda não respondeu; ficam = as chaves dos lugares do Onde ele já está
+       onde ele continua (as caixas marcadas; null = ainda sem as caixas) */
     var est = { item: eu && modo !== 'funcao' ? { cpf: eu.cpf, grad: eu.grad, nome: eu.nome } : null, c: null,
-      periodos: (cfg.periodos || []).map(copiar), naoPode: '', conferindo: false, deixa: null };
+      periodos: (cfg.periodos || []).map(copiar), naoPode: '', conferindo: false, ficam: null };
     var pedido = 0, onde = null, cobrir = null;   // cobrir = o Quem cobre da vaga sem ninguém
     var q = function (s) { return el.querySelector(s); };
 
@@ -118,15 +120,12 @@
     mostra(q('.escala-linha-horario'), modo !== 'funcao');
     mostra(q('.escala-linha-para'), modo === 'funcao');
 
-    /* as bolinhas do Onde ele já está (um nome por cartão); a pergunta volta sem resposta quando muda quem entra */
-    var radiosDeixa = q('.escala-linha-deixa').querySelectorAll('input[type="radio"]'), nomeDeixa = 'escala-linha-deixa-' + (++conta);
-    [].forEach.call(radiosDeixa, function (r) {
-      r.name = nomeDeixa;
-      r.addEventListener('change', function () { if (r.checked) { est.deixa = r.value; atualizar(); } });
-    });
+    /* as caixas de marcar do Onde ele já está (desenharDeixa): voltam todas marcadas quando muda quem entra. deixaFeita =
+       os lugares das caixas à vista (só são refeitas quando eles mudam) */
+    var deixaFeita = '';
     function limparDeixa() {
-      est.deixa = null;
-      [].forEach.call(radiosDeixa, function (r) { r.checked = false; });
+      est.ficam = null;
+      deixaFeita = '';
       limparAcumula();
     }
     /* as bolinhas do Acúmulo ('acumula' | 'vazio'); voltam sem resposta com quem entra */
@@ -341,18 +340,68 @@
       aplicarAoVivo();
     }
 
-    /* Onde ele já está: os lugares que quem entra já tem no horário (fora a função especial, que vai junto com ele),
-       quando outro militar entra na função; sem nenhum, a pergunta não vale */
+    /* Onde ele já está: os lugares que quem entra já tem no horário (fora a função especial, que vai junto com ele, e a
+       própria função que ele recebe), quando outro militar entra na função; sem nenhum, a pergunta não vale.
+       [{ chave, texto, posto, funcao, periodos }] (escalasPainelQuem.lugaresItens) */
     function lugaresDeQuemEntra() {
       if (peloCobrir() || !mudouQuem() || !est.c) return [];
+      var Q = RosterWork.escalasPainelQuem, fa = alvo.cfg;
       var deixa = (est.c.funcoes || []).filter(function (f) { return !PAPEL.test(f.funcao); });
-      return deixa.length ? RosterWork.escalasPainelQuem.lugares(deixa, est.c.cpf) : [];
+      var esta = fa.posto ? Q.chaveLugar(fa.posto.tipo, fa.posto.id, fa.funcao) : '';
+      return Q.lugaresItens(deixa, est.c.cpf).filter(function (i) { return i.chave !== esta; });
     }
+    /* uma caixa de marcar por lugar, marcadas de começo (ele continua lá); a desmarcada é de onde ele sai. No Mudar para
+       outra função, o lugar da linha (de onde ele muda) começa desmarcado */
     function desenharDeixa() {
-      var lugares = lugaresDeQuemEntra();
-      mostra(q('.escala-linha-deixa'), lugares.length > 0);
-      if (lugares.length) q('.escala-linha-deixa-texto').textContent = L().deixaPergunta(nomeDe(est.c), lugares);
+      var itens = lugaresDeQuemEntra();
+      mostra(q('.escala-linha-deixa'), itens.length > 0);
+      if (itens.length) {
+        var chaves = itens.map(function (i) { return i.chave; });
+        if (deixaFeita !== chaves.join('\n')) {
+          var daLinha = modo === 'funcao' && cfg.posto ? RosterWork.escalasPainelQuem.chaveLugar(cfg.posto.tipo, cfg.posto.id, cfg.funcao) : '';
+          deixaFeita = chaves.join('\n');
+          est.ficam = chaves.filter(function (k) { return k !== daLinha; });
+          RosterWork.escalasPainelQuem.marcar(q('.escala-linha-deixa-lista'), itens.map(function (i) { return { texto: i.texto, marcado: i.chave !== daLinha }; }),
+            function (marcados) {
+              est.ficam = marcados.map(function (n) { return chaves[n]; });
+              atualizar();
+            });
+        }
+        q('.escala-linha-deixa-texto').textContent = L().deixaPergunta(nomeDe(est.c), itens.length);
+      }
+      desenharMinimo(itens);
       desenharAcumula();
+    }
+    /* os lugares que ele deixa (desmarcados) */
+    function lugaresQueDeixa(itens) {
+      return itens.filter(function (i) { return (est.ficam || []).indexOf(i.chave) < 0; });
+    }
+    /* o aviso do mínimo: cada posto que ele deixa de todo (nem outro lugar marcado nem a função especial lá) e fica abaixo
+       do mínimo sem ele, nas horas em que ele estava lá dentro do horário desta função */
+    function desenharMinimo(itens) {
+      var avisos = [], p = RosterWork.escalasPainel.pecas, Q = RosterWork.escalasPainelQuem, fica = {}, feitos = {};
+      var sai = lugaresQueDeixa(itens);
+      if (sai.length) {
+        itens.forEach(function (i) { if (i.posto && sai.indexOf(i) < 0) fica[Q.chaveLugar(i.posto.tipo, i.posto.id, '')] = true; });
+        (est.c.funcoes || []).forEach(function (f) {
+          var po = PAPEL.test(f.funcao) ? api.acharPosto(f.viatura_id, f.instalacao_id) : null;
+          if (po) fica[Q.chaveLugar(po.tipo, po.id, '')] = true;
+        });
+      }
+      sai.forEach(function (i) {
+        var k = i.posto ? Q.chaveLugar(i.posto.tipo, i.posto.id, '') : '';
+        if (!k || fica[k] || feitos[k]) return;
+        feitos[k] = true;
+        var horas = [];
+        itens.filter(function (x) { return x.posto && Q.chaveLugar(x.posto.tipo, x.posto.id, '') === k; }).forEach(function (x) {
+          x.periodos.forEach(function (per) {
+            est.periodos.forEach(function (w) { var c = H.cruza(H.faixa(per), H.faixa(w)); if (c) horas.push(c); });
+          });
+        });
+        var falta = A().abaixoDoMinimo(i.posto, H.uniao(horas), est.c.cpf);
+        if (falta) avisos.push(L().deixaAbaixoMinimo(i.posto.nome, p.postoFeminino(i.posto), falta.pessoas, falta.minimo, falta.saiDaEscala));
+      });
+      nota(q('.escala-linha-minimo'), avisos.join(' '), true);
     }
 
     /* Acúmulo: as funções que o modelo acumula (acumulo) e que quem sai da cadeira faz pelo sistema no horário vão com a
@@ -405,7 +454,7 @@
     /* a escolha de agora vai ao rascunho (outro militar troca de lugar com quem está; o horário muda só o dele); horários
        que se cruzam, o banco conferindo e quem não pode na função escolhida não entram, e o Salvar espera */
     /* o que falta para a mudança entrar: 'conferindo' (o banco ainda confere), a caixa da pergunta que falta (quem não
-       pode na função, o Quem cobre pela metade, horários que se cruzam, Onde ele já está ou o Acúmulo sem resposta), ou
+       pode na função, o Quem cobre pela metade, horários que se cruzam ou o Acúmulo sem resposta), ou
        null (pronta, ou nada escolhido). Com ela, nada muda, o Salvar espera e o clique fora também */
     function falta() {
       if (est.conferindo) return 'conferindo';
@@ -417,10 +466,8 @@
       }
       if (!alvo || !est.item) return null;
       if (sobrepostos()) return q('.escala-linha-horario');
-      if (mudouQuem() && est.c) {
-        if (lugaresDeQuemEntra().length > 0 && !est.deixa) return q('.escala-linha-deixa');
-        if (acumuladasDaCadeira().length && !est.acumula) return q('.escala-linha-acumula');
-      }
+      /* o Onde ele já está sempre tem resposta (as caixas começam marcadas) */
+      if (mudouQuem() && est.c && acumuladasDaCadeira().length && !est.acumula) return q('.escala-linha-acumula');
       return null;
     }
     /* a primeira caixa à vista com as bolinhas sem resposta (as perguntas do Quem cobre) */
@@ -446,13 +493,15 @@
       if (!alvo || !est.item) { api.aoVivo(null, false); return; }
       if (mudouQuem() && est.c) {
         var c = est.c, fa = alvo.cfg, sai = alvo.m ? nomeDe(alvo.m) : '';
-        var pergunta = lugaresDeQuemEntra().length > 0, acs = acumuladasDaCadeira();
-        var fica = pergunta && est.deixa === 'fica', vazia = acs.length > 0 && est.acumula === 'vazio';
-        /* quem fica também lá não deixa lugar: sem o atalho */
-        aberto.sugestao = fica ? null
-          : A().sugestao(fa, c, { um: function (f) { return L().atalho(sai, nomeDaFuncao(null, f)); }, varios: L().atalhoLugar(sai, nomeDe(c)) });
+        var itens = lugaresDeQuemEntra(), acs = acumuladasDaCadeira();
+        /* ficam = as chaves dos lugares onde ele continua (sem a pergunta, nenhum: como hoje, sai das outras) */
+        var ficam = itens.length ? (est.ficam || []).slice() : [], vazia = acs.length > 0 && est.acumula === 'vazio';
+        var deixa = itens.length ? lugaresQueDeixa(itens) : null;
+        /* quem continua em todos os lugares não deixa lugar: sem o atalho */
+        aberto.sugestao = deixa && !deixa.length ? null
+          : A().sugestao(fa, c, { um: function (f) { return L().atalho(sai, nomeDaFuncao(null, f)); }, varios: L().atalhoLugar(sai, nomeDe(c)) }, ficam);
         api.aoVivo(function () {
-          A().trocar(fa, c, periodos, fica);
+          A().trocar(fa, c, periodos, ficam);
           if (vazia) A().deixarVazia(acs);
         });
         return;

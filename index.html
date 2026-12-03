@@ -3982,8 +3982,9 @@
        vermelho de quem não pode na função); o Militar (Pôr outro no lugar dele: só quem já está no dia; no Pôr um
        militar aqui, a Unidade e o Militar, sem título); o Horário nesta função; conforme quem cobre a vaga, Folga em
        outro dia, Dia da folga (o calendário), Banco de horas ou Na unidade de origem; Onde ele já está (quem entra e já
-       tem outra função no horário: Sai de lá ou Fica também lá); e o efeito em quem está em volta. A escolha entra no
-       rascunho na hora; o X fecha e a lista mostra como fica ===== -->
+       tem outra função no horário: uma caixa de marcar por lugar, todas marcadas de começo; a desmarcada é de onde ele
+       sai, com o selo Sai, e o aviso do lugar que fica abaixo do mínimo sem ele); e o efeito em quem está em volta. A
+       escolha entra no rascunho na hora; o X fecha e a lista mostra como fica ===== -->
   <template id="tpl-escala-linha">
     <div class="escala-linha">
       <div class="escala-linha-topo">
@@ -4070,8 +4071,7 @@
         <div class="grupo-caixa subtela-pergunta escala-linha-deixa oculto">
           <span class="rotulo-secao">Onde ele já está</span>
           <span class="subtela-ajuda escala-linha-deixa-texto"></span>
-          <label class="geral-opcao"><input type="radio" value="sai" /><span>Sai de lá</span></label>
-          <label class="geral-opcao"><input type="radio" value="fica" /><span>Fica também lá</span></label>
+          <div class="escala-marcar-lista escala-linha-deixa-lista"></div>
         </div>
         <!-- Acúmulo: a cadeira leva uma função que o modelo acumula; os textos com os nomes vêm do JS -->
         <div class="grupo-caixa subtela-pergunta escala-linha-acumula oculto">
@@ -4079,6 +4079,11 @@
           <span class="subtela-ajuda escala-linha-acumula-texto"></span>
           <label class="geral-opcao"><input type="radio" value="acumula" /><span class="escala-linha-acumula-sim"></span></label>
           <label class="geral-opcao"><input type="radio" value="vazio" /><span class="escala-linha-acumula-nao"></span></label>
+        </div>
+        <!-- o lugar que ele deixa (desmarcado no Onde ele já está) e fica abaixo do mínimo sem ele -->
+        <div class="nota nota--alerta escala-linha-minimo oculto">
+          <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
+          <span class="nota-texto"></span>
         </div>
         <div class="nota escala-linha-efeito oculto">
           <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
@@ -4480,9 +4485,10 @@
     <label class="geral-opcao"><input type="radio" value="vaga" /><span class="escala-onde-fica-vaga-texto"></span><span class="selo selo--sucesso escala-onde-fica-recomendado oculto">Recomendado</span></label>
   </template>
 
-  <!-- uma caixa de marcar das perguntas (De quais funções, os horários da extra, Quais partes saem): o texto vem do JS -->
+  <!-- uma caixa de marcar das perguntas (De quais funções, os horários da extra, Quais partes saem, Onde ele já está): o
+       texto vem do JS; o selo Sai aparece só no lugar desmarcado do Onde ele já está (o CSS) -->
   <template id="tpl-escala-marcar">
-    <button type="button" class="geral-opcao escala-marcar" role="checkbox" aria-checked="false"><span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span><span class="escala-marcar-texto"></span></button>
+    <button type="button" class="geral-opcao escala-marcar" role="checkbox" aria-checked="false"><span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span><span class="escala-marcar-texto"></span><span class="selo escala-marcar-sai">Sai</span></button>
   </template>
 
   <!-- ===== Remover do dia (sub-tela; escalas-painel-remover.js): as caixas de pergunta (o número vem do CSS), uma
@@ -6442,20 +6448,6 @@
        da lista (tpl-escala-distribuicao-aviso-item) para cada erro dele, na cor do erro, com o botão para quem edita o dia -->
   <template id="tpl-escala-posto-nota">
     <div class="escala-distribuicao-aviso escala-posto-nota"></div>
-  </template>
-
-  <!-- o nome da função na lista do painel do dia, para quem edita o dia (escalas-painel-editar.js › menuNoNome): o clique
-       abre embaixo o Adicionar mais um (o #tpl-escala-mais-um, posto antes do traço pelo JS) e o Como foi escolhido -->
-  <template id="tpl-escala-funcao-menu">
-    <div class="dropdown escala-funcao-menu">
-      <button type="button" class="botao-discreto escala-funcao-menu-botao"></button>
-      <div class="dropdown-menu">
-        <div class="dropdown-divisor escala-funcao-menu-traco"></div>
-        <button type="button" class="dropdown-item escala-como-item" data-dica="">
-          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-distribuicao"/></svg><span>Como foi escolhido</span>
-        </button>
-      </div>
-    </div>
   </template>
 
   <!-- o nome do título de uma caixa do painel do dia que tem ação, para quem edita (escalas-painel.js › menuNoTitulo): o
