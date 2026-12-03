@@ -262,6 +262,10 @@
       var dd = lapis(m);
       el.querySelector('.escala-edicao-acoes').appendChild(dd);
       menuNaLinha(el, dd);
+      /* a dica do que o clique faz, no lápis e no nome (embaixo do conflito), a mesma das linhas do Dia */
+      var acao = RW.mensagens.escala.linha.editar(nomeDe(m)), botao = dd.querySelector('.escala-edicao-lapis');
+      botao.setAttribute('aria-label', acao);
+      if (RW.escalasPainelLinhaMenu) RW.escalasPainelLinhaMenu.dica(el, botao, acao);
     }
     return el;
   }

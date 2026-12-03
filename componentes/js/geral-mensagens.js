@@ -1061,6 +1061,11 @@
         semFuncao:           { texto: 'Existe militar sem função', textoPlural: 'Existem militares sem função', icone: 'icone-alerta', nivel: 'erro' },
         /* o estagiário sem lugar no estágio, ou com o posto fora da escala (Ajustes › Estágios); {militar} = grad + nome */
         estagioSemFuncao:    { texto: 'Estagiário sem função: {militar}', icone: 'icone-alerta', nivel: 'alerta' },
+        /* o estagiário com os postos escolhidos para ele (o Onde fica ou o fixado) fora da escala: sem vaga no estágio, ou
+           na vaga que sobrou nele ({posto} = onde ele foi); o da linha (a dica e o Por que aqui?) sem os nomes */
+        estagioFora:         { texto: 'Estagiário sem função: {militar}, porque o posto escolhido saiu da escala', icone: 'icone-alerta', nivel: 'alerta' },
+        estagioOutroPostoLista: { texto: 'Estagiário em outro posto: {militar} foi para {posto}, porque o posto escolhido saiu da escala', icone: 'icone-alerta', nivel: 'alerta' },
+        estagioOutroPosto:   { texto: 'Em outro posto, porque o posto escolhido saiu da escala', icone: 'icone-alerta', nivel: 'alerta' },
         /* regras e habilitação, conferidas em toda colocação (automática ou manual); {militar} = grad + nome */
         cnhIncompativel:     { texto: 'Condutor sem a CNH exigida: {militar} em {posto}', icone: 'icone-alerta', nivel: 'erro' },
         regraProibida:       { texto: 'Função proibida pela regra: {militar} em {funcao}', icone: 'icone-alerta', nivel: 'alerta' },
@@ -1781,6 +1786,13 @@
         observacoes: 'Editar as observações',
         extra: 'Editar a extrajornada',
         estagiarios: 'Editar os estagiários'
+      },
+      /* o nome da função no painel do dia, para quem edita (escalas-painel-editar.js › menuNoNome): a dica diz o que o
+         menu dele tem */
+      nomeFuncao: {
+        maisUmOuComo: function (funcao) { return 'Adicionar mais um ' + funcao + ' ou ver como foi escolhido'; },
+        maisUm: function (funcao) { return 'Adicionar mais um ' + funcao; },
+        como: 'Ver como foi escolhido'
       },
       /* linha da cadeira vazia (sem ninguém), no lugar do nome do militar */
       /* a cadeira vazia; 'aberta' = a função que o administrador abriu sem ninguém (em cinza, não é erro) */

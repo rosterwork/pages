@@ -85,7 +85,8 @@
 
   /* ---------- o ao vivo (o horário, o Remover do dia, a folga e a guarnição) ---------- */
 
-  function vivo(a) { if (!a.vivo) { a.vivo = true; api().comecarVivo(); } }
+  /* a resposta da caixa vai ao rascunho ao vivo; com o painel aberto no dia, a lista dele já mostra cada uma (daCelula) */
+  function vivo(a) { if (!a.vivo) { a.vivo = true; api().comecarVivo({ daCelula: true }); } }
 
   /* quem está entrando no dia pela caixa (o Adicionar neste dia e o Adicionar estagiário: o horário na mesma caixa) */
   function entrando(a) { return !!a && (a.acao === 'neste-dia' || a.acao === 'estagiario'); }

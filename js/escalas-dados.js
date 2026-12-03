@@ -375,6 +375,12 @@
       junta = { chave: chave,
         dia: pedido.then(function (r) { return r && r.dia ? r.dia : null; }),
         grade: pedido.then(function (r) { return r && r.grade ? r.grade : null; }) };
+      /* a grade relê o dia antes do painel (a resposta aberta na caixa da célula): o painel aberto no dia recebe a metade
+         dele pelo mesmo aviso, sem um ensaio a mais (daGrade: escalas-painel-editar.js decide se a lista se refaz) */
+      if (leitura === 'ler_escala_mes') {
+        window.dispatchEvent(new CustomEvent('rosterwork_escala_previa_dia',
+          { detail: { unidadeId: corpo.p_unidade_id, iso: iso, pedido: junta.dia, daGrade: true } }));
+      }
     }
     var parte = leitura === 'ler_distribuicao_dia' ? junta.dia : junta.grade;
     return parte.then(function (r) { return r || enfileirar(leitura + '|' + JSON.stringify(args || {}), corpo); });

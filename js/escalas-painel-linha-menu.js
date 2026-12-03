@@ -105,7 +105,8 @@
    escolher) devolve o menu pronto para a caixa; largarMudanca(cpf,
    sentido, senao) larga a mudança de dia do rascunho; cancelarFolga(cfg),
    desfazerMudanca(cfg), cancelarSaida(cfg) e mudarSaida(cfg, opcoes)
-   (a célula usa as mesmas).
+   (a célula usa as mesmas); dica(linha, lapis, acao) põe a dica do que o
+   clique faz no lápis e no nome (o Sobreaviso usa a mesma).
    cfg = { tipo: 'funcao' | 'papel' | 'exibida' (as outras linhas dos blocos só
    para ver: só a parte do dia) | 'vaga' | 'sem' | 'folga' | 'militar'
    (a linha da aba Estagiários; na célula, trocas = as trocas pelas quais ele está no dia, { troca_id, cpf de quem saiu,
@@ -486,6 +487,17 @@
 
   /* ---------- a linha ---------- */
 
+  /* a dica do que o clique faz ("Editar 2ºSgt. Sergio"), no lápis e no nome; no nome, embaixo do erro da linha (o que já
+     estava na linha ou no nome, escalas-painel-editar.js › dicasDaLinha), numa dica só (o Sobreaviso usa a mesma) */
+  function dicaDaAcao(linha, lapis, acao) {
+    if (lapis) lapis.setAttribute('data-dica', acao);
+    var pessoa = linha && linha.querySelector('.escala-edicao-pessoa');
+    if (!pessoa) return;
+    var antes = [linha.getAttribute('data-dica'), pessoa.getAttribute('data-dica')].filter(Boolean).join('\n');
+    linha.removeAttribute('data-dica');
+    pessoa.setAttribute('data-dica', (antes ? antes + '\n' : '') + acao);
+  }
+
   function na(linha, cfg) {
     var lugar = linha && linha.querySelector('.escala-edicao-acoes');
     if (!lugar) return;
@@ -500,7 +512,9 @@
     var dd = RosterWork.tpl('tpl-escala-edicao-opcoes');
     if (!dd) return;
     var lapis = dd.querySelector('.escala-edicao-lapis');
-    lapis.setAttribute('aria-label', cfg.militar ? L().editar(nomeDe(cfg.militar)) : L().editarVaga);
+    var acao = cfg.militar ? L().editar(nomeDe(cfg.militar)) : L().editarVaga;
+    lapis.setAttribute('aria-label', acao);
+    dicaDaAcao(linha, lapis, acao);
     lugar.appendChild(dd);
     linha.classList.add('escala-edicao-linha--menu');
     linha.setAttribute('data-linha', cfg.tipo);   // o tipo da linha (o passo a passo acha a linha certa por ele)
@@ -548,5 +562,5 @@
 
   window.RosterWork.escalasPainelLinhaMenu = { na: na, fazer: fazer, abrir: abrir, menuDaCelula: menuDaCelula,
     largarMudanca: largarMudanca, cancelarFolga: cancelarFolga, desfazerMudanca: desfazerMudanca,
-    cancelarSaida: cancelarSaida, mudarSaida: mudarSaida };
+    cancelarSaida: cancelarSaida, mudarSaida: mudarSaida, dica: dicaDaAcao };
 })();

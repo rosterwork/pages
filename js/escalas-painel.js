@@ -47,7 +47,8 @@
     rodizio_quebrado: 'rodizioRepetido',
     resolva_escala:   'resolvaEscala',
     chefe_condutor:   'chefeCondutor',
-    regra_graduacao:  'regraGraduacao'
+    regra_graduacao:  'regraGraduacao',
+    estagio_outro_posto: 'estagioOutroPosto'
   };
 
 
@@ -56,16 +57,17 @@
     if (uso) uso.setAttribute('href', 'icones/todos.svg#' + nomeIcone);
   }
 
-  /* o ícone de origem da linha (nomeIcone, quando quem chama já escolheu). Quem veio de outro dia (mudança de dia) leva o
-     ícone da mudança com a dica de onde veio */
+  /* o ícone de origem da linha (nomeIcone, quando quem chama já escolheu), num span que recebe a dica do porquê
+     (escalas-painel-editar.js › dicasDaLinha). Quem veio de outro dia (mudança de dia) leva o ícone da mudança com a dica
+     de onde veio */
   function iconeDaLinha(m, nomeIcone) {
     if (!nomeIcone && m && m.origem === 'mudanca' && m.mudanca_de) {
       var el = RosterWork.tpl('tpl-escala-mudanca-icone');
       if (el) { el.setAttribute('data-dica', RosterWork.mensagens.escala.mudouDeDiaDe(m.mudanca_de)); return el; }
     }
-    var svg = RosterWork.tpl('tpl-escala-mes-origem');
-    if (svg) definirIcone(svg, nomeIcone || ICONE_ORIGEM[m && (m.estagio ? 'estagio' : m.origem)] || ICONE_ORIGEM.sistema);
-    return svg;
+    var icone = RosterWork.tpl('tpl-escala-origem-icone');
+    if (icone) definirIcone(icone, nomeIcone || ICONE_ORIGEM[m && (m.estagio ? 'estagio' : m.origem)] || ICONE_ORIGEM.sistema);
+    return icone;
   }
 
   /* "08:00" -> "08h" (hora cheia) */
@@ -808,6 +810,11 @@
     /* o estagiário sem função (sem lugar no estágio, ou com a viatura fora da escala), um por militar */
     porOcorrencia('estagio_sem_funcao', cat.estagioSemFuncao, function (p) { return p.cpf; },
       function (p) { return { militar: militar(p) }; });
+    /* o estagiário com os postos escolhidos fora da escala: sem função (sem vaga no estágio) ou na vaga que sobrou */
+    porOcorrencia('estagio_fora', cat.estagioFora, function (p) { return p.cpf; },
+      function (p) { return { militar: militar(p) }; });
+    porOcorrencia('estagio_outro_posto', cat.estagioOutroPostoLista, function (p) { return p.cpf + '|' + p.posto_id; },
+      function (p) { return { militar: militar(p), posto: p.posto || '' }; });
     /* a Central sem Cabo de Dia (só para quem administra): uma linha, com os horários quando não é o dia todo */
     if (admin && cat.semCaboDia) (postos || []).forEach(function (po) {
       exibidas(po, true).antes.forEach(function (x) {

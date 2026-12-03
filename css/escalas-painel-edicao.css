@@ -43,7 +43,8 @@
 }
 
 /* o nome da função e o título da caixa, clicáveis na Escala: o botão discreto em volta dos rótulos, com a cor e a letra
-   deles (no nome da função, o Como foi escolhido, para todos; no título, o menu da caixa, para quem edita o dia) */
+   deles (no nome da função, o Como foi escolhido, para quem só vê; para quem edita o dia, o menu do nome da função, com o
+   Adicionar mais um e o Como foi escolhido; no título, o menu da caixa, para quem edita o dia) */
 .escala-como-rotulo,
 .escala-funcao-menu-botao {
   flex-direction: column;
@@ -119,6 +120,7 @@
   }
 }
 
+.escala-edicao-funcao > .escala-funcao-menu > .escala-funcao-menu-botao,
 .escala-edicao-funcao > .escala-como-rotulo {
   justify-content: center;
   width: 100%;

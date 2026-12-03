@@ -6450,6 +6450,21 @@
     <div class="escala-distribuicao-aviso escala-posto-nota"></div>
   </template>
 
+  <!-- o nome da função na lista do painel do dia, para quem edita o dia (escalas-painel-editar.js › menuNoNome): o clique
+       abre embaixo o Adicionar mais um (o #tpl-escala-mais-um, posto antes do traço pelo JS) e o Como foi escolhido; a
+       dica diz o que o menu tem (o JS) -->
+  <template id="tpl-escala-funcao-menu">
+    <div class="dropdown escala-funcao-menu">
+      <button type="button" class="botao-discreto escala-funcao-menu-botao"></button>
+      <div class="dropdown-menu">
+        <div class="dropdown-divisor escala-funcao-menu-traco"></div>
+        <button type="button" class="dropdown-item escala-como-item" data-dica="">
+          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-distribuicao"/></svg><span>Como foi escolhido</span>
+        </button>
+      </div>
+    </div>
+  </template>
+
   <!-- o nome do título de uma caixa do painel do dia que tem ação, para quem edita (escalas-painel.js › menuNoTitulo): o
        .rotulo-secao vai para dentro do botão, antes do lápis (o sinal de que ali abre um menu, como o das linhas), e o
        clique abre embaixo os itens dela (o nome abre o menu do que é dele): no posto, as partes do #tpl-escala-posto-menu;
@@ -6565,6 +6580,14 @@
 
   <!-- quem mudou de dia, no lugar do ícone de origem (o painel, o modo Dia, a Minha escala e as grades): a dica diz de
        onde o serviço veio ("Mudou de dia: veio de 12/11") ou, na linha riscada, para onde foi -->
+  <!-- o ícone de origem da linha do painel do dia (escalas-painel.js › iconeDaLinha): o span recebe a dica do porquê (na
+       Escala, escalas-celula-dica.js › icone); o desenho vem do JS -->
+  <template id="tpl-escala-origem-icone">
+    <span class="escala-origem-icone">
+      <svg class="icone" width="13" height="13" aria-hidden="true"><use href="icones/todos.svg#icone-origem-base"/></svg>
+    </span>
+  </template>
+
   <template id="tpl-escala-mudanca-icone">
     <span class="escala-mudanca-icone">
       <svg class="icone" width="13" height="13" aria-hidden="true"><use href="icones/todos.svg#icone-origem-mudanca"/></svg>

@@ -268,11 +268,12 @@
   color: var(--alerta);
 }
 
-/* ícone de regra (exclusivo/proibido), de outra unidade e da mudança de dia na tira de ícones — o span recebe a dica
-   (data-dica) */
+/* ícone de regra (exclusivo/proibido), de outra unidade, da mudança de dia e de origem na tira de ícones — o span recebe a
+   dica (data-dica) */
 .escala-distribuicao-regra,
 .escala-distribuicao-outra-unidade,
-.escala-mudanca-icone {
+.escala-mudanca-icone,
+.escala-origem-icone {
   display: inline-flex;
   align-items: center;
 }
