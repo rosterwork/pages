@@ -1351,6 +1351,7 @@
     /* o nome da função: o clique abre o Como foi escolhido, para todos (a escala gravada; na comparação, não; a busca
        pelos nomes guardados dos lugares, o título com o nome da tela). O Adicionar mais um fica no menu do título do posto */
     var elFuncao = grupo.el.querySelector('.escala-edicao-funcao');
+    var condutor = rotulos.length > 1 ? rotulos[1] : null;
     var como = (RosterWork.escalasPainelComo && !ctx.comparar && !ctx.consulta)
       ? { unidadeId: ctx.unidadeId, iso: ctx.iso, posto: posto.nome, rotulos: rotulos,
           funcoes: f.partes ? partes.map(function (pt) { return pt.nome; }) : rotulos } : null;
