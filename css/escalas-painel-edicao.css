@@ -4,7 +4,7 @@
    militar, a pergunta de mudar de ciclo da aba Ciclo e a folga no
    dia (escalas-painel-editar.js, -linha.js, -quem.js,
    -adicionar.js, -remover.js, -continuos.js e -militar.js). A
-   sub-tela e as caixas de pergunta, a pergunta embaixo da linha, o
+   sub-tela e as caixas de pergunta, a pergunta única, o
    horário em campos, a régua, as notas, o selo, as opções e o campo
    de militar são dos componentes geral-subtela, geral-painel,
    geral-horario, geral-nota, geral-selo, geral-opcao e
@@ -538,8 +538,8 @@
   justify-self: end;
 }
 
-/* as perguntas do cartão, logo embaixo da linha e sem caixa (a moldura já é a caixa): o número vem do contador das
-   sub-telas, que recomeça em cada cartão e só conta as perguntas à vista; com uma pergunta só, sem número */
+/* as perguntas do cartão, sem caixa (a moldura já é a caixa; na caixa 2, separadas pelo traço do menu): o número vem do
+   contador das sub-telas, que recomeça em cada cartão e só conta as perguntas à vista; com uma pergunta só, sem número */
 .escala-linha-corpo {
   display: flex;
   flex-direction: column;
@@ -580,7 +580,7 @@
 }
 
 /* o Motivo da folga (molde tpl-escala-folga-motivo), embaixo das respostas do banco de horas: um respiro depois delas
-   (na pergunta embaixo da linha, nas sub-telas e na célula da grade) */
+   (nas sub-telas e na caixa 2 da célula e do menu da linha) */
 .escala-folga-motivo {
   padding-top: 4px;
 }

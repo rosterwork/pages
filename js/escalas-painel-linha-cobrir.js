@@ -1,7 +1,7 @@
 /* ============================================================
    ESCALAS — o Quem cobre da vaga sem ninguém (o Pôr um militar aqui
-   do menu da linha; só admin), dentro do cartão embaixo da linha
-   (escalas-painel-linha.js). Cada pergunta numa caixa numerada, só
+   do menu da linha; só admin), dentro do cartão ao lado do menu da
+   linha (escalas-painel-linha.js). Cada pergunta numa caixa numerada, só
    as que valem e sem nada marcado:
    - a Unidade (as que têm alguém que pode, a do painel primeiro) e o
      Militar, só daquela unidade (escalas-painel-quem.js › itensCobrir:

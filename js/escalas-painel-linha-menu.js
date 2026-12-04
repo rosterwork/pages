@@ -501,7 +501,7 @@
     /* o menu das funções aberto guarda o que foi respondido (a lista se refaz pelo item escolhido) */
     if (RosterWork.escalasPainelAoLado) RosterWork.escalasPainelAoLado.fechar('guardar');
     if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
-    /* a pergunta do Remover da guarnição aberta em outra linha fica respondida */
+    /* a pergunta das guarnições que ficou aberta (na caixa 2) fica respondida */
     if (RosterWork.escalasPainelCiclo && RosterWork.escalasPainelCiclo.fecharPergunta) RosterWork.escalasPainelCiclo.fecharPergunta('guardar');
     ACOES[acao](cfg, opcoes || null);
   }

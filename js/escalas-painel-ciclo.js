@@ -275,9 +275,8 @@
     return (dd.ultimo_servico || []).filter(function (x) { return x.cpf === cpf; })[0] || null;
   }
 
-  /* a pergunta sai: 'largar', sem mudar o rascunho (o Cancelar já voltou); 'guardar', a resposta fica; 'desistir' (o X e
-     o Esc da caixa da célula), como o Cancelar: o rascunho volta ao que era; sem modo, também a lista se refaz, já com a
-     saída */
+  /* a pergunta sai: 'largar', sem mudar o rascunho (depois de salvar ou descartar); 'guardar', a resposta fica;
+     'desistir' (o X e o Esc da caixa 2): o rascunho volta ao que era; sem modo, também a lista se refaz, já com a saída */
   function fecharPergunta(modo) {
     var p = pergunta;
     pergunta = null;

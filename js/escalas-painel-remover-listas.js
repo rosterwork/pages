@@ -100,7 +100,7 @@
     return el;
   }
 
-  /* o Horário da folga (o Dar folga neste dia, na caixa da célula e na pergunta embaixo da linha do painel), no fim de
+  /* o Horário da folga (o Dar folga neste dia, na caixa 2 da célula e na do menu da linha do painel), no fim de
      onde: os dois campos, com o horário de agora (periodo) e só as horas do serviço dele (servico, { hi, hf }), vermelhos
      com o horário errado; aoMudar(periodo novo) a cada campo */
   function campoHorario(onde, servico, periodo, aoMudar) {
