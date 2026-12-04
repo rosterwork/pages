@@ -292,7 +292,7 @@
   /* o lápis: o menu com o nome e o dia */
   function lapis(m) {
     var dd = RW.tpl('tpl-escala-sobreaviso-opcoes');
-    dd.querySelector('.escala-edicao-opcoes-titulo').textContent = msg().menuTitulo(nomeDe(m), diaMes(dia.iso));
+    dd.querySelector('.escala-edicao-opcoes-titulo').textContent = msg().menuTitulo(nomeDe(m));
     Array.prototype.forEach.call(dd.querySelectorAll('[data-acao]'), function (b) {
       b.addEventListener('click', function () { fazer(b.getAttribute('data-acao'), m); });
     });

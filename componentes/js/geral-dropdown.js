@@ -7,8 +7,8 @@
    ou se o gatilho sair da tela (avisado pelo helper: fecha só ele, e
    o vigia da rolagem se desliga junto, também quando um redesenho
    tirou a lista aberta da página).
-   Menu dentro de menu (um campo de seleção no menu ao lado, como o do
-   Editar funções da Escala): abrir ou escolher no de dentro fecha só
+   Menu dentro de menu (um campo de seleção no menu ao lado, como o
+   Posto do Mudar onde fica do estagiário, na Escala): abrir ou escolher no de dentro fecha só
    ele, e o de fora fica aberto; o item com .dropdown-item--ao-lado
    (o que abre outro menu ao lado) não fecha o menu onde está; o Esc
    fecha só o de dentro.

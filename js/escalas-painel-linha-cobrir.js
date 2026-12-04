@@ -421,7 +421,7 @@
         motivo: L().motivoCobrir(api.funcaoNoPosto(linha.funcao, linha.posto), diaMes(dia)) }]);
     }
 
-    /* o que acontece, na nota do cartão: { texto, alerta } */
+    /* o que acontece, na nota do cartão: { texto, alerta, erro (o Horário que não pode entrar) } */
     function efeito() {
       if (!est.item) return null;
       var nome = nomeDe(est.item);
@@ -432,7 +432,7 @@
       }
       if (est.jeito === 'folga') {
         /* as horas em que ele já trabalha (não contam no banco) e a folga lançada que sai (as horas voltam ao banco) */
-        if (horarioErrado()) return { texto: L().folgaDuasPartes(nome), alerta: true };
+        if (horarioErrado()) return { texto: L().folgaDuasPartes(nome), erro: true };
         var p = partes(), notas = [];
         if (p.trabalho.length) notas.push(L().horasJaTrabalha(nome, H.textoPeriodos(p.trabalho.map(H.periodo))));
         var saem = [];

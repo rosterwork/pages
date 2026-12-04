@@ -1,10 +1,12 @@
 /* ============================================================
    ESCALAS — o menu ao lado do menu da linha do Dia (só admin)
-   O Editar funções (escalas-painel-funcoes.js) e o Mudar onde fica do
-   estagiário (escalas-estagio-posto.js) abrem, no clique do item do
-   menu da linha (escalas-painel-linha-menu.js), um menu ao lado dele,
-   que fica aberto. Aqui mora o abrir e o fechar dos dois, com o mesmo
-   código:
+   O Editar onde fica (escalas-painel-funcoes.js), o Mudar onde fica do
+   estagiário (escalas-estagio-posto.js), as perguntas da caixa 2 da
+   célula da grade (escalas-painel-ao-lado-caixa.js) e o cartão do Pôr
+   um militar aqui e do horário do estagiário (escalas-painel-linha.js)
+   abrem, no clique do item do menu da linha
+   (escalas-painel-linha-menu.js), ao lado dele, que fica aberto. Aqui
+   mora o abrir e o fechar de todos, com o mesmo código:
    - no computador, colado no menu da linha (cobre 4px da borda), com a
      primeira pergunta na altura do item, pelo geral-flutuante (à
      esquerda sem espaço); no celular, embaixo do item, dentro do menu
@@ -15,8 +17,9 @@
    - fecha pelo clique fora, guardando (com mudança, o clique só fecha,
      e o menu da linha fecha junto: o rodapé largo fecha e faz; enquanto
      o banco confere, o clique espera; no menu da linha, o item faz o
-     que é dele e o resto do clique fecha este), pelo clique de novo no
-     item e junto com o menu da linha. O X do alto (no computador) e o
+     que é dele, e o outro item que abre ao lado troca este, com o menu
+     da linha aberto: trocar; o resto do clique fecha este), pelo clique
+     de novo no item e junto com o menu da linha. O X do alto (no computador) e o
      Esc desistem: o que foi feito nele sai e o dia volta a como estava
      quando ele abriu; o X fecha também o menu da linha, e o Esc só
      este (a lista aberta de um campo fecha antes; o foco volta ao
@@ -29,12 +32,21 @@
        fica na altura do item), montar() (depois de el entrar na tela e
        o rascunho ao vivo começar), ocupado() (true enquanto o banco
        confere), esc() (true quando o Esc fechou algo de dentro dele),
-       aoFechar(modo) (antes de o rascunho ao vivo terminar) }
+       aoFechar(modo) (antes de o rascunho ao vivo terminar),
+       vivoProprio (o rascunho ao vivo é de quem abriu: aqui ele não
+       começa nem termina; aoFechar(modo) faz), podeFechar(alvo) (false:
+       a resposta pela metade, o clique fora espera), podeDesistir(alvo)
+       (false: o X, alvo, e o Esc, null, esperam) }
      fechar(modo): sem modo, a mudança fica (um passo do desfazer) e a
        lista mostra o dia como vai ficar; 'guardar', fica sem redesenhar
        (quem chama redesenha); 'largar', sai sem guardar (depois de
        salvar ou descartar); 'desistir' (o X e o Esc), o dia volta a
        como estava quando ele abriu
+     trocar(): fecha o aberto para outro item do mesmo menu da linha
+       abrir (o abrir já faz): o que foi respondido fica no rascunho, o
+       menu da linha fica, e a lista se refaz quando o de agora fecha
+       mostrando o dia ou quando o menu da linha fecha (como na caixa
+       da célula, onde a caixa 1 fica)
      abertoEm(item)
    ============================================================ */
 (function () {
@@ -44,26 +56,58 @@
 
   /* o menu aberto: { item, el, dd (o menu da linha), op, desligar, observador } */
   var aberto = null;
+  /* a troca de item no mesmo menu da linha (como na caixa da célula, onde a caixa 1 fica): a mudança do de antes fica no
+     rascunho sem refazer a lista, que se refaz quando o de agora fecha mostrando o dia ou quando o menu da linha fecha.
+     { dd, observador } */
+  var pendente = null;
 
   function ed() { return RosterWork.escalasPainelEditar.sub; }
   function celular() { return document.documentElement.hasAttribute('data-celular'); }
 
+  /* o aberto fecha para outro item do mesmo menu abrir: o que foi respondido fica, e o menu da linha também */
+  function trocar() {
+    var a = aberto;
+    if (!a) return;
+    var mudou = !!pendente || ed().vivoMudou();
+    fechar('guardar');
+    if (mudou && a.dd.isConnected) guardarPendente(a.dd);
+  }
+  function guardarPendente(dd) {
+    largarPendente();
+    var p = { dd: dd };
+    if (window.MutationObserver) {
+      p.observador = new MutationObserver(function () { if (!aberto && !dd.classList.contains('dropdown--aberto')) refazerPendente(); });
+      p.observador.observe(dd, { attributes: true, attributeFilter: ['class'] });
+    }
+    pendente = p;
+  }
+  function largarPendente() {
+    if (pendente && pendente.observador) pendente.observador.disconnect();
+    pendente = null;
+  }
+  /* a lista mostra a mudança guardada (se ainda não se refez) */
+  function refazerPendente() {
+    if (!pendente) return;
+    var dd = pendente.dd;
+    largarPendente();
+    if (dd.isConnected) ed().redesenhar();
+  }
+
   function abrir(item, el, opcoes) {
-    fechar();
-    var api = ed(), dd = item && item.closest('.dropdown'), menu = item && item.closest('.dropdown-menu');
+    trocar();
+    var api = ed(), dd = item && item.isConnected && item.closest('.dropdown'), menu = dd && item.closest('.dropdown-menu');
     if (!el || !dd || !menu || !api.livre() || api.carregando()) return false;
-    /* o cartão de outra linha aberto (o Pôr um militar aqui) fecha antes pelo clique fora dele */
-    if (RosterWork.escalasPainelLinha && RosterWork.escalasPainelLinha.aberta()) return false;
     var a = { item: item, el: el, dd: dd, op: opcoes || {} };
     aberto = a;
     item.setAttribute('aria-expanded', 'true');
     item.insertAdjacentElement('afterend', el);
-    api.comecarVivo();
+    if (!a.op.vivoProprio) api.comecarVivo();
     if (a.op.montar) a.op.montar();
-    /* o X do alto (o dele, não o do menu do horário que abre dentro): desiste e fecha também o menu da linha */
-    var x = el.querySelector('.escala-ao-lado-cabeca .escala-ao-lado-fechar');
+    /* o X do alto (o dele, não o do menu do horário que abre dentro; na caixa 2, o da caixa): desiste e fecha também o
+       menu da linha */
+    var x = el.querySelector('.escala-ao-lado-cabeca .escala-ao-lado-fechar, .caixa-flutuante-cabeca .caixa-flutuante-fechar');
     if (x) x.addEventListener('click', function () {
-      if (aberto !== a) return;
+      if (aberto !== a || !podeDesistir(a, x)) return;
       fechar('desistir');
       if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
     });
@@ -99,6 +143,13 @@
     if (RosterWork.fecharDropdowns && a.item.isConnected) RosterWork.fecharDropdowns(a.item);
     a.el.remove();
     a.item.setAttribute('aria-expanded', 'false');
+    if (!a.op.vivoProprio) terminarVivo(modo);   // senão, o rascunho é de quem abriu (aoFechar)
+    /* a mudança de um item de antes: a lista se refaz agora (se este não a refez); no desistir, o menu da linha fica, e
+       ela se refaz quando ele fechar; 'guardar' e 'largar': quem chama refaz */
+    if (modo === 'guardar' || modo === 'largar') largarPendente();
+    else if (modo !== 'desistir') refazerPendente();
+  }
+  function terminarVivo(modo) {
     var api = ed();
     if (modo === 'largar') { api.largarVivo(); return; }
     /* desistir: o rascunho volta à foto de quando ele abriu; a lista ainda mostra esse dia (ela só se refaz ao fechar
@@ -114,8 +165,8 @@
     var a = aberto, t = ev.target;
     if (!a || !t || !t.closest || !document.contains(t) || a.el.contains(t) || t.closest('.modal-veu')) return;
     var ocupado = !!(a.op.ocupado && a.op.ocupado());
-    if (a.dd.contains(t)) { if (!t.closest('.dropdown-item') && !ocupado) fechar(); return; }
-    if (ocupado) { ev.stopPropagation(); ev.preventDefault(); return; }
+    if (a.dd.contains(t)) { if (!t.closest('.dropdown-item') && !ocupado && podeFechar(a, t)) fechar(); return; }
+    if (ocupado || !podeFechar(a, t)) { ev.stopPropagation(); ev.preventDefault(); return; }
     var noRodape = !!t.closest('.rodape--largo'), mudou = ed().vivoMudou();
     fechar();
     if (!mudou || noRodape) return;
@@ -125,7 +176,7 @@
   }
 
   /* o Esc: a lista aberta de um campo fecha primeiro (geral-dropdown); depois, o que o menu tem aberto dentro dele (o
-     menu do horário do Editar funções, desistindo do horário); depois, este menu, desistindo, com o foco de volta no
+     menu do horário do Editar onde fica, desistindo do horário); depois, este menu, desistindo, com o foco de volta no
      item. O menu da linha fica (o outro Esc fecha) */
   function aoTeclar(ev) {
     var a = aberto;
@@ -134,13 +185,20 @@
     ev.stopPropagation();
     ev.preventDefault();
     if (a.op.esc && a.op.esc()) return;
+    if (!podeDesistir(a, null)) return;
     fechar('desistir');
     if (a.item.isConnected && a.dd.classList.contains('dropdown--aberto')) a.item.focus();
   }
 
+  /* a resposta pela metade segura o clique fora (a pergunta que falta fica marcada) e o erro de uma pergunta segura o X e o
+     Esc: quem abriu decide (opcoes.podeFechar e opcoes.podeDesistir) */
+  function podeFechar(a, alvo) { return !a.op.podeFechar || a.op.podeFechar(alvo); }
+  function podeDesistir(a, alvo) { return !a.op.podeDesistir || a.op.podeDesistir(alvo); }
+
   window.RosterWork.escalasPainelAoLado = {
     abrir: abrir,
     fechar: fechar,
+    trocar: trocar,
     abertoEm: function (item) { return !!aberto && aberto.item === item; }
   };
 })();

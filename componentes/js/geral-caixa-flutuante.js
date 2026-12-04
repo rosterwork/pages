@@ -43,7 +43,9 @@
    (que acompanha a rolagem e o tamanho da peça) e a animação do CSS;
    aqui, só as classes. Não cria HTML (clona os moldes do index.html).
    O dia que não muda: aviso(opcoes) abre a caixa com a nota e o Abrir o
-   painel do dia (o painel só abre por ele).
+   painel do dia (o painel só abre por ele). A caixa 2 solta: solta(el)
+   devolve a caixa 2 com o conteúdo, para a página pôr ao lado do menu
+   dela (o menu da linha do painel do dia), e trocarConteudo(caixa, el).
    API: RosterWork.caixaFlutuante.abrir(opcoes) -> caixa
         opcoes = { peca, junto (o que é marcado com ela), topo (o bloco: o topo da caixa, em px, abaixo do topo dele;
                    sem ele, o primeiro item no meio da peça), titulo (o da folha), conteudo, esperar (sem o conteúdo no
@@ -479,5 +481,25 @@
     return caixa;
   }
 
-  RW.caixaFlutuante = { abrir: abrir, aviso: aviso, aberta: function () { return !!atual; } };
+  /* a caixa 2 solta, que a página põe ao lado do menu dela (o menu da linha do painel do dia,
+     escalas-painel-ao-lado-caixa.js): o mesmo molde e o mesmo desenho da caixa 2, com o X no alto e a espera da página na
+     linha do alto; a posição, o abrir e o fechar são da página. trocarConteudo(caixa, el): o mesmo item com o conteúdo
+     novo, sem animar de novo */
+  function trocarConteudo(caixa, el) {
+    var corpo = caixa.querySelector('.caixa-flutuante-corpo');
+    corpo.textContent = '';
+    corpo.appendChild(el);
+    subirEspera(caixa, el);
+  }
+  function solta(el) {
+    var c2 = novaCaixa('');
+    if (!c2) return null;
+    c2.classList.add('caixa-flutuante--segunda');
+    c2.querySelector('.caixa-flutuante-fechar').classList.remove('oculto');
+    trocarConteudo(c2, el);
+    depois(function () { if (c2.isConnected) c2.classList.add('caixa-flutuante--aberta'); });
+    return c2;
+  }
+
+  RW.caixaFlutuante = { abrir: abrir, aviso: aviso, aberta: function () { return !!atual; }, solta: solta, trocarConteudo: trocarConteudo };
 })();

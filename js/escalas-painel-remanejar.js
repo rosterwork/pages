@@ -427,7 +427,8 @@
        primeira resposta, a resposta pela metade e a recusa do banco desligam o Salvar */
     function atualizar(manter) {
       if (!tela.isConnected) return;
-      if (manter !== true && RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
+      /* as listas abertas dos campos fecham (o menu da linha, quando a tela está ao lado dele, fica) */
+      if (manter !== true && RosterWork.fecharDropdowns) RosterWork.fecharDropdowns(tela);
       ['quem', 'servico', 'unidade', 'horario', 'troca', 'trocaCampo', 'sai', 'conferindo', 'erro'].forEach(function (k) { mostra(el[k], false); });
       [el.unidade, el.horario, el.troca, el.sai].forEach(function (c) { c.classList.remove('grupo-caixa--erro'); });
       Object.keys(ondes).forEach(function (k) { ondes[k].caixa.classList.remove('grupo-caixa--erro'); });

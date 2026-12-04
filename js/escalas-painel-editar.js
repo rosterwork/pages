@@ -766,7 +766,7 @@
 
   /* ---------- ao vivo (as sub-telas e o lápis) ---------- */
 
-  /* o lápis aberto, o menu ao lado do menu da linha (o Editar funções e o Mudar onde fica do estagiário) e as perguntas embaixo da linha (o Remover do dia e o Remover da guarnição): 'guardar' (a mudança
+  /* o lápis aberto, o menu ao lado do menu da linha (o Editar onde fica e o Mudar onde fica do estagiário) e as perguntas embaixo da linha (o Remover do dia e o Remover da guarnição): 'guardar' (a mudança
      fica, sem redesenhar a lista), 'largar' (depois de salvar ou descartar) ou sem modo (fica e a lista mostra o dia como
      vai ficar) */
   function fecharLinha(modo) {
@@ -1228,9 +1228,10 @@
 
   /* ---------- lista do dia ---------- */
 
-  /* o período cabe em alguma janela de serviço do militar? */
+  /* o período cabe em alguma janela de serviço do militar? Na colocação do administrador que acumula, as janelas
+     dele em todas as unidades (disp_acumula, do banco): ali vale só o amarelo de acumular */
   function foraDaDisponibilidade(per, m) {
-    var janelas = m.disp || [];
+    var janelas = m.disp_acumula || m.disp || [];
     if (!janelas.length) return true;
     var f = faixa(per);
     return !janelas.some(function (j) { var g = faixa(j); return f[0] >= g[0] && f[1] <= g[1]; });
@@ -1708,8 +1709,7 @@
         return;
       }
       if (linha && (funcoesDoMilitar(m.cpf).length || semFuncao.indexOf(m.cpf) >= 0)) {
-        menuNaLinha(linha, { tipo: papel ? 'papel' : 'exibida', exibida: true, nomeBloco: pecas().abreviarFuncao(f.nome), militar: m,
-          periodos: m.periodos || [] });
+        menuNaLinha(linha, { tipo: papel ? 'papel' : 'exibida', exibida: true, militar: m, periodos: m.periodos || [] });
       } else if (linha && cia && String(cia.id) !== String(ctx.unidadeId)) {
         menuNaLinha(linha, { tipo: 'companhia', militar: m, periodos: m.periodos || [], companhia: cia });
       }

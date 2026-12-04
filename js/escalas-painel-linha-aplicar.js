@@ -10,7 +10,7 @@
    - o horário nesta função, o "Ninguém" (a função fica vazia no
      horário; na função que o modelo acumula, o fixado sai e o acúmulo
      volta) e liberar (o ícone da linha);
-   - aplicarFuncoes: o menu Editar funções (escalas-painel-funcoes.js)
+   - aplicarFuncoes: o menu Editar onde fica (escalas-painel-funcoes.js)
      inteiro, dentro do aoVivo dele.
    cfg = { tipo, posto, funcao, militar, periodos } (a linha)
    ============================================================ */
@@ -124,7 +124,7 @@
   }
 
   /* ele fica fixado no lugar (o posto e a função) nas horas em que as do lugar (doLugar) cruzam as janelas, fora as que
-     ele já tem postas ali: o automático não o tira dali (o trocar e o Editar funções) */
+     ele já tem postas ali: o automático não o tira dali (o trocar e o Editar onde fica) */
   function fixarEm(cpf, posto, funcao, doLugar, janelas) {
     var api = ed(), H = api.horas, r = api.rascunho();
     janelas.forEach(function (w) {
@@ -138,7 +138,7 @@
     });
   }
 
-  /* o Editar funções (escalas-painel-funcoes.js), sobre a foto de quando o menu abriu. linhas = [{ posto, funcao, m (ele
+  /* o Editar onde fica (escalas-painel-funcoes.js), sobre a foto de quando o menu abriu. linhas = [{ posto, funcao, m (ele
      na lista do dia; nada na adicionada agora), original, periodos, marcada }]; papel = ele tem o Chefe de Socorro ou o
      Oficial de Área (vai com ele). A desmarcada, ele deixa (o Remover desta função); a de horário mudado, o Mudar o
      horário nesta função; a adicionada, ele entra nas horas dela sem tirar ninguém (onde já há gente, a mais; só a

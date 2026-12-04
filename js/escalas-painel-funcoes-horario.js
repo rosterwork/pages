@@ -1,6 +1,6 @@
 /* ============================================================
-   ESCALAS — o menu do horário de uma função do Editar funções
-   O clique no horário de uma função do menu Editar funções
+   ESCALAS — o menu do horário de uma função do Editar onde fica
+   O clique no horário de uma função do menu Editar onde fica
    (escalas-painel-funcoes.js) abre este menu ao lado dele (do lado
    oposto ao do menu da linha, ou ao da caixa 1 da célula: à esquerda
    quando o das funções abriu à esquerda; do outro lado sem espaço; no

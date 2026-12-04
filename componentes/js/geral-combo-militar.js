@@ -133,7 +133,8 @@
       mostrarIcone(m);
       if (opcoes.limparErro) opcoes.limparErro(inp);
       mostrarTodos();   /* o filtro digitado não fica para a próxima vez que a lista abrir */
-      if (RW.fecharDropdowns) RW.fecharDropdowns();
+      /* a lista fecha; o menu de fora onde o campo mora (a caixa ao lado do menu da linha do painel do dia) fica */
+      if (RW.fecharDropdowns) RW.fecharDropdowns(dropdown && dropdown.parentNode);
       opcoes.aoEscolher(m);
     }
 

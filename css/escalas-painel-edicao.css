@@ -499,7 +499,9 @@
   flex: 1 1 100%;
 }
 
-/* ---------- a edição da linha: a moldura no lugar da linha, na coluna dela (a função continua à esquerda) ---------- */
+/* ---------- a edição da linha do Sobreaviso: a moldura no lugar da linha, na coluna dela (a função continua à
+   esquerda). O cartão da linha do Dia usa as mesmas peças, na caixa 2 ao lado do menu da linha, sem a moldura
+   (escalas-celula-editar.css) ---------- */
 .escala-linha {
   margin: 4px 0 8px;
   border: 1px solid var(--borda-forte);
@@ -536,22 +538,6 @@
   justify-self: end;
 }
 
-/* a vaga sem ninguém (o Pôr um militar aqui): sem o topo, o X no canto de cima, na linha dos rótulos Unidade e Militar
-   (o campo Militar vai até o fim), e o corpo com o mesmo espaço em cima e embaixo */
-.escala-linha--vaga {
-  position: relative;
-}
-
-.escala-linha--vaga > .escala-linha-fechar {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-}
-
-.escala-linha--vaga > .escala-linha-corpo {
-  padding-top: 12px;
-}
-
 /* as perguntas do cartão, logo embaixo da linha e sem caixa (a moldura já é a caixa): o número vem do contador das
    sub-telas, que recomeça em cada cartão e só conta as perguntas à vista; com uma pergunta só, sem número */
 .escala-linha-corpo {
@@ -572,23 +558,13 @@
   content: none;
 }
 
-/* na vaga sem ninguém, a Unidade e o Militar não têm título e não contam no número: só as outras perguntas se numeram,
-   e só quando são duas ou mais */
-.escala-linha--vaga .escala-linha-militar {
-  counter-increment: none;
-}
-
-.escala-linha--vaga > .escala-linha-corpo:not(:has(> .subtela-pergunta:not(.oculto, .escala-linha-militar) ~ .subtela-pergunta:not(.oculto, .escala-linha-militar))) > .subtela-pergunta > .rotulo-secao::before {
-  content: none;
-}
-
 /* no posto pintado pelo nível (vermelho ou amarelo, escalas-painel.css), o título das perguntas fica na cor comum */
 .escala-linha .subtela-pergunta > .rotulo-secao {
   color: var(--texto-suave);
 }
 
-/* a pergunta que falta (o clique fora do cartão, escalas-painel-linha.js › marcarFalta), sem a caixa: o título vermelho
-   e a frase vermelha embaixo dele */
+/* a pergunta que falta (o clique fora do cartão com a resposta pela metade, escalas-painel-linha.js › marcarFalta): o
+   título vermelho e a frase vermelha embaixo dele (na caixa 2, também a borda e o fundo de erro, escalas-celula-editar.css) */
 .escala-linha-corpo > .grupo-caixa--erro > .rotulo-secao {
   color: var(--erro);
 }
@@ -798,14 +774,14 @@
   text-align: left;
 }
 
-/* o selo Sai ao lado do lugar desmarcado do Onde ele já está (de onde quem entra sai, e no Editar funções, a função que
-   ele deixa); nas outras perguntas, nunca */
+/* o selo Sai ao lado do lugar desmarcado do Onde ele já está (de onde quem entra sai, e no Editar onde fica, a função
+   que era dele e que ele deixa); nas outras perguntas, nunca */
 .escala-marcar .escala-marcar-sai {
   display: none;
 }
 
 .escala-linha-deixa-lista .escala-marcar[aria-checked="false"] .escala-marcar-sai,
-.escala-funcoes-lista .escala-marcar[aria-checked="false"] .escala-marcar-sai {
+.escala-funcoes-item--dele .escala-marcar[aria-checked="false"] .escala-marcar-sai {
   display: inline-flex;
 }
 
@@ -815,7 +791,7 @@
   color: var(--texto-forte);
 }
 
-/* ---------- os menus ao lado do menu da linha (escalas-painel-ao-lado.js): o Editar funções (escalas-painel-funcoes.js
+/* ---------- os menus ao lado do menu da linha (escalas-painel-ao-lado.js): o Editar onde fica (escalas-painel-funcoes.js
    e -funcoes-horario.js) e o Mudar onde fica do estagiário (escalas-estagio-posto.js) ---------- */
 /* o menu das funções e o do Mudar onde fica (ao lado do menu da linha) e o do horário de uma função (ao lado do das
    funções): o visual dos menus, colados no de fora (cobrem 4px da borda); a posição e a altura máxima vêm do
@@ -836,7 +812,7 @@
   cursor: default;
 }
 
-/* os nomes longos vão abreviados ("Central · Rádio Op."), e a linha mais longa cabe ao lado do horário */
+/* os nomes longos vão abreviados ("Rádio Op.", "Central · Rádio Op."), e a linha mais longa cabe ao lado do horário */
 .escala-funcoes,
 .escala-onde-estagio {
   width: 300px;
@@ -857,32 +833,29 @@
   flex: 1;
 }
 
+/* a caixa 2 da célula ao lado do menu da linha (as perguntas da grade, escalas-painel-ao-lado-caixa.js, e o cartão da
+   linha): ela mora dentro do menu da linha, que não quebra o texto e fica na linha clicável; dentro dela, o texto quebra
+   e o cursor é o comum */
+.escala-edicao-opcoes-menu .caixa-flutuante {
+  white-space: normal;
+  cursor: default;
+}
+
+/* o menu da linha rola só para baixo: a dica escondida do ícone do painel passa da borda direita e criaria a barra para
+   o lado */
+.escala-edicao-opcoes-menu {
+  overflow-x: hidden;
+}
+
 /* o item que abre o menu ao lado e a função com o menu do horário aberto ficam cinza, como o item escolhido */
 .escala-edicao-opcoes-menu .dropdown-item--ao-lado[aria-expanded="true"],
 .escala-funcoes-linha:has(.escala-funcoes-hora[aria-expanded="true"]) {
   background-color: var(--fundo-medio);
 }
 
-/* os campos Posto e Função (escalasPainelQuem.onde), na largura do menu */
-.escala-funcoes-campos,
+/* o Horário do menu do horário, na largura do menu */
 .escala-funcoes-horario-periodos {
   padding: 4px 8px;
-}
-
-/* as listas dos campos na largura do campo, como a do campo de seleção (geral-campo.css); o nome longo quebra a linha */
-.escala-funcoes .escala-onde .dropdown-menu {
-  width: var(--flutuante-w);
-  min-width: 0;
-}
-
-.escala-funcoes .escala-onde .dropdown-item {
-  white-space: normal;
-}
-
-/* a lista da Função não corta o que passa da borda: a dica da função que ele já tem aparece inteira, também na lista de
-   uma linha só (a lista é curta, as funções de um posto) */
-.escala-funcoes .escala-onde-funcao .dropdown-menu {
-  overflow: visible;
 }
 
 /* a função que ele já tem: clara, sem o clique e sem o cinza do mouse; o mouse por cima mostra a dica */
@@ -1026,14 +999,6 @@
     min-height: var(--toque-altura-celular);
   }
 
-  /* na vaga sem ninguém, o X no canto de cima fica do tamanho do computador (crescido, cobriria o campo Militar); o
-     toque é a área de 44 do botão discreto */
-  html[data-celular] .escala-linha--vaga > .escala-linha-fechar {
-    position: absolute;
-    min-width: 0;
-    min-height: 0;
-  }
-
   /* o menu da linha: a linha na altura do dedo (ela inteira abre o menu) e o lápis com a área de toque */
   html[data-celular] .escala-edicao-linha--menu {
     min-height: var(--toque-altura-celular);
@@ -1071,9 +1036,26 @@
     box-shadow: none;
   }
 
+  /* a caixa 2 da célula no menu da linha: embaixo do item, recuada com a linha-guia, como o menu das funções */
+  html[data-celular] .escala-edicao-opcoes-menu .caixa-flutuante {
+    width: auto;
+    min-width: 0;
+    margin-left: 16px;
+    padding: 0 0 0 8px;
+    overflow: visible;
+    border: none;
+    border-left: 1px solid var(--borda);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    opacity: 1;
+    transform: none;
+  }
+
   /* no celular, eles abrem embaixo do item: sem a setinha e sem o X (o menu fecha pelo toque fora) */
   html[data-celular] .painel-lateral .dropdown-item--ao-lado .escala-edicao-opcoes-seta,
-  html[data-celular] .escala-ao-lado-fechar {
+  html[data-celular] .escala-ao-lado-fechar,
+  html[data-celular] .escala-edicao-opcoes-menu .caixa-flutuante .caixa-flutuante-fechar {
     display: none;
   }
 

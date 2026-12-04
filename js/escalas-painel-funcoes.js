@@ -1,35 +1,39 @@
 /* ============================================================
-   ESCALAS — o Editar funções do menu da linha do Dia (só admin)
-   O item Editar funções do menu da linha (o militar numa função, o
+   ESCALAS — o Editar onde fica do menu da linha do Dia (só admin)
+   O item Editar onde fica do menu da linha (o militar numa função, o
    Chefe de Socorro e o Oficial de Área na cadeira deles e o Sem
    função; e toda outra linha de militar de serviço, os blocos só para
    ver e o nome na célula, sempre no alto do menu, na parte do lugar;
    escalas-painel-linha-menu.js) abre, no clique, este
-   menu ao lado do menu da linha, que fica aberto, com a linha dos
-   campos na altura do item (no celular, embaixo do item, dentro do
+   menu ao lado do menu da linha, que fica aberto, com a linha do alto
+   na altura do item (no celular, embaixo do item, dentro do
    menu); no nome da célula da grade, o mesmo menu na caixa 2
-   (escalas-celula-editar-acoes.js, pelo naCaixa):
-   - Adicionar função: os campos Posto e Função
-     (escalasPainelQuem.onde), sempre vazios; a lista da Função só com
-     o nome de cada uma (sem quem já está nela). Escolhidos
-     os dois, o banco confere se ele pode (escala_dia_disponiveis, com
-     os pontinhos no campo Função): se pode, a função entra marcada na
-     lista, nas horas em que ele está sem função (sem nenhuma, no
-     serviço todo), e os campos voltam vazios; se não pode, o motivo
-     fica em vermelho embaixo dos campos e nada entra. A função que ele
-     já tem fica clara na lista, sem o clique, com a dica;
-   - Onde ele já está: cada função dele com a caixa de marcar (todas
-     marcadas ao abrir) e o horário, que abre o menu do horário dela
-     (escalas-painel-funcoes-horario.js). A desmarcada leva o selo Sai e
-     o aviso do posto que fica abaixo do mínimo sem ele; a adicionada
-     agora, desmarcada, some. As funções especiais (o Chefe de Socorro
-     e o Oficial de Área do posto dele e o Cabo de Dia, que a Central
-     exibe) vêm com a caixa marcada e travada, com a dica do porquê, e o
+   (escalas-celula-editar-acoes.js, pelo naCaixa). Todas as funções
+   que dá para escolher, em grupos, cada uma com a caixa de marcar
+   (o título do primeiro grupo vai na linha do alto, ao lado do X):
+   - Funções especiais, no alto: as dele (o Chefe de Socorro e o
+     Oficial de Área do posto dele e o Cabo de Dia, que a Central
+     exibe), com a caixa marcada e travada, a dica do porquê e o
      horário travado: não saem por aqui (o Cabo de Dia não conta como
-     função: ele continua no posto dele); no fim, o Efetivo da viatura
-     para onde vão as horas que o Condutor deixa e o Sem função, as
-     horas do serviço sem nenhuma função, que acompanham cada mudança.
-   Adicionar nunca tira ninguém: na função de um lugar já ocupada, os
+     função: ele continua no posto dele);
+   - um grupo por posto, na ordem do painel, com as funções dele (as
+     mesmas do Pôr um militar aqui: sem o Chefe de Socorro e o Oficial
+     de Área; a vaga nova, quando o posto ainda cabe gente), cada uma
+     só com o nome. Onde ele já está, marcada e com o horário, que abre
+     o menu do horário dela (escalas-painel-funcoes-horario.js); a
+     mesma função em dois horários, com alguém no meio, vem duas vezes.
+     As outras, desmarcadas e sem horário: marcada uma delas, o banco
+     confere se ele pode (escala_dia_disponiveis, com os pontinhos no
+     lugar do horário); se pode, ela fica marcada nas horas em que ele
+     está sem função (sem nenhuma, no serviço todo); se não pode, volta
+     desmarcada, com o motivo em vermelho embaixo dela. A que era dele,
+     desmarcada, leva o selo Sai e o aviso do posto que fica abaixo do
+     mínimo sem ele; a marcada agora, desmarcada, volta a ser só uma
+     escolha;
+   - no fim, depois do traço, o Efetivo da viatura para onde vão as
+     horas que o Condutor deixa e o Sem função, as horas do serviço
+     sem nenhuma função, que acompanham cada mudança.
+   Marcar nunca tira ninguém: na função de um lugar já ocupada, os
    dois ficam. Cada mudança entra no rascunho ao vivo
    (escalas-painel-editar.js › aoVivo; o que ela faz,
    escalas-painel-linha-aplicar.js › aplicarFuncoes). O abrir e o
@@ -39,7 +43,7 @@
    estagiário); ao fechar, o horário que se cruzava volta ao último
    que valia.
    API: RosterWork.escalasPainelFuncoes.abrir(cfg, item) (cfg = o da
-   linha, item = o Editar funções); o fechar é o do menu ao lado
+   linha, item = o Editar onde fica); o fechar é o do menu ao lado
    (RosterWork.escalasPainelAoLado.fechar). naCaixa(cfg) devolve o
    mesmo menu para a caixa 2 da célula, que começa o rascunho ao vivo
    antes: { el, montar() (depois de el entrar na caixa), ocupado(),
@@ -53,11 +57,11 @@
 
   /* Chefe de Socorro e Oficial de Área: a função especial vai sempre com quem a tem (a caixa marcada e travada) */
   var PAPEL = /^(chefe de socorro|oficial de área)$/i;
-  /* no Onde ele já está, as funções especiais vêm no alto, na ordem do bloco, e as outras depois */
+  /* as Funções especiais, na ordem do bloco */
   var ORDEM_ESPECIAL = [/^oficial de área$/i, /^chefe de socorro$/i, /^cabo de dia$/i];
 
-  /* o menu aberto: { cfg, item, el, cpf, nome, linhas, servico, pedido, naoPode, conferindo, campos, derivadas (as linhas
-     só para ver do fim da lista) } */
+  /* o menu aberto: { cfg, item, el, cpf, nome, grupos (os da lista: { especial, titulo, linhas }), linhas (as de todos
+     os grupos), servico, pedido, conferindo, derivadas (as linhas só para ver do fim da lista) } */
   var aberto = null;
 
   function ed() { return RosterWork.escalasPainelEditar.sub; }
@@ -148,11 +152,11 @@
 
   /* ---------- o rascunho ---------- */
 
-  /* o menu de agora vai ao rascunho (a foto de quando abriu e as funções como estão); com horários que se cruzam, a
-     função fica no último horário que valia e o Salvar espera */
+  /* o menu de agora vai ao rascunho (a foto de quando abriu e as funções como estão; a que nunca foi dele e está
+     desmarcada não vai); com horários que se cruzam, a função fica no último horário que valia e o Salvar espera */
   function aplicar(a) {
     var travado = a.linhas.some(function (l) { return l.marcada && !l.fixa && sobrepostos(l.periodos); });
-    var linhas = a.linhas.filter(function (l) { return !l.fixa; }).map(function (l) {
+    var linhas = a.linhas.filter(function (l) { return !l.fixa && (l.m || l.marcada); }).map(function (l) {
       return { posto: l.posto, funcao: l.funcao, m: l.m, original: l.original.map(copiar), periodos: l.valido.map(copiar), marcada: l.marcada };
     });
     var papel = a.linhas.some(function (l) { return l.fixa && !l.exibida; });
@@ -179,12 +183,14 @@
     periodos.forEach(function (p) { var h = P().hora(p); if (h) botao.appendChild(h); });
   }
 
-  /* uma função dele: a caixa de marcar (o molde tpl-escala-marcar, pelo escalasPainelQuem.marcar) e o horário. A função
-     especial (l.fixa), marcada e travada, com a dica do porquê, e o horário travado */
+  /* uma função: a caixa de marcar (o molde tpl-escala-marcar, pelo escalasPainelQuem.marcar), só com o nome (o posto é o
+     título do grupo), e o horário (vazio na que ele não tem). A função especial (l.fixa), "Chef. Soc. da ABTR-14462",
+     marcada e travada, com a dica do porquê, e o horário travado; o selo Sai só na que era dele */
   function montarLinha(a, l) {
     var it = RosterWork.tpl('tpl-escala-funcoes-linha');
     if (!it) return null;
-    var texto = l.exibida ? P().abreviarFuncao(l.funcao) : lugarCurto(l.posto, P().rotuloDaFuncao(l.posto, l.funcao, a.cpf));
+    var texto = l.exibida ? P().abreviarFuncao(l.funcao)
+      : l.fixa ? ed().funcaoNoPosto(l.funcao, l.posto, a.cpf, true) : P().abreviarFuncao(P().rotuloDaFuncao(l.posto, l.funcao, a.cpf));
     var dica = !l.fixa ? null : /^cabo de dia$/i.test(l.funcao) ? L().funcoesEspecialCabo : L().funcoesEspecialMaisAntigo;
     Q().marcar(it.querySelector('.escala-funcoes-caixa'), [{ texto: texto, marcado: l.marcada, desligado: !!l.fixa, dica: dica }], function (marcados) {
       marcar(a, l, marcados.length > 0);
@@ -197,6 +203,7 @@
     if (muda) hora.setAttribute('data-dica', L().funcoesHorarioDica);
     hora.disabled = !muda;
     if (l.fixa) it.classList.add('escala-funcoes-item--travada');
+    if (l.m) it.classList.add('escala-funcoes-item--dele');
     hora.addEventListener('click', function () { abrirHorario(a, l); });
     l.el = it;
     return it;
@@ -211,23 +218,43 @@
     return it;
   }
 
-  /* o aviso do mínimo embaixo de cada função desmarcada (um por posto, na primeira dele) */
+  /* embaixo de cada função: o motivo de ele não poder na que foi marcada, em vermelho, ou o aviso do mínimo na que era
+     dele e ficou desmarcada (um por posto, na primeira dele) */
   function pintarAvisos(a) {
     var feitos = {};
     a.linhas.forEach(function (l) {
       if (!l.el || l.fixa) return;
-      var caixa = l.el.querySelector('.escala-funcoes-aviso'), texto = '';
+      var caixa = l.el.querySelector('.escala-funcoes-aviso'), texto = l.naoPode || '';
       var chave = l.posto.tipo + ':' + l.posto.id;
-      if (!l.marcada && l.m && !feitos[chave]) {
+      if (!texto && !l.marcada && l.m && !feitos[chave]) {
         texto = avisoMinimo(a, l, faixas(l.original));
         if (texto) feitos[chave] = true;
       }
       caixa.textContent = texto;
       caixa.classList.toggle('oculto', !texto);
+      caixa.classList.toggle('escala-funcoes-aviso--erro', !!l.naoPode);
+      caixa.classList.toggle('escala-funcoes-aviso--alerta', !l.naoPode);
     });
   }
 
-  /* o fim da lista: o Efetivo do Condutor e o Sem função, refeitos a cada mudança de horas */
+  /* o traço e o título de um grupo depois do primeiro; sem título, só o traço (antes das linhas só para ver) */
+  function traco(titulo) {
+    var it = RosterWork.tpl('tpl-escala-funcoes-grupo');
+    if (!it) return null;
+    var t = it.querySelector('.escala-funcoes-grupo-titulo');
+    t.textContent = titulo || '';
+    t.classList.toggle('oculto', !titulo);
+    return it;
+  }
+
+  /* o título do primeiro grupo, na linha do alto, ao lado do X: o das Funções especiais (fixo) ou o nome do posto */
+  function tituloDoAlto(a) {
+    var g = a.grupos[0], cab = a.el.querySelector('.escala-ao-lado-cabeca');
+    cab.querySelector('.escala-funcoes-titulo-especiais').classList.toggle('oculto', !(g && g.especial));
+    cab.querySelector('.escala-funcoes-titulo-posto').textContent = g && !g.especial ? g.titulo : '';
+  }
+
+  /* o fim da lista, depois do traço: o Efetivo do Condutor e o Sem função, refeitos a cada mudança de horas */
   function desenharDerivadas(a) {
     var H = ed().horas, lista = a.el.querySelector('.escala-funcoes-lista');
     a.derivadas.forEach(function (e) { e.remove(); });
@@ -241,57 +268,45 @@
       var it = montarFixa(msg().semFuncaoRotulo, sem.map(H.periodo));
       if (it) { it.classList.add('escala-funcoes-fixa--sem'); a.derivadas.push(it); }
     }
+    if (a.derivadas.length && a.grupos.length) {
+      var t = traco('');
+      if (t) a.derivadas.unshift(t);
+    }
     a.derivadas.forEach(function (e) { lista.appendChild(e); });
     pintarAvisos(a);
   }
 
-  /* a lista inteira (a marca de uma função mudou ou entrou outra); o menu do horário aberto fecha */
+  /* a lista inteira (a marca de uma função mudou); o menu do horário aberto fecha */
   function desenhar(a) {
     if (FH()) FH().fechar();
     var foco = focoNaLista(a);
     var lista = a.el.querySelector('.escala-funcoes-lista');
     lista.textContent = '';
     a.derivadas = [];
-    a.linhas.forEach(function (l) {
-      var it = montarLinha(a, l);
-      if (it) lista.appendChild(it);
+    a.grupos.forEach(function (g, i) {
+      var t = i ? traco(g.titulo) : null;
+      if (t) lista.appendChild(t);
+      g.linhas.forEach(function (l) {
+        var it = montarLinha(a, l);
+        if (it) lista.appendChild(it);
+      });
     });
     desenharDerivadas(a);
     voltarFoco(foco);
   }
 
-  /* o motivo de quem não pode na função escolhida, embaixo dos campos */
-  function desenharNaoPode(a) {
-    var c = a.el.querySelector('.escala-funcoes-nao-pode');
-    c.textContent = a.naoPode;
-    c.classList.toggle('oculto', !a.naoPode);
-  }
-
   /* ---------- as escolhas ---------- */
 
-  /* a caixa de uma função: desmarcada, ele sai dela (a adicionada agora some da lista); marcada de novo, ele volta */
+  /* a caixa de uma função: desmarcada, ele sai dela (a marcada agora volta a ser só uma escolha, sem horário); marcada
+     de novo, a que era dele volta; a que não era, o banco confere antes */
   function marcar(a, l, sim) {
     if (aberto !== a) return;
+    l.naoPode = '';
+    if (sim && !l.m) { conferir(a, l); return; }
     l.marcada = sim;
-    if (!sim && !l.m) a.linhas.splice(a.linhas.indexOf(l), 1);
+    if (!sim && !l.m) { l.periodos = []; l.valido = []; }
     aplicar(a);
     desenhar(a);
-  }
-
-  /* a dica da função que ele já tem (as da lista Onde ele já está, marcadas ou não): ela fica clara na lista da Função */
-  function jaEsta(a, posto, nomeFuncao) {
-    var tem = a.linhas.some(function (l) { return mesmoPosto(l.posto, posto) && l.funcao === nomeFuncao; });
-    return tem ? L().funcoesJaEsta(a.nome) : '';
-  }
-
-  /* os campos Posto e Função, vazios */
-  function montarCampos(a) {
-    a.campos = Q().onde(a.el.querySelector('.escala-funcoes-campos'), {
-      postos: (ed().dados() || {}).postos || [],
-      curto: true,
-      jaEsta: function (posto, nomeFuncao) { return jaEsta(a, posto, nomeFuncao); },
-      aoMudar: function (posto, funcao) { escolher(a, posto, funcao); }
-    });
   }
 
   /* a vaga no formato da leitura de quem pode entrar (escala_dia_disponiveis): ninguém sai */
@@ -300,33 +315,36 @@
       funcao: funcao, periodos: periodos.map(copiar), cpf: null };
   }
 
-  /* o posto e a função escolhidos (a que ele já tem não se escolhe): o banco confere se ele pode */
-  function escolher(a, posto, funcao) {
-    if (aberto !== a) return;
-    a.naoPode = '';
-    desenharNaoPode(a);
-    if (!posto || !funcao) return;
+  /* a função que não era dele, marcada: o banco confere se ele pode, nas horas em que ele está sem função (sem nenhuma,
+     no serviço todo), com os pontinhos no lugar do horário; se pode, ela fica marcada; se não, volta desmarcada, com o
+     motivo embaixo */
+  function conferir(a, l) {
     var api = ed();
     var periodos = horasNovas(a), meu = ++a.pedido;
-    var botao = a.el.querySelector('.escala-onde-funcao .campo-selecao');
+    var botao = l.el && l.el.querySelector('.escala-funcoes-hora');
     var unidadeNome = (((api.dados() || {}).picker || []).filter(function (u) { return u.editando; })[0] || {}).unidade_nome || '';
     a.conferindo = true;
     if (botao) RosterWork.iniciarCarregando(botao);
-    var vaga = vagaDe(posto, funcao, periodos);
+    var vaga = vagaDe(l.posto, l.funcao, periodos);
     RosterWork.escalasDados.disponiveis(api.unidadeId(), api.iso(), api.unidadeId(), vaga).then(function (resp) {
       if (botao) RosterWork.pararCarregando(botao);
       a.conferindo = false;
       if (aberto !== a || meu !== a.pedido) return;
-      if (!resp) { RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) }); return; }
+      if (!resp) {
+        RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) });
+        desenhar(a);
+        return;
+      }
       /* quem está aqui no dia, como o painel mostra (quem o rascunho pôs no dia também) */
       var item = Q().itensDaVaga(Q().comoNaTela(resp, vaga), null, unidadeNome, { soDoDia: true }).filter(function (i) { return i.cpf === a.cpf; })[0];
       if (!item || item.inativo || !item.c) {
-        a.naoPode = L().naoPodeFuncao(a.nome, (item && item.info) || '');
-        desenharNaoPode(a);
+        l.naoPode = L().naoPodeFuncao(a.nome, (item && item.info) || '');
+        desenhar(a);
         return;
       }
-      a.linhas.push({ posto: posto, funcao: funcao, m: null, original: [], periodos: periodos, valido: periodos.map(copiar), marcada: true });
-      montarCampos(a);
+      l.marcada = true;
+      l.periodos = periodos;
+      l.valido = periodos.map(copiar);
       aplicar(a);
       desenhar(a);
     });
@@ -359,49 +377,80 @@
 
   /* ---------- abrir e fechar (o menu ao lado: escalas-painel-ao-lado.js) ---------- */
 
-  /* o menu de um militar: as funções dele no dia, na ordem da lista (cada linha da lista é uma: a mesma função em dois
-     horários, com alguém no meio, vem duas vezes) e, depois, as funções especiais que a Central exibe e que não são de um
-     posto dele (o Cabo de Dia) */
+  /* as funções que dá para escolher num posto, as mesmas do Pôr um militar aqui (escalasPainelQuem.onde): sem o Chefe de
+     Socorro e o Oficial de Área; a vaga nova, quando o posto ainda cabe gente */
+  function nomesDoPosto(po) {
+    var nomes = [];
+    (po.funcoes || []).forEach(function (f) { if (!PAPEL.test(f.nome) && nomes.indexOf(f.nome) < 0) nomes.push(f.nome); });
+    var nova = po.adicionar && po.adicionar.nome_funcao;
+    if (nova && !po.cheio && nomes.indexOf(nova) < 0) nomes.push(nova);
+    return nomes;
+  }
+
+  /* o menu de um militar, em grupos: no alto, as Funções especiais (as dele e as que a Central exibe com ele, o Cabo de
+     Dia); depois, um grupo por posto, na ordem do painel, com as funções dele (cada linha da lista é uma: a mesma
+     função em dois horários, com alguém no meio, vem duas vezes) e as que ele não tem, desmarcadas */
   function novo(cfg, item) {
     var api = ed(), m = cfg && cfg.militar, el = RosterWork.tpl('tpl-escala-funcoes');
     if (!m || !el) return null;
     var mil = api.militarDoDia(m.cpf), H = api.horas;
     var servico = H.uniao(((mil && mil.janelas) || []).map(H.faixa));
-    var a = { cfg: cfg, item: item, el: el, cpf: m.cpf, nome: nomeDe(m), linhas: [], derivadas: [],
-      servico: servico.length ? servico : [[0, 1440]], pedido: 0, naoPode: '', conferindo: false };
-    api.funcoesDoMilitar(m.cpf).forEach(function (e) {
+    var a = { cfg: cfg, item: item, el: el, cpf: m.cpf, nome: nomeDe(m), grupos: [], linhas: [], derivadas: [],
+      servico: servico.length ? servico : [[0, 1440]], pedido: 0, conferindo: false };
+    var dele = api.funcoesDoMilitar(m.cpf).map(function (e) {
       var periodos = (e.periodos || []).map(copiar);
-      a.linhas.push({ posto: e.posto, funcao: e.funcao, m: e.m, original: periodos, periodos: periodos.map(copiar),
-        valido: periodos.map(copiar), marcada: true, fixa: PAPEL.test(e.funcao) });
+      return { posto: e.posto, funcao: e.funcao, m: e.m, original: periodos, periodos: periodos.map(copiar),
+        valido: periodos.map(copiar), marcada: true, fixa: PAPEL.test(e.funcao) };
     });
-    ((api.dados() || {}).postos || []).forEach(function (po) {
+    var especiais = dele.filter(function (l) { return l.fixa; });
+    var postos = (api.dados() || {}).postos || [];
+    postos.forEach(function (po) {
       (po.exibir || []).forEach(function (x) {
         var nome = P().abreviarFuncao(x.nome);
-        if (x.depois || a.linhas.some(function (l) { return P().abreviarFuncao(l.funcao) === nome; })) return;
+        if (x.depois || dele.concat(especiais).some(function (l) { return P().abreviarFuncao(l.funcao) === nome; })) return;
         (x.militares || []).forEach(function (em) {
           if (em.cpf !== m.cpf) return;
           var periodos = (em.periodos || []).map(copiar);
-          a.linhas.push({ posto: null, funcao: x.nome, m: null, original: periodos, periodos: periodos.map(copiar),
+          especiais.push({ posto: null, funcao: x.nome, m: null, original: periodos, periodos: periodos.map(copiar),
             valido: periodos.map(copiar), marcada: true, fixa: true, exibida: true });
         });
       });
     });
-    a.linhas.sort(function (x, y) { return ordemEspecial(x) - ordemEspecial(y); });
+    especiais.sort(function (x, y) { return ordemEspecial(x) - ordemEspecial(y); });
+    if (especiais.length) a.grupos.push({ especial: true, titulo: '', linhas: especiais });
+    var resto = dele.filter(function (l) { return !l.fixa; });
+    function grupoDo(po) {
+      var g = a.grupos.filter(function (x) { return !x.especial && mesmoPosto(x.posto, po); })[0];
+      if (!g) { g = { especial: false, posto: po, titulo: po.nome, linhas: [] }; a.grupos.push(g); }
+      return g;
+    }
+    postos.forEach(function (po) {
+      nomesDoPosto(po).forEach(function (nm) {
+        var minhas = resto.filter(function (l) { return mesmoPosto(l.posto, po) && l.funcao === nm; });
+        var g = grupoDo(po);
+        g.linhas = g.linhas.concat(minhas.length ? minhas : [{ posto: po, funcao: nm, m: null, original: [], periodos: [],
+          valido: [], marcada: false }]);
+        resto = resto.filter(function (l) { return minhas.indexOf(l) < 0; });
+      });
+    });
+    /* a função dele que o posto não oferece na lista fica no grupo do posto dela, no fim */
+    resto.forEach(function (l) { grupoDo(l.posto).linhas.push(l); });
+    a.grupos.forEach(function (g) { a.linhas = a.linhas.concat(g.linhas); });
     return a;
   }
 
-  /* a posição da linha no Onde ele já está: a da função especial no bloco; as outras, depois, na ordem em que vieram */
+  /* a posição nas Funções especiais: a da função no bloco */
   function ordemEspecial(l) {
-    for (var i = 0; l.fixa && i < ORDEM_ESPECIAL.length; i++) if (ORDEM_ESPECIAL[i].test(l.funcao)) return i;
+    for (var i = 0; i < ORDEM_ESPECIAL.length; i++) if (ORDEM_ESPECIAL[i].test(l.funcao)) return i;
     return ORDEM_ESPECIAL.length;
   }
 
   function abrir(cfg, item) {
     var a = item ? novo(cfg, item) : null;
     if (!a) return;
-    /* a linha dos campos na altura do item */
+    /* a linha do alto na altura do item */
     AL().abrir(item, a.el, {
-      alinhar: a.el.querySelector('.escala-funcoes-campos'),
+      alinhar: a.el.querySelector('.escala-ao-lado-cabeca'),
       montar: function () { montar(a); },
       ocupado: function () { return a.conferindo; },
       esc: function () { return escMenuHorario(); },
@@ -425,7 +474,7 @@
 
   function montar(a) {
     aberto = a;
-    montarCampos(a);
+    tituloDoAlto(a);
     desenhar(a);
   }
 

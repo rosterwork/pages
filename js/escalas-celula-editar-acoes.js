@@ -1,13 +1,15 @@
 /* ============================================================
    ESCALAS — o que cada item faz na caixa flutuante da célula da grade
    (escalas-celula-editar.js), no rascunho do Dia, com o mesmo código
-   do painel:
+   do painel (os itens do nome também abrem assim no menu da linha do
+   painel do dia, ao lado dele, a.noPainel:
+   escalas-painel-ao-lado-caixa.js):
    - na caixa 2: Mudar o horário do serviço (escalas-painel-horario-dia
      › criar), Mudar o dia do serviço (escalas-painel-mudar-dia ›
      criar), Mudar de unidade neste dia (escalas-painel-remanejar ›
-     criar, no Enviar), Editar funções (o mesmo do painel,
-     escalas-painel-funcoes › naCaixa: o Adicionar função e o Onde ele
-     já está, com o menu do horário ao lado da caixa 2; o Esc com ele
+     criar, no Enviar), Editar onde fica (o mesmo do painel,
+     escalas-painel-funcoes › naCaixa: as funções em grupos, com o menu
+     do horário ao lado da caixa 2; o Esc com ele
      aberto fecha só ele), Mudar onde fica do estagiário (o Posto,
      escalas-estagio-posto.js), Mudar o horário da folga da linha riscada (escalas-
      painel-remover-listas › horarioDaFolga), Dar folga neste dia (num
@@ -88,8 +90,9 @@
 
   /* ---------- o ao vivo (o horário, o Remover do dia, a folga e a guarnição) ---------- */
 
-  /* a resposta da caixa vai ao rascunho ao vivo; com o painel aberto no dia, a lista dele já mostra cada uma (daCelula) */
-  function vivo(a) { if (!a.vivo) { a.vivo = true; api().comecarVivo({ daCelula: true }); } }
+  /* a resposta da caixa vai ao rascunho ao vivo; com o painel aberto no dia, a lista dele já mostra cada uma (daCelula).
+     A caixa ao lado do menu da linha do painel (a.noPainel, escalas-painel-ao-lado-caixa.js): a lista se refaz só ao fechar */
+  function vivo(a) { if (!a.vivo) { a.vivo = true; api().comecarVivo({ daCelula: !a.noPainel }); } }
 
   /* quem está entrando no dia pela caixa (o Adicionar neste dia e o Adicionar estagiário: o horário na mesma caixa) */
   function entrando(a) { return !!a && (a.acao === 'neste-dia' || a.acao === 'estagiario'); }
@@ -124,7 +127,7 @@
     if (acao === 'afastamento' && RW.afastamentosCelula) RW.afastamentosCelula.fechar();
     /* o Cancelar a troca: a troca escolhida entra no rascunho das trocas, para o Salvar (o X e o Esc não cancelam) */
     if (acao === 'cancelar-troca' && RW.escalasCelulaCancelarTroca) RW.escalasCelulaCancelarTroca.fechar(a, modo);
-    /* o Editar funções: o menu do horário fecha e o horário que se cruzava volta ao último que valia */
+    /* o Editar onde fica: o menu do horário fecha e o horário que se cruzava volta ao último que valia */
     if (acao === 'funcoes' && a.funcoes) { a.funcoes.fechar(modo); a.funcoes = null; }
     if (acao === 'remover-guarnicao' || acao === 'mudar-saida' || acao === 'mudar-guarnicao' || acao === 'mudar-entrada') {
       RW.escalasPainelCiclo.fecharPergunta(modo === 'largar' || desistir ? modo : 'guardar');
@@ -139,7 +142,8 @@
     if (!tinha || !api().diaAberto()) return;   // o dia da célula, ou o do painel aberto nele
     if (modo === 'largar') { api().largarVivo(); return; }
     if (metade) api().aoVivo(null, false);
-    if ((api().terminarVivo() && modo !== 'guardar') || desistir) api().redesenhar();
+    /* no painel, a lista ainda mostra o dia de antes da caixa: o desistir não a refaz (o menu da linha fica aberto) */
+    if ((api().terminarVivo() && modo !== 'guardar') || (desistir && !a.noPainel)) api().redesenhar();
   }
 
   /* a caixa fecha (escalas-celula-editar.js › fecharTudo) */
@@ -248,7 +252,7 @@
     /* o Adicionar afastamento: o erro de uma pergunta dele segura o clique fora (afastamentos-celula.js) */
     if (a && a.acao === 'afastamento' && RW.afastamentosCelula) return RW.afastamentosCelula.podeFecharNaEscala(alvo);
     if (!a || !a.acao || !a.vivo || (alvo && alvo.closest && alvo.closest('.escala-painel-cancelar'))) return true;
-    /* o Editar funções: enquanto o banco confere a função escolhida, o clique fora espera */
+    /* o Editar onde fica: enquanto o banco confere a função marcada, o clique fora espera */
     if (a.acao === 'funcoes') return !(a.funcoes && a.funcoes.ocupado());
     if (!pelaMetade(a)) return true;
     mostrarFalta(a);
@@ -629,7 +633,7 @@
     perguntasDoPainel(botao, c, 'trazer', function (pendurar) { return R.criar({ fazer: 'trazer' }, pendurar); });
   }
 
-  /* ---------- a caixa 2 do Editar funções ---------- */
+  /* ---------- a caixa 2 do Editar onde fica ---------- */
 
   /* o mesmo menu do painel (escalas-painel-funcoes.js › naCaixa): cada mudança vai na hora ao rascunho */
   function editarFuncoes(botao, c) {
@@ -645,7 +649,7 @@
     f.montar();
   }
 
-  /* o Esc com o menu do horário do Editar funções aberto: fecha só ele (a caixa fica) */
+  /* o Esc com o menu do horário do Editar onde fica aberto: fecha só ele (a caixa fica) */
   function escDentro(c) {
     var a = c.a;
     return !!a && a.acao === 'funcoes' && !!a.funcoes && a.funcoes.esc();
@@ -763,14 +767,18 @@
   function prepararMenu(c, menu) {
     var a = c.a;
     if (!a || !menu) return;
-    var mil = api().militarDoDia(a.cpf), P = RW.escalasPainelRemover;
-    var reman = !!mil && !!P.analisarRemanejado(a.cpf);
+    sinais(menu, a.cpf, !!RW.escalasCelulaExtra && RW.escalasCelulaExtra.podeAbrir(c.dia, a.cpf));
+  }
+  /* os dois sinais, também no menu da linha do painel (escalas-painel-linha-menu.js, onde a extra muda na aba
+     Extrajornada: extraNaCaixa = false) */
+  function sinais(menu, cpf, extraNaCaixa) {
+    var mil = api().militarDoDia(cpf), P = RW.escalasPainelRemover;
+    var reman = !!mil && !!P.analisarRemanejado(cpf);
     /* quem veio de outro dia: a caixa 2 das três respostas */
-    var mud = !!mil && !reman && !!P.analisarMudanca(a.cpf);
-    var r = mil && !reman && !mud ? P.analisarDoDia({ cpf: a.cpf, periodos: mil.janelas.map(copiar) }) : null;
+    var mud = !!mil && !reman && !!P.analisarMudanca(cpf);
+    var r = mil && !reman && !mud ? P.analisarDoDia({ cpf: cpf, periodos: mil.janelas.map(copiar) }) : null;
     sinal(menu, 'remover-dia', reman || mud || (!!r && r.tipo !== 'sai' && r.tipo !== 'subtela'), !!r && r.tipo === 'subtela');
-    var caixaDaExtra = !!RW.escalasCelulaExtra && RW.escalasCelulaExtra.podeAbrir(c.dia, a.cpf);
-    sinal(menu, 'mudar-extra', caixaDaExtra, !caixaDaExtra);
+    sinal(menu, 'mudar-extra', extraNaCaixa, !extraNaCaixa);
   }
   /* o sinal à direita do item: a setinha (abre a caixa) ou o ícone do painel */
   function sinal(menu, acao, seta, painel) {
@@ -1155,7 +1163,7 @@
   }
 
   RW.escalasCelulaAcoes = {
-    fazer: fazer, menuDoPelotao: menuDoPelotao, prepararMenu: prepararMenu, chegou: chegou,
+    fazer: fazer, menuDoPelotao: menuDoPelotao, prepararMenu: prepararMenu, sinais: sinais, chegou: chegou,
     encerrar: encerrar, fechar: fechar, reporNova: reporNova, podeFechar: podeFechar, escDentro: escDentro,
     /* a página Estágios: a caixa do pelotão sem o Adicionar extra neste dia (escalas-celula-extra.js) */
     soEstagiarios: soEstagiarios,

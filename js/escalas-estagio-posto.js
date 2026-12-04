@@ -137,7 +137,7 @@
 
   /* ---------- o Mudar onde fica do estagiário no painel do dia ---------- */
 
-  /* o menu ao lado do menu da linha (escalas-painel-ao-lado.js, o mesmo do Editar funções), com o Posto e a escolha dele
+  /* o menu ao lado do menu da linha (escalas-painel-ao-lado.js, o mesmo do Editar onde fica), com o Posto e a escolha dele
      no dia, na altura do item; ao vivo no rascunho (sem nenhum posto marcado, o Salvar desliga e, ao fechar, nada muda) */
   function abrirMudar(cpf, item) {
     var dados = ed().dados(), linhas = dados && dados.estagios && dados.estagios[cpf];

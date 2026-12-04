@@ -1286,7 +1286,12 @@
         /* o rótulo do lápis para o leitor de tela (a linha do militar e a vaga) */
         editar: function (militar) { return 'Editar ' + militar; },
         editarVaga: 'Editar esta vaga',
-        /* o título de cada parte do menu (o lugar é o "Condutor da ABT-14935" de sempre) e o Ver, que troca de aba */
+        /* o título de cada parte do menu da linha: o que é da função dele e o dia dele (na vaga sem ninguém, o lugar, o
+           "Condutor da ABT-14935" de sempre) */
+        editarFuncoesDe: function (militar) { return 'Editar as funções de ' + militar; },
+        editarDiaDe: function (militar) { return 'Editar o dia de ' + militar; },
+        /* o título da caixa do nome na célula e das outras caixas do dia ("Sd. Lima no dia 21/11") e o Ver, que troca de
+           aba */
         noDia: function (militar, data) { return militar + ' no dia ' + data; },
         verFuncoesDe: function (militar) { return 'Ver as funções do ' + militar; },
         /* o Oficial de Área da companhia, no lápis da Central do pelotão */
@@ -1425,15 +1430,13 @@
           return 'O ' + militar + ' sai ' + lista('do', funcoes) + ' e fica sem função' + (periodos ? ' ' + periodos : '') + '.';
         },
         lugarSaiContinua: function (militar, funcoes, outras) { return 'O ' + militar + ' sai ' + lista('do', funcoes) + ' e continua ' + lista('no', outras) + '.'; },
-        /* Editar funções: quem não pode na função escolhida (o motivo do banco) */
+        /* Editar onde fica: quem não pode na função marcada (o motivo do banco, embaixo dela) */
         naoPodeFuncao: function (militar, motivo) { return 'O ' + militar + ' não pode nesta função.' + (motivo ? ' ' + motivo + '.' : ''); },
-        /* Editar funções: a dica da função que ele já tem na lista da Função (clara, sem o clique) e a dica do horário
-           de uma função dele, que abre o menu do horário (o nome da função está ao lado; o leitor de tela ouve o nome
-           junto) */
-        funcoesJaEsta: function (militar) { return 'O ' + militar + ' já está nesta função'; },
+        /* Editar onde fica: a dica do horário de uma função dele, que abre o menu do horário (o nome da função está ao
+           lado; o leitor de tela ouve o nome junto) */
         funcoesHorarioDica: 'Mudar o horário',
         funcoesHorario: function (funcao) { return 'Mudar o horário no ' + funcao; },
-        /* Editar funções: a dica da função especial no Onde ele já está (a caixa marcada e travada: não sai por ali) */
+        /* Editar onde fica: a dica da função especial (a caixa marcada e travada: não sai por ali) */
         funcoesEspecialMaisAntigo: 'Escolhido pelo sistema: o mais antigo de serviço',
         funcoesEspecialCabo: 'Escolhido pelo sistema: o cabo ou soldado mais antigo de serviço',
         /* Mudar o horário do serviço: o serviço dele, o que muda e o horário em que ele não está livre */
@@ -1602,17 +1605,12 @@
         },
         /* o Onde fica do dia novo: a vaga sem ninguém no horário */
         vaga: function (lugar) { return 'No ' + lugar + ', que está sem ninguém'; },
-        /* o que o banco conferiu: o dia de antes abaixo do mínimo ("o 2ºPEL", "a ABT-01") e quem assume o Chefe de Socorro
-           ou o Oficial de Área */
+        /* o que o banco conferiu: o dia de antes abaixo do mínimo ("o 2ºPEL", "a ABT-01") */
         quemUnidade: function (unidade) { return artigo(unidade) + ' ' + unidade; },
         quemPosto: function (posto, feminino) { return (feminino ? 'a ' : 'o ') + posto; },
         abaixoMinimo: function (quem, pessoas, data, minimo, dia) {
           return 'Sem ele, ' + quem + ' fica com ' + pessoas + ' em ' + data + ', abaixo do mínimo de ' + minimo
             + '. Dá para salvar, e o dia ' + dia + ' fica com o erro até alguém entrar.';
-        },
-        assumeAntes: function (data, papel, militar) { return 'Em ' + data + ', quem assume o ' + papel + ' é o ' + militar + '.'; },
-        assumeNovo: function (data, militar, papel, antigo) {
-          return 'Em ' + data + ', o ' + militar + ' é o mais antigo e assume o ' + papel + (antigo ? ', no lugar do ' + antigo : '') + '.';
         }
       },
       seletorMotivo: {
@@ -1726,7 +1724,8 @@
           missao: 'Sobreaviso, mas em missão neste dia',
           viagem: 'Sobreaviso, mas em viagem neste dia'
         },
-        menuTitulo: function (nome, dia) { return nome + ' no sobreaviso de ' + dia; },
+        /* o título do menu do lápis, no padrão do menu da linha ("Editar o dia de ...") */
+        menuTitulo: function (nome) { return 'Editar o sobreaviso de ' + nome; },
         /* a dica do cadeado de quem o administrador pôs ou mudou (o sobreaviso não guarda quem foi) */
         fixado: 'Fixado pelo adm',
         grupos: { vez: 'Na vez da fila', outros: 'Também podem', nao_podem: 'Não podem neste dia' },

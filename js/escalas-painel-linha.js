@@ -1,12 +1,12 @@
 /* ============================================================
    ESCALAS — o cartão da linha do Dia (o menu do lápis; só admin)
-   Uma moldura no lugar da linha, na coluna dela (a função continua à
-   esquerda e a linha não sai da ordem): no topo, a própria linha com o
-   X que fecha (um aberto por vez; na vaga sem ninguém, sem o topo e
-   com o X no canto de cima); embaixo, as perguntas sem caixa,
-   numeradas só quando são duas ou mais (REGRAS §4 ›
-   Ações e perguntas), pelo item do menu da linha
-   (escalas-painel-linha-menu.js):
+   Pelo item do menu da linha (também o pedido por código, que abre o
+   menu e o item: escalas-painel-linha-menu.js › aoLadoPorCodigo), ele
+   abre ao lado do menu, na caixa 2 da célula da grade
+   (escalas-painel-ao-lado.js: o clique fora guarda, o X e o Esc da
+   caixa desistem; um aberto por vez), com as perguntas sem caixa,
+   separadas pelo traço do menu (REGRAS §4 › Ações e perguntas), pelo
+   item do menu da linha (escalas-painel-linha-menu.js):
    - quem (Pôr um militar aqui, na vaga sem ninguém): o Quem cobre
      (escalas-painel-linha-cobrir.js): a Unidade e o Militar, sem
      título, o Horário sempre à vista (dentro das horas que valem para
@@ -17,11 +17,11 @@
      neste dia sem o Horário e sem o aviso do mínimo;
    - horario (Mudar o horário nesta função, o do estagiário): só o
      horário dele nesta função.
-   As funções do militar mudam pelo Editar funções, no menu ao lado do
+   As funções do militar mudam pelo Editar onde fica, no menu ao lado do
    menu da linha (escalas-painel-funcoes.js), não aqui.
    E o efeito em quem está em volta. A escolha entra no rascunho ao
    vivo (escalas-painel-editar.js › aoVivo) e as telas mostram como
-   fica; o X e o Esc (só o cartão: o painel fica) fecham, a mudança vira um passo do desfazer e a lista
+   fica; ao fechar, a mudança vira um passo do desfazer e a lista
    mostra o dia como vai ficar. Quem entra e já tem outra função no
    horário responde Onde ele já está: uma caixa de marcar por lugar,
    todas marcadas de começo (ele continua lá); a desmarcada, com o
@@ -34,7 +34,7 @@
 
   window.RosterWork = window.RosterWork || {};
 
-  var aberto = null;   // { el, esconder: [] }: o cartão aberto e o que ele esconde da lista
+  var aberto = null;   // { el, falta, marcadas, nota, aoLado }: o cartão aberto
   var conta = 0;       // nome único para o campo de cada cartão
 
   /* Chefe de Socorro e Oficial de Área: a função especial vai junto com quem a tem */
@@ -53,25 +53,35 @@
   function mostra(no, sim) { no.classList.toggle('oculto', !sim); }
 
   /* fecha o cartão. modo: sem modo, a mudança fica (um passo do desfazer) e a lista mostra o dia como vai ficar;
-     'guardar', fica sem redesenhar (quem chama redesenha); 'largar', some sem guardar (depois de salvar ou descartar) */
+     'guardar', fica sem redesenhar (quem chama redesenha); 'largar', some sem guardar (depois de salvar ou descartar);
+     'desistir' (o X e o Esc da caixa), sai o que ele fez. Ele fecha pelo menu ao lado (escalas-painel-ao-lado.js), que
+     chama terminar */
   function fechar(modo) {
+    var AL = RosterWork.escalasPainelAoLado;
+    if (aberto && AL && AL.abertoEm(aberto.aoLado)) { AL.fechar(modo); return; }
+    terminar(modo);
+  }
+  function terminar(modo) {
     if (!aberto) return;
     var a = aberto, api = ed();
     aberto = null;
     if (a.el.parentNode) a.el.remove();
-    a.esconder.forEach(function (e) { e.classList.remove('oculto'); });
     if (modo === 'largar') { api.largarVivo(); return; }
+    /* desistir: o rascunho volta a como estava quando ele abriu; a lista ainda mostra esse dia, e não se refaz */
+    if (modo === 'desistir') { api.aoVivo(null, false); api.terminarVivo(); return; }
     if (api.terminarVivo() && modo !== 'guardar') api.redesenhar();
   }
 
   /* cfg = { linha, grupo, modo: 'quem' | 'horario', tipo: 'funcao' | 'vaga' | 'sem', posto, funcao, rotulo,
      militar, periodos, aberta (o lugar aberto pelo Adicionar mais um: quem entra fica a mais, ninguém sai), estagiario (o
-     lugar aberto é o do Estagiário) } */
+     lugar aberto é o do Estagiário), item (o item do menu da linha: o cartão abre ao lado dele, na caixa 2) } */
   function abrir(cfg) {
-    /* outro cartão aberto com mudança: ela fica e a lista é refeita (a linha clicada sai com ela; clica-se de novo) */
+    var AL = RosterWork.escalasPainelAoLado;
+    if (!cfg.item || !AL) return;
+    /* o aberto no mesmo menu da linha fecha guardando, e o menu fica (escalas-painel-ao-lado.js › trocar) */
+    AL.trocar();
     fechar();
-    var linhaLista = cfg.linha;
-    if (!linhaLista || !linhaLista.isConnected || !cfg.grupo) return;
+    if (!cfg.linha || !cfg.linha.isConnected || !cfg.grupo) return;
     var api = ed(), H = api.horas, modo = cfg.modo || 'quem';
     var el = RosterWork.tpl('tpl-escala-linha');
     if (!el) return;
@@ -88,19 +98,6 @@
     var estagiario = !!cfg.estagiario && cfg.tipo === 'vaga';   // o lugar aberto do Estagiário
     var q = function (s) { return el.querySelector(s); };
 
-    /* o topo: a própria linha da lista (o militar e o horário; a função continua à esquerda, fora da moldura) com o X. Na
-       vaga sem ninguém (o Pôr um militar aqui), sem o topo: o horário está no Horário e o X vai para o canto de cima */
-    var naVaga = modo === 'quem' && cfg.tipo === 'vaga' && !eu, botaoFechar = q('.escala-linha-fechar');
-    if (naVaga) {
-      el.classList.add('escala-linha--vaga');
-      el.insertBefore(botaoFechar, el.firstChild);
-      mostra(q('.escala-linha-topo'), false);
-    } else {
-      var pessoa = linhaLista.querySelector('.escala-edicao-pessoa'), horas = linhaLista.querySelector('.escala-distribuicao-horas');
-      if (pessoa) q('.escala-linha-pessoa').appendChild(pessoa.cloneNode(true));
-      if (horas) q('.escala-linha-horas').appendChild(horas.cloneNode(true));
-    }
-    botaoFechar.addEventListener('click', function () { if (aberto && aberto.el === el) fechar(); });
     mostra(q('.escala-linha-militar'), modo === 'quem');
 
     /* as caixas de marcar do Onde ele já está (desenharDeixa): voltam todas marcadas quando muda quem entra. deixaFeita =
@@ -235,15 +232,18 @@
     /* na vaga sem ninguém, o Horário de quem está de folga no meio da folga lançada dele (ela ficaria em duas partes) */
     function folgaEmDuas() { return peloCobrir() && !!cobrir.horarioErrado && cobrir.horarioErrado(); }
 
-    /* uma nota do cartão; alerta = o efeito que pede atenção (o dia abaixo do mínimo) */
-    function nota(caixa, texto, alerta) {
+    /* uma nota do cartão; alerta = o efeito que pede atenção (o dia abaixo do mínimo); erro = o que não pode entrar (o
+       Horário no meio da folga lançada) */
+    function nota(caixa, texto, alerta, erro) {
       caixa.classList.toggle('oculto', !texto);
-      caixa.classList.toggle('nota--alerta', !!texto && !!alerta);
+      caixa.classList.toggle('nota--alerta', !!texto && !!alerta && !erro);
+      caixa.classList.toggle('nota--erro', !!texto && !!erro);
       if (texto) caixa.querySelector('.nota-texto').textContent = texto;
     }
 
     function atualizar() {
-      if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
+      /* as listas abertas dos campos fecham (ao lado, o menu da linha, que tem o cartão dentro, fica) */
+      if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns(el);
       if (cobrir) cobrir.desenhar();
       desenharDeixa();
       desenharEfeito();
@@ -344,7 +344,7 @@
       /* o Quem cobre: a nota da resposta dele e quem vira o Chefe de Socorro, só com a resposta completa */
       if (peloCobrir()) {
         var ef = cobrir.efeito(), cc = cobrir.candidato(), completa = !!cobrir.jeito() && cobrir.pronto();
-        nota(q('.escala-linha-efeito'), ef ? ef.texto : '', ef && ef.alerta);
+        nota(q('.escala-linha-efeito'), ef ? ef.texto : '', ef && ef.alerta, ef && ef.erro);
         nota(q('.escala-linha-assume'), completa && cc && cc.assume ? (cc.assume === 'chefe_socorro' ? msg().assumeChefe : msg().assumeOficial)(nomeDe(cc), '') : '');
         return;
       }
@@ -419,19 +419,34 @@
       api.aoVivo(null, false);
     }
 
-    /* o cartão entra no lugar da linha, na coluna dela: a linha vira o topo dele (ela some da lista enquanto ele está
-       aberto), e a função continua à esquerda; as outras linhas da função ficam onde estão */
-    var esconder = [linhaLista];
-    linhaLista.insertAdjacentElement('beforebegin', el);
-    esconder.forEach(function (e) { e.classList.add('oculto'); });
-    aberto = { el: el, esconder: esconder, falta: falta, marcadas: [], nota: null };
-    api.comecarVivo();
-    if (modo === 'quem') montarQuem();
-    montarHora();
-    atualizar();
+    function montar() {
+      api.comecarVivo();
+      if (modo === 'quem') montarQuem();
+      montarHora();
+      atualizar();
+    }
+
+    /* ao lado do menu da linha (o clique no item): na caixa 2 da célula da grade (geral-caixa-flutuante.js › solta), pelo
+       menu ao lado (escalas-painel-ao-lado.js): o clique fora guarda (com a resposta pela metade, espera e marca a
+       pergunta que falta), o X e o Esc desistem */
+    var caixa = RosterWork.caixaFlutuante.solta(el);
+    if (!caixa) return;
+    var meu = { el: el, falta: falta, marcadas: [], nota: null, aoLado: cfg.item };
+    AL.abrir(cfg.item, caixa, {
+      vivoProprio: true,
+      alinhar: caixa.querySelector('.caixa-flutuante-corpo'),
+      montar: function () { aberto = meu; montar(); },
+      aoFechar: function (modo2) { if (aberto === meu) terminar(modo2); },
+      podeFechar: function (alvo) {
+        if (aberto !== meu || (alvo && alvo.closest && alvo.closest('.escala-painel-cancelar'))) return true;
+        var f = falta();
+        if (f) marcarFalta(meu, f);
+        return !f;
+      }
+    });
   }
 
-  /* ---------- o clique fora do cartão (como na caixa da grade, geral-caixa-flutuante.js) ---------- */
+  /* ---------- o clique fora com a resposta pela metade (podeFechar, acima) ---------- */
 
   /* a pergunta que falta: o título dela em vermelho e, se ela não tem frase própria (a nota vermelha), a frase de
      responder ou fechar embaixo */
@@ -454,39 +469,6 @@
     a.marcadas = [];
     if (a.nota) { a.nota.remove(); a.nota = null; }
   }
-
-  /* o que é do cartão (o clique ali não fecha): ele, as listas que abrem dele, o aviso, a caixa flutuante e o passo a passo */
-  var DENTRO = '.dropdown-menu, .modal-veu, .caixa-flutuante, .guia-balao, .guia-vidro, .treino-barra';
-  /* o clique fora: com a resposta completa (ou nada escolhido), o cartão fecha e a mudança fica, e o clique só fecha (o
-     lápis de outra linha também: um clique fecha, outro abre); o rodapé largo e o nome da função (que abre ou fecha o
-     lugar vazio dela) fecham e fazem. Com a resposta pela metade, o cartão fica, a pergunta que falta ganha o título em
-     vermelho e o clique não faz mais nada (o Cancelar do rodapé, não: ele desiste) */
-  document.addEventListener('click', function (ev) {
-    var a = aberto, t = ev.target;
-    if (!a || !t || !t.closest || !document.contains(t) || a.el.contains(t) || t.closest(DENTRO)) return;
-    var noRodape = !!t.closest('.rodape--largo'), cancelar = noRodape && !!t.closest('.escala-painel-cancelar');
-    var f = cancelar ? null : a.falta();
-    if (f) {
-      ev.stopPropagation();
-      ev.preventDefault();
-      marcarFalta(a, f);
-      return;
-    }
-    fechar();
-    if (noRodape || t.closest('.escala-funcao-botao')) return;
-    ev.stopPropagation();
-    ev.preventDefault();
-  }, true);
-
-  /* o Esc com o cartão aberto fecha só ele, como o X (a resposta completa fica no rascunho; a pela metade sai), antes do
-     painel (geral-painel.js, que fica; outro Esc fecha o painel). A lista aberta no cartão (geral-dropdown) e a janela de
-     aviso fecham primeiro, e a caixa flutuante aberta por cima também */
-  document.addEventListener('keydown', function (ev) {
-    if (ev.key !== 'Escape' || !aberto || ev.defaultPrevented) return;
-    if (document.querySelector('.modal-veu--aberto, .dropdown--aberto, .caixa-flutuante--aberta')) return;
-    ev.preventDefault();
-    fechar();
-  }, true);
 
   window.RosterWork.escalasPainelLinha = { abrir: abrir, fechar: fechar, aberta: function () { return !!aberto; } };
 })();

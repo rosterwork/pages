@@ -31,7 +31,7 @@
 }
 
 /* a setinha dos itens que abrem algo ao lado: na caixa, os que abrem a caixa 2; no painel, os que abrem o menu ao lado
-   (os outros abrem a sub-tela ali mesmo, sem a setinha) */
+   (as perguntas da caixa 2, o Editar onde fica e o Mudar onde fica) */
 .escala-edicao-opcoes-seta {
   display: none;
 }
@@ -43,19 +43,20 @@
   color: var(--texto-fraco);
 }
 
-/* o ícone do painel dos itens que abrem o painel do dia, no lugar da setinha: só na caixa (no painel, eles abrem a
-   sub-tela ali mesmo). A dica fica no span em volta (o ícone não tem ::after) */
+/* o ícone do painel dos itens que abrem uma tela do painel do dia, no lugar da setinha: na caixa e no menu da linha do
+   painel (lá, a sub-tela). A dica fica no span em volta (o ícone não tem ::after) */
 .escala-edicao-opcoes-painel {
   display: none;
 }
 
-.caixa-flutuante .escala-edicao-opcoes-painel {
+.caixa-flutuante .escala-edicao-opcoes-painel,
+.escala-edicao-opcoes-menu .escala-edicao-opcoes-painel {
   display: inline-flex;
   margin-left: auto;
   color: var(--texto-fraco);
 }
 
-/* a caixa 2 do Editar funções (o menu do painel, escalas-painel-funcoes.js): ele mesmo, sem a moldura do menu ao lado e
+/* a caixa 2 do Editar onde fica (o menu do painel, escalas-painel-funcoes.js): ele mesmo, sem a moldura do menu ao lado e
    sem o X dele (o X da caixa 2 fecha); o menu do horário ao lado fica com o X dele */
 .caixa-flutuante .escala-funcoes {
   width: auto;
@@ -202,11 +203,34 @@
 }
 
 .caixa-flutuante .escala-mudar-dia .grupo-caixa.grupo-caixa--erro,
-.caixa-flutuante .escala-remanejar .grupo-caixa.grupo-caixa--erro {
+.caixa-flutuante .escala-remanejar .grupo-caixa.grupo-caixa--erro,
+.caixa-flutuante .escala-linha .grupo-caixa.grupo-caixa--erro {
   padding: 8px;
   background-color: var(--erro-fundo);
   border: 1px solid var(--erro);
   border-radius: var(--raio-medio);
+}
+
+/* o cartão da linha do Dia na caixa 2, ao lado do menu da linha do painel (o Pôr um militar aqui e o Mudar o horário
+   nesta função, escalas-painel-linha.js): ele mesmo, sem a moldura, sem o topo e sem o X dele (o X da caixa desiste), e
+   cada pergunta separada da de cima pelo traço do menu, como as do Mudar o dia */
+.caixa-flutuante .escala-linha {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.caixa-flutuante .escala-linha > .escala-linha-corpo {
+  gap: 8px;
+  padding: 4px 4px 8px;
+}
+
+.caixa-flutuante .escala-linha-corpo > .subtela-pergunta:not(.oculto) ~ .subtela-pergunta:not(.grupo-caixa--erro) {
+  padding-top: 8px;
+  border-top: 1px solid var(--borda);
+  border-radius: 0;
 }
 
 .escala-celula-adicionar .combo-militar-menu { width: 280px; }
@@ -246,7 +270,7 @@
     font-size: var(--campo-rotulo-fonte-celular);
   }
 
-  /* o Editar funções na folha: sem o recuo e o traço de quando ele abre embaixo do item do painel */
+  /* o Editar onde fica na folha: sem o recuo e o traço de quando ele abre embaixo do item do painel */
   html[data-celular] .caixa-flutuante .escala-funcoes {
     margin-left: 0;
     padding: 0;

@@ -27,8 +27,8 @@
    mostra quem entrou ou saiu, até a prévia chegar (tituloNaHora). O
    menu do dia de quem é Sub.Ten. ou mais antigo, num pelotão, tem o
    Pôr como Oficial de Área, com a mesma pergunta e o mesmo
-   remanejamento (podeSer, perguntarComo na caixa 2 da célula,
-   perguntarNaLinha embaixo da linha do painel). O dia de mais de 7
+   remanejamento (podeSer, perguntarComo na caixa 2 da célula e do
+   menu da linha do painel). O dia de mais de 7
    dias atrás abre o aviso (o painel só por ele); o painel aberto, o
    dia na fila do recálculo e o Calendário do celular abrem o painel.
    O título ganha a borda no mouse (quem mexe) e a tracejada com
@@ -44,8 +44,6 @@
   var OFICIAL = /^oficial de área$/i;
   var marcando = false;   // a marca dos títulos já vai ser posta no próximo quadro
   var graus = null;       // a antiguidade de cada posto, lida uma vez (o Pôr como Oficial de Área)
-  var pergunta = null;    // a pergunta do Pôr como Oficial de Área aberta embaixo de uma linha do painel (uma por vez)
-  var conta = 0;          // nome único para as bolinhas de cada pergunta
 
   function api() { return RW.escalasPainelEditar.sub; }
   function A() { return RW.escalasCelulaAcoes; }
@@ -402,34 +400,6 @@
     perguntarOrigem(caixa, t.nome, t.de, t.para, function (fica) { aoFim(); porComoOficial(cpf, fica); });
   }
 
-  /* no lápis do painel (escalas-painel-linha-menu.js): a pergunta única embaixo da linha, sem nada marcado (Guia visual ›
-     Pergunta única embaixo da linha); a resposta fecha a pergunta e faz na hora, com o Desfazer; o Cancelar fecha sem
-     mudar nada. Uma aberta por vez (a do Remover do dia também fecha) */
-  function perguntarNaLinha(cpf, linha) {
-    fecharPergunta();
-    if (RW.escalasPainelRemover) RW.escalasPainelRemover.fecharPergunta('guardar');
-    var el = RW.tpl('tpl-escala-oficial-origem'), t = textosDe(cpf);
-    if (!el || !t || !linha) return;
-    var q = function (s) { return el.querySelector(s); };
-    q('.escala-oficial-origem-texto').textContent = L().remanejarSai(t.nome, t.de);
-    q('.escala-oficial-origem-sim').textContent = L().remanejarSoNa(t.para);
-    q('.escala-oficial-origem-nao').textContent = L().remanejarNasDuas(t.de, t.para);
-    var nome = 'escala-oficial-origem-' + (++conta);
-    [].forEach.call(el.querySelectorAll('input[type="radio"]'), function (r) {
-      r.name = nome;
-      r.addEventListener('change', function () { if (r.checked) { fecharPergunta(); porComoOficial(cpf, r.value === 'nao'); } });
-    });
-    q('.escala-oficial-origem-cancelar').addEventListener('click', fecharPergunta);
-    linha.insertAdjacentElement('afterend', el);
-    pergunta = el;
-  }
-
-  function fecharPergunta() {
-    var p = pergunta;
-    pergunta = null;
-    if (p && p.parentNode) p.remove();
-  }
-
   /* ---------- o título refeito ---------- */
 
   /* a peça da caixa aberta no título do dia dela (a grade refaz o título a cada mudança): a linha do mesmo Oficial, ou a
@@ -473,6 +443,5 @@
     C().acharDeNovo();
   }
 
-  RW.escalasCelulaOficial = { clique: clique, menu: menu, peca: peca, decorar: decorar, podeSer: podeSer, perguntarComo: perguntarComo,
-    perguntarNaLinha: perguntarNaLinha, fecharPergunta: fecharPergunta };
+  RW.escalasCelulaOficial = { clique: clique, menu: menu, peca: peca, decorar: decorar, podeSer: podeSer, perguntarComo: perguntarComo };
 })();

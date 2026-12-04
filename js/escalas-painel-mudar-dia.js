@@ -23,9 +23,8 @@
    entra no rascunho do Dia ao vivo (escalas-painel-editar.js ›
    aoVivo) e o banco confere numa prévia (escala_previa), com a linha
    Conferindo a mudança: a recusa fica em vermelho e desliga o Salvar
-   do rodapé largo; o dia de antes abaixo do mínimo e quem assume o
-   Chefe de Socorro ou o Oficial de Área avisam e deixam salvar (a
-   conferência fica em escalas-painel-mudar-dia-conferir.js).
+   do rodapé largo; o dia de antes abaixo do mínimo avisa e deixa
+   salvar (a conferência fica em escalas-painel-mudar-dia-conferir.js).
    Escolhido o dia novo, a
    resposta pela metade (o horário fora do serviço ou o Onde fica sem a
    escolha) também desliga o Salvar. Depois de salvo, desfaz-se pela
@@ -185,7 +184,7 @@
       dia: q('.escala-mudar-dia-dia'), campoDia: q('.escala-mudar-dia-campo-dia'), situacao: q('.escala-mudar-dia-situacao'),
       carregando: q('.escala-mudar-dia-carregando'),
       horario: q('.escala-mudar-dia-horario'), periodo: q('.escala-mudar-dia-periodo'), parte: q('.escala-mudar-dia-parte'),
-      onde: q('.escala-mudar-dia-onde'), conferindo: q('.escala-mudar-dia-conferindo'), papel: q('.escala-mudar-dia-papel'),
+      onde: q('.escala-mudar-dia-onde'), conferindo: q('.escala-mudar-dia-conferindo'),
       minimo: q('.escala-mudar-dia-minimo'), erro: q('.escala-mudar-dia-erro')
     };
     /* dentro de outra sub-tela (o Muda para outra data do Remover deste dia): sem o título e sem o Quem */
@@ -222,8 +221,6 @@
     /* o banco confere (escalas-painel-mudar-dia-conferir.js) */
     conf = RosterWork.escalasPainelMudarDiaConferir.criar({
       el: el, dados: dados, uid: uid, data: data,
-      item: function () { return est.item; },
-      dadosNovo: function (dia) { return dadosNovo[dia]; },
       vivo: function () { return tela.isConnected; },
       aoConferir: atualizar
     });
@@ -370,7 +367,7 @@
        escolha) e a recusa do banco desligam o Salvar */
     function atualizar() {
       if (!tela.isConnected) return;
-      ['janelas', 'dia', 'situacao', 'horario', 'parte', 'conferindo', 'papel', 'minimo', 'erro'].forEach(function (k) { mostra(el[k], false); });
+      ['janelas', 'dia', 'situacao', 'horario', 'parte', 'conferindo', 'minimo', 'erro'].forEach(function (k) { mostra(el[k], false); });
       [el.horario, ondeCaixa].forEach(function (c) { c.classList.remove('grupo-caixa--erro'); });
       mostra(ondeCaixa, false);
       mostra(el.ajuda, !est.item);
@@ -417,8 +414,8 @@
         if (v) api.remarcarMudanca(v.id, item.para, item.onde, v.paraIso || v.deIso, v.paraIso ? null : item.cpf, v.paraIso ? null : v.periodos);
         else api.mudarDia(item);
       }, recusa);
-      conf.mostrar(item, c);
-      if (!c) conf.agendar(item, chave);
+      conf.mostrar(c);
+      if (!c) conf.agendar(chave);
     }
 
     /* o clique fora com a resposta pela metade (a caixa da célula): a pergunta que falta fica marcada (o horário fora do

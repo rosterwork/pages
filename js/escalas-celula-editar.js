@@ -4,7 +4,7 @@
    fechado, na caixa flutuante (geral-caixa-flutuante) e no rascunho
    do Dia (escalas-painel-editar.js sem a lista: a mesma prévia e o
    mesmo Salvar do rodapé largo). O nome abre ao lado o menu dele no
-   dia (o Editar funções e a parte do dia do lápis da aba Funções, escalas-painel-linha-menu.js ›
+   dia (o Editar onde fica e a parte do dia do lápis da aba Funções, escalas-painel-linha-menu.js ›
    menuDaCelula, com o Abrir o painel do dia; quem entrou por troca
    também com o Cancelar a troca); as linhas riscadas têm
    o menu delas (a de quem saiu numa troca: Cancelar a troca, na caixa
@@ -173,7 +173,7 @@
       /* a resposta pela metade: o clique fora (e o rodapé largo, fora o Cancelar) espera, com a pergunta que falta marcada */
       aoClicarFora: function (alvo) { return aberto !== a || A().podeFechar(contexto(), alvo); },
       /* o X e o Esc: o erro de uma pergunta do Adicionar afastamento segura os dois (como na caixa da página Afastamentos);
-         o Esc com o menu do horário do Editar funções aberto fecha só ele */
+         o Esc com o menu do horário do Editar onde fica aberto fecha só ele */
       aoTentarFechar: function (alvo) {
         if (aberto === a && !alvo && A().escDentro(contexto())) return false;
         return aberto !== a || a.acao !== 'afastamento' || A().podeFechar(contexto(), alvo);

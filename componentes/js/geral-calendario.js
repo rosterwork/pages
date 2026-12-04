@@ -79,7 +79,8 @@
         painel.classList.remove('calendario--aberto');
         if (inst._desligar) { inst._desligar(); inst._desligar = null; }
         if (instanciaAberta === inst) instanciaAberta = null;
-        if (window.RosterWork.fecharDropdowns) window.RosterWork.fecharDropdowns();
+        /* as listas do mês e do ano fecham; o menu de fora onde o campo mora (a caixa ao lado do menu da linha) fica */
+        if (window.RosterWork.fecharDropdowns) window.RosterWork.fecharDropdowns(gatilho);
       }
     };
 

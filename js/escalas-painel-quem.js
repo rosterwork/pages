@@ -356,9 +356,8 @@
   /* ---------- Onde ---------- */
 
   /* lugar = onde as duas listas entram; cfg = { postos, posto, funcao, situacao(posto, nomeFuncao) -> texto (opcional:
-     o que acontece na função, embaixo do nome; o Editar funções não usa),
-     jaEsta(posto, nomeFuncao) -> a dica da função que ele já tem (opcional: ela fica clara, sem o clique),
-     curto (opcional: os nomes abreviados, "Central" e "Rádio Op.", no menu estreito do Editar funções),
+     o que acontece na função, embaixo do nome),
+     curto (opcional: os nomes abreviados, "Central" e "Rádio Op.", para um menu estreito),
      aoMudar(posto, funcao) }. Devolve { valor() -> { posto, funcao } } */
   function onde(lugar, cfg) {
     lugar.textContent = '';
@@ -369,19 +368,13 @@
     var vazioPosto = dPosto.querySelector('.campo-selecao-texto').textContent;
     var vazioFuncao = dFuncao.querySelector('.campo-selecao-texto').textContent;
 
-    /* um item da lista; com a dica (a função que ele já tem), claro e sem o clique */
-    function item(menu, texto, situacao, aoEscolher, dica) {
+    /* um item da lista */
+    function item(menu, texto, situacao, aoEscolher) {
       var it = RosterWork.tpl('tpl-escala-onde-item');
       if (!it) return;
       it.querySelector('.escala-onde-item-nome').textContent = texto;
-      it.querySelector('.escala-onde-item-situacao').textContent = dica ? '' : (situacao || '');
-      if (dica) {
-        it.classList.add('dropdown-item--inativo');
-        it.setAttribute('aria-disabled', 'true');
-        it.setAttribute('data-dica', dica);
-      } else {
-        it.addEventListener('click', aoEscolher);
-      }
+      it.querySelector('.escala-onde-item-situacao').textContent = situacao || '';
+      it.addEventListener('click', aoEscolher);
       menu.appendChild(it);
     }
     function texto(dropdown, valor, vazio) {
@@ -409,8 +402,7 @@
         var nomes = [];
         (est.posto.funcoes || []).forEach(function (f) { if (!BLOQUEADAS.test(f.nome) && nomes.indexOf(f.nome) < 0) nomes.push(f.nome); });
         nomes.forEach(function (nm) {
-          var ja = cfg.jaEsta ? cfg.jaEsta(est.posto, nm) : '';
-          item(menu, nomeFuncao(P.rotuloDaFuncao(est.posto, nm)), ja || !cfg.situacao ? '' : cfg.situacao(est.posto, nm), function () { est.funcao = nm; mudou(); }, ja);
+          item(menu, nomeFuncao(P.rotuloDaFuncao(est.posto, nm)), cfg.situacao ? cfg.situacao(est.posto, nm) : '', function () { est.funcao = nm; mudou(); });
         });
         var nova = est.posto.adicionar && est.posto.adicionar.nome_funcao;
         if (nova && !est.posto.cheio && nomes.indexOf(nova) < 0) {
