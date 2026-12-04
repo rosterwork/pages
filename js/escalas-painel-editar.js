@@ -1410,7 +1410,9 @@
       if (condutor) {
         var fc = acharFuncao(posto, condutor);
         var mc = ((fc && fc.militares) || []).filter(function (o) { return o.cpf === m.cpf; })[0] || m;
-        cfg = { tipo: 'funcao', grupo: ancora, posto: posto, funcao: condutor, rotulo: rotulos.join(' e '), militar: mc, periodos: mc.periodos || [] };
+        /* as horas da linha: no Chefe que dirige só parte do dia, só as horas em que ele é os dois (escalas-painel.js ›
+           separarChefeQueDirige); as que ele só dirige têm o lápis na linha do Condutor */
+        cfg = { tipo: 'funcao', grupo: ancora, posto: posto, funcao: condutor, rotulo: rotulos.join(' e '), militar: mc, periodos: m.periodos || mc.periodos || [] };
       } else if (BLOQUEADAS.test(f.nome)) {
         cfg.tipo = 'papel';
         /* a linha do papel cortada pelas horas em que ele dirige (escalas-painel.js › separarChefeQueDirige): o lápis

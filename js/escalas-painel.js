@@ -1010,8 +1010,10 @@
   }
 
   /* o Chefe (ou o Oficial de Área) que é também o Condutor só em parte do dia: três entradas no lugar das duas, na
-     ordem do posto: o papel nas horas em que ele é só o Chefe, os dois rótulos nas horas em que ele dirige e o Condutor
-     com os outros. O lápis da linha do papel continua valendo para o dia todo dele como Chefe (periodosDoPapel) */
+     ordem do posto: o papel nas horas em que ele é só o Chefe, os dois rótulos só nas horas em que ele é os dois ao
+     mesmo tempo e o Condutor com os outros (e com ele nas horas em que só dirige). Sem nenhuma hora em comum (Chefe
+     numa parte do dia e Condutor na outra), nada se junta: cada função fica na linha dela. O lápis da linha do papel
+     continua valendo para o dia todo dele como Chefe (periodosDoPapel) */
   function separarChefeQueDirige(lista, especial) {
     var H = RosterWork.horario, ic = -1;
     lista.forEach(function (f, i) { if (ic < 0 && /^Condutor/i.test(f.nome)) ic = i; });
@@ -1021,15 +1023,25 @@
       return (cond.militares || []).some(function (c) { return c.cpf === m.cpf; });
     })[0];
     if (!chefe) return;
-    var dirige = cond.militares.filter(function (c) { return c.cpf === chefe.cpf; });
-    var horasDirige = [];
-    dirige.forEach(function (c) { (c.periodos || []).forEach(function (p) { horasDirige.push(H.faixa(p)); }); });
-    var soChefe = H.menos(H.uniao((chefe.periodos || []).map(H.faixa)), horasDirige).map(H.periodo);
+    var horasChefe = H.uniao((chefe.periodos || []).map(H.faixa));
+    /* cada entrada dele no Condutor partida em duas: as horas em que ele também é o Chefe (os dois rótulos) e as
+       que ele só dirige (ficam no Condutor, no lugar da entrada inteira) */
+    var juntas = [], doCondutor = [], horasDirige = [];
+    cond.militares.forEach(function (c) {
+      if (c.cpf !== chefe.cpf) { doCondutor.push(c); return; }
+      var horas = H.uniao((c.periodos || []).map(H.faixa)), soDirige = H.menos(horas, horasChefe);
+      var osDois = H.menos(horas, soDirige);
+      horasDirige = horasDirige.concat(horas);
+      if (osDois.length) juntas.push(Object.assign({}, c, { periodos: osDois.map(H.periodo) }));
+      if (soDirige.length) doCondutor.push(Object.assign({}, c, { periodos: soDirige.map(H.periodo) }));
+    });
+    if (!juntas.length) return;
+    var soChefe = H.menos(horasChefe, horasDirige).map(H.periodo);
     var papel = Object.assign({}, especial, { militares: especial.militares.map(function (m) {
       return m === chefe ? Object.assign({}, m, { periodos: soChefe, periodosDoPapel: m.periodos }) : m;
     }).filter(function (m) { return (m.periodos || []).length; }) });
-    var juntos = Object.assign({}, cond, { nomes: [especial.nome, cond.nome], militares: dirige, ghosts: [], vao: [], vazio: false });
-    var outros = Object.assign({}, cond, { militares: cond.militares.filter(function (c) { return c.cpf !== chefe.cpf; }) });
+    var juntos = Object.assign({}, cond, { nomes: [especial.nome, cond.nome], militares: juntas, ghosts: [], vao: [], vazio: false });
+    var outros = Object.assign({}, cond, { militares: doCondutor });
     var novas = papel.militares.length ? [papel, juntos] : [juntos];
     if (outros.militares.length || (outros.vao || []).length || (outros.ghosts || []).length) novas.push(outros);
     lista.splice(ic, 1);
@@ -1039,7 +1051,7 @@
   /* as funções do posto como a lista mostra (o painel, o PDF do dia e o modo Dia). Na viatura,
      o papel especial (Chefe/Of. Área) e o Condutor numa entrada de dois rótulos quando as duas funções têm as mesmas
      pessoas nos mesmos horários (quem é o Chefe dirige em todos eles); com o Chefe dirigindo só parte do dia, três
-     entradas (separarChefeQueDirige). O estagiário é marcado pela pessoa (separarEstagiarios). Depois, as entradas com
+     entradas, e sem nenhuma hora em que ele seja os dois ao mesmo tempo, nenhuma junção (separarChefeQueDirige). O estagiário é marcado pela pessoa (separarEstagiarios). Depois, as entradas com
      o mesmo nome na tela num grupo só ("Efetivo": quem está nele, as vagas sem ninguém e as abertas; "Estagiário"):
      partes = as entradas do grupo (o lápis de cada linha age na função guardada dela); militares = as pessoas de todas,
      na ordem de antiguidade, cada uma com a funcaoDoLugar (a guardada). Copia (não muta o leitor) */
