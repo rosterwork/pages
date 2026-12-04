@@ -63,10 +63,10 @@
     return ((c && c.unidadeNome) || '').split('/').pop().trim();
   }
 
-  /* o que dá para mudar no posto no dia, dos erros (o do próprio posto e os que o da unidade abaixo do mínimo causou) e dos
-     postos mantidos do rascunho: o fora por falta de gente na unidade, o fora pelas regras da Distribuição e o mantido na
-     escala (no mínimo, sem erro: só o botão), cada um com os horários de todos os pedaços */
-  function doPosto(posto, problemas, mantidos) {
+  /* o que dá para mudar no posto no dia, dos erros (o do próprio posto e os que o da unidade abaixo do mínimo causou): o fora
+     por falta de gente na unidade, o fora pelas regras da Distribuição e o mantido na escala abaixo do mínimo, cada um com
+     os horários de todos os pedaços. O botão só vem com o erro: o mantido no mínimo e o posto com alguém fixado não têm */
+  function doPosto(posto, problemas) {
     var id = posto && posto.id, r = {};
     function juntarEm(tipo, p, mudar, unidade) {
       var n = r[tipo] = r[tipo] || { mudar: mudar, nivel: Number(p.nivel) || 1, periodos: [], pessoas: null, minimo: p.limite, unidade: null };
@@ -85,9 +85,6 @@
         juntarEm(p.mudar === 'manter' ? 'foraRegras' : 'mantida', p, p.mudar);
       }
     });
-    if (!r.mantida) (mantidos || []).forEach(function (m) {
-      if (m.posto_id === id) juntarEm('mantida', { hi: m.hi, hf: m.hf }, 'voltar');
-    });
     return r;
   }
 
@@ -102,10 +99,10 @@
   }
 
   /* a nota do cartão do posto, embaixo do nome: uma linha do aviso do alto da lista por erro, na cor dele, com o botão para
-     quem edita o dia (o mantido no mínimo: só o botão). Sem nada, null */
+     quem edita o dia. Sem nada, null */
   var ORDEM = ['foraUnidade', 'foraRegras', 'mantida'];
-  function nota(posto, problemas, mantidos) {
-    var r = doPosto(posto, problemas, mantidos), caixa = null;
+  function nota(posto, problemas) {
+    var r = doPosto(posto, problemas), caixa = null;
     ORDEM.forEach(function (tipo) {
       var n = r[tipo];
       if (!n) return;

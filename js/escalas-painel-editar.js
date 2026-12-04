@@ -1615,7 +1615,7 @@
     /* o que dá para mudar no posto (fora da escala ou mantido nela), embaixo do nome e do "No lugar da ...", com o botão
        para quem edita o dia (escalas-painel-falta.js); a nota diz por que ele está fora, no lugar do "Vazio, fora da escala" */
     var F = RosterWork.escalasPainelFalta;
-    var nota = F ? F.nota(posto, problemas, rasc ? rasc.postos_mantidos : null) : null;
+    var nota = F ? F.nota(posto, problemas) : null;
     if (nota) {
       var vazio = caixa.querySelector('.escala-posto-vazio');
       if (vazio) vazio.remove();
