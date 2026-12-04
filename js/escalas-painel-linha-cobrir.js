@@ -7,15 +7,21 @@
      Militar, só daquela unidade (escalas-painel-quem.js › itensCobrir:
      de serviço, aberto; de folga; não podem), sem título;
    - o Horário (o do cartão, escalas-painel-linha.js), dentro das
-     horas que valem (janelas): as da vaga; de serviço em outra
-     unidade, só as do serviço dele lá dentro da vaga;
-   - de folga no pelotão do painel: Folga em outro dia (sim, não, ou
-     pela Extrajornada para quem pediu o dia); no sim, o Dia da folga
-     (o calendário com os dias de serviço dele: o serviço desse dia
-     passa para o da vaga, a mudança de dia com o "de"; o dia com
-     alteração não salva no pelotão pede o Salvar antes); no não, o
-     Banco de horas (o serviço a mais, como o Adicionar militar);
-   - de folga em outra unidade: o Banco de horas;
+     horas que valem (janelas): de folga, as horas livres dele na
+     vaga (o Horário começa nelas), as em que ele trabalha em outro
+     lugar (ali só a função: ele acumula) e as da folga lançada (ela
+     sai nessas horas, e as horas voltam ao banco); de serviço em
+     outra unidade, só as do serviço dele lá dentro da vaga;
+   - de folga no pelotão do painel, livre na vaga inteira: Folga em
+     outro dia (sim, não, ou pela Extrajornada para quem pediu o
+     dia); no sim, o Dia da folga (o calendário com os dias de
+     serviço dele: o serviço desse dia passa para o da vaga, a
+     mudança de dia com o "de"; o dia com alteração não salva no
+     pelotão pede o Salvar antes); no não, o Banco de horas (o
+     serviço a mais, como o Adicionar militar);
+   - de folga em outra unidade, ou livre só numa parte da vaga: o
+     Banco de horas das horas livres do Horário (sem elas, nenhuma
+     pergunta);
    - de serviço em outra unidade: Na unidade de origem (fica só aqui
      ou nas duas, como o Remanejar), com o motivo escrito pelo
      sistema;
@@ -25,7 +31,9 @@
    horas do Horário, com o mesmo código do Adicionar (aplicarColocacao),
    do Mudar o dia (mudarDia) e do Remanejar (cortarNaOrigem e remanejar).
    API: RosterWork.escalasPainelLinhaCobrir.criar(cfg) devolve { jeito(),
-   candidato(), janelas(), desenhar(), pronto(), aplicar(), efeito() };
+   candidato(), janelas(), inicio() (onde o Horário começa),
+   horarioErrado() (a folga lançada ficaria em duas partes), desenhar(),
+   pronto(), aplicar(), efeito() };
    cfg = { q (o seletor do cartão), cfg (o da linha: posto, funcao), original
    (os horários da vaga), periodos() (o Horário escolhido), unidadeNome,
    aoDoDia(item) (quem está de serviço neste dia: o cartão segue), aoQuem()
@@ -288,13 +296,13 @@
     /* ---------- desenho ---------- */
 
     function desenhar() {
-      var folga = est.jeito === 'folga', perguntaFolga = folga && noPelotao();
+      var folga = est.jeito === 'folga', perguntaFolga = perguntaOutroDia(), livre = folga ? partes().livre : [];
       mostra(el.lendo, est.jeito === 'outra' && est.lendoOutra);
       mostra(el.folga, perguntaFolga);
       mostra(el.folgaExtra, perguntaFolga && !!est.c && !!est.c.quer_extra && RosterWork.escalasPainel.temAba('extra'));
       mostra(el.diaFolga, perguntaFolga && est.folga === 'sim');
-      mostra(el.banco, folga && (!noPelotao() || est.folga === 'nao'));
-      el.contabilizar.textContent = L().bancoSim(H.horasTexto(H.uniao(cfg.periodos().map(H.faixa)).reduce(function (s, f) { return s + f[1] - f[0]; }, 0)));
+      mostra(el.banco, folga && livre.length > 0 && (!perguntaFolga || est.folga === 'nao'));
+      el.contabilizar.textContent = L().bancoSim(H.horasTexto(minutos(livre)));
       var perguntaOrigem = est.jeito === 'outra' && !!est.outra && !extraNaOutra();
       mostra(el.origem, perguntaOrigem);
       if (perguntaOrigem) {
@@ -309,25 +317,66 @@
     /* a resposta está completa (a pergunta pela metade deixa o Salvar desligado) */
     function pronto() {
       if (est.jeito === 'folga') {
-        if (!noPelotao()) return !!est.banco;
-        return est.folga === 'sim' ? !!est.dia : est.folga === 'nao' && !!est.banco;
+        if (perguntaOutroDia()) return est.folga === 'sim' ? !!est.dia : est.folga === 'nao' && !!est.banco;
+        return !partes().livre.length || !!est.banco;
       }
       if (est.jeito === 'outra') return !!est.outra && (extraNaOutra() || !!est.origem);
       return false;
     }
 
     function copiar(p) { return { hi: p.hi, hf: p.hf }; }
-    /* as horas da vaga dentro das horas dele (quem vem de outra unidade) */
-    function horasNaVaga(janelas) {
+    function minutos(fs) { return fs.reduce(function (s, f) { return s + f[1] - f[0]; }, 0); }
+    /* as horas da vaga dentro de uma lista de horários ([{ hi, hf }]), em faixas (sem nenhuma, vazio) */
+    function faixasNaVaga(lista) {
       var xs = [];
-      (janelas || []).forEach(function (j) {
+      (lista || []).forEach(function (j) {
         cfg.original.forEach(function (p) { var x = H.cruza(H.faixa(p), H.faixa(j)); if (x) xs.push(x); });
       });
-      return xs.length ? H.uniao(xs).map(H.periodo) : cfg.original.map(copiar);
+      return H.uniao(xs);
     }
-    /* as horas que o Horário pode ter: as da vaga; de serviço em outra unidade, só as do serviço dele lá dentro da vaga */
+    /* as horas da vaga dentro das horas dele (sem nenhuma, as da vaga) */
+    function horasNaVaga(janelas) {
+      var xs = faixasNaVaga(janelas);
+      return xs.length ? xs.map(H.periodo) : cfg.original.map(copiar);
+    }
+    /* de folga: as horas livres dele dentro da vaga */
+    function livresNaVaga() { return est.jeito === 'folga' && est.c ? faixasNaVaga(est.c.livres) : []; }
+    /* a Folga em outro dia (de folga no pelotão do painel e livre na vaga inteira: o serviço do outro dia vem inteiro) */
+    function perguntaOutroDia() {
+      return est.jeito === 'folga' && noPelotao() && minutos(livresNaVaga()) === minutos(H.uniao(cfg.original.map(H.faixa)));
+    }
+    /* as horas que o Horário pode ter: de folga, as livres, as em que ele trabalha em outro lugar e as da folga lançada,
+       dentro da vaga; de serviço em outra unidade, só as do serviço dele lá dentro da vaga; senão, as da vaga */
     function janelas() {
-      return est.jeito === 'outra' && est.servicoOutra ? horasNaVaga(est.servicoOutra.janelas) : cfg.original.map(copiar);
+      if (est.jeito === 'outra' && est.servicoOutra) return horasNaVaga(est.servicoOutra.janelas);
+      if (est.jeito === 'folga' && est.c) return horasNaVaga((est.c.livres || []).concat(est.c.trabalha || [], est.c.folgas || []));
+      return cfg.original.map(copiar);
+    }
+    /* onde o Horário começa: de folga, nas horas livres (sem nenhuma na vaga, nas que valem) */
+    function inicio() {
+      var livres = livresNaVaga();
+      return livres.length ? livres.map(H.periodo) : janelas();
+    }
+    /* o Horário de quem está de folga, em partes: livre (o serviço a mais), as folgas lançadas que ele toca ({ id, hi, hf,
+       horas, resto: o que fica dela }) e trabalho (as horas em que ele já trabalha: só a função) */
+    function partes() {
+      var horas = H.uniao(cfg.periodos().map(H.faixa)), c = est.c || {};
+      function dentro(lista) {
+        var xs = [];
+        lista.forEach(function (j) { horas.forEach(function (f) { var x = H.cruza(f, j); if (x) xs.push(x); }); });
+        return H.uniao(xs);
+      }
+      var livre = dentro(livresNaVaga()), usadas = livre.slice();
+      var folgas = (c.folgas || []).map(function (f) {
+        var fx = H.faixa(f);
+        return { id: f.id, hi: f.hi, hf: f.hf, horas: dentro([fx]), resto: H.menos([fx], horas) };
+      }).filter(function (f) { return f.horas.length > 0; });
+      folgas.forEach(function (f) { usadas = usadas.concat(f.horas); });
+      return { livre: livre, folgas: folgas, trabalho: H.menos(horas, H.uniao(usadas)) };
+    }
+    /* o Horário no meio de uma folga lançada: ela ficaria em duas partes (a folga muda de horário numa janela só) */
+    function horarioErrado() {
+      return est.jeito === 'folga' && partes().folgas.some(function (f) { return f.resto.length > 1; });
     }
 
     /* põe a resposta no rascunho (dentro do ao vivo do cartão), nas horas do Horário, com o código de cada caminho. No
@@ -350,9 +399,17 @@
         return;
       }
       if (est.jeito === 'folga') {
-        /* o serviço a mais: entra como no Adicionar militar, na vaga, com o banco de horas */
-        api.aplicarColocacao({ cpf: cpf, posto: linha.posto, funcao: linha.funcao, periodos: horas,
-          sistema: false, pontual: { contabilizar: est.banco === 'sim' }, dados: api.dados(), aberta: !!linha.aberta });
+        /* a folga lançada nas horas do Horário sai (inteira, ou o horário dela fica só com o resto, pelo Mudar o horário da
+           folga); nas horas livres, o serviço a mais, como no Adicionar militar, com o banco de horas; nas em que ele já
+           trabalha, só a função (ele acumula) */
+        var p = partes();
+        p.folgas.forEach(function (f) {
+          if (!f.resto.length) api.cancelarFolga(f.id);
+          else api.mudarHorarioFolga(f.id, cpf, H.periodo(f.resto[0]), { hi: f.hi, hf: f.hf });
+        });
+        api.aplicarColocacao({ cpf: cpf, posto: linha.posto, funcao: linha.funcao, periodos: horas, sistema: false,
+          pontual: p.livre.length ? { contabilizar: est.banco === 'sim', periodos: p.livre.map(H.periodo) } : null,
+          dados: api.dados(), aberta: !!linha.aberta });
         return;
       }
       /* de outra unidade: o remanejamento, como no Remanejar (Trazer para esta unidade), já na vaga */
@@ -373,6 +430,16 @@
         return { texto: L().efeitoFolgaOutroDia(nome, diaMes(dia), diaMes(est.dia), L().ficamNoDia(d.fica || 0, d.minimo)),
           alerta: !!d.minimo && d.fica < d.minimo };
       }
+      if (est.jeito === 'folga') {
+        /* as horas em que ele já trabalha (não contam no banco) e a folga lançada que sai (as horas voltam ao banco) */
+        if (horarioErrado()) return { texto: L().folgaDuasPartes(nome), alerta: true };
+        var p = partes(), notas = [];
+        if (p.trabalho.length) notas.push(L().horasJaTrabalha(nome, H.textoPeriodos(p.trabalho.map(H.periodo))));
+        var saem = [];
+        p.folgas.forEach(function (f) { saem = saem.concat(f.horas); });
+        if (saem.length) notas.push(L().folgaSai(nome, H.textoPeriodos(H.uniao(saem).map(H.periodo))));
+        return notas.length ? { texto: notas.join(' '), alerta: false } : null;
+      }
       if (est.jeito === 'outra' && est.outra && (extraNaOutra() || est.origem)) {
         /* a nota do Remanejar; quem sai da unidade dele deixa lá os lugares vazios */
         var de = nomeDaUnidade(est.unidade), nota = L().remanejarNota(cfg.unidadeNome, de);
@@ -389,6 +456,8 @@
       jeito: function () { return est.jeito; },
       candidato: function () { return est.c; },
       janelas: janelas,
+      inicio: inicio,
+      horarioErrado: horarioErrado,
       desenhar: desenhar,
       pronto: pronto,
       aplicar: aplicar,

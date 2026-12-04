@@ -5,7 +5,8 @@
    marcado ganha o ponto cheio, claro nos dois temas. Inativa
    (travada), fica apagada e sem o fundo do passar o mouse. A mesma
    linha serve à caixa de marcar (um botão role="checkbox" com a
-   .caixa-selecao), que desligada também fica apagada.
+   .caixa-selecao), que travada mantém o texto normal e só a caixa
+   muda, na cor do botão desligado.
    Compartilhado (Distribuição, Extrajornada).
    ============================================================ */
 
@@ -47,9 +48,9 @@
   background: var(--texto-forte);
 }
 
-/* a caixa de marcar (o .geral-opcao num botão com role="checkbox" e a .caixa-selecao) desligada */
+/* a caixa de marcar (o .geral-opcao num botão com role="checkbox" e a .caixa-selecao) travada: o texto fica normal e só a
+   caixa muda, na cor do botão desligado (o fundo cinza, a borda clara e o visto apagado) */
 .geral-opcao:disabled {
-  color: var(--texto-fraco);
   cursor: default;
 }
 .geral-opcao:disabled:hover {
@@ -57,7 +58,11 @@
 }
 .geral-opcao:disabled .caixa-selecao {
   border-color: var(--borda);
+  background-color: var(--fundo-medio);
   cursor: default;
+}
+.geral-opcao:disabled .caixa-selecao--marcada {
+  color: var(--texto-fraco);
 }
 
 .geral-opcao:has(input:disabled) {

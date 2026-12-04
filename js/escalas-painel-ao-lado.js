@@ -12,10 +12,16 @@
    - a resposta vai ao rascunho ao vivo (escalas-painel-editar.js ›
      comecarVivo e aoVivo); ao fechar, tudo vira um passo só do desfazer
      e a lista mostra o dia como vai ficar;
-   - fecha pelo clique fora (com mudança, o clique só fecha: o rodapé
-     largo fecha e faz; enquanto o banco confere, o clique espera), pelo
-     Esc (a lista aberta de um campo fecha antes; o foco volta ao
-     item), pelo clique de novo no item e junto com o menu da linha.
+   - fecha pelo clique fora, guardando (com mudança, o clique só fecha,
+     e o menu da linha fecha junto: o rodapé largo fecha e faz; enquanto
+     o banco confere, o clique espera; no menu da linha, o item faz o
+     que é dele e o resto do clique fecha este), pelo clique de novo no
+     item e junto com o menu da linha. O X do alto (no computador) e o
+     Esc desistem: o que foi feito nele sai e o dia volta a como estava
+     quando ele abriu; o X fecha também o menu da linha, e o Esc só
+     este (a lista aberta de um campo fecha antes; o foco volta ao
+     item), como a caixa 2 da célula (Guia visual › Menu suspenso › O
+     que abre ao lado).
    Um aberto por vez.
    API: RosterWork.escalasPainelAoLado
      abrir(item, el, opcoes) -> true quando abriu (item = o do menu da
@@ -27,7 +33,8 @@
      fechar(modo): sem modo, a mudança fica (um passo do desfazer) e a
        lista mostra o dia como vai ficar; 'guardar', fica sem redesenhar
        (quem chama redesenha); 'largar', sai sem guardar (depois de
-       salvar ou descartar)
+       salvar ou descartar); 'desistir' (o X e o Esc), o dia volta a
+       como estava quando ele abriu
      abertoEm(item)
    ============================================================ */
 (function () {
@@ -53,6 +60,13 @@
     item.insertAdjacentElement('afterend', el);
     api.comecarVivo();
     if (a.op.montar) a.op.montar();
+    /* o X do alto (o dele, não o do menu do horário que abre dentro): desiste e fecha também o menu da linha */
+    var x = el.querySelector('.escala-ao-lado-cabeca .escala-ao-lado-fechar');
+    if (x) x.addEventListener('click', function () {
+      if (aberto !== a) return;
+      fechar('desistir');
+      if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
+    });
     /* no computador, colado no menu da linha, com a primeira pergunta na altura do item; no celular, embaixo do item */
     if (!celular() && RosterWork.flutuante) {
       var alvo = a.op.alinhar || el;
@@ -87,25 +101,32 @@
     a.item.setAttribute('aria-expanded', 'false');
     var api = ed();
     if (modo === 'largar') { api.largarVivo(); return; }
+    /* desistir: o rascunho volta à foto de quando ele abriu; a lista ainda mostra esse dia (ela só se refaz ao fechar
+       com mudança), então não se refaz */
+    if (modo === 'desistir') { api.aoVivo(null, false); api.terminarVivo(); return; }
     if (api.terminarVivo() && modo !== 'guardar') api.redesenhar();
   }
 
-  /* o clique fora do menu da linha (e deste, que mora nele): o menu fecha; com mudança, o clique só fecha (o rodapé largo
-     fecha e faz). Enquanto o banco confere, o clique espera; a janela de aviso não fecha nada */
+  /* o clique fora deste menu: ele fecha, guardando. No menu da linha, o item faz o que é dele (escalas-painel-linha-menu.js
+     › fazer) e o resto do clique fecha só este. Fora dos dois, com mudança, o clique só fecha, e o menu da linha fecha
+     junto (o rodapé largo fecha e faz). Enquanto o banco confere, o clique espera; a janela de aviso não fecha nada */
   function aoClicarFora(ev) {
     var a = aberto, t = ev.target;
-    if (!a || !t || !t.closest || !document.contains(t) || a.dd.contains(t) || t.closest('.modal-veu')) return;
-    if (a.op.ocupado && a.op.ocupado()) { ev.stopPropagation(); ev.preventDefault(); return; }
+    if (!a || !t || !t.closest || !document.contains(t) || a.el.contains(t) || t.closest('.modal-veu')) return;
+    var ocupado = !!(a.op.ocupado && a.op.ocupado());
+    if (a.dd.contains(t)) { if (!t.closest('.dropdown-item') && !ocupado) fechar(); return; }
+    if (ocupado) { ev.stopPropagation(); ev.preventDefault(); return; }
     var noRodape = !!t.closest('.rodape--largo'), mudou = ed().vivoMudou();
     fechar();
     if (!mudou || noRodape) return;
+    if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
     ev.stopPropagation();
     ev.preventDefault();
   }
 
   /* o Esc: a lista aberta de um campo fecha primeiro (geral-dropdown); depois, o que o menu tem aberto dentro dele (o
-     menu do horário do Editar funções); depois, este menu, com o foco de volta no item. O menu da linha fica (o outro Esc
-     fecha) */
+     menu do horário do Editar funções, desistindo do horário); depois, este menu, desistindo, com o foco de volta no
+     item. O menu da linha fica (o outro Esc fecha) */
   function aoTeclar(ev) {
     var a = aberto;
     if (ev.key !== 'Escape' || !a || document.querySelector('.modal-veu--aberto')) return;
@@ -113,7 +134,7 @@
     ev.stopPropagation();
     ev.preventDefault();
     if (a.op.esc && a.op.esc()) return;
-    fechar();
+    fechar('desistir');
     if (a.item.isConnected && a.dd.classList.contains('dropdown--aberto')) a.item.focus();
   }
 

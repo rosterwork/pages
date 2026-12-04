@@ -2,13 +2,16 @@
    ESCALAS — o Editar funções do menu da linha do Dia (só admin)
    O item Editar funções do menu da linha (o militar numa função, o
    Chefe de Socorro e o Oficial de Área na cadeira deles e o Sem
-   função; escalas-painel-linha-menu.js) abre, no clique, este menu ao
-   lado do menu da linha, que fica aberto, com a linha dos campos na
-   altura do item (no celular, embaixo do item, dentro do menu):
+   função; e toda outra linha de militar de serviço, os blocos só para
+   ver e o nome na célula, sempre no alto do menu, na parte do lugar;
+   escalas-painel-linha-menu.js) abre, no clique, este
+   menu ao lado do menu da linha, que fica aberto, com a linha dos
+   campos na altura do item (no celular, embaixo do item, dentro do
+   menu); no nome da célula da grade, o mesmo menu na caixa 2
+   (escalas-celula-editar-acoes.js, pelo naCaixa):
    - Adicionar função: os campos Posto e Função
-     (escalasPainelQuem.onde), sempre vazios; a lista da Função diz a
-     situação de cada uma nas horas em que ele entraria ("Vazio", "Com
-     o Sd. Fulano"; no Efetivo e no Rádio Operador, nada). Escolhidos
+     (escalasPainelQuem.onde), sempre vazios; a lista da Função só com
+     o nome de cada uma (sem quem já está nela). Escolhidos
      os dois, o banco confere se ele pode (escala_dia_disponiveis, com
      os pontinhos no campo Função): se pode, a função entra marcada na
      lista, nas horas em que ele está sem função (sem nenhuma, no
@@ -19,30 +22,39 @@
      marcadas ao abrir) e o horário, que abre o menu do horário dela
      (escalas-painel-funcoes-horario.js). A desmarcada leva o selo Sai e
      o aviso do posto que fica abaixo do mínimo sem ele; a adicionada
-     agora, desmarcada, some. O Chefe de Socorro e o Oficial de Área
-     vêm sem caixa (vão sempre com ele); no fim, o Efetivo da viatura
+     agora, desmarcada, some. As funções especiais (o Chefe de Socorro
+     e o Oficial de Área do posto dele e o Cabo de Dia, que a Central
+     exibe) vêm com a caixa marcada e travada, com a dica do porquê, e o
+     horário travado: não saem por aqui (o Cabo de Dia não conta como
+     função: ele continua no posto dele); no fim, o Efetivo da viatura
      para onde vão as horas que o Condutor deixa e o Sem função, as
      horas do serviço sem nenhuma função, que acompanham cada mudança.
    Adicionar nunca tira ninguém: na função de um lugar já ocupada, os
    dois ficam. Cada mudança entra no rascunho ao vivo
    (escalas-painel-editar.js › aoVivo; o que ela faz,
    escalas-painel-linha-aplicar.js › aplicarFuncoes). O abrir e o
-   fechar (o clique fora, o Esc, o clique de novo no item, a mudança
-   como um passo só do desfazer) são os do menu ao lado
+   fechar (o clique fora, o X e o Esc, que desistem, o clique de novo
+   no item, a mudança como um passo só do desfazer) são os do menu ao lado
    (escalas-painel-ao-lado.js, o mesmo do Mudar onde fica do
    estagiário); ao fechar, o horário que se cruzava volta ao último
    que valia.
    API: RosterWork.escalasPainelFuncoes.abrir(cfg, item) (cfg = o da
    linha, item = o Editar funções); o fechar é o do menu ao lado
-   (RosterWork.escalasPainelAoLado.fechar).
+   (RosterWork.escalasPainelAoLado.fechar). naCaixa(cfg) devolve o
+   mesmo menu para a caixa 2 da célula, que começa o rascunho ao vivo
+   antes: { el, montar() (depois de el entrar na caixa), ocupado(),
+   esc() (true quando o Esc fechou o menu do horário),
+   fechar(modo) (antes de o rascunho ao vivo terminar) }.
    ============================================================ */
 (function () {
   'use strict';
 
   window.RosterWork = window.RosterWork || {};
 
-  /* Chefe de Socorro e Oficial de Área: a função especial vai sempre com quem a tem (sem caixa de marcar) */
+  /* Chefe de Socorro e Oficial de Área: a função especial vai sempre com quem a tem (a caixa marcada e travada) */
   var PAPEL = /^(chefe de socorro|oficial de área)$/i;
+  /* no Onde ele já está, as funções especiais vêm no alto, na ordem do bloco, e as outras depois */
+  var ORDEM_ESPECIAL = [/^oficial de área$/i, /^chefe de socorro$/i, /^cabo de dia$/i];
 
   /* o menu aberto: { cfg, item, el, cpf, nome, linhas, servico, pedido, naoPode, conferindo, campos, derivadas (as linhas
      só para ver do fim da lista) } */
@@ -91,7 +103,7 @@
   /* as horas do serviço dele sem nenhuma função (as marcadas, o papel e o Efetivo do Condutor) */
   function semFuncao(a) {
     var H = ed().horas, ocupadas = [];
-    a.linhas.forEach(function (l) { if (l.marcada) ocupadas = ocupadas.concat(l.valido.map(H.faixa)); });
+    a.linhas.forEach(function (l) { if (l.marcada && !l.exibida) ocupadas = ocupadas.concat(l.valido.map(H.faixa)); });
     efetivoDoCondutor(a).forEach(function (e) { ocupadas = ocupadas.concat(e.faixas); });
     return H.menos(a.servico, H.uniao(ocupadas));
   }
@@ -143,7 +155,7 @@
     var linhas = a.linhas.filter(function (l) { return !l.fixa; }).map(function (l) {
       return { posto: l.posto, funcao: l.funcao, m: l.m, original: l.original.map(copiar), periodos: l.valido.map(copiar), marcada: l.marcada };
     });
-    var papel = a.linhas.some(function (l) { return l.fixa; });
+    var papel = a.linhas.some(function (l) { return l.fixa && !l.exibida; });
     ed().aoVivo(function () { A().aplicarFuncoes(a.cpf, linhas, papel); }, travado);
   }
 
@@ -167,25 +179,29 @@
     periodos.forEach(function (p) { var h = P().hora(p); if (h) botao.appendChild(h); });
   }
 
-  /* uma função dele: a caixa de marcar (o molde tpl-escala-marcar, pelo escalasPainelQuem.marcar) e o horário */
+  /* uma função dele: a caixa de marcar (o molde tpl-escala-marcar, pelo escalasPainelQuem.marcar) e o horário. A função
+     especial (l.fixa), marcada e travada, com a dica do porquê, e o horário travado */
   function montarLinha(a, l) {
     var it = RosterWork.tpl('tpl-escala-funcoes-linha');
     if (!it) return null;
-    var texto = lugarCurto(l.posto, P().rotuloDaFuncao(l.posto, l.funcao, a.cpf));
-    Q().marcar(it.querySelector('.escala-funcoes-caixa'), [{ texto: texto, marcado: l.marcada }], function (marcados) {
+    var texto = l.exibida ? P().abreviarFuncao(l.funcao) : lugarCurto(l.posto, P().rotuloDaFuncao(l.posto, l.funcao, a.cpf));
+    var dica = !l.fixa ? null : /^cabo de dia$/i.test(l.funcao) ? L().funcoesEspecialCabo : L().funcoesEspecialMaisAntigo;
+    Q().marcar(it.querySelector('.escala-funcoes-caixa'), [{ texto: texto, marcado: l.marcada, desligado: !!l.fixa, dica: dica }], function (marcados) {
       marcar(a, l, marcados.length > 0);
     });
     var hora = it.querySelector('.escala-funcoes-hora');
     pintarHora(hora, l.periodos);
-    /* desmarcada, o horário fica desligado e sem a dica (o clique não faz nada) */
-    hora.setAttribute('aria-label', L().funcoesHorario(ed().funcaoNoPosto(l.funcao, l.posto, a.cpf)));
-    if (l.marcada) hora.setAttribute('data-dica', L().funcoesHorarioDica);
-    hora.disabled = !l.marcada;
+    /* desmarcada, o horário fica desligado e sem a dica (o clique não faz nada); na função especial, também */
+    var muda = l.marcada && !l.fixa;
+    hora.setAttribute('aria-label', l.exibida ? texto : L().funcoesHorario(ed().funcaoNoPosto(l.funcao, l.posto, a.cpf)));
+    if (muda) hora.setAttribute('data-dica', L().funcoesHorarioDica);
+    hora.disabled = !muda;
+    if (l.fixa) it.classList.add('escala-funcoes-item--travada');
     hora.addEventListener('click', function () { abrirHorario(a, l); });
     l.el = it;
     return it;
   }
-  /* uma linha só para ver (o papel, o Efetivo do Condutor e o Sem função): o nome e o horário */
+  /* uma linha só para ver (o Efetivo do Condutor e o Sem função): o nome e o horário */
   function montarFixa(texto, periodos) {
     var it = RosterWork.tpl('tpl-escala-funcoes-fixa');
     if (!it) return null;
@@ -237,7 +253,7 @@
     lista.textContent = '';
     a.derivadas = [];
     a.linhas.forEach(function (l) {
-      var it = l.fixa ? montarFixa(lugarCurto(l.posto, l.funcao), l.periodos) : montarLinha(a, l);
+      var it = montarLinha(a, l);
       if (it) lista.appendChild(it);
     });
     desenharDerivadas(a);
@@ -262,15 +278,6 @@
     desenhar(a);
   }
 
-  /* a situação de cada função na lista da Função, nas horas em que ele entraria: quem já está nela (na de um lugar) ou
-     "Vazio"; na de vários lugares, nada */
-  function situacao(a, posto, nomeFuncao) {
-    if (P().variosLugares(nomeFuncao)) return '';
-    var nomes = A().ocupantes(posto, nomeFuncao, horasNovas(a), a.cpf).map(function (o) { return nomeDe(o.m); });
-    nomes = nomes.filter(function (n, i) { return nomes.indexOf(n) === i; });
-    return nomes.length ? L().funcoesCom(nomes) : L().funcoesVazio;
-  }
-
   /* a dica da função que ele já tem (as da lista Onde ele já está, marcadas ou não): ela fica clara na lista da Função */
   function jaEsta(a, posto, nomeFuncao) {
     var tem = a.linhas.some(function (l) { return mesmoPosto(l.posto, posto) && l.funcao === nomeFuncao; });
@@ -282,7 +289,6 @@
     a.campos = Q().onde(a.el.querySelector('.escala-funcoes-campos'), {
       postos: (ed().dados() || {}).postos || [],
       curto: true,
-      situacao: function (posto, nomeFuncao) { return situacao(a, posto, nomeFuncao); },
       jaEsta: function (posto, nomeFuncao) { return jaEsta(a, posto, nomeFuncao); },
       aoMudar: function (posto, funcao) { escolher(a, posto, funcao); }
     });
@@ -326,14 +332,15 @@
     });
   }
 
-  /* o horário de uma função: o menu do horário ao lado (o clique de novo no horário fecha) */
+  /* o horário de uma função: o menu do horário ao lado (o clique de novo no horário fecha, guardando) */
   function abrirHorario(a, l) {
     var F = FH(), botao = l.el && l.el.querySelector('.escala-funcoes-hora');
     if (!F || !botao || aberto !== a) return;
-    if (F.abertoEm(botao)) { F.fechar(); return; }
+    if (F.abertoEm(botao)) { F.fecharGuardando(); return; }
     var api = ed(), H = api.horas, mil = api.militarDoDia(a.cpf);
     F.abrir({
-      botao: botao, linha: l.el, caixa: a.el,
+      /* na caixa 2 da célula, colado nela (a moldura é a caixa) */
+      botao: botao, linha: l.el, caixa: a.el.closest('.caixa-flutuante') || a.el,
       titulo: api.funcaoNoPosto(l.funcao, l.posto, a.cpf, true),
       periodos: l.periodos,
       servico: a.servico,
@@ -352,37 +359,83 @@
 
   /* ---------- abrir e fechar (o menu ao lado: escalas-painel-ao-lado.js) ---------- */
 
-  function abrir(cfg, item) {
+  /* o menu de um militar: as funções dele no dia, na ordem da lista (cada linha da lista é uma: a mesma função em dois
+     horários, com alguém no meio, vem duas vezes) e, depois, as funções especiais que a Central exibe e que não são de um
+     posto dele (o Cabo de Dia) */
+  function novo(cfg, item) {
     var api = ed(), m = cfg && cfg.militar, el = RosterWork.tpl('tpl-escala-funcoes');
-    if (!m || !item || !el) return;
+    if (!m || !el) return null;
     var mil = api.militarDoDia(m.cpf), H = api.horas;
     var servico = H.uniao(((mil && mil.janelas) || []).map(H.faixa));
     var a = { cfg: cfg, item: item, el: el, cpf: m.cpf, nome: nomeDe(m), linhas: [], derivadas: [],
       servico: servico.length ? servico : [[0, 1440]], pedido: 0, naoPode: '', conferindo: false };
-    /* as funções dele no dia, na ordem da lista (cada linha da lista é uma: a mesma função em dois horários, com alguém no
-       meio, vem duas vezes) */
     api.funcoesDoMilitar(m.cpf).forEach(function (e) {
       var periodos = (e.periodos || []).map(copiar);
       a.linhas.push({ posto: e.posto, funcao: e.funcao, m: e.m, original: periodos, periodos: periodos.map(copiar),
         valido: periodos.map(copiar), marcada: true, fixa: PAPEL.test(e.funcao) });
     });
+    ((api.dados() || {}).postos || []).forEach(function (po) {
+      (po.exibir || []).forEach(function (x) {
+        var nome = P().abreviarFuncao(x.nome);
+        if (x.depois || a.linhas.some(function (l) { return P().abreviarFuncao(l.funcao) === nome; })) return;
+        (x.militares || []).forEach(function (em) {
+          if (em.cpf !== m.cpf) return;
+          var periodos = (em.periodos || []).map(copiar);
+          a.linhas.push({ posto: null, funcao: x.nome, m: null, original: periodos, periodos: periodos.map(copiar),
+            valido: periodos.map(copiar), marcada: true, fixa: true, exibida: true });
+        });
+      });
+    });
+    a.linhas.sort(function (x, y) { return ordemEspecial(x) - ordemEspecial(y); });
+    return a;
+  }
+
+  /* a posição da linha no Onde ele já está: a da função especial no bloco; as outras, depois, na ordem em que vieram */
+  function ordemEspecial(l) {
+    for (var i = 0; l.fixa && i < ORDEM_ESPECIAL.length; i++) if (ORDEM_ESPECIAL[i].test(l.funcao)) return i;
+    return ORDEM_ESPECIAL.length;
+  }
+
+  function abrir(cfg, item) {
+    var a = item ? novo(cfg, item) : null;
+    if (!a) return;
     /* a linha dos campos na altura do item */
-    AL().abrir(item, el, {
-      alinhar: el.querySelector('.escala-funcoes-campos'),
-      montar: function () { aberto = a; montarCampos(a); desenhar(a); },
+    AL().abrir(item, a.el, {
+      alinhar: a.el.querySelector('.escala-funcoes-campos'),
+      montar: function () { montar(a); },
       ocupado: function () { return a.conferindo; },
       esc: function () { return escMenuHorario(); },
       aoFechar: function (modo) { aoFechar(a, modo); }
     });
   }
 
+  /* o mesmo menu na caixa 2 da célula da grade (escalas-celula-editar-acoes.js), que começa o rascunho ao vivo antes e
+     fecha a caixa (o clique fora guarda; o X e o Esc desistem) */
+  function naCaixa(cfg) {
+    var a = novo(cfg, null);
+    if (!a) return null;
+    return {
+      el: a.el,
+      montar: function () { montar(a); },
+      ocupado: function () { return a.conferindo; },
+      esc: function () { return escMenuHorario(); },
+      fechar: function (modo) { aoFechar(a, modo); }
+    };
+  }
+
+  function montar(a) {
+    aberto = a;
+    montarCampos(a);
+    desenhar(a);
+  }
+
   /* ao fechar: o menu do horário fecha junto; o horário que se cruzava volta ao último que valia (fora o 'largar', que
-     sai sem guardar) */
+     sai sem guardar, e o 'desistir', em que o dia volta a como estava quando ele abriu) */
   function aoFechar(a, modo) {
     if (FH()) FH().fechar();
     if (aberto === a) aberto = null;
     a.pedido++;
-    if (modo === 'largar') return;
+    if (modo === 'largar' || modo === 'desistir') return;
     var pela = a.linhas.filter(function (l) { return sobrepostos(l.periodos); });
     if (pela.length) {
       pela.forEach(function (l) { l.periodos = l.valido.map(copiar); });
@@ -390,14 +443,12 @@
     }
   }
 
-  /* o Esc com o menu do horário aberto fecha só ele, com o foco de volta no horário da função */
+  /* o Esc com o menu do horário aberto fecha só ele, desistindo do horário (o foco volta ao horário da função) */
   function escMenuHorario() {
     if (!FH() || !FH().aberto()) return false;
-    var b = FH().botao();
-    FH().fechar();
-    if (b && b.isConnected) b.focus();
+    FH().desistir();
     return true;
   }
 
-  window.RosterWork.escalasPainelFuncoes = { abrir: abrir };
+  window.RosterWork.escalasPainelFuncoes = { abrir: abrir, naCaixa: naCaixa };
 })();

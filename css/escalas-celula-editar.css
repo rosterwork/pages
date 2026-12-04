@@ -30,12 +30,14 @@
   display: none;
 }
 
-/* a setinha dos itens que abrem a caixa 2: só na caixa (no painel, eles abrem a sub-tela) */
+/* a setinha dos itens que abrem algo ao lado: na caixa, os que abrem a caixa 2; no painel, os que abrem o menu ao lado
+   (os outros abrem a sub-tela ali mesmo, sem a setinha) */
 .escala-edicao-opcoes-seta {
   display: none;
 }
 
-.caixa-flutuante .escala-edicao-opcoes-seta {
+.caixa-flutuante .escala-edicao-opcoes-seta,
+.dropdown-item--ao-lado .escala-edicao-opcoes-seta {
   display: inline-block;
   margin-left: auto;
   color: var(--texto-fraco);
@@ -51,6 +53,22 @@
   display: inline-flex;
   margin-left: auto;
   color: var(--texto-fraco);
+}
+
+/* a caixa 2 do Editar funções (o menu do painel, escalas-painel-funcoes.js): ele mesmo, sem a moldura do menu ao lado e
+   sem o X dele (o X da caixa 2 fecha); o menu do horário ao lado fica com o X dele */
+.caixa-flutuante .escala-funcoes {
+  width: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.caixa-flutuante .escala-funcoes > .escala-ao-lado-cabeca .escala-ao-lado-fechar {
+  display: none;
 }
 
 /* a caixa 2 do horário e do Remover do dia: os campos e, embaixo, a pergunta */
@@ -226,5 +244,12 @@
 
   html[data-celular] .escala-celula-pergunta-texto {
     font-size: var(--campo-rotulo-fonte-celular);
+  }
+
+  /* o Editar funções na folha: sem o recuo e o traço de quando ele abre embaixo do item do painel */
+  html[data-celular] .caixa-flutuante .escala-funcoes {
+    margin-left: 0;
+    padding: 0;
+    border-left: 0;
   }
 }

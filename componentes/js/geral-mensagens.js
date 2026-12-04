@@ -29,11 +29,6 @@
   /* a lista com a palavra antes de cada um: lista('no', [A, B]) = "no A e no B" */
   function lista(antes, itens) { return juntarComE(itens.map(function (x) { return antes + ' ' + x; })); }
 
-  /* "no 2ºPEL das 08h às 20h e na 2ªCIBM das 20h às 08h": partes = [{ unidade, periodos }] (periodos vazio = o dia todo) */
-  function nasUnidades(partes) {
-    return juntarComE(partes.map(function (p) { return 'n' + artigo(p.unidade) + ' ' + p.unidade + (p.periodos ? ' ' + p.periodos : ''); }));
-  }
-
   /* um lugar escrito como nas listas do painel do dia: "ABTR-14462 · Efetivo" (sem o posto, só a função) */
   function lugarNaLista(posto, funcao) { return (posto ? posto + ' · ' : '') + funcao; }
 
@@ -1082,6 +1077,8 @@
         /* o mesmo militar em funções de duas unidades no mesmo horário; {unidades} = "2ºPEL e 1ºPEL" (a dele primeiro);
            {faixas} = ", das 08:00 às 20:00" quando é só parte do dia */
         duasUnidades:        { texto: '{militar} está em duas unidades diferentes ao mesmo tempo ({unidades}){faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'erro' },
+        /* o mesmo, quando foi o administrador que o pôs numa das duas: ele acumula (amarelo); {unidades} e {faixas} como acima */
+        acumulaUnidades:     { texto: '{militar} está acumulando em mais de uma unidade ({unidades}){faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'alerta' },
         /* o mesmo militar duas vezes no mesmo horário (duas linhas de serviço dele que se cruzam); {entradas} = "pela
            guarnição e pela extra" (as palavras em entradasDuasVezes); {faixas} = ", das 08h às 20h" quando é só parte do dia */
         duasVezes:           { texto: '{militar} está duas vezes no mesmo horário, {entradas}{faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'erro' },
@@ -1338,6 +1335,25 @@
         /* o pontual já contabilizado que muda o total de horas: o banco de horas acompanha ou fica como estava */
         bancoCorrigir: function (horas) { return 'Corrigir para +' + horas; },
         bancoManter: function (horas) { return 'Manter +' + horas; },
+        /* o Pôr um militar aqui de quem trabalha em outra unidade nas horas do Horário (o aviso amarelo): unidades = ["1ºPEL",
+           "2ºPEL"] (a do painel primeiro); periodos = "das 08h às 20h" (vazio = o dia todo) */
+        acumulando: function (militar, unidades, periodos) {
+          return 'O ' + militar + ' está acumulando em mais de uma unidade (' + juntarComE(unidades) + ')' + (periodos ? ', ' + periodos : '') + '.';
+        },
+        /* de folga, nas horas do Horário em que ele já trabalha (a extra, o pontual, a troca): elas não contam no banco */
+        horasJaTrabalha: function (militar, periodos) {
+          return (periodos ? periodos.charAt(0).toUpperCase() + periodos.slice(1) + ', o ' + militar + ' já está de serviço'
+            : 'O ' + militar + ' já está de serviço o dia todo') + ', e essas horas não contam no banco de horas.';
+        },
+        /* a folga lançada nas horas do Horário sai, e as horas dela voltam ao banco */
+        folgaSai: function (militar, periodos) {
+          return (periodos ? periodos.charAt(0).toUpperCase() + periodos.slice(1) + ', a folga' : 'A folga') + ' do ' + militar
+            + ' sai, e as horas voltam ao banco de horas.';
+        },
+        /* o Horário no meio da folga lançada: ela ficaria em duas partes */
+        folgaDuasPartes: function (militar) {
+          return 'A folga do ' + militar + ' ficaria dividida em duas partes. Ponha o Horário no começo ou no fim dela.';
+        },
         /* Onde ele já está: quem entra e já tem outra função no horário; os lugares vêm nas caixas de marcar, embaixo */
         deixaPergunta: function (militar, quantos) {
           return 'Nesse horário, o ' + militar + ' também está '
@@ -1411,14 +1427,15 @@
         lugarSaiContinua: function (militar, funcoes, outras) { return 'O ' + militar + ' sai ' + lista('do', funcoes) + ' e continua ' + lista('no', outras) + '.'; },
         /* Editar funções: quem não pode na função escolhida (o motivo do banco) */
         naoPodeFuncao: function (militar, motivo) { return 'O ' + militar + ' não pode nesta função.' + (motivo ? ' ' + motivo + '.' : ''); },
-        /* Editar funções: a situação de cada função na lista da Função, nas horas em que ele entraria ("Vazio", "Com o Sd.
-           Fulano"), a dica da função que ele já tem (clara, sem o clique) e a dica do horário de uma função dele, que
-           abre o menu do horário (o nome da função está ao lado; o leitor de tela ouve o nome junto) */
-        funcoesVazio: 'Vazio',
-        funcoesCom: function (nomes) { return 'Com o ' + nomes.join(' e o '); },
+        /* Editar funções: a dica da função que ele já tem na lista da Função (clara, sem o clique) e a dica do horário
+           de uma função dele, que abre o menu do horário (o nome da função está ao lado; o leitor de tela ouve o nome
+           junto) */
         funcoesJaEsta: function (militar) { return 'O ' + militar + ' já está nesta função'; },
         funcoesHorarioDica: 'Mudar o horário',
         funcoesHorario: function (funcao) { return 'Mudar o horário no ' + funcao; },
+        /* Editar funções: a dica da função especial no Onde ele já está (a caixa marcada e travada: não sai por ali) */
+        funcoesEspecialMaisAntigo: 'Escolhido pelo sistema: o mais antigo de serviço',
+        funcoesEspecialCabo: 'Escolhido pelo sistema: o cabo ou soldado mais antigo de serviço',
         /* Mudar o horário do serviço: o serviço dele, o que muda e o horário em que ele não está livre */
         horarioDiaServico: function (militar, data, origem, periodos) {
           return 'O ' + militar + ' está de serviço '
@@ -1599,11 +1616,6 @@
         }
       },
       seletorMotivo: {
-        horario: function (periodos) { return 'De serviço só ' + periodos; },
-        /* também de serviço em outro pelotão no dia: outros = [{ unidade, periodos }] */
-        horarioOutros: function (periodos, outros) { return 'De serviço aqui só ' + periodos + ' e ' + nasUnidades(outros); },
-        /* de serviço em mais de um outro pelotão, sem cobrir a vaga: partes = [{ unidade, periodos }] */
-        outrosPelotoes: function (partes) { return 'De serviço ' + nasUnidades(partes); },
         regra: function (alvo) { return 'Regra: não pode ' + alvo; },
         cnh: function (cnh) { return 'Sem a CNH ' + cnh; }
       },
@@ -1674,9 +1686,6 @@
       assumeOficial: function (militar, atual) {
         return militar + ' é o oficial mais antigo do dia: assume o Oficial de Área automaticamente nesse horário.'
           + (atual ? ' ' + atual + ' deixa de ser o Oficial de Área.' : '');
-      },
-      assumePapel: function (militar, lugar, periodos, antigos) {
-        return militar + ' assume o ' + lugar + (periodos ? ' ' + periodos : '') + (antigos ? ', no lugar do ' + antigos : '') + '.';
       },
       /* listas do Quem: o que já ocupa o dia de quem tem horas livres ("Extra das 08h às 02h") */
       ocupadoNoDia: function (lista) {

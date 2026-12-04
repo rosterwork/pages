@@ -3883,7 +3883,10 @@
   <!-- o lápis da linha e o menu dela (escalas-painel-linha-menu.js): na aba Funções, o que é desta função e, depois do
        traço, o dia do militar; na aba Militares (e no De folga), só o dia do militar. Cada parte começa pelo título de quem
        ela é (o JS escreve: "Condutor da ABT-14935", "Cb. Veloso no dia 21/11"), cada item com o ícone dele e o que tira
-       alguém por último, em vermelho; na Militares, embaixo do traço, o Ver as funções, que troca de aba já com ele. O JS mostra só
+       alguém por último, em vermelho; na Militares, embaixo do traço, o Ver as funções, que troca de aba já com ele. O
+       Editar funções (é da função, não do dia) fica sempre na parte do lugar, no alto: na linha sem lugar (os blocos só
+       para ver, com o nome do bloco no título, e o nome na célula, sem título) ela tem só ele; o estagiário tem o Mudar
+       onde fica na parte do dia (os dois com o mesmo código). O JS mostra só
        os itens que valem para a linha e põe o nome no rótulo do lápis ("Editar Sd. Lima"). A linha inteira também abre o
        menu. A célula da grade usa o mesmo menu na caixa flutuante (escalas-celula-editar.js): lá aparecem a setinha dos
        itens que abrem a caixa 2, o ícone do painel dos que abrem o painel do dia (com a dica; no Remover deste dia e no
@@ -3900,8 +3903,8 @@
         <div class="escala-edicao-opcoes-parte" data-parte="funcao">
           <div class="dropdown-titulo escala-edicao-opcoes-titulo"></div>
           <button type="button" class="dropdown-item" data-acao="por-aqui"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Pôr um militar aqui</span></button>
-          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="por-funcao" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-funcao"/></svg><span>Editar funções</span></button>
-          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="outra-funcao" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-funcao"/></svg><span>Editar funções</span></button>
+          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="por-funcao" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-funcao"/></svg><span>Editar funções</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="outra-funcao" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-funcao"/></svg><span>Editar funções</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item" data-acao="horario-funcao"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário nesta função</span></button>
           <button type="button" class="dropdown-item" data-acao="liberar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado-aberto"/></svg><span>Voltar ao automático</span></button>
           <button type="button" class="dropdown-item dropdown-item--perigo" data-acao="remover-funcao"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remover-usuario"/></svg><span>Remover desta função</span></button>
@@ -3949,13 +3952,20 @@
   </template>
 
   <!-- o Editar funções do menu da linha (escalas-painel-funcoes.js): o menu ao lado do menu da linha, com o visual dos
-       menus. Em cima, o Adicionar função: os campos Posto e Função (o molde #tpl-escala-onde, sempre vazios) e, embaixo
+       menus e o X no alto (no computador: desiste e fecha também o menu da linha). Em cima, o Adicionar função: os campos Posto e Função (o molde #tpl-escala-onde, sempre vazios) e, embaixo
        deles, em vermelho, o motivo de quem não pode na função escolhida. Depois do traço, o Onde ele já está: uma linha
-       por função dele (#tpl-escala-funcoes-linha) e as linhas só para ver (#tpl-escala-funcoes-fixa: o Chefe de Socorro e
-       o Oficial de Área, que vão sempre com ele, e o Sem função). No celular, ele abre embaixo do item, dentro do menu -->
+       por função dele (#tpl-escala-funcoes-linha; as funções especiais, o Chefe de Socorro, o Oficial de Área e o Cabo
+       de Dia, com a caixa marcada e travada) e as linhas só para ver (#tpl-escala-funcoes-fixa: o Efetivo do Condutor e
+       o Sem função). No celular, ele abre embaixo do item, dentro do menu. Na célula da grade, o mesmo menu na caixa 2,
+       sem a moldura e sem o X dele (o X da caixa 2 fecha) -->
   <template id="tpl-escala-funcoes">
     <div class="escala-funcoes">
-      <div class="dropdown-titulo">Adicionar função</div>
+      <div class="escala-ao-lado-cabeca">
+        <div class="dropdown-titulo">Adicionar função</div>
+        <button type="button" class="botao-discreto escala-ao-lado-fechar" aria-label="Fechar" data-dica="Fechar">
+          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
+        </button>
+      </div>
       <div class="escala-funcoes-campos"></div>
       <div class="escala-funcoes-aviso escala-funcoes-aviso--erro escala-funcoes-nao-pode oculto"></div>
       <div class="dropdown-divisor"></div>
@@ -3977,8 +3987,8 @@
     </div>
   </template>
 
-  <!-- uma linha só para ver no Editar funções (o Chefe de Socorro e o Oficial de Área, o Sem função e o Efetivo da viatura
-       para onde vão as horas que o Condutor deixa): o nome e o horário, sem caixa de marcar -->
+  <!-- uma linha só para ver no Editar funções (o Sem função e o Efetivo da viatura para onde vão as horas que o Condutor
+       deixa): o nome e o horário, sem caixa de marcar -->
   <template id="tpl-escala-funcoes-fixa">
     <div class="escala-funcoes-fixa">
       <span class="escala-funcoes-fixa-texto"></span>
@@ -3987,11 +3997,16 @@
   </template>
 
   <!-- o menu do horário de uma função no Editar funções (escalas-painel-funcoes-horario.js): ao lado do menu das funções
-       (no celular, embaixo da linha dela), com o nome da função, o Horário (o componente geral-horario: Início, Fim e o
+       (no celular, embaixo da linha dela), com o nome da função e o X no alto (no computador: desiste só do horário), o Horário (o componente geral-horario: Início, Fim e o
        Adicionar horário, nas horas do serviço dele) e o que acontece com a função ou com o posto -->
   <template id="tpl-escala-funcoes-horario">
     <div class="escala-funcoes-horario">
-      <div class="dropdown-titulo escala-funcoes-horario-titulo"></div>
+      <div class="escala-ao-lado-cabeca">
+        <div class="dropdown-titulo escala-funcoes-horario-titulo"></div>
+        <button type="button" class="botao-discreto escala-ao-lado-fechar" aria-label="Fechar" data-dica="Fechar">
+          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
+        </button>
+      </div>
       <div class="escala-funcoes-horario-periodos"></div>
       <div class="escala-funcoes-aviso escala-funcoes-aviso--alerta escala-funcoes-horario-efeito oculto"></div>
     </div>
@@ -4117,7 +4132,7 @@
           <label class="geral-opcao"><input type="radio" value="acumula" /><span class="escala-linha-acumula-sim"></span></label>
           <label class="geral-opcao"><input type="radio" value="vazio" /><span class="escala-linha-acumula-nao"></span></label>
         </div>
-        <!-- o lugar que ele deixa (desmarcado no Onde ele já está) e fica abaixo do mínimo sem ele -->
+        <!-- o lugar que ele deixa (desmarcado no Onde ele já está) e fica abaixo do mínimo sem ele; quem entra e acumula em mais de uma unidade -->
         <div class="nota nota--alerta escala-linha-minimo oculto">
           <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
           <span class="nota-texto"></span>
@@ -4489,10 +4504,16 @@
 
   <!-- o Mudar onde fica do estagiário no menu da linha do painel do dia (escalas-estagio-posto.js › abrirMudar): o menu
        ao lado do menu da linha, como o Editar funções (escalas-painel-ao-lado.js), com o Posto (molde
-       tpl-escala-estagio-posto) e a escolha dele no dia. No celular, ele abre embaixo do item, dentro do menu -->
+       tpl-escala-estagio-posto) e a escolha dele no dia, com o X no alto (no computador). No celular, ele abre embaixo do
+       item, dentro do menu -->
   <template id="tpl-escala-onde-estagio">
     <div class="escala-onde-estagio">
-      <div class="dropdown-titulo">Posto</div>
+      <div class="escala-ao-lado-cabeca">
+        <div class="dropdown-titulo">Posto</div>
+        <button type="button" class="botao-discreto escala-ao-lado-fechar" aria-label="Fechar" data-dica="Fechar">
+          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
+        </button>
+      </div>
       <div class="escala-onde-estagio-posto"></div>
     </div>
   </template>

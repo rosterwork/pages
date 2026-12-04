@@ -21,17 +21,20 @@
      funções (o papel fica com ele) e Remover desta
      função (vai para Sem função, ainda com o papel); o papel é sempre
      o mais antigo do dia, que nunca muda à mão; na linha do papel que
-     foi junto com ele para outro posto, só a parte do dia;
+     foi junto com ele para outro posto, só o Editar funções na parte
+     do lugar ("Chef. Soc. da ABTR-14462") e a parte do dia;
    - os blocos só para ver (as Funções especiais, com o Cabo de Dia,
-     a Extrajornada e os Estagiários): só a parte do dia, porque a
-     função de cada um muda na linha do posto dele; a exceção é o
+     a Extrajornada e os Estagiários): o Editar funções (as mesmas
+     funções da linha do posto dele) na parte do lugar, com o nome do
+     bloco no título ("Cabo de Dia"), e a parte do dia; a exceção é o
      Oficial de Área da companhia na Central do pelotão, para quem
      administra a companhia: o Ver o dia na companhia ("Ver o dia na
      2ªCIBM") abre o dia da companhia na aba Funções, já com o menu
      dele aberto.
    A parte do dia da pessoa ("Cb. Veloso no dia 21/11"; na aba
    Estagiários, só ela):
-   Mudar o horário do serviço, Mudar o dia do serviço, Mudar de
+   Mudar o horário do serviço, Mudar onde fica (o estagiário, que não
+   tem o Editar funções), Mudar o dia do serviço, Mudar de
    unidade neste dia, Pôr como Oficial de Área (o Sub.Ten. ou mais
    antigo de serviço num pelotão, para quem administra a companhia: a
    pergunta embaixo da linha, se ele sai daqui ou fica nas duas, e o
@@ -78,13 +81,15 @@
    entrada dele, o Mudar e o Cancelar a entrada no lugar do Remover e
    do Mudar de guarnição.
    Na Estagiários, embaixo do traço, o Ver as funções troca de aba já
-   com o menu da linha dele aberto.
+   com o menu da linha dele aberto. No nome da célula, o Editar funções
+   no alto, separado da parte do dia pelo traço (sem os títulos).
    A mudança de dia ainda não salva (só no rascunho, sem número no
    banco): quem vem de outro dia tem só o Remover deste dia, e o
    Desfazer a mudança de quem sai; os dois só a largam do rascunho.
    Cada item usa o caminho que já existe: o menu ao lado
    (escalas-painel-ao-lado.js, o menu da linha fica aberto: o Editar
-   funções e, do estagiário, o Mudar onde fica), o cartão embaixo
+   funções e, do estagiário, o Mudar onde fica; na célula, a caixa 2),
+   o cartão embaixo
    da linha (escalas-painel-linha.js: o Pôr um militar aqui e o
    horário do estagiário), as sub-telas já com ele escolhido (Mudar o horário do
    serviço, Mudar o dia do serviço, Mudar de unidade neste dia e a do
@@ -180,6 +185,9 @@
     var dd = ed().dados() || {};
     r['onde-estagio'] = !!(dd.estagios && dd.estagios[cpf]);
     if (r['onde-estagio']) { r['registrar-troca'] = false; r['mudar-unidade'] = false; }
+    /* o Editar funções, na parte do lugar (no alto, é da função e não do dia): todo militar de serviço; o estagiário tem
+       o Mudar onde fica e o Sem função, o dele (por-funcao) */
+    if (mil && !r['onde-estagio'] && !r['por-funcao']) r['outra-funcao'] = true;
     /* o Adicionar afastamento e o Adicionar autorização de viagem, já com ele: quem é da unidade, na página que tem os
        dois (escalas-celula-editar-acoes.js › podeAfastar); na célula, a caixa 2, e no painel, a sub-tela */
     var C = RW.escalasCelulaAcoes;
@@ -232,7 +240,7 @@
       return militares ? { 'remover-dia': true, 'ver-funcoes': true } : { 'remover-dia': true };
     }
     /* o estagiário no Efetivo da viatura não é lugar da guarnição: do lugar, só o horário (sem Editar funções e Voltar
-       ao automático); o dia dele, o mesmo da aba Estagiários */
+       ao automático); o dia dele, o mesmo da aba Estagiários (com o Mudar onde fica) */
     if (cfg.tipo === 'funcao' && cfg.estagiario && m) {
       r['horario-funcao'] = true;
       itensDoDia(m.cpf, r);
@@ -246,7 +254,7 @@
     } else if (cfg.tipo === 'papel' && m) {
       /* o Chefe de Socorro e o Oficial de Área: o papel é sempre do mais antigo do dia (nunca muda à mão); o lugar dele
          muda como o de qualquer militar, e o papel vai junto. Nas Funções especiais e na linha do papel que já foi junto
-         para outra função do posto, só o dia */
+         para outra função do posto, do lugar só o Editar funções (vem do itensDoDia) */
       if (!cfg.exibida && !cfg.levado) {
         /* o Editar funções: ele ganha ou deixa outras funções, e o papel fica com ele */
         r['outra-funcao'] = true;
@@ -256,7 +264,8 @@
       itensDoDia(m.cpf, r);
     } else if (cfg.tipo === 'exibida' && m) {
       /* as outras linhas dos blocos só para ver (o Cabo de Dia, sempre o cabo ou soldado mais antigo de serviço; a
-         Extrajornada; os Estagiários): só o dia, porque a função de cada um muda na linha do posto dele */
+         Extrajornada; os Estagiários): do lugar, só o Editar funções (as funções da linha do posto dele, pelo
+         itensDoDia), e o dia */
       itensDoDia(m.cpf, r);
     } else if (cfg.tipo === 'vaga') {
       r['por-aqui'] = true;
@@ -302,7 +311,8 @@
   }
 
   /* mostra só os itens que valem; a parte sem nenhum some, e o traço só fica com o Ver embaixo de outra parte. O título de
-     cada parte diz de quem ela é: o lugar ("Condutor da ABT-14935"; no Sem função, "Sem função") ou o militar no dia */
+     cada parte diz de quem ela é: o lugar ("Condutor da ABT-14935"; no Sem função, "Sem função"; na linha de um bloco só para
+     ver, o nome do bloco, "Cabo de Dia") ou o militar no dia */
   function preparar(dd, cfg) {
     var vale = itens(cfg), tem = {}, m = cfg.militar, nome = m ? nomeDe(m) : '';
     [].forEach.call(dd.querySelectorAll('.escala-edicao-opcoes-parte'), function (parte) {
@@ -317,7 +327,7 @@
     });
     var titulos = dd.querySelectorAll('.escala-edicao-opcoes-titulo');
     titulos[0].textContent = cfg.tipo === 'sem' ? RosterWork.mensagens.escala.semFuncaoRotulo
-      : cfg.posto && cfg.funcao ? ed().funcaoNoPosto(cfg.funcao, cfg.posto, null, true) : '';
+      : cfg.posto && cfg.funcao ? ed().funcaoNoPosto(cfg.funcao, cfg.posto, null, true) : cfg.nomeBloco || '';
     titulos[1].textContent = m ? L().noDia(nome, diaMes(ed().iso())) : '';
     dd.querySelector('.escala-edicao-opcoes-ver-funcoes').textContent = m ? L().verFuncoesDe(nome) : '';
     dd.querySelector('.escala-edicao-opcoes-ver-companhia').textContent = cfg.companhia ? L().verDiaNa(cfg.companhia.nome) : '';

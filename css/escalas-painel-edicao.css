@@ -846,6 +846,17 @@
   width: 250px;
 }
 
+/* a linha do alto: o título e o X (no computador), que desiste e fecha, como o da caixa 2 da célula */
+.escala-ao-lado-cabeca {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.escala-ao-lado-cabeca .dropdown-titulo {
+  flex: 1;
+}
+
 /* o item que abre o menu ao lado e a função com o menu do horário aberto ficam cinza, como o item escolhido */
 .escala-edicao-opcoes-menu .dropdown-item--ao-lado[aria-expanded="true"],
 .escala-funcoes-linha:has(.escala-funcoes-hora[aria-expanded="true"]) {
@@ -915,7 +926,8 @@
   background-color: var(--fundo-medio);
 }
 
-.escala-funcoes-hora:disabled .escala-distribuicao-hora {
+/* o horário da função desmarcada fica apagado; o da função especial (travada) fica na cor normal, como o texto dela */
+.escala-funcoes-item:not(.escala-funcoes-item--travada) .escala-funcoes-hora:disabled .escala-distribuicao-hora {
   color: var(--texto-debil);
 }
 
@@ -1057,6 +1069,12 @@
     border-radius: 0;
     background: none;
     box-shadow: none;
+  }
+
+  /* no celular, eles abrem embaixo do item: sem a setinha e sem o X (o menu fecha pelo toque fora) */
+  html[data-celular] .painel-lateral .dropdown-item--ao-lado .escala-edicao-opcoes-seta,
+  html[data-celular] .escala-ao-lado-fechar {
+    display: none;
   }
 
   html[data-celular] .escala-edicao-opcoes-menu .dropdown-item--ao-lado[aria-expanded="true"],

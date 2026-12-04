@@ -99,7 +99,7 @@
 
   window.RosterWork = window.RosterWork || {};
 
-  var ctx = null;       // { corpo, rodape, unidadeId, iso, admin, comparar, dados, dadosAntes, chaveDados, emSub, comHistorico,
+  var ctx = null;       // { corpo, rodape, unidadeId, iso, admin, comparar, dados, chaveDados, emSub, comHistorico,
                         //   historico (o bloco das Alterações manuais, no fim do corpo), salvando,
                         //   sugestao, atalho (a sugestão da linha que acabou de mudar, que a lista mostra no topo),
                         //   lugarNovo (o lugar que o Adicionar mais um de uma função abriu: o cartão dele abre quando a
@@ -482,10 +482,11 @@
      deixa de ser aberto.
      c = { cpf, posto, funcao, periodos, sistema, refazer (o sistema refaz o dia do zero; o fixado fica), sai, aberta,
      pontual: { contabilizar, manter (o pontual gravado e contabilizado que muda as horas: o banco de horas fica como
-     estava) } | null, dados (a leitura do dia da unidade do posto, quando não é a do painel) } */
+     estava), periodos (o serviço a mais só nessas horas, as livres, quando ele já trabalha no resto) } | null, dados (a
+     leitura do dia da unidade do posto, quando não é a do painel) } */
   function aplicarColocacao(c) {
     if (c.pontual) {
-      var entra = { cpf: c.cpf, periodos: c.periodos, contabilizar: !!c.pontual.contabilizar };
+      var entra = { cpf: c.cpf, periodos: c.pontual.periodos || c.periodos, contabilizar: !!c.pontual.contabilizar };
       if (c.pontual.manter) entra.manter_banco = true;
       rasc.pontuais = rasc.pontuais.filter(function (x) { return x.cpf !== c.cpf; }).concat([entra]);
       rasc.estornar = rasc.estornar.filter(function (x) { return x !== c.cpf; });
@@ -914,7 +915,6 @@
   /* o dia lido: vira a base e desenha; previa: o pedido dela que já saiu junto com a leitura */
   function comecar(dados, previa) {
     aceitar(dados);
-    ctx.dadosAntes = dados;
     /* com mudança esperando o Salvar (em outro dia ou na outra aba, o Ciclo), o dia já como vai ficar */
     if (editavel() && precisaPrevia()) { mostrarPrevia(false, previa); return; }
     pronta();
@@ -1002,7 +1002,6 @@
     ctx.sugestao = null;
     ctx.atalho = antes && antes !== dados ? sugestao : null;
     guardarVista(dados);
-    ctx.dadosAntes = antes || dados;   // o aviso de quem assume o Chefe de Socorro compara com o dia antes desta mudança
     ctx.dados = dados;
     ctx.chaveDados = JSON.stringify(paraPrevia());
     /* o rascunho de todas as partes que esta leitura mostra (a grade que relê o período com o mesmo não refaz a lista) */
@@ -1709,7 +1708,8 @@
         return;
       }
       if (linha && (funcoesDoMilitar(m.cpf).length || semFuncao.indexOf(m.cpf) >= 0)) {
-        menuNaLinha(linha, { tipo: papel ? 'papel' : 'exibida', exibida: true, militar: m, periodos: m.periodos || [] });
+        menuNaLinha(linha, { tipo: papel ? 'papel' : 'exibida', exibida: true, nomeBloco: pecas().abreviarFuncao(f.nome), militar: m,
+          periodos: m.periodos || [] });
       } else if (linha && cia && String(cia.id) !== String(ctx.unidadeId)) {
         menuNaLinha(linha, { tipo: 'companhia', militar: m, periodos: m.periodos || [], companhia: cia });
       }
@@ -1829,24 +1829,6 @@
     if (!nota) return;
     nota.querySelector('.nota-texto').textContent = RosterWork.mensagens.escala.diaAntigo;
     corpo.appendChild(nota);
-  }
-
-  /* aviso quando o Chefe de Socorro ou o Oficial de Área muda por causa da última mudança */
-  function notasPapeis(corpo, dados) {
-    var antes = papeis(ctx.dadosAntes), agora = papeis(dados);
-    Object.keys(agora).forEach(function (k) {
-      var a = agora[k], b = antes[k] || { por: {} };
-      var entram = Object.keys(a.por).filter(function (cpf) { return !b.por[cpf]; });
-      if (!entram.length) return;
-      var saem = Object.keys(b.por).filter(function (cpf) { return !a.por[cpf]; }).map(function (cpf) { return b.por[cpf].nome; });
-      entram.forEach(function (cpf) {
-        var nota = RosterWork.tpl('tpl-escala-nota');
-        if (!nota) return;
-        nota.querySelector('.nota-texto').textContent = msg().assumePapel(a.por[cpf].nome, funcaoNoPosto(a.funcao, a.posto),
-          textoPeriodos(a.por[cpf].periodos), saem.join(' e '));
-        corpo.appendChild(nota);
-      });
-    });
   }
 
   /* "Condutor da ABT-01" (o posto pelo id ou pelo nome, nas leituras do dia: a desta unidade e, com o Mudar de unidade,
@@ -2013,7 +1995,6 @@
     var problemas = problemasComRascunho(dados.problemas);
     var aviso = p.montarAvisoProblemas(problemas, dados.postos, dados.faltam_modelos, dados.modelos_com_erro, ctx.admin);
     if (aviso) corpo.appendChild(aviso);
-    if (ctx.admin) notasPapeis(corpo, dados);
     var alguem = false;
     function por(caixa) { if (caixa) { corpo.appendChild(caixa); alguem = true; } }
     /* o posto sem ninguém (só para quem edita) entra na lista, mas não tira o "Sem distribuição" do dia vazio */
@@ -2299,7 +2280,7 @@
     acenderLista();
     ctx = { corpo: corpo, rodape: rodape, unidadeId: unidadeId, iso: iso, admin: !!opcoes.admin, antigo: !!opcoes.antigo,
       comparar: !!opcoes.comparar, consulta: !!opcoes.consulta, visao: visao,
-      dados: null, dadosAntes: null, chaveDados: null, emSub: false, comHistorico: false, salvando: false,
+      dados: null, chaveDados: null, emSub: false, comHistorico: false, salvando: false,
       sugestao: null, atalho: null, abrirMenuDe: opcoes.abrirMenuDe || null, fazerAcao: opcoes.fazerAcao || null,
       adicionar: opcoes.adicionar || null,
       semLista: !!opcoes.semLista, aoMostrar: opcoes.aoMostrar || null };
@@ -2383,9 +2364,7 @@
     pilhaDesfazer = []; pilhaRefazer = [];
     acenderLista();
     if (!ctx || !ctx.admin || ctx.comparar || !r || !r.dia) { base = null; rasc = null; dono = ''; vista = null; return; }
-    var antes = ctx.dados;
     aceitar(r.dia);
-    ctx.dadosAntes = antes || r.dia;
     ctx.sugestao = null;
     ctx.atalho = null;
     ctx.comHistorico = false;   // o fim do corpo relê o histórico, já com o que foi salvo

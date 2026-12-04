@@ -673,11 +673,14 @@
         else linha(def, texto);
       });
     }
-    /* militar em duas unidades ao mesmo tempo (vermelho): uma linha por militar e par de unidades, juntando as faixas */
-    function linhasDuasUnidades(def) {
+    /* militar em duas unidades ao mesmo tempo: uma linha por militar e par de unidades, juntando as faixas. Com o nível,
+       só as ocorrências dele: vermelho (1, o sistema pôs) com a frase do não pode; amarelo (2, o administrador pôs ele
+       numa das duas) com a do acumulando */
+    function linhasDuasUnidades(def, nivel) {
       if (!def || !tem('duas_unidades')) return;
-      var ordem = [], porMilitar = {};
+      var curta = RosterWork.horario.curta, ordem = [], porMilitar = {};
       por.duas_unidades.forEach(function (p) {
+        if (nivel && p.nivel !== nivel) return;
         var k = p.cpf + '|' + (p.unidades || []).join('|');
         if (!porMilitar[k]) { porMilitar[k] = []; ordem.push(k); }
         porMilitar[k].push(p);
@@ -685,7 +688,7 @@
       ordem.forEach(function (k) {
         var itens = porMilitar[k];
         var diaTodo = itens.length === 1 && itens[0].hi === '08:00' && itens[0].hf === '08:00';
-        var faixas = (diaTodo || semFaixas) ? '' : ', ' + itens.map(function (p) { return preencher(def.faixa, { hi: p.hi, hf: p.hf }); }).join(' e ');
+        var faixas = (diaTodo || semFaixas) ? '' : ', ' + itens.map(function (p) { return preencher(def.faixa, { hi: curta(p.hi), hf: curta(p.hf) }); }).join(' e ');
         linha(def, preencher(def.texto, { militar: militar(itens[0]), unidades: (itens[0].unidades || []).join(' e '), faixas: faixas }));
       });
     }
@@ -793,7 +796,7 @@
     }
     porOcorrencia('cnh_incompativel', cat.cnhIncompativel, function (p) { return p.cpf + '|' + p.posto_id; },
       function (p) { return { militar: militar(p), posto: p.posto || '' }; });
-    linhasDuasUnidades(cat.duasUnidades);   // o mesmo militar em duas unidades ao mesmo tempo não pode
+    linhasDuasUnidades(cat.duasUnidades, 1);   // o mesmo militar em duas unidades ao mesmo tempo não pode (pelo sistema)
     linhasDuasVezes(cat.duasVezes, 1);      // nem duas vezes no mesmo horário
     /* de serviço num dia em que tem autorização de viagem (não impede nada), um por militar, com os destinos */
     porOcorrencia('viagem', cat.viagem, function (p) { return p.cpf; },
@@ -843,6 +846,8 @@
        serviço trocado duas vezes, até cancelar ou mudar uma das trocas */
     linhasDuasVezes(cat.duasVezes, 2);
     linhasTrocaDupla(cat.trocaDupla);
+    /* o militar que o administrador pôs em duas unidades ao mesmo tempo: acumulando */
+    linhasDuasUnidades(cat.acumulaUnidades, 2);
     var det = detalharAvisosMotor(postos, presentes, lista);   // quem + vaga + motivo, para o detalhe expansível
     [['grau_por_falta', 'grauRebaixado'], ['rodizio_quebrado', 'rodizioRepetido'],
      ['regra_graduacao', 'regraGraduacao']].forEach(function (par) {

@@ -5,7 +5,10 @@
    - na caixa 2: Mudar o horário do serviço (escalas-painel-horario-dia
      › criar), Mudar o dia do serviço (escalas-painel-mudar-dia ›
      criar), Mudar de unidade neste dia (escalas-painel-remanejar ›
-     criar, no Enviar), Mudar onde fica do estagiário (o Posto,
+     criar, no Enviar), Editar funções (o mesmo do painel,
+     escalas-painel-funcoes › naCaixa: o Adicionar função e o Onde ele
+     já está, com o menu do horário ao lado da caixa 2; o Esc com ele
+     aberto fecha só ele), Mudar onde fica do estagiário (o Posto,
      escalas-estagio-posto.js), Mudar o horário da folga da linha riscada (escalas-
      painel-remover-listas › horarioDaFolga), Dar folga neste dia (num
      horário de serviço só, com o Horário dela) e Remover deste dia (escalas-painel-
@@ -121,6 +124,8 @@
     if (acao === 'afastamento' && RW.afastamentosCelula) RW.afastamentosCelula.fechar();
     /* o Cancelar a troca: a troca escolhida entra no rascunho das trocas, para o Salvar (o X e o Esc não cancelam) */
     if (acao === 'cancelar-troca' && RW.escalasCelulaCancelarTroca) RW.escalasCelulaCancelarTroca.fechar(a, modo);
+    /* o Editar funções: o menu do horário fecha e o horário que se cruzava volta ao último que valia */
+    if (acao === 'funcoes' && a.funcoes) { a.funcoes.fechar(modo); a.funcoes = null; }
     if (acao === 'remover-guarnicao' || acao === 'mudar-saida' || acao === 'mudar-guarnicao' || acao === 'mudar-entrada') {
       RW.escalasPainelCiclo.fecharPergunta(modo === 'largar' || desistir ? modo : 'guardar');
     }
@@ -154,6 +159,7 @@
     a.mudancaFazer = null;
     a.entrada = null;
     a.posto = null;
+    a.funcoes = null;
     a.sairam = null;
     a.folgaHorario = null;
     a.escolha = a.escolhido = null;
@@ -242,6 +248,8 @@
     /* o Adicionar afastamento: o erro de uma pergunta dele segura o clique fora (afastamentos-celula.js) */
     if (a && a.acao === 'afastamento' && RW.afastamentosCelula) return RW.afastamentosCelula.podeFecharNaEscala(alvo);
     if (!a || !a.acao || !a.vivo || (alvo && alvo.closest && alvo.closest('.escala-painel-cancelar'))) return true;
+    /* o Editar funções: enquanto o banco confere a função escolhida, o clique fora espera */
+    if (a.acao === 'funcoes') return !(a.funcoes && a.funcoes.ocupado());
     if (!pelaMetade(a)) return true;
     mostrarFalta(a);
     return false;
@@ -621,6 +629,28 @@
     perguntasDoPainel(botao, c, 'trazer', function (pendurar) { return R.criar({ fazer: 'trazer' }, pendurar); });
   }
 
+  /* ---------- a caixa 2 do Editar funções ---------- */
+
+  /* o mesmo menu do painel (escalas-painel-funcoes.js › naCaixa): cada mudança vai na hora ao rascunho */
+  function editarFuncoes(botao, c) {
+    var a = c.a, F = RW.escalasPainelFuncoes;
+    var f = F && a.cfg ? F.naCaixa(a.cfg) : null;
+    if (!f) return;
+    vivo(a);
+    a.acao = 'funcoes';
+    a.botao = botao;
+    a.funcoes = f;
+    a.el2 = f.el;
+    a.caixa.segunda(botao, f.el, textoDo(botao));
+    f.montar();
+  }
+
+  /* o Esc com o menu do horário do Editar funções aberto: fecha só ele (a caixa fica) */
+  function escDentro(c) {
+    var a = c.a;
+    return !!a && a.acao === 'funcoes' && !!a.funcoes && a.funcoes.esc();
+  }
+
   /* ---------- a caixa 2 do Mudar onde fica (o estagiário) ---------- */
 
   /* o Posto (o mesmo do Adicionar estagiário, escalas-estagio-posto.js), com a escolha dele no dia: o rodízio ou os
@@ -647,6 +677,7 @@
 
   var ACOES = {
     'horario-dia': horario,
+    'outra-funcao': editarFuncoes,
     'onde-estagio': ondeFica,
     'remover-dia': function (botao, c) { remover(botao, c, false); },
     'folga-dia': function (botao, c) { remover(botao, c, true); },
@@ -1125,7 +1156,7 @@
 
   RW.escalasCelulaAcoes = {
     fazer: fazer, menuDoPelotao: menuDoPelotao, prepararMenu: prepararMenu, chegou: chegou,
-    encerrar: encerrar, fechar: fechar, reporNova: reporNova, podeFechar: podeFechar,
+    encerrar: encerrar, fechar: fechar, reporNova: reporNova, podeFechar: podeFechar, escDentro: escDentro,
     /* a página Estágios: a caixa do pelotão sem o Adicionar extra neste dia (escalas-celula-extra.js) */
     soEstagiarios: soEstagiarios,
     /* o Adicionar à guarnição do dia e o Adicionar neste dia, também com quem está fora da escala já escolhido

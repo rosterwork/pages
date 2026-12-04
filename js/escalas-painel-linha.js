@@ -151,9 +151,10 @@
     /* na vaga sem ninguém, quem ainda não está de serviço neste dia (ou ninguém escolhido): responde o Quem cobre */
     function peloCobrir() { return !!cobrir && cobrir.jeito() !== 'dia'; }
 
-    /* mudou quem cobre (de folga, de outra unidade ou ninguém): o Horário volta às horas que valem para ele */
+    /* mudou quem cobre (de folga, de outra unidade ou ninguém): o Horário volta às horas que valem para ele (de folga, as
+       livres dele: cobrir.inicio) */
     function horarioDeQuemCobre() {
-      est.periodos = cobrir.janelas().map(copiar);
+      est.periodos = (cobrir.inicio ? cobrir.inicio() : cobrir.janelas()).map(copiar);
       montarHora();
       atualizar();
     }
@@ -169,11 +170,13 @@
     /* ---------- o horário nesta função ---------- */
 
     /* as horas que dá para escolher: quem cobre a vaga sem estar de serviço no dia (ou ninguém escolhido), as que valem
-       para ele (cobrir.janelas); os outros, as do serviço dele no dia (sem serviço, o dia todo) */
+       para ele (cobrir.janelas); os outros, as do serviço dele no dia, aqui e nas outras unidades (c.trabalha, da lista do
+       Pôr um militar aqui: ele pode acumular); sem serviço, o dia todo */
     function opcoesDaHora() {
       if (peloCobrir()) return H.opcoesHoras(cobrir.janelas());
       var cpf = est.c ? est.c.cpf : eu ? eu.cpf : null, mil = cpf ? api.militarDoDia(cpf) : null;
-      return H.opcoesHoras(mil && mil.janelas.length ? mil.janelas : null);
+      var horas = ((mil && mil.janelas) || []).concat((est.c && est.c.trabalha) || []);
+      return H.opcoesHoras(horas.length ? H.uniao(horas.map(H.faixa)).map(H.periodo) : null);
     }
     /* as horas ainda fora do Horário onde cabe mais um horário (o Adicionar horário) */
     function horasLivres() {
@@ -186,7 +189,7 @@
       lugar.textContent = '';
       var opc = opcoesDaHora();
       var diaTodo = minutos(H.uniao(est.periodos.map(H.faixa))) >= 1440, livres = horasLivres().length > 0;
-      var errado = sobrepostos() || foraDasHoras();
+      var errado = sobrepostos() || foraDasHoras() || folgaEmDuas();
       est.periodos.forEach(function (per, i) {
         var linha = RosterWork.horario.linha({
           hi: per.hi, hf: per.hf, opcoes: opc, erro: errado,
@@ -229,6 +232,8 @@
       });
       return minutos(H.uniao(dentro)) !== minutos(meu);
     }
+    /* na vaga sem ninguém, o Horário de quem está de folga no meio da folga lançada dele (ela ficaria em duas partes) */
+    function folgaEmDuas() { return peloCobrir() && !!cobrir.horarioErrado && cobrir.horarioErrado(); }
 
     /* uma nota do cartão; alerta = o efeito que pede atenção (o dia abaixo do mínimo) */
     function nota(caixa, texto, alerta) {
@@ -304,7 +309,15 @@
         var falta = A().abaixoDoMinimo(i.posto, H.uniao(horas), est.c.cpf);
         if (falta) avisos.push(L().deixaAbaixoMinimo(i.posto.nome, p.postoFeminino(i.posto), falta.pessoas, falta.minimo, falta.saiDaEscala));
       });
+      var acumula = quemAcumula();
+      if (acumula) avisos.push(acumula);
       nota(q('.escala-linha-minimo'), avisos.join(' '), true);
+    }
+    /* o aviso amarelo de quem entra e trabalha em outra unidade nas horas do Horário (o de serviço neste dia e o de folga
+       do Pôr um militar aqui); '' quando ele não acumula */
+    function quemAcumula() {
+      var c = peloCobrir() ? (cobrir.jeito() === 'folga' ? cobrir.candidato() : null) : mudouQuem() ? est.c : null;
+      return c ? RosterWork.escalasPainelQuem.acumulando(c, est.periodos, api.unidadeId(), unidadeNome) : '';
     }
 
     /* Acúmulo: as funções que o modelo acumula (acumulo) e que quem sai da cadeira faz pelo sistema no horário vão com a
@@ -360,7 +373,7 @@
     function falta() {
       if (peloCobrir()) {
         if (!cobrir.jeito()) return null;
-        if (sobrepostos() || foraDasHoras()) return q('.escala-linha-horario');
+        if (sobrepostos() || foraDasHoras() || folgaEmDuas()) return q('.escala-linha-horario');
         return cobrir.pronto() ? null : (semResposta() || q('.escala-linha-dia-folga'));
       }
       if (!alvo || !est.item) return null;

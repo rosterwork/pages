@@ -19,9 +19,10 @@
    está vai na dica ("Já está em:" e uma função por linha, também
    as dos outros pelotões no dia, com o pelotão na frente), como o
    que já ocupa o dia de quem está de folga e o motivo de quem a
-   regra não deixa; quem não pode fica com o motivo à vista (o
-   serviço aqui que não cobre a vaga diz também o dos outros
-   pelotões; quem se divide entre outros pelotões, os pelotões).
+   regra não deixa; quem não pode (o Condutor sem a CNH) fica com o
+   motivo à vista. Quem só trabalha em outros pelotões nas horas da
+   vaga fica de serviço no pelotão do primeiro serviço do dia e
+   entra sem sair de lá (acumula: o aviso amarelo, acumulando).
    Onde: o posto e a função, cada um numa lista; a função traz a
    situação dela no horário ("vazia", "Sd. Godoy sai").
    Caixas de marcar: as respostas de várias escolhas de uma pergunta.
@@ -76,30 +77,9 @@
     return itens;
   }
 
-  /* os horários de cada pelotão, na ordem em que aparecem: [{ unidade, periodos ("das 08h às 20h") }].
-     lista = [{ unidade, hi, hf }] (as funções nos outros pelotões ou o serviço em cada um) */
-  function periodosPorUnidade(lista) {
-    var H = ed().horas, por = {}, ordem = [];
-    (lista || []).forEach(function (l) {
-      if (!por[l.unidade]) { por[l.unidade] = []; ordem.push(l.unidade); }
-      por[l.unidade].push(H.faixa(l));
-    });
-    return ordem.map(function (u) { return { unidade: u, periodos: H.textoPeriodos(H.uniao(por[u]).map(H.periodo)) }; });
-  }
-
-  /* o motivo de quem não pode, do código que o banco manda; o serviço aqui que não cobre a vaga diz também o dos outros
-     pelotões no dia */
+  /* o motivo de quem não pode (ou de quem a regra não deixa), do código que o banco manda */
   function motivoTexto(c) {
-    var mm = msg().seletorMotivo, H = ed().horas, mo = c.motivo || {};
-    if (mo.codigo === 'horario') {
-      var outros = periodosPorUnidade(c.outras_unidades);
-      return outros.length ? mm.horarioOutros(H.textoPeriodos(mo.servico || []), outros) : mm.horario(H.textoPeriodos(mo.servico || []));
-    }
-    if (mo.codigo === 'outros_pelotoes') return mm.outrosPelotoes(periodosPorUnidade(mo.servico));
-    if (mo.codigo === 'ocupado') {
-      var ocupado = (mo.ocupado || []).map(function (o) { return { hi: H.curta(o.hi), hf: H.curta(o.hf), tipo: o.tipo }; });
-      return ocupado.length ? msg().ocupadoNoDia(ocupado) : '';
-    }
+    var mm = msg().seletorMotivo, mo = c.motivo || {};
     if (mo.codigo === 'regra') return mm.regra(mo.alvo || mo.funcao);
     if (mo.codigo === 'cnh') return mm.cnh(mo.cnh);
     return '';
@@ -213,9 +193,10 @@
   /* ---------- a lista do banco como a tela mostra o dia ---------- */
 
   /* o banco lê o dia gravado, e o painel mostra o dia com o rascunho (a prévia): a lista de quem pode sentar na vaga
-     segue o painel. Quem está de serviço nesta unidade no painel é daqui (também quem o rascunho pôs no dia), com as
-     funções que o painel mostra nas horas da vaga; quem o banco tem aqui e o rascunho tirou do dia sai da lista. Sem o
-     dia no painel, a lista do banco. vaga = a do pedido ({ viatura_id, instalacao_id, periodos }) */
+     segue o painel. Quem o banco tem de serviço aqui e está de serviço nesta unidade no painel fica com as funções que o
+     painel mostra nas horas da vaga; quem o banco tem aqui e o rascunho tirou do dia sai da lista. Quem o banco manda de
+     folga ou de outro pelotão fica como veio (a hora livre ou a folga lançada nas horas da vaga, ou o serviço só lá).
+     Sem o dia no painel, a lista do banco. vaga = a do pedido ({ viatura_id, instalacao_id, periodos }) */
   function comoNaTela(resp, vaga) {
     var d = ed().dados();
     if (!d || !vaga) return resp || [];
@@ -224,7 +205,7 @@
       if ((m.disp || []).length) aqui[m.cpf] = true;
     });
     (resp || []).forEach(function (c) {
-      if (aqui[c.cpf]) {
+      if (aqui[c.cpf] && deServicoAqui(c)) {
         var fs = funcoesNaVaga(c.cpf, vaga);
         var noPosto = fs.some(function (f) { return f.viatura_id === vaga.viatura_id && f.instalacao_id === vaga.instalacao_id; });
         lista.push(Object.assign({}, c, { grupo: !fs.length ? 'sem_funcao' : noPosto ? 'posto' : 'outro_posto', funcoes: fs }));
@@ -335,7 +316,8 @@
       if (!c.pode) { item.inativo = true; item.info = motivoTexto(c); nao.push(item); return; }
       if (c.grupo === 'folga') { item.situacao = 'folga'; item.dica = dicaFolgaDia(c); folga.push(item); return; }
       if (c.grupo === 'outro_pelotao') {
-        item.situacao = 'outra';
+        /* quem não cobre a vaga lá entra como quem já está de serviço neste dia: fica onde está e acumula */
+        item.situacao = c.acumula ? 'dia' : 'outra';
         item.dica = dicaOnde(frasesDoBanco(c.funcoes), c);
         servico.push(item);
         return;
@@ -352,9 +334,29 @@
     return lista;
   }
 
+  /* o aviso amarelo de quem entra e trabalha em outra unidade nas horas do Horário: as horas de trabalho dele nas outras
+     unidades (c.trabalha, do banco) e as das folgas lançadas lá que saem (ele volta ao serviço de lá), fora as que ele
+     também trabalha nesta. periodos = o Horário; uid e unidadeNome = a unidade do painel. '' quando ele não acumula */
+  function acumulando(c, periodos, uid, unidadeNome) {
+    if (!c) return '';
+    var H = ed().horas, meu = H.uniao((periodos || []).map(H.faixa)), aqui = [], horas = [], unidades = [unidadeNome];
+    (c.trabalha || []).forEach(function (t) { if (String(t.unidade_id) === String(uid)) aqui.push(H.faixa(t)); });
+    (c.trabalha || []).concat(c.folgas || []).forEach(function (t) {
+      if (String(t.unidade_id) === String(uid)) return;
+      var xs = [];
+      meu.forEach(function (f) { var x = H.cruza(f, H.faixa(t)); if (x) xs.push(x); });
+      xs = H.menos(H.uniao(xs), aqui);
+      if (!xs.length) return;
+      horas = horas.concat(xs);
+      if (unidades.indexOf(t.unidade) < 0) unidades.push(t.unidade);
+    });
+    return horas.length ? L().acumulando(nomeDe(c), unidades, H.textoPeriodos(H.uniao(horas).map(H.periodo))) : '';
+  }
+
   /* ---------- Onde ---------- */
 
-  /* lugar = onde as duas listas entram; cfg = { postos, posto, funcao, situacao(posto, nomeFuncao) -> texto,
+  /* lugar = onde as duas listas entram; cfg = { postos, posto, funcao, situacao(posto, nomeFuncao) -> texto (opcional:
+     o que acontece na função, embaixo do nome; o Editar funções não usa),
      jaEsta(posto, nomeFuncao) -> a dica da função que ele já tem (opcional: ela fica clara, sem o clique),
      curto (opcional: os nomes abreviados, "Central" e "Rádio Op.", no menu estreito do Editar funções),
      aoMudar(posto, funcao) }. Devolve { valor() -> { posto, funcao } } */
@@ -408,11 +410,11 @@
         (est.posto.funcoes || []).forEach(function (f) { if (!BLOQUEADAS.test(f.nome) && nomes.indexOf(f.nome) < 0) nomes.push(f.nome); });
         nomes.forEach(function (nm) {
           var ja = cfg.jaEsta ? cfg.jaEsta(est.posto, nm) : '';
-          item(menu, nomeFuncao(P.rotuloDaFuncao(est.posto, nm)), ja ? '' : cfg.situacao(est.posto, nm), function () { est.funcao = nm; mudou(); }, ja);
+          item(menu, nomeFuncao(P.rotuloDaFuncao(est.posto, nm)), ja || !cfg.situacao ? '' : cfg.situacao(est.posto, nm), function () { est.funcao = nm; mudou(); }, ja);
         });
         var nova = est.posto.adicionar && est.posto.adicionar.nome_funcao;
         if (nova && !est.posto.cheio && nomes.indexOf(nova) < 0) {
-          item(menu, textoNova(nova), cfg.situacao(est.posto, nova), function () { est.funcao = nova; mudou(); });
+          item(menu, textoNova(nova), cfg.situacao ? cfg.situacao(est.posto, nova) : '', function () { est.funcao = nova; mudou(); });
         }
       }
       texto(dPosto, est.posto && nomePosto(est.posto.nome), vazioPosto);
@@ -463,5 +465,5 @@
 
   window.RosterWork.escalasPainelQuem = { itensDaVaga: itensDaVaga, itensCobrir: itensCobrir, unidadesCobrir: unidadesCobrir,
     itemServico: itemServico, iconeDe: iconeDe, lugares: lugares, lugaresItens: lugaresItens, chaveLugar: chaveLugar, onde: onde,
-    marcar: marcar, nomeDe: nomeDe, comoNaTela: comoNaTela };
+    marcar: marcar, nomeDe: nomeDe, comoNaTela: comoNaTela, acumulando: acumulando };
 })();
