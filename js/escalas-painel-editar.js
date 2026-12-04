@@ -766,13 +766,12 @@
 
   /* ---------- ao vivo (as sub-telas e o lápis) ---------- */
 
-  /* o lápis aberto, o menu ao lado do menu da linha (o Editar onde fica e o Mudar onde fica do estagiário) e as perguntas embaixo da linha (o Remover do dia e o Remover da guarnição): 'guardar' (a mudança
-     fica, sem redesenhar a lista), 'largar' (depois de salvar ou descartar) ou sem modo (fica e a lista mostra o dia como
-     vai ficar) */
+  /* o cartão da linha, o menu ao lado do menu da linha (o Editar onde fica, o Mudar onde fica do estagiário e a caixa 2)
+     e a pergunta das guarnições aberta nele: 'guardar' (a mudança fica, sem redesenhar a lista), 'largar' (depois de
+     salvar ou descartar) ou sem modo (fica e a lista mostra o dia como vai ficar) */
   function fecharLinha(modo) {
     if (RosterWork.escalasPainelLinha) RosterWork.escalasPainelLinha.fechar(modo);
     if (RosterWork.escalasPainelAoLado) RosterWork.escalasPainelAoLado.fechar(modo);
-    if (RosterWork.escalasPainelRemover) RosterWork.escalasPainelRemover.fecharPergunta(modo);
     if (RosterWork.escalasPainelCiclo && RosterWork.escalasPainelCiclo.fecharPergunta) RosterWork.escalasPainelCiclo.fecharPergunta(modo);
   }
 

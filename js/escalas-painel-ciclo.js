@@ -21,17 +21,18 @@
      partir de uma data (escala_ciclo_retirar_analisar; as extras
      ficam), que o Adicionar militar, o Remover do dia e o Remover da
      guarnição mostram (o efeito, molde tpl-escala-ciclo-efeito);
-   - o Remover da guarnição e o Cancelar a saída do menu da linha, na
-     aba Funções: a pergunta Último serviço embaixo da linha e a
-     saída que sai do rascunho (ou o cancelamento da gravada);
+   - o Remover da guarnição e o Cancelar a saída do menu da linha: a
+     pergunta Último serviço na caixa 2 (a da célula da grade e a do
+     menu da linha do painel) e a saída que sai do rascunho (ou o
+     cancelamento da gravada);
    - o Mudar a saída de quem tem a saída marcada à mão (a linha riscada
      e quem faz no dia o último serviço antes dela, a lista
      ultimo_servico do ler_distribuicao_dia): a pergunta Último
      serviço com os dias de serviço dele, e a saída nova no rascunho
      (mudar_saida);
-   - a pergunta aberta embaixo da linha é uma só: a do Mudar de
-     guarnição (escalas-painel-mudar-guarnicao.js) entra por
-     abrirPergunta e usa o mesmo fechar e o mesmo voltar.
+   - a pergunta aberta é uma só: a do Mudar de guarnição
+     (escalas-painel-mudar-guarnicao.js) e a do Mudar a entrada entram
+     por abrirPergunta e usam o mesmo fechar e o mesmo voltar.
    ============================================================ */
 (function () {
   'use strict';
@@ -304,19 +305,17 @@
     avisar();
   }
 
-  /* o Remover da guarnição de quem está no dia (m; linha = a linha dele na aba Funções): a pergunta Último serviço
-     embaixo da linha, sem nada marcado, com três dias (a chave servicos_vizinhos da leitura do dia): o serviço anterior
+  /* o Remover da guarnição de quem está no dia (m): a pergunta Último serviço na caixa 2 (opcoes.dentro: a da célula da
+     grade e a do menu da linha do painel, escalas-celula-editar-acoes.js), sem nada marcado, com três dias (a chave servicos_vizinhos da leitura do dia): o serviço anterior
      (ele não trabalha mais a partir deste dia: a saída neste dia), este dia e o próximo (a saída no dia seguinte a ele).
      Sem o anterior (ele entrou na guarnição neste dia) ou sem o próximo, a opção dele não aparece. A resposta põe a
-     saída no rascunho das guarnições e mostra embaixo o que acontece com as trocas, folgas e extras dele; o Cancelar
-     volta ao que era. Ela fica aberta até a próxima ação. Na caixa flutuante da célula da grade
-     (escalas-celula-editar.js): opcoes = { dentro (a caixa 2, no lugar da linha), aoCancelar() } */
-  function perguntarSaida(m, linha, opcoes) {
+     saída no rascunho das guarnições e mostra embaixo o que acontece com as trocas, folgas e extras dele; o X e o Esc
+     da caixa voltam ao que era (fecharPergunta('desistir')). Ela fica aberta até a próxima ação */
+  function perguntarSaida(m, opcoes) {
     opcoes = opcoes || {};
-    if (RosterWork.escalasPainelRemover) RosterWork.escalasPainelRemover.fecharPergunta('guardar');
     fecharPergunta('guardar');
     var el = RosterWork.tpl('tpl-escala-remover-guarnicao');
-    if (!el || !(linha || opcoes.dentro)) return;
+    if (!el || !opcoes.dentro) return;
     var api = ed(), uid = api.unidadeId(), iso = api.iso(), cpf = m.cpf, antes = marcado(uid, iso, cpf);
     var vizinhos = ((api.dados() || {}).servicos_vizinhos || {})[cpf] || {};
     var p = { el: el, pedido: 0, passos: 0, cpf: cpf, antes: antes }, ver = null;
@@ -345,28 +344,21 @@
       el.insertBefore(op, marcador);
     });
     ver = efeito(marcador);
-    el.querySelector('.escala-remover-guarnicao-cancelar').addEventListener('click', function () {
-      voltarDa(p);
-      fecharPergunta('largar');
-      if (opcoes.aoCancelar) opcoes.aoCancelar();
-    });
-    if (opcoes.dentro) opcoes.dentro.appendChild(el);
-    else linha.insertAdjacentElement('afterend', el);
+    opcoes.dentro.appendChild(el);
     pergunta = p;
   }
 
   /* o Mudar a saída de quem tem a saída marcada à mão (m; s = { saida, ultimo, dias }, a da linha riscada ou a de quem faz
-     no dia o último serviço antes dela; linha = a linha dele na aba Funções): a pergunta Último serviço embaixo da linha,
-     com os dias de serviço dele que dá para escolher e o de agora marcado. Outro dia põe no rascunho a saída no dia
+     no dia o último serviço antes dela): a pergunta Último serviço na caixa 2 (opcoes.dentro, como no Remover da
+     guarnição), com os dias de serviço dele que dá para escolher e o de agora marcado. Outro dia põe no rascunho a saída no dia
      seguinte a ele e, quando ela vem para antes, mostra embaixo o que acontece com as trocas e folgas dele; o dia da saída
-     gravada tira a mudança. A saída que só está no rascunho (o Remover da guarnição) muda nele. O Cancelar volta ao que
-     era. Na caixa flutuante da célula: opcoes = { dentro, aoCancelar }, como no Remover da guarnição */
-  function perguntarMudarSaida(m, s, linha, opcoes) {
+     gravada tira a mudança. A saída que só está no rascunho (o Remover da guarnição) muda nele. O X e o Esc da caixa
+     voltam ao que era */
+  function perguntarMudarSaida(m, s, opcoes) {
     opcoes = opcoes || {};
-    if (RosterWork.escalasPainelRemover) RosterWork.escalasPainelRemover.fecharPergunta('guardar');
     fecharPergunta('guardar');
     var el = RosterWork.tpl('tpl-escala-mudar-saida');
-    if (!el || !s || !(linha || opcoes.dentro)) return;
+    if (!el || !s || !opcoes.dentro) return;
     var api = ed(), uid = api.unidadeId(), iso = api.iso(), cpf = m.cpf, antes = marcado(uid, iso, cpf);
     var soNoRascunho = !!antes && antes.acao === 'tirar';
     var gravada = antes && antes.acao === 'mudar_saida' ? antes.saida : s.saida;
@@ -401,13 +393,7 @@
       el.insertBefore(op, marcador);
     });
     ver = efeito(marcador);
-    el.querySelector('.escala-mudar-saida-cancelar').addEventListener('click', function () {
-      voltarDa(p);
-      fecharPergunta('largar');
-      if (opcoes.aoCancelar) opcoes.aoCancelar();
-    });
-    if (opcoes.dentro) opcoes.dentro.appendChild(el);
-    else linha.insertAdjacentElement('afterend', el);
+    opcoes.dentro.appendChild(el);
     pergunta = p;
   }
 

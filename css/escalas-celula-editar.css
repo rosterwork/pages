@@ -151,13 +151,6 @@
   margin: 0;
 }
 
-/* a caixa ao lado não tem botão (Guia visual › Ações e perguntas): o Cancelar das perguntas do painel que abrem nela (o
-   Remover deste dia, o Oficial de Área, o Remover da guarnição, o Mudar a saída, o Mudar de guarnição e o Mudar a
-   entrada) fica só no painel; aqui, o X e o Esc desistem e o Salvar do rodapé grava */
-.caixa-flutuante .pergunta-linha-acoes {
-  display: none;
-}
-
 /* uma pergunta só por caixa: sem o número das sub-telas */
 .caixa-flutuante .subtela-pergunta > .rotulo-secao::before {
   content: none;

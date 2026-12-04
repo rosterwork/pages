@@ -58,7 +58,7 @@
         host = nova;
         item = botao;
       },
-      /* a pergunta que se cancela sozinha (o Cancelar das guarnições): a caixa fecha, o item já terminou */
+      /* o item já terminou: a caixa fecha */
       fecharSegunda: function () { if (host && AL().abertoEm(item)) AL().fechar(); },
       aberta: function () { return !fechada; },
       fechar: function () { if (host && AL().abertoEm(item)) AL().fechar(); }

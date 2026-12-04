@@ -4155,77 +4155,14 @@
     </div>
   </template>
 
-  <!-- a pergunta única embaixo da linha (o Remover do dia do menu da linha; escalas-painel-remover.js): o assunto, a
-       frase e as bolinhas do banco de horas (os textos que mudam vêm do JS). Na folga, o Não descontar vem primeiro e
-       marcado: o militar já sai do dia, no rascunho, e a resposta fecha a pergunta; no pontual, o Tirar as horas vem
-       primeiro, sem nada marcado, e a resposta o tira do dia. O Cancelar fecha a pergunta sem mudar nada -->
-  <template id="tpl-escala-remover-dia">
-    <div class="grupo-caixa pergunta-linha">
-      <!-- o Horário da folga (o Dar folga neste dia, num horário de serviço só): os dois campos, já com o serviço dele;
-           com o horário errado, a nota vermelha embaixo e a pergunta não fecha -->
-      <div class="escala-remover-dia-horario oculto">
-        <span class="rotulo-secao">Horário</span>
-        <div class="escala-linha-periodos escala-remover-dia-periodo"></div>
-      </div>
-      <div class="nota nota--erro escala-remover-dia-erro oculto">
-        <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-        <span class="nota-texto"></span>
-      </div>
-      <span class="rotulo-secao">Banco de horas</span>
-      <span class="subtela-ajuda escala-remover-dia-texto"></span>
-      <label class="geral-opcao"><input type="radio" value="nao" /><span class="escala-remover-dia-nao"></span></label>
-      <label class="geral-opcao"><input type="radio" value="sim" /><span class="escala-remover-dia-sim"></span></label>
-      <div class="pergunta-linha-acoes">
-        <button type="button" class="botao escala-remover-dia-cancelar">Cancelar</button>
-      </div>
-    </div>
-  </template>
-
-  <!-- o Mudar o horário da folga, embaixo da linha da folga no painel do dia (escalas-painel-remover.js › horarioDaFolga):
-       os dois campos, já com o horário dela; com o horário errado, a nota vermelha; com extra dele nas horas que saem da
-       folga, a nota amarela (as frases vêm do JS) -->
-  <template id="tpl-escala-folga-horario">
-    <div class="grupo-caixa pergunta-linha">
-      <span class="rotulo-secao">Horário</span>
-      <div class="escala-linha-periodos escala-folga-horario-periodo"></div>
-      <div class="nota nota--erro escala-folga-horario-erro oculto">
-        <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-        <span class="nota-texto"></span>
-      </div>
-      <div class="nota nota--alerta escala-folga-horario-extra oculto">
-        <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-        <span class="nota-texto"></span>
-      </div>
-      <div class="pergunta-linha-acoes">
-        <button type="button" class="botao escala-folga-horario-cancelar">Cancelar</button>
-      </div>
-    </div>
-  </template>
-
-  <!-- o Motivo da folga (opcional, até 120 letras), embaixo das respostas do banco de horas: na pergunta embaixo da linha
-       e na sub-tela do Remover do dia, no Mudar o horário do serviço e na célula da grade
+  <!-- o Motivo da folga (opcional, até 120 letras), embaixo das respostas do banco de horas: na sub-tela do Remover do
+       dia, no Mudar o horário do serviço e na caixa 2 da célula (também a do menu da linha do painel)
        (escalas-painel-remover-listas.js › campoMotivo). Ele aparece na dica do militar na grade -->
   <template id="tpl-escala-folga-motivo">
     <label class="campo escala-folga-motivo">
       <span class="campo-rotulo">Motivo (opcional)</span>
       <input type="text" class="campo-entrada" maxlength="120" placeholder="Ex.: assunto particular" />
     </label>
-  </template>
-
-  <!-- o Pôr como Oficial de Área do menu da linha (escalas-celula-oficial.js › perguntarNaLinha): a pergunta embaixo da
-       linha, sem nada marcado, se ele sai do pelotão neste dia (o próximo mais antigo vira o Chefe de Socorro) ou fica nas
-       duas unidades (os textos com os nomes vêm do JS). A resposta já faz, no rascunho, com o Desfazer; o Cancelar fecha
-       sem mudar nada -->
-  <template id="tpl-escala-oficial-origem">
-    <div class="grupo-caixa pergunta-linha">
-      <span class="rotulo-secao">Na unidade de origem</span>
-      <span class="subtela-ajuda escala-oficial-origem-texto"></span>
-      <label class="geral-opcao"><input type="radio" value="sim" /><span class="escala-oficial-origem-sim"></span></label>
-      <label class="geral-opcao"><input type="radio" value="nao" /><span class="escala-oficial-origem-nao"></span></label>
-      <div class="pergunta-linha-acoes">
-        <button type="button" class="botao escala-oficial-origem-cancelar">Cancelar</button>
-      </div>
-    </div>
   </template>
 
   <!-- o botão do que dá para mudar no posto do dia, só para quem edita o dia (escalas-painel-falta.js › botao), o mesmo no
@@ -4238,33 +4175,27 @@
     <button type="button" class="botao botao--pequeno escala-distribuicao-aviso-acao">Remover da escala</button>
   </template>
 
-  <!-- o Remover da guarnição do menu da linha (escalas-painel-ciclo.js › perguntarSaida): a pergunta embaixo da linha (na
-       célula, na caixa 2), sem nada marcado, com três dias para o último serviço dele (uma opção por dia, o molde
+  <!-- o Remover da guarnição do menu da linha (escalas-painel-ciclo.js › perguntarSaida): a pergunta na caixa 2 (a da
+       célula e a do menu da linha do painel), sem nada marcado, com três dias para o último serviço dele (uma opção por dia, o molde
        tpl-escala-mudar-saida-opcao, antes do efeito): o serviço anterior, este dia e o próximo. A resposta põe a saída no
        rascunho, e embaixo aparece o que acontece com as trocas e folgas dele, as extras ficam (molde
-       tpl-escala-ciclo-efeito). O Cancelar fecha e volta tudo -->
+       tpl-escala-ciclo-efeito). O X e o Esc da caixa voltam tudo -->
   <template id="tpl-escala-remover-guarnicao">
     <div class="grupo-caixa pergunta-linha">
       <span class="rotulo-secao">Último serviço</span>
       <div class="escala-remover-guarnicao-efeito"></div>
-      <div class="pergunta-linha-acoes">
-        <button type="button" class="botao escala-remover-guarnicao-cancelar">Cancelar</button>
-      </div>
     </div>
   </template>
 
   <!-- o Mudar a saída do menu da linha (escalas-painel-ciclo.js › perguntarMudarSaida), de quem tem a saída marcada à mão:
-       a pergunta embaixo da linha (na célula, na caixa 2), com os dias de serviço dele que dá para escolher (uma opção por
-       dia, molde de baixo, antes do efeito) e o de agora marcado. A resposta põe a saída nova no rascunho e, quando ela
-       vem para antes, mostra embaixo o que acontece com as trocas e folgas dele (molde tpl-escala-ciclo-efeito). O
-       Cancelar fecha e volta tudo -->
+       a pergunta na caixa 2 (a da célula e a do menu da linha do painel), com os dias de serviço dele que dá para
+       escolher (uma opção por dia, molde de baixo, antes do efeito) e o de agora marcado. A resposta põe a saída nova no
+       rascunho e, quando ela vem para antes, mostra embaixo o que acontece com as trocas e folgas dele (molde
+       tpl-escala-ciclo-efeito). O X e o Esc da caixa voltam tudo -->
   <template id="tpl-escala-mudar-saida">
     <div class="grupo-caixa pergunta-linha">
       <span class="rotulo-secao">Último serviço</span>
       <div class="escala-mudar-saida-efeito"></div>
-      <div class="pergunta-linha-acoes">
-        <button type="button" class="botao escala-mudar-saida-cancelar">Cancelar</button>
-      </div>
     </div>
   </template>
 
@@ -4272,20 +4203,17 @@
     <label class="geral-opcao"><input type="radio" /><span>O último serviço é em <span class="escala-mudar-saida-data"></span></span></label>
   </template>
 
-  <!-- o Mudar de guarnição do menu da linha (escalas-painel-mudar-guarnicao.js): a pergunta embaixo da linha (na célula, na
-       caixa 2), em duas caixas. A primeira, o Último serviço na guarnição de agora (a letra vem do JS): os três dias do
-       Remover da guarnição (molde tpl-escala-mudar-saida-opcao). A segunda abre com a resposta dela, e o Cancelar vai junto:
+  <!-- o Mudar de guarnição do menu da linha (escalas-painel-mudar-guarnicao.js): a pergunta na caixa 2 (a da célula e a
+       do menu da linha do painel), em duas caixas. A primeira, o Último serviço na guarnição de agora (a letra vem do JS):
+       os três dias do Remover da guarnição (molde tpl-escala-mudar-saida-opcao). A segunda abre com a resposta dela:
        o Quando entra, no campo de data padrão (digitar ou escolher no calendário, acesos só os dias de outra guarnição
        depois do último serviço), e embaixo a folga até a entrada (cinza; menor que a de sempre, amarela; os textos vêm do
-       JS) e o que acontece com as trocas e folgas dele (molde tpl-escala-ciclo-efeito). O Cancelar fecha e volta tudo -->
+       JS) e o que acontece com as trocas e folgas dele (molde tpl-escala-ciclo-efeito). O X e o Esc da caixa voltam tudo -->
   <template id="tpl-escala-mudar-guarnicao">
     <div class="escala-mudar-guarnicao">
       <div class="grupo-caixa pergunta-linha">
         <span class="rotulo-secao">Último serviço na guarnição <span class="escala-mudar-guarnicao-letra"></span></span>
         <div class="escala-mudar-guarnicao-dias"></div>
-        <div class="pergunta-linha-acoes">
-          <button type="button" class="botao escala-mudar-guarnicao-cancelar">Cancelar</button>
-        </div>
       </div>
       <div class="grupo-caixa pergunta-linha escala-mudar-guarnicao-entra oculto">
         <span class="rotulo-secao">Quando entra</span>
@@ -4305,11 +4233,11 @@
       </div>
     </div>
   </template>
-  <!-- o Mudar a entrada na guarnição do menu do primeiro serviço (escalas-painel-mudar-entrada.js): a pergunta embaixo da
-       linha (na célula, na caixa 2). O Quando entra, no campo de data padrão já com a entrada de agora (digitar ou
-       escolher no calendário, acesos só os dias que a entrada pode ir), a nota da guarnição nova (só quando ela muda; o
-       texto vem do JS), o que acontece com as trocas e folgas dele (molde tpl-escala-ciclo-efeito) e o Cancelar, que
-       fecha e volta tudo -->
+  <!-- o Mudar a entrada na guarnição do menu do primeiro serviço (escalas-painel-mudar-entrada.js): a pergunta na caixa 2
+       (a da célula e a do menu da linha do painel). O Quando entra, no campo de data padrão já com a entrada de agora
+       (digitar ou escolher no calendário, acesos só os dias que a entrada pode ir), a nota da guarnição nova (só quando
+       ela muda; o texto vem do JS) e o que acontece com as trocas e folgas dele (molde tpl-escala-ciclo-efeito). O X e o
+       Esc da caixa voltam tudo -->
   <template id="tpl-escala-mudar-entrada">
     <div class="escala-mudar-entrada">
       <div class="grupo-caixa pergunta-linha">
@@ -4323,9 +4251,6 @@
           <span class="nota-texto"></span>
         </div>
         <div class="escala-mudar-entrada-efeito"></div>
-        <div class="pergunta-linha-acoes">
-          <button type="button" class="botao escala-mudar-entrada-cancelar">Cancelar</button>
-        </div>
       </div>
     </div>
   </template>

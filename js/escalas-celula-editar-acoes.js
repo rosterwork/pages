@@ -568,11 +568,11 @@
     if (!caixa) return;
     a.acao = acao;
     a.botao = botao;
-    var opcoes = { dentro: caixa, aoCancelar: function () { if (c.a === a) { a.acao = null; a.caixa.fecharSegunda(); } } };
+    var opcoes = { dentro: caixa };
     if (acao === 'mudar-saida') RW.escalasPainelLinhaMenu.mudarSaida(a.cfg, opcoes);
-    else if (acao === 'mudar-guarnicao') RW.escalasPainelMudarGuarnicao.perguntar(a.cfg.militar, null, opcoes);
-    else if (acao === 'mudar-entrada') RW.escalasPainelMudarEntrada.perguntar(militar || a.cfg.militar, null, opcoes);
-    else RW.escalasPainelCiclo.perguntarSaida(a.cfg.militar, null, opcoes);
+    else if (acao === 'mudar-guarnicao') RW.escalasPainelMudarGuarnicao.perguntar(a.cfg.militar, opcoes);
+    else if (acao === 'mudar-entrada') RW.escalasPainelMudarEntrada.perguntar(militar || a.cfg.militar, opcoes);
+    else RW.escalasPainelCiclo.perguntarSaida(a.cfg.militar, opcoes);
     a.caixa.segunda(botao, caixa, textoDo(botao));
   }
 

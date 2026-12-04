@@ -8,21 +8,22 @@
    lugar do Remover e do Mudar de guarnição (também na linha riscada de
    quem trocou o dia da entrada), e no "Entra em" do Fora da escala,
    no lugar do Adicionar à guarnição (escalas-celula-fora.js).
-   - Mudar a entrada na guarnição: a pergunta Quando entra embaixo da
-     linha (na célula, na caixa 2), o campo de data padrão já com a
-     entrada de agora, de digitar ou escolher no calendário, com
-     acesos os dias de desde até ate (qualquer guarnição). A data diz
-     a guarnição: quando ela muda, a nota cinza "Entra na guarnição C."
-     A data nova vai para o rascunho das guarnições
-     (escalas-painel-ciclo.js: mudar_entrada, com a entrada de agora)
-     e, embaixo, o que acontece com as trocas e folgas dele quando
-     alguma sai (as extras ficam). O Cancelar volta ao que era.
+   - Mudar a entrada na guarnição: a pergunta Quando entra na caixa 2
+     (a da célula e a do menu da linha do painel), o campo de data
+     padrão já com a entrada de agora, de digitar ou escolher no
+     calendário, com acesos os dias de desde até ate (qualquer
+     guarnição). A data diz a guarnição: quando ela muda, a nota cinza
+     "Entra na guarnição C." A data nova vai para o rascunho das
+     guarnições (escalas-painel-ciclo.js: mudar_entrada, com a entrada
+     de agora) e, embaixo, o que acontece com as trocas e folgas dele
+     quando alguma sai (as extras ficam). O X e o Esc da caixa voltam
+     ao que era.
    - Cancelar a entrada na guarnição: na hora, no rascunho (o tirar na
      data da entrada, que desfaz a entrada inteira), com o Desfazer.
    Nada grava até o Salvar do rodapé largo. A pergunta aberta é a do
    rascunho das guarnições (abrirPergunta): o fechar, o voltar e o X
    da caixa da célula são os dele.
-   RosterWork.escalasPainelMudarEntrada: primeiro(cpf), marcada(cpf), perguntar(m, linha, opcoes), cancelar(m)
+   RosterWork.escalasPainelMudarEntrada: primeiro(cpf), marcada(cpf), perguntar(m, opcoes), cancelar(m)
    ============================================================ */
 (function () {
   'use strict';
@@ -55,15 +56,14 @@
     return x && x.entrada > ed().iso() ? x : null;
   }
 
-  /* o Mudar a entrada (m; linha = a linha dele na aba Funções): a deste dia (o primeiro serviço) ou a marcada depois dele
-     (o Fora da escala). Na caixa flutuante da célula: opcoes = { dentro (a caixa 2, no lugar da linha), aoCancelar() } */
-  function perguntar(m, linha, opcoes) {
+  /* o Mudar a entrada (m): a deste dia (o primeiro serviço) ou a marcada depois dele (o Fora da escala), na caixa 2:
+     opcoes = { dentro (a caixa 2) } */
+  function perguntar(m, opcoes) {
     opcoes = opcoes || {};
-    if (RW.escalasPainelRemover) RW.escalasPainelRemover.fecharPergunta('guardar');
     C().fecharPergunta('guardar');
     var el = RW.tpl('tpl-escala-mudar-entrada');
     var api = ed(), dd = api.dados() || {}, uid = api.unidadeId(), iso = api.iso(), cpf = m.cpf, pri = daLeitura(cpf);
-    if (!el || !pri || !(linha || opcoes.dentro)) return;
+    if (!el || !pri || !opcoes.dentro) return;
     var letra = dd.guarnicao || '', n = dd.intervalo || 1;
     var p = { el: el, pedido: 0, passos: 0, cpf: cpf, antes: C().marcado(uid, iso, cpf) };
     var est = { entra: pri.entrada };
@@ -117,13 +117,7 @@
       });
     }
 
-    q('.escala-mudar-entrada-cancelar').addEventListener('click', function () {
-      C().voltarDa(p);
-      C().fecharPergunta('largar');
-      if (opcoes.aoCancelar) opcoes.aoCancelar();
-    });
-    if (opcoes.dentro) opcoes.dentro.appendChild(el);
-    else linha.insertAdjacentElement('afterend', el);
+    opcoes.dentro.appendChild(el);
     C().abrirPergunta(p);
   }
 

@@ -1,8 +1,8 @@
 /* ============================================================
    ESCALAS — o Mudar de guarnição (o menu do militar no dia: o lápis
    da aba Funções do painel e a caixa da célula da grade; só admin)
-   A pergunta embaixo da linha (na célula, na caixa 2), em duas
-   caixas, uma depois da outra:
+   A pergunta na caixa 2 (a da célula da grade e a do menu da linha do
+   painel), em duas caixas, uma depois da outra:
    - Último serviço na guarnição de agora: os três dias do Remover da
      guarnição (o serviço anterior, este dia e o próximo; a chave
      servicos_vizinhos da leitura do dia);
@@ -16,11 +16,12 @@
    Com as duas respostas, a mudança vai para o rascunho das guarnições
    (escalas-painel-ciclo.js: adicionar com a letra nova, a data do dia
    seguinte ao último serviço, o ultimo e o entra) e, embaixo, aparece
-   o que acontece com as trocas e folgas dele (as extras ficam). O
-   Cancelar volta ao que era. Nada grava até o Salvar do rodapé largo.
+   o que acontece com as trocas e folgas dele (as extras ficam). O X
+   e o Esc da caixa voltam ao que era. Nada grava até o Salvar do
+   rodapé largo.
    A pergunta aberta é a do rascunho das guarnições (abrirPergunta): o
    fechar, o voltar e o X da caixa da célula são os dele.
-   RosterWork.escalasPainelMudarGuarnicao: pode(), perguntar(m, linha, opcoes)
+   RosterWork.escalasPainelMudarGuarnicao: pode(), perguntar(m, opcoes)
    ============================================================ */
 (function () {
   'use strict';
@@ -45,21 +46,19 @@
     return !!dd.guarnicao && (dd.intervalo || 0) > 1;
   }
 
-  /* o Mudar de guarnição de quem está no dia pela guarnição (m; linha = a linha dele na aba Funções). Na caixa flutuante
-     da célula: opcoes = { dentro (a caixa 2, no lugar da linha), aoCancelar() } */
-  function perguntar(m, linha, opcoes) {
+  /* o Mudar de guarnição de quem está no dia pela guarnição (m), na caixa 2: opcoes = { dentro (a caixa 2) } */
+  function perguntar(m, opcoes) {
     opcoes = opcoes || {};
-    if (RW.escalasPainelRemover) RW.escalasPainelRemover.fecharPergunta('guardar');
     C().fecharPergunta('guardar');
     var el = RW.tpl('tpl-escala-mudar-guarnicao');
-    if (!el || !(linha || opcoes.dentro) || !pode()) return;
+    if (!el || !opcoes.dentro || !pode()) return;
     var api = ed(), dd = api.dados() || {}, uid = api.unidadeId(), iso = api.iso(), cpf = m.cpf;
     var letra = dd.guarnicao, n = dd.intervalo, horasServico = dd.horas_servico || 24;
     var vizinhos = (dd.servicos_vizinhos || {})[cpf] || {};
     var p = { el: el, pedido: 0, passos: 0, cpf: cpf, antes: C().marcado(uid, iso, cpf) };
     var est = { ultimo: null, entra: null };
     var q = function (s) { return el.querySelector(s); };
-    var caixaEntra = q('.escala-mudar-guarnicao-entra'), acoes = q('.pergunta-linha-acoes'), campo = q('.escala-mudar-guarnicao-data');
+    var caixaEntra = q('.escala-mudar-guarnicao-entra'), campo = q('.escala-mudar-guarnicao-data');
     var folga = q('.escala-mudar-guarnicao-folga'), folgaMenor = q('.escala-mudar-guarnicao-folga-menor');
     var ver = C().efeito(q('.escala-mudar-guarnicao-efeito'));
     /* o primeiro dia que ainda não começou: o seguinte ao dia de serviço em curso */
@@ -83,9 +82,8 @@
       r.addEventListener('change', function () {
         if (!r.checked) return;
         est.ultimo = dia;
-        /* a segunda caixa abre, com o Cancelar; a data de antes sai (ela dependia do último serviço) */
+        /* a segunda caixa abre; a data de antes sai (ela dependia do último serviço) */
         caixaEntra.classList.remove('oculto');
-        caixaEntra.appendChild(acoes);
         campo.value = '';
         est.entra = null;
         RW.campos.limparErro(campo);
@@ -140,13 +138,7 @@
       });
     }
 
-    q('.escala-mudar-guarnicao-cancelar').addEventListener('click', function () {
-      C().voltarDa(p);
-      C().fecharPergunta('largar');
-      if (opcoes.aoCancelar) opcoes.aoCancelar();
-    });
-    if (opcoes.dentro) opcoes.dentro.appendChild(el);
-    else linha.insertAdjacentElement('afterend', el);
+    opcoes.dentro.appendChild(el);
     C().abrirPergunta(p);
   }
 

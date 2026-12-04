@@ -22,23 +22,17 @@
      próprio da sub-tela. A extra não sai por aqui (muda na
      Extrajornada, em Ajustes): quem só está de extra no dia não entra
      no Quem sai nem tem o Remover do dia (podeTirar).
-   - doDia(m, linha): o Remover do dia e o Dar folga do menu da linha
-     (já se sabe quem, o horário, o dia todo dele, e a origem): pelo
-     ciclo e no Dar folga de quem está por troca (m.folga; a troca
-     continua valendo), ele
-     já sai do dia, sem descontar, e a pergunta do banco de horas
-     abre embaixo da linha com o Não descontar marcado (a resposta
-     fica e fecha; o Cancelar volta); o pontual sai na hora, ou com a
-     pergunta das horas que ele tem no banco; o resto abre a sub-tela. O
-     que fazer vem do analisarDoDia(m), que a célula da grade
-     (escalas-celula-editar.js) também usa; o remanejado, na célula, vem
-     do analisarRemanejado(cpf): onde ele está, Devolver ou Tirar do dia
-     (com as perguntas de sempre, as mesmas do analisarDoDia); quem veio
-     de outro dia, do analisarMudanca(cpf), com as três respostas da
-     sub-tela.
-   - horarioDaFolga(f, linha): o Mudar o horário da folga do menu da
-     linha da folga, o Horário dela embaixo da linha (o mesmo cálculo da
-     célula, escalas-painel-remover-listas.js › horarioDaFolga).
+   - analisarDoDia(m): o Remover do dia e o Dar folga da caixa 2 da
+     célula da grade (escalas-celula-editar-acoes.js; no painel, a
+     mesma caixa ao lado do menu da linha), de quem já se sabe (quem, o
+     horário, o dia todo dele, e a origem): pelo ciclo e no Dar folga de
+     quem está por troca (m.folga; a troca continua valendo), a pergunta
+     do banco de horas com o Não descontar marcado; o pontual sai na
+     hora, ou com a pergunta das horas que ele tem no banco; o resto
+     abre a sub-tela. O remanejado vem do analisarRemanejado(cpf): onde
+     ele está, Devolver ou Tirar do dia (com as perguntas de sempre, as
+     mesmas do analisarDoDia); quem veio de outro dia, do
+     analisarMudanca(cpf), com as três respostas da sub-tela.
    - Na sub-tela, a folga começa no Não descontar (primeiro); o
      pontual, no Tirar as horas (no Corrigir, saindo só uma parte).
    Sem botão próprio: a resposta completa entra no rascunho do Dia ao
@@ -53,7 +47,6 @@
   window.RosterWork = window.RosterWork || {};
 
   var conta = 0;        // nome único para os rádios e o campo de cada abertura
-  var pergunta = null;  // a pergunta única aberta embaixo de uma linha (uma por vez)
 
   function ed() { return RosterWork.escalasPainelEditar.sub; }
   function msg() { return RosterWork.mensagens.escala; }
@@ -107,7 +100,6 @@
   /* opcoes = { cpf, trocaId }: chega com ele escolhido (o Remover do dia que precisa de mais de uma pergunta) e, com
      trocaId, já na parte dessa troca (o Cancelar a troca da linha riscada da célula) */
   function abrir(opcoes) {
-    fecharPergunta('guardar');
     var api = ed(), H = api.horas, C = RosterWork.escalasPainelCiclo, D = RosterWork.data;
     if (!api.dados()) return;
     var iso = api.iso(), uid = api.unidadeId(), data = diaMes(iso);
@@ -413,23 +405,10 @@
     api.abrir(montar);
   }
 
-  /* ---------- Remover do dia (o menu da linha) ---------- */
+  /* ---------- Remover do dia sem tela (a caixa 2 da célula e do menu da linha) ---------- */
 
-  /* a pergunta embaixo da linha sai. Na da folga (ao vivo): 'largar' tira a mudança; 'guardar' a deixa como um passo do
-     desfazer; sem modo, também refaz a lista, já com ela */
-  function fecharPergunta(modo) {
-    var p = pergunta;
-    pergunta = null;
-    if (!p) return;
-    if (p.el.parentNode) p.el.remove();
-    if (!p.vivo) return;
-    var api = ed();
-    if (modo === 'largar') { api.largarVivo(); return; }
-    if (api.terminarVivo() && modo !== 'guardar') api.redesenhar();
-  }
-
-  /* o Remover do dia de quem já se sabe, sem tela (a pergunta embaixo da linha daqui e a célula da grade,
-     escalas-celula-editar.js, usam o mesmo). m = { cpf, periodos, folga }: quem sai, as horas que saem (o dia todo dele)
+  /* o Remover do dia de quem já se sabe, sem tela (a caixa 2 da célula da grade, escalas-celula-editar-acoes.js, e a do
+     menu da linha do painel, que usa o mesmo código). m = { cpf, periodos, folga }: quem sai, as horas que saem (o dia todo dele)
      e, no Dar folga, folga = true (por troca, a folga dele, com a troca valendo; sem ele, a troca abre a sub-tela).
      Devolve null (só a extra: nada sai por aqui), { tipo: 'subtela', cpf } (o remanejado, quem entrou de mais de um jeito
      e a troca: a sub-tela, já com ele), { tipo: 'sai', aplicar() } (o pontual sem pergunta: não contado no banco, ou parte
@@ -561,7 +540,7 @@
 
   /* o Dar folga neste dia da linha riscada da mudança de dia, pelo dia de antes (f = a linha da folga do dia, com a
      mudança): ele sai do dia novo e este vira folga, com a pergunta do banco de horas do Tirar do dia (o Não descontar
-     marcado; sem o Motivo: o banco escreve o dele). O mesmo no painel (doDia) e na caixa 2 da célula */
+     marcado; sem o Motivo: o banco escreve o dele). Na caixa 2 da célula (no painel, a mesma caixa ao lado do menu da linha) */
   function analisarFolgaDaMudanca(f) {
     var api = ed(), H = api.horas, mud = f && f.mudanca;
     if (!mud || !f.hi || !f.hf) return null;
@@ -571,110 +550,8 @@
       aplicar: function (escolha) { api.tirarMudanca(mud.id, escolha === 'sim', String(mud.para_iso || '').slice(0, 10)); } };
   }
 
-  /* m = { cpf, periodos, trocaId }: quem sai e as horas que saem (o dia todo dele, do menu da linha) e, na sub-tela, a
-     parte da troca que já vem escolhida (o Cancelar a troca da célula); linha = a linha da lista; pronta: a pergunta já
-     pronta (o Dar folga da linha da mudança, analisarFolgaDaMudanca) */
-  function doDia(m, linha, pronta) {
-    fecharPergunta('guardar');
-    var api = ed(), a = linha ? (pronta || analisarDoDia(m)) : null;
-    if (!a) return;
-    if (a.tipo === 'subtela') { abrir({ cpf: a.cpf, trocaId: (m && m.trocaId) || null }); return; }
-    /* o pontual sem pergunta: sai na hora, com o Desfazer */
-    if (a.tipo === 'sai') { api.mudar(a.aplicar); return; }
-    var el = RosterWork.tpl('tpl-escala-remover-dia');
-    if (!el) return;
-    var q = function (s) { return el.querySelector(s); };
-    q('.escala-remover-dia-texto').textContent = a.texto;
-    q('.escala-remover-dia-sim').textContent = a.sim;
-    q('.escala-remover-dia-nao').textContent = a.nao;
-    naOrdem(q('.escala-remover-dia-sim'), q('.escala-remover-dia-nao'), a.tipo === 'folga');
-    if (a.tipo === 'folga') {
-      /* a folga: ele já sai do dia, sem descontar (ao vivo, com o Não descontar marcado); o Motivo, embaixo das respostas,
-         vai junto a cada letra; a resposta, também a já marcada, fica e a pergunta fecha (o Enter no Motivo, o mesmo); o
-         Cancelar volta tudo */
-      api.comecarVivo();
-      /* agora: a pergunta do horário de agora; errado: o horário fora do serviço (nada vai ao rascunho e a pergunta não
-         fecha pela resposta) */
-      var escolha = a.padrao, motivo = a.motivo, agora = a, errado = false;
-      var aplicar = function () { api.aoVivo(errado ? null : function () { agora.aplicar(escolha, motivo); }, errado); };
-      ligarRadios(el, function () {})(a.padrao);
-      /* o Horário da folga (num horário de serviço só): mudado, a frase e o Descontar acompanham */
-      if (a.servico && a.comHorario) {
-        var periodo = copiar(a.servico), lugar = q('.escala-remover-dia-periodo');
-        var montarHorario = function () {
-          lugar.textContent = '';
-          R().campoHorario(lugar, a.servico, periodo, function (novo) {
-            periodo = novo;
-            errado = !R().horarioDentro(a.servico, periodo);
-            if (!errado) {
-              agora = a.comHorario(periodo);
-              q('.escala-remover-dia-texto').textContent = agora.texto;
-              q('.escala-remover-dia-sim').textContent = agora.sim;
-            }
-            q('.escala-remover-dia-erro').classList.toggle('oculto', !errado);
-            q('.escala-remover-dia-erro .nota-texto').textContent = errado ? L().folgaHorarioErrado : '';
-            montarHorario();
-            aplicar();
-          });
-        };
-        q('.escala-remover-dia-horario').classList.remove('oculto');
-        montarHorario();
-      }
-      aplicar();
-      var acoes = q('.pergunta-linha-acoes');
-      if (!a.semMotivo) {
-        acoes.parentNode.insertBefore(R().campoMotivo(null, motivo, function (t) { motivo = t; aplicar(); },
-          function () { aplicar(); if (!errado) fecharPergunta(); }), acoes);
-      }
-      [].forEach.call(el.querySelectorAll('input[type="radio"]'), function (r) {
-        r.addEventListener('click', function () { escolha = r.value; aplicar(); if (!errado) fecharPergunta(); });
-      });
-      q('.escala-remover-dia-cancelar').addEventListener('click', function () { api.aoVivo(null, false); fecharPergunta('largar'); });
-    } else {
-      /* o pontual contado no banco, sem nada marcado: a resposta já o tira do dia, no rascunho (o Desfazer volta) */
-      ligarRadios(el, function (escolha) {
-        fecharPergunta();
-        api.mudar(function () { a.aplicar(escolha); });
-      });
-      q('.escala-remover-dia-cancelar').addEventListener('click', function () { fecharPergunta(); });
-    }
-    linha.insertAdjacentElement('afterend', el);
-    pergunta = { el: el, vivo: a.tipo === 'folga' };
-  }
-
-  /* o Mudar o horário da folga, embaixo da linha da folga (f = a linha dela no dia; o mesmo cálculo da caixa da célula,
-     escalas-painel-remover-listas.js › horarioDaFolga): o Horário dela, já com o de agora; cada campo mudado vai ao
-     rascunho ao vivo; fora do serviço dele, os campos vermelhos e a frase (nada vai e o Salvar espera); com extra dele
-     nas horas que saem da folga, o aviso do Cancelar a folga. Fica aberta até outra ação; o Cancelar volta ao que era */
-  function horarioDaFolga(f, linha) {
-    fecharPergunta('guardar');
-    var api = ed(), h = R().horarioDaFolga(f), el = h && linha ? RosterWork.tpl('tpl-escala-folga-horario') : null;
-    if (!el) return;
-    var q = function (s) { return el.querySelector(s); }, periodo = copiar(h.periodo), errado = false;
-    api.comecarVivo();
-    var montar = function () {
-      var lugar = q('.escala-folga-horario-periodo'), extra = errado ? [] : h.extraFora(periodo);
-      lugar.textContent = '';
-      R().campoHorario(lugar, h.servico, periodo, function (novo) {
-        periodo = novo;
-        errado = !R().horarioDentro(h.servico, periodo);
-        api.aoVivo(errado ? null : function () { h.aplicar(periodo); }, errado);
-        montar();
-      });
-      q('.escala-folga-horario-erro').classList.toggle('oculto', !errado);
-      q('.escala-folga-horario-erro .nota-texto').textContent = errado ? L().folgaHorarioErrado : '';
-      q('.escala-folga-horario-extra').classList.toggle('oculto', !extra.length);
-      q('.escala-folga-horario-extra .nota-texto').textContent = extra.length ? msg().cancelarFolgaExtra(extra) : '';
-    };
-    montar();
-    q('.escala-folga-horario-cancelar').addEventListener('click', function () { api.aoVivo(null, false); fecharPergunta('largar'); });
-    linha.insertAdjacentElement('afterend', el);
-    pergunta = { el: el, vivo: true };
-  }
-
-  window.RosterWork.escalasPainelRemover = { abrir: abrir, doDia: doDia, horarioDaFolga: horarioDaFolga, analisarDoDia: analisarDoDia,
+  window.RosterWork.escalasPainelRemover = { abrir: abrir, analisarDoDia: analisarDoDia,
     analisarRemanejado: analisarRemanejado, analisarMudanca: analisarMudanca, analisarFolgaDaMudanca: analisarFolgaDaMudanca,
-    fecharPergunta: fecharPergunta,
     /* o menu da linha mostra o Remover do dia só com algo que sai por aqui (a extra muda na Extrajornada) */
     podeTirar: function (cpf) { return podeTirar(ed().militarDoDia(cpf)); } };
 })();

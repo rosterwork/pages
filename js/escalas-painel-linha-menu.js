@@ -367,13 +367,12 @@
     });
   }
 
-  /* Remover do dia e Dar folga: o caminho da tela do Remover do dia para o serviço dele no dia todo (pelo ciclo e no Dar
-     folga de quem está por troca, a pergunta do banco de horas embaixo da linha; com mais perguntas, a sub-tela já com ele;
-     trocaId: a sub-tela já na parte dessa troca, o Cancelar a troca da linha riscada da célula) */
-  function removerDoDia(cfg, folga, trocaId) {
-    var api = ed(), mil = api.militarDoDia(cfg.militar.cpf);
+  /* o Remover do dia que não cabe na caixa (pedido pela caixa 2, naSubtela): a sub-tela já com ele (trocaId: já na parte
+     dessa troca, o Cancelar a troca da linha riscada da célula) */
+  function removerDoDia(cfg, trocaId) {
+    var mil = ed().militarDoDia(cfg.militar.cpf);
     if (!mil || !RosterWork.escalasPainelRemover) return;
-    RosterWork.escalasPainelRemover.doDia({ cpf: mil.cpf, periodos: mil.janelas.map(copiar), folga: !!folga, trocaId: trocaId || null }, cfg.linha);
+    RosterWork.escalasPainelRemover.abrir({ cpf: mil.cpf, trocaId: trocaId || null });
   }
 
   /* a mudança de dia ainda no rascunho ('vem' ou 'sai'): sair dela é largá-la, na hora, com o Desfazer */
@@ -413,22 +412,15 @@
     if (cfg.tipo === 'saida') return { saida: cfg.saida, ultimo: cfg.ultimo || null, dias: cfg.dias || [] };
     return RosterWork.escalasPainelCiclo.saidaMarcada(cfg.militar.cpf);
   }
-  /* Cancelar a saída (na hora, com o Desfazer) e Mudar a saída (a pergunta Último serviço embaixo da linha; na célula,
-     opcoes = { dentro, aoCancelar }, dentro da caixa 2): as guarnições do painel (escalas-painel-ciclo.js); a célula usa
-     as mesmas */
+  /* Cancelar a saída (na hora, com o Desfazer) e Mudar a saída (a pergunta Último serviço na caixa 2, opcoes = { dentro }):
+     as guarnições do painel (escalas-painel-ciclo.js); a célula usa as mesmas */
   function cancelarSaida(cfg) {
     var s = saidaDa(cfg);
     if (s) RosterWork.escalasPainelCiclo.cancelarSaida(cfg.militar, s.saida);
   }
   function mudarSaida(cfg, opcoes) {
     var s = saidaDa(cfg);
-    if (s) RosterWork.escalasPainelCiclo.perguntarMudarSaida(cfg.militar, s, opcoes && opcoes.dentro ? null : cfg.linha, opcoes);
-  }
-
-  /* quem vai para o afastamento: o militar da linha (na da folga, o da folga) */
-  function quemAfasta(cfg) {
-    var m = cfg.militar || cfg.folga || {};
-    return { cpf: m.cpf, grad: m.grad || '', nome: m.nome || '' };
+    if (s) RosterWork.escalasPainelCiclo.perguntarMudarSaida(cfg.militar, s, opcoes);
   }
 
   /* os menus ao lado do menu da linha, que fica aberto (escalas-painel-ao-lado.js): o Editar onde fica (as funções dele,
@@ -444,9 +436,9 @@
   }
   var editarFuncoes = aoLado(function (cfg, item) { RosterWork.escalasPainelFuncoes.abrir(cfg, item); });
 
-  /* os itens que o menu faz no painel; os que estão em NA_CAIXA, pelo clique no item, abrem a caixa 2 da célula ao lado do
-     menu (escalas-painel-ao-lado-caixa.js), e por código (a célula da grade pede o que não cabe na caixa dela, naSubtela),
-     a sub-tela ou a pergunta daqui */
+  /* os itens que o menu faz no painel. Os de NA_CAIXA abrem, pelo clique no item, a caixa 2 da célula ao lado do menu
+     (escalas-painel-ao-lado-caixa.js); aqui ficam só os que a caixa e a célula da grade pedem por código (o que não cabe
+     na caixa, naSubtela): a sub-tela, já com ele */
   var ACOES = {
     'por-aqui': aoLado(function (cfg, item) { cartao(cfg, 'quem', item); }),
     'outra-funcao': editarFuncoes,
@@ -463,41 +455,17 @@
     'onde-estagio': aoLado(function (cfg, item) { RosterWork.escalasEstagioPosto.abrirMudar(cfg.militar.cpf, item); }),
     'mudar-dia': function (cfg) { RosterWork.escalasPainelMudarDia.abrir({ cpf: cfg.militar.cpf }); },
     'mudar-unidade': function (cfg) { RosterWork.escalasPainelRemanejar.abrir({ cpf: cfg.militar.cpf }); },
-    'oficial-area': function (cfg) { RosterWork.escalasCelulaOficial.perguntarNaLinha(cfg.militar.cpf, cfg.linha); },
     'registrar-troca': function (cfg) { ed().registrarTroca(cfg.militar.cpf); },
     'mudar-extra': function () { RosterWork.escalasPainel.abrirAba('extra'); },
-    /* o Adicionar afastamento e o Adicionar autorização de viagem, já com ele (a sub-tela do painel, com as perguntas da
-       página Afastamentos); na linha da folga, o Mudar para afastamento, o mesmo Adicionar afastamento */
-    afastamento: function (cfg) { ed().abrirAfastamento('adicionar', quemAfasta(cfg)); },
-    viagem: function (cfg) { ed().abrirAfastamento('viagem', quemAfasta(cfg)); },
-    'afastamento-folga': function (cfg) { ed().abrirAfastamento('adicionar', quemAfasta(cfg)); },
     'remover-dia': function (cfg, opcoes) {
-      largarMudanca(cfg.militar.cpf, 'vem', function () { removerDoDia(cfg, false, opcoes && opcoes.trocaId); });
+      largarMudanca(cfg.militar.cpf, 'vem', function () { removerDoDia(cfg, opcoes && opcoes.trocaId); });
     },
-    'folga-dia': function (cfg) { removerDoDia(cfg, true); },
-    /* o Remover da guarnição, o Mudar a saída e o Cancelar a saída: as guarnições do painel (escalas-painel-ciclo.js) */
-    'remover-guarnicao': function (cfg) { RosterWork.escalasPainelCiclo.perguntarSaida(cfg.militar, cfg.linha); },
-    /* o Mudar de guarnição: a pergunta embaixo da linha (escalas-painel-mudar-guarnicao.js) */
-    'mudar-guarnicao': function (cfg) { RosterWork.escalasPainelMudarGuarnicao.perguntar(cfg.militar, cfg.linha); },
-    'mudar-saida': function (cfg) { mudarSaida(cfg); },
+    /* o Cancelar a saída e o Cancelar a entrada (as guarnições do painel, escalas-painel-ciclo.js e
+       escalas-painel-mudar-entrada.js), na hora */
     'cancelar-saida': cancelarSaida,
-    /* o Mudar a entrada (a pergunta Quando entra embaixo da linha) e o Cancelar a entrada, na hora
-       (escalas-painel-mudar-entrada.js) */
-    'mudar-entrada': function (cfg) { RosterWork.escalasPainelMudarEntrada.perguntar(cfg.militar, cfg.linha); },
     'cancelar-entrada': function (cfg) { RosterWork.escalasPainelMudarEntrada.cancelar(cfg.militar); },
     'cancelar-folga': cancelarFolga,
-    /* o Mudar o horário da folga: o Horário dela embaixo da linha (escalas-painel-remover.js) */
-    'horario-folga': function (cfg) { RosterWork.escalasPainelRemover.horarioDaFolga(cfg.folga, cfg.linha); },
     'desfazer-mudanca': desfazerMudanca,
-    /* a linha da mudança, pelo dia de antes: o Mudar o dia com a mudança (a sub-tela) e o Dar folga (embaixo da linha) */
-    'mudar-mudanca': function (cfg) {
-      var MD = RosterWork.escalasPainelMudarDia;
-      MD.abrir({ cpf: cfg.militar.cpf, mudanca: MD.mudancaDaFolga(cfg.folga, ed().iso()) });
-    },
-    'folga-mudanca': function (cfg) {
-      var R = RosterWork.escalasPainelRemover;
-      R.doDia(null, cfg.linha, R.analisarFolgaDaMudanca(cfg.folga));
-    },
     /* quem foi remanejado daqui: a tela do Remover do dia, já com ele (Devolver ou Tirar do dia) */
     devolver: function (cfg) { RosterWork.escalasPainelRemover.abrir({ cpf: cfg.militar.cpf }); },
     /* a outra aba, já com o menu dele aberto */
@@ -522,16 +490,19 @@
      troca da célula; { botao } no item clicado) */
   function fazer(linha, acao, opcoes) {
     var cfg = cfgs.get(linha), botao = opcoes && opcoes.botao;
-    if (!cfg || !linha.isConnected || !ACOES[acao] || !ed().livre()) return;
+    if (!cfg || !linha.isConnected || !ed().livre()) return;
     if (AO_LADO[acao] && !botao) { aoLadoPorCodigo(linha, acao); return; }
     if (AO_LADO[acao]) { ACOES[acao](cfg, opcoes || null); return; }
-    if (botao && NA_CAIXA[acao] && RosterWork.escalasPainelAoLadoCaixa) { RosterWork.escalasPainelAoLadoCaixa.fazer(cfg, acao, botao); return; }
+    if (botao && NA_CAIXA[acao]) {
+      if (RosterWork.escalasPainelAoLadoCaixa) RosterWork.escalasPainelAoLadoCaixa.fazer(cfg, acao, botao);
+      return;
+    }
+    if (!ACOES[acao]) return;
     /* o menu das funções aberto guarda o que foi respondido (a lista se refaz pelo item escolhido) */
     if (RosterWork.escalasPainelAoLado) RosterWork.escalasPainelAoLado.fechar('guardar');
     if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
-    /* a pergunta do Remover da guarnição aberta em outra linha fica respondida; a do Pôr como Oficial de Área fecha */
+    /* a pergunta do Remover da guarnição aberta em outra linha fica respondida */
     if (RosterWork.escalasPainelCiclo && RosterWork.escalasPainelCiclo.fecharPergunta) RosterWork.escalasPainelCiclo.fecharPergunta('guardar');
-    if (RosterWork.escalasCelulaOficial) RosterWork.escalasCelulaOficial.fecharPergunta();
     ACOES[acao](cfg, opcoes || null);
   }
 
