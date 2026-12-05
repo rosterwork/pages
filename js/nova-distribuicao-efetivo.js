@@ -5,11 +5,11 @@
    selo Reserva com a frase do que isso quer dizer (a Central de
    Operações com 0 · 0 · 0, sem Rádio Operador, leva a frase dela e
    não o selo; só ela aceita 0 no ideal e no máximo). Aberto, o
-   mínimo, o ideal e o máximo (componente geral-posto-editar), o que
-   fazer sem gente para o mínimo (sai incompleto ou fica fora da
-   escala, com o nível do aviso) e as
+   mínimo, o ideal e o máximo (componente geral-posto-editar) e as
    funções agrupadas pelo nível em que entram; o nível sem função
    não aparece, e o posto reserva mostra um grupo só, sem aviso.
+   Sem gente para o mínimo, o posto sempre entra na escala
+   incompleto (as funções sem ninguém aparecem vazias).
    ============================================================ */
 (function () {
   'use strict';
@@ -36,14 +36,7 @@
     var erros = P().erros(ctx, 'efetivo:' + nome);
     var titulo = !nome ? M().semPrefixo : (tipo === 'v' && item.cnh ? P().texto(M().tituloViatura, { nome: nome, cnh: item.cnh }) : nome);
     var completo = ef[0] != null && ef[1] != null && ef[2] != null;
-    /* sem efetivo para o mínimo, fica fora da escala: só com mínimo; o posto da função especial
-       sempre entra (a pergunta aparece travada, com o motivo) */
-    var comMinimo = ef[0] > 0;
-    var especial = funcoes.filter(function (f) { return f.papel; })[0];
-    var fora = comMinimo && !especial && Number(item.sem_minimo) === 1;
-    var nivelFora = item.aviso_fora == null ? 1 : Number(item.aviso_fora);
     var linhas = (semRadio ? [M().centralSemRadio] : []).concat(reserva ? [M().reservaFrase] : [])
-      .concat(fora ? [M().semMinimoFrases[nivelFora]] : [])
       .concat(erros.map(function (e) { return { texto: e, falta: true }; }));
 
     function mudarPosto(fn) {
@@ -62,26 +55,6 @@
       var lugarEfetivo = campos.querySelector('.nova-distribuicao-posto-efetivo');
       lugarEfetivo.appendChild(comp.el);
       erros.forEach(function (e) { P().erroCampo(lugarEfetivo, e); });
-
-      var semMinimo = campos.querySelector('.nova-distribuicao-sem-minimo');
-      semMinimo.classList.toggle('oculto', !comMinimo);
-      if (comMinimo) {
-        P().bolinhas(semMinimo, 'nova-distribuicao-sem-minimo-' + ctx.lado + '-' + tipo + '-' + i, function (v) {
-          return Number(v) === (fora ? 1 : 0);
-        }, function (v) {
-          mudarPosto(function (alvo) {
-            if (v === '1') { alvo.sem_minimo = 1; alvo.aviso_fora = 1; } else { delete alvo.sem_minimo; delete alvo.aviso_fora; }
-          });
-        }, ctx.soLeitura || !!especial);
-        if (especial) {
-          P().trava(semMinimo.querySelector('.nova-distribuicao-nivel-titulo'), P().texto(M().travaSempreEntra, { papel: especial.papel }));
-        }
-        var linhaAviso = semMinimo.querySelector('.nova-distribuicao-fora-aviso');
-        linhaAviso.classList.toggle('oculto', !fora);
-        linhaAviso.querySelector('[data-espaco="aviso"]').appendChild(P().selecaoFixa('aviso', nivelFora, function (v) {
-          mudarPosto(function (alvo) { alvo.aviso_fora = Number(v); });
-        }, ctx.soLeitura));
-      }
 
       campos.querySelectorAll('.nova-distribuicao-nivel').forEach(function (nivel) {
         var qual = nivel.getAttribute('data-nivel');

@@ -1094,7 +1094,7 @@
   <p class="nova-distribuicao-ajuda">O que uma graduação não pode fazer ou só pode fazer. A regra por militar vale mais que esta.</p>
 </template>
 <template id="tpl-nova-distribuicao-nota-ordem-postos">
-  <p class="nova-distribuicao-ajuda">A ordem da lista é a ordem exibida na escala.</p>
+  <p class="nova-distribuicao-ajuda">A ordem da lista é a ordem exibida na escala. Sem gente para todas as viaturas, a de cima fica no mínimo antes de a de baixo receber gente.</p>
 </template>
 
 <!-- cartão que abre ao clicar: o título e a resposta embaixo (uma por linha) -->
@@ -1395,14 +1395,6 @@
 <template id="tpl-nova-distribuicao-posto-campos">
   <div class="nova-distribuicao-posto-campos">
     <div class="nova-distribuicao-posto-efetivo"></div>
-    <div class="nova-distribuicao-sem-minimo oculto">
-      <p class="nova-distribuicao-nivel-titulo">Sem efetivo para o mínimo</p>
-      <div class="nova-distribuicao-opcoes">
-        <label class="geral-opcao"><input type="radio" data-valor="0" /><span>Entra na escala incompleto</span></label>
-        <label class="geral-opcao"><input type="radio" data-valor="1" /><span>Fica fora da escala e libera o efetivo</span></label>
-        <p class="nova-distribuicao-frase nova-distribuicao-fora-aviso oculto"><span>Quando ficar fora:</span><span class="nova-distribuicao-espaco" data-espaco="aviso"></span></p>
-      </div>
-    </div>
     <div class="nova-distribuicao-niveis">
       <div class="nova-distribuicao-nivel" data-nivel="minimo">
         <p class="nova-distribuicao-nivel-titulo"><span class="nova-distribuicao-ponto nova-distribuicao-ponto--erro"></span><span>Mínimo: se faltar, erro vermelho</span></p>

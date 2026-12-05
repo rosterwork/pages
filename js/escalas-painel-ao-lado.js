@@ -5,8 +5,14 @@
    célula da grade (escalas-painel-ao-lado-caixa.js) e o cartão do Pôr
    um militar aqui e do horário do estagiário (escalas-painel-linha.js)
    abrem, no clique do item do menu da linha
-   (escalas-painel-linha-menu.js), ao lado dele, que fica aberto. Aqui
-   mora o abrir e o fechar de todos, com o mesmo código:
+   (escalas-painel-linha-menu.js), ao lado dele, que fica aberto; o
+   mesmo nos menus do nome do posto e do Editar (o Pôr um militar aqui
+   do Adicionar mais um e as perguntas da viatura,
+   escalas-painel-viatura-perguntas.js). Fora de um menu (o clique no
+   nome da função, escalas-painel-editar.js › maisUm), a caixa abre
+   sozinha, ao lado do nome (à esquerda dele, fora do painel); no
+   celular, embaixo do bloco da função. Aqui mora o abrir e o fechar
+   de todos, com o mesmo código:
    - no computador, colado no menu da linha (cobre 4px da borda), com a
      primeira pergunta na altura do item, pelo geral-flutuante (à
      esquerda sem espaço); no celular, embaixo do item, dentro do menu
@@ -27,8 +33,10 @@
      que abre ao lado).
    Um aberto por vez.
    API: RosterWork.escalasPainelAoLado
-     abrir(item, el, opcoes) -> true quando abriu (item = o do menu da
-       linha, el = o menu, do molde). opcoes = { alinhar (a peça que
+     abrir(item, el, opcoes) -> true quando abriu (item = o do menu, ou
+       o nome da função, fora de um menu; el = o menu, do molde, ou a
+       caixa 2). opcoes = { depois (fora de um menu: el entra depois
+       dele; sem ele, depois do item), alinhar (a peça que
        fica na altura do item), montar() (depois de el entrar na tela e
        o rascunho ao vivo começar), ocupado() (true enquanto o banco
        confere), esc() (true quando o Esc fechou algo de dentro dele),
@@ -54,7 +62,7 @@
 
   window.RosterWork = window.RosterWork || {};
 
-  /* o menu aberto: { item, el, dd (o menu da linha), op, desligar, observador } */
+  /* o menu aberto: { item, el, dd (o menu da linha; nulo fora de um menu), op, desligar, observador } */
   var aberto = null;
   /* a troca de item no mesmo menu da linha (como na caixa da célula, onde a caixa 1 fica): a mudança do de antes fica no
      rascunho sem refazer a lista, que se refaz quando o de agora fecha mostrando o dia ou quando o menu da linha fecha.
@@ -70,7 +78,7 @@
     if (!a) return;
     var mudou = !!pendente || ed().vivoMudou();
     fechar('guardar');
-    if (mudou && a.dd.isConnected) guardarPendente(a.dd);
+    if (mudou && a.dd && a.dd.isConnected) guardarPendente(a.dd);
   }
   function guardarPendente(dd) {
     largarPendente();
@@ -95,12 +103,12 @@
 
   function abrir(item, el, opcoes) {
     trocar();
-    var api = ed(), dd = item && item.isConnected && item.closest('.dropdown'), menu = dd && item.closest('.dropdown-menu');
-    if (!el || !dd || !menu || !api.livre() || api.carregando()) return false;
-    var a = { item: item, el: el, dd: dd, op: opcoes || {} };
+    var api = ed(), dd = item && item.isConnected ? item.closest('.dropdown') : null, menu = dd && item.closest('.dropdown-menu');
+    if (!el || !item || !item.isConnected || !api.livre() || api.carregando()) return false;
+    var a = { item: item, el: el, dd: menu ? dd : null, op: opcoes || {} };
     aberto = a;
     item.setAttribute('aria-expanded', 'true');
-    item.insertAdjacentElement('afterend', el);
+    (a.dd ? item : a.op.depois || item).insertAdjacentElement('afterend', el);
     if (!a.op.vivoProprio) api.comecarVivo();
     if (a.op.montar) a.op.montar();
     /* o X do alto (o dele, não o do menu do horário que abre dentro; na caixa 2, o da caixa): desiste e fecha também o
@@ -111,17 +119,18 @@
       fechar('desistir');
       if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
     });
-    /* no computador, colado no menu da linha, com a primeira pergunta na altura do item; no celular, embaixo do item */
+    /* no computador, colado no menu da linha, com a primeira pergunta na altura do item (fora de um menu, à esquerda do
+       item, a 8px); no celular, embaixo do item (fora de um menu, do bloco dele, pelo CSS) */
     if (!celular() && RosterWork.flutuante) {
       var alvo = a.op.alinhar || el;
-      a.desligar = RosterWork.flutuante.ancorar(menu, el, {
-        lado: 'direita', distancia: -4, alinhar: item,
+      a.desligar = RosterWork.flutuante.ancorar(a.dd ? menu : item, el, {
+        lado: 'direita', distancia: a.dd ? -4 : 8, preferirEsquerda: !a.dd, alinhar: item,
         deslocar: function () { return alvo === el ? 0 : -(alvo.offsetTop + el.clientTop); },
         aoSair: function () { if (aberto === a) fechar(); }
       });
     }
     /* o menu da linha que fecha (o clique fora, o Esc dele, um redesenho) leva este junto */
-    if (window.MutationObserver) {
+    if (a.dd && window.MutationObserver) {
       a.observador = new MutationObserver(function () { if (aberto === a && !dd.classList.contains('dropdown--aberto')) fechar(); });
       a.observador.observe(dd, { attributes: true, attributeFilter: ['class'] });
     }
@@ -158,14 +167,15 @@
     if (api.terminarVivo() && modo !== 'guardar') api.redesenhar();
   }
 
-  /* o clique fora deste menu: ele fecha, guardando. No menu da linha, o item faz o que é dele (escalas-painel-linha-menu.js
-     › fazer) e o resto do clique fecha só este. Fora dos dois, com mudança, o clique só fecha, e o menu da linha fecha
+  /* o clique fora deste menu: ele fecha, guardando. No item que o abriu, o item faz o que é dele (o clique de novo fecha);
+     no resto do menu da linha, o item faz o que é dele (escalas-painel-linha-menu.js › fazer) e o resto do clique fecha
+     só este. Fora dos dois, com mudança, o clique só fecha, e o menu da linha fecha
      junto (o rodapé largo fecha e faz). Enquanto o banco confere, o clique espera; a janela de aviso não fecha nada */
   function aoClicarFora(ev) {
     var a = aberto, t = ev.target;
-    if (!a || !t || !t.closest || !document.contains(t) || a.el.contains(t) || t.closest('.modal-veu')) return;
+    if (!a || !t || !t.closest || !document.contains(t) || a.el.contains(t) || a.item.contains(t) || t.closest('.modal-veu')) return;
     var ocupado = !!(a.op.ocupado && a.op.ocupado());
-    if (a.dd.contains(t)) { if (!t.closest('.dropdown-item') && !ocupado && podeFechar(a, t)) fechar(); return; }
+    if (a.dd && a.dd.contains(t)) { if (!t.closest('.dropdown-item') && !ocupado && podeFechar(a, t)) fechar(); return; }
     if (ocupado || !podeFechar(a, t)) { ev.stopPropagation(); ev.preventDefault(); return; }
     var noRodape = !!t.closest('.rodape--largo'), mudou = ed().vivoMudou();
     fechar();
@@ -187,7 +197,7 @@
     if (a.op.esc && a.op.esc()) return;
     if (!podeDesistir(a, null)) return;
     fechar('desistir');
-    if (a.item.isConnected && a.dd.classList.contains('dropdown--aberto')) a.item.focus();
+    if (a.item.isConnected && (!a.dd || a.dd.classList.contains('dropdown--aberto'))) a.item.focus();
   }
 
   /* a resposta pela metade segura o clique fora (a pergunta que falta fica marcada) e o erro de uma pergunta segura o X e o

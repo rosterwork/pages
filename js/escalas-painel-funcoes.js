@@ -129,7 +129,7 @@
   function avisoMinimo(a, l, horas) {
     var resto = ed().horas.menos(horas, ficaNoPosto(a, l));
     var falta = resto.length ? A().abaixoDoMinimo(l.posto, resto, a.cpf) : null;
-    return falta ? L().deixaAbaixoMinimo(l.posto.nome, P().postoFeminino(l.posto), falta.pessoas, falta.minimo, falta.saiDaEscala) : '';
+    return falta ? L().deixaAbaixoMinimo(l.posto.nome, P().postoFeminino(l.posto), falta.pessoas, falta.minimo) : '';
   }
   /* o efeito do horário novo de uma função dele (o menu do horário): a função de um lugar que fica vazia nas horas que
      ele deixa e o posto que fica abaixo do mínimo (o Condutor da viatura vai para o Efetivo dela: o posto não perde) */

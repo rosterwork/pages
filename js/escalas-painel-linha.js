@@ -6,12 +6,15 @@
    (escalas-painel-ao-lado.js: o clique fora guarda, o X e o Esc da
    caixa desistem; um aberto por vez), com as perguntas sem caixa,
    separadas pelo traço do menu (REGRAS §4 › Ações e perguntas), pelo
-   item do menu da linha (escalas-painel-linha-menu.js):
+   item do menu da linha (escalas-painel-linha-menu.js). O Adicionar
+   mais um (o menu do nome do posto) e o clique no nome da função abrem
+   o mesmo cartão do Pôr um militar aqui, de um lugar novo da função,
+   sem a linha (escalas-painel-editar.js › maisUm):
    - quem (Pôr um militar aqui, na vaga sem ninguém): o Quem cobre
      (escalas-painel-linha-cobrir.js): a Unidade e o Militar, sem
      título, o Horário sempre à vista (dentro das horas que valem para
      quem cobre) e as perguntas de quem não está de serviço neste dia;
-     quem já está segue como sempre. No lugar aberto do Estagiário, o
+     quem já está segue como sempre. No lugar novo do Estagiário, o
      do estagiário (escalas-painel-linha-estagiario.js), com a mesma
      API: só os estagiários dos estágios da viatura, e o de serviço
      neste dia sem o Horário e sem o aviso do mínimo;
@@ -72,16 +75,17 @@
     if (api.terminarVivo() && modo !== 'guardar') api.redesenhar();
   }
 
-  /* cfg = { linha, grupo, modo: 'quem' | 'horario', tipo: 'funcao' | 'vaga' | 'sem', posto, funcao, rotulo,
-     militar, periodos, aberta (o lugar aberto pelo Adicionar mais um: quem entra fica a mais, ninguém sai), estagiario (o
-     lugar aberto é o do Estagiário), item (o item do menu da linha: o cartão abre ao lado dele, na caixa 2) } */
+  /* cfg = { linha (a do painel; sem ela no Adicionar mais um), modo: 'quem' | 'horario', tipo: 'funcao' | 'vaga' | 'sem',
+     posto, funcao, rotulo, militar, periodos, aberta (o lugar novo do Adicionar mais um ou o aberto da viatura nova: quem
+     entra fica a mais, ninguém sai), estagiario (o lugar é o do Estagiário), item (o item do menu, ou o nome da função: o
+     cartão abre ao lado dele, na caixa 2), depois (fora de um menu: a caixa entra depois dele) } */
   function abrir(cfg) {
     var AL = RosterWork.escalasPainelAoLado;
     if (!cfg.item || !AL) return;
     /* o aberto no mesmo menu da linha fecha guardando, e o menu fica (escalas-painel-ao-lado.js › trocar) */
     AL.trocar();
     fechar();
-    if (!cfg.linha || !cfg.linha.isConnected || !cfg.grupo) return;
+    if (cfg.linha && !cfg.linha.isConnected) return;
     var api = ed(), H = api.horas, modo = cfg.modo || 'quem';
     var el = RosterWork.tpl('tpl-escala-linha');
     if (!el) return;
@@ -95,7 +99,7 @@
     var est = { item: eu ? { cpf: eu.cpf, grad: eu.grad, nome: eu.nome } : null, c: null,
       periodos: (cfg.periodos || []).map(copiar), ficam: null };
     var cobrir = null;   // o Quem cobre da vaga sem ninguém
-    var estagiario = !!cfg.estagiario && cfg.tipo === 'vaga';   // o lugar aberto do Estagiário
+    var estagiario = !!cfg.estagiario && cfg.tipo === 'vaga';   // o lugar novo do Estagiário
     var q = function (s) { return el.querySelector(s); };
 
     mostra(q('.escala-linha-militar'), modo === 'quem');
@@ -307,7 +311,7 @@
           });
         });
         var falta = A().abaixoDoMinimo(i.posto, H.uniao(horas), est.c.cpf);
-        if (falta) avisos.push(L().deixaAbaixoMinimo(i.posto.nome, p.postoFeminino(i.posto), falta.pessoas, falta.minimo, falta.saiDaEscala));
+        if (falta) avisos.push(L().deixaAbaixoMinimo(i.posto.nome, p.postoFeminino(i.posto), falta.pessoas, falta.minimo));
       });
       var acumula = quemAcumula();
       if (acumula) avisos.push(acumula);
@@ -434,6 +438,7 @@
     var meu = { el: el, falta: falta, marcadas: [], nota: null, aoLado: cfg.item };
     AL.abrir(cfg.item, caixa, {
       vivoProprio: true,
+      depois: cfg.depois || null,
       alinhar: caixa.querySelector('.caixa-flutuante-corpo'),
       montar: function () { aberto = meu; montar(); },
       aoFechar: function (modo2) { if (aberto === meu) terminar(modo2); },

@@ -1,7 +1,7 @@
 /* ============================================================
-   ESCALAS — o Estagiário no lugar aberto da viatura (o Adicionar
+   ESCALAS — o Estagiário no lugar novo da viatura (o Adicionar
    mais um Estagiário, do menu da viatura e do nome da função; só
-   admin), dentro do cartão ao lado do menu da linha (escalas-painel-linha.js),
+   admin), dentro do cartão ao lado do item (escalas-painel-linha.js),
    no lugar do Quem cobre (escalas-painel-linha-cobrir.js) e com a
    mesma API:
    - o Militar, sem a Unidade: só os estagiários dos estágios desta

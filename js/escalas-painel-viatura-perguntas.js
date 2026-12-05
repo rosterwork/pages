@@ -1,7 +1,12 @@
 /* ============================================================
-   ESCALAS — as perguntas da viatura no painel do dia (sub-tela; só
-   admin), a partir do dia do painel (o sistema já sabe, não
-   pergunta):
+   ESCALAS — as perguntas da viatura no painel do dia (só admin), na
+   caixa ao lado do item do menu do nome do posto ou do Editar, que
+   fica aberto (escalas-painel-ao-lado.js: no computador, colada no
+   menu; no celular, embaixo do item; o clique fora guarda, e com a
+   resposta pela metade espera e marca a pergunta que falta; o X e o
+   Esc desistem; o clique de novo no item fecha). No alto, a frase da
+   viatura e do dia; o item já diz o que faz. A partir do dia do painel
+   (o sistema já sabe, não pergunta):
    - Pôr outra viatura no lugar: a Viatura que entra (Prefixo e CNH)
      e o Até quando? (Só neste dia ou Até uma data).
    - Tirar da escala: o Até quando? (Só neste dia, Até uma data ou Sem
@@ -21,10 +26,11 @@
    resposta completa entra no rascunho ao vivo (escalas-painel-
    editar.js › aoVivo, rasc.postos pelo escalas-painel-viatura.js) e
    grava no Salvar do rodapé largo.
-   API: RosterWork.escalasPainelViaturaPerguntas.abrir(acao, id, tipo)
+   API: RosterWork.escalasPainelViaturaPerguntas.abrir(acao, id, tipo, item)
    (acao: 'por-no-lugar', 'tirar', 'periodo', 'mudar-temporaria',
    'adicionar-dia' ou 'prefixo-dia'; id = a viatura, nulo no
-   Adicionar; tipo, no Mudar o período: 'substituicao' ou 'fora').
+   Adicionar; tipo, no Mudar o período: 'substituicao' ou 'fora';
+   item = o item do menu, ao lado do qual a caixa abre).
    ============================================================ */
 (function () {
   'use strict';
@@ -55,7 +61,7 @@
     var api = ed(), iso = api.iso(), v = V(), g = id ? v.gravada(id) || {} : {};
     var viatura = id ? v.prefixoDe(id) : '', dia = RosterWork.data.diaComNome(iso);
     var c = { acao: acao, id: id, iso: iso, viatura: viatura, qual: '', ate: false, sem: false, soDia: 'dia', sub: '',
-      est: { prefixo: '', cnh: null, ate: '', data: '' }, minimo: iso, maximo: null, motivoSem: '' };
+      est: { prefixo: '', cnh: null, ate: '', data: '' }, minimo: iso, maximo: null, motivoSem: '', inicio: '' };
     var proxima = g.proxima_mudanca;
     if (acao === 'por-no-lugar') {
       c.qual = 'entra'; c.ate = true;
@@ -101,6 +107,7 @@
       /* o que já está gravado sem data continua podendo ficar assim */
       if (c.atual && !c.atual.fim) c.motivoSem = '';
     }
+    c.inicio = JSON.stringify(c.est);   // as respostas de quando abriu (o clique fora sem mexer só fecha)
     return c;
   }
 
@@ -133,7 +140,7 @@
     return null;
   }
 
-  /* a resposta completa vai para o rascunho (sobre a foto de quando a sub-tela abriu) */
+  /* a resposta completa vai para o rascunho (sobre a foto de quando a caixa abriu) */
   function aplicar(c) {
     var v = V(), e = c.est, id = c.id, iso = c.iso;
     if (c.acao === 'por-no-lugar') {
@@ -172,27 +179,54 @@
     }
   }
 
-  function abrir(acao, id, tipo) {
-    var api = ed();
-    if (!api.livre()) return;
+  /* a pergunta que falta (o clique fora com a resposta pela metade): a caixa dela com a borda e o fundo de erro e, sem a
+     frase vermelha dela à vista, a frase de responder ou fechar embaixo. falta = { caixa, nota } */
+  function marcarFalta(falta, caixa) {
+    limparFalta(falta);
+    falta.caixa = caixa;
+    caixa.classList.add('grupo-caixa--erro');
+    if (caixa.querySelector('.nota--erro:not(.oculto)')) return;
+    var nota = RosterWork.tpl('tpl-escala-nota');
+    if (!nota) return;
+    nota.classList.add('nota--erro');
+    nota.querySelector('.nota-texto').textContent = RosterWork.mensagens.escala.responderOuDesistir;
+    caixa.appendChild(nota);
+    falta.nota = nota;
+  }
+  function limparFalta(falta) {
+    if (falta.caixa) falta.caixa.classList.remove('grupo-caixa--erro');
+    if (falta.nota) falta.nota.remove();
+    falta.caixa = null;
+    falta.nota = null;
+  }
+
+  function abrir(acao, id, tipo, item) {
+    var api = ed(), AL = RosterWork.escalasPainelAoLado;
+    if (!item || !AL || !api.livre()) return;
+    /* o clique de novo no item fecha a caixa */
+    if (AL.abertoEm(item)) { AL.fechar(); return; }
     var c = preparar(acao, id || null, tipo);
     if (!c) return;
-    var el = {};
+    var el = {}, falta = { caixa: null, nota: null };
 
     function atualizar() {
+      limparFalta(falta);
       var r = conferir(c);
       mostra(el.erroQual, !!r.erroQual);
       el.erroQual.querySelector('.nota-texto').textContent = r.erroQual;
       mostra(el.erroAte, !!r.erroAte);
       el.erroAte.querySelector('.nota-texto').textContent = r.erroAte;
       mostra(el.data, c.est.ate === 'data');
-      if (r.pronto) api.aoVivo(function () { aplicar(c); }, false);
-      else api.aoVivo(null, true);
+      /* só a resposta mexida muda o dia (a de quando abriu é o dia como está); a mexida pela metade desliga o Salvar */
+      var mexida = JSON.stringify(c.est) !== c.inicio;
+      if (r.pronto && mexida) api.aoVivo(function () { aplicar(c); }, false);
+      else api.aoVivo(null, !r.pronto && mexida);
     }
 
-    function montar(corpo) {
+    /* as perguntas (o molde), com as respostas ligadas */
+    function montar() {
       var tela = RosterWork.tpl('tpl-escala-viatura');
-      if (!tela) return;
+      if (!tela) return null;
       var q = function (x) { return tela.querySelector(x); };
       el = {
         sub: q('.escala-viatura-sub'), qual: q('.escala-viatura-qual'), ate: q('.escala-viatura-ate'), prefixo: q('.escala-viatura-prefixo'),
@@ -200,7 +234,6 @@
         sem: q('.escala-viatura-sem-data'), motivoSem: q('.escala-viatura-sem-data-motivo'),
         erroQual: q('.escala-viatura-erro-qual'), erroAte: q('.escala-viatura-erro-ate')
       };
-      [].forEach.call(tela.querySelectorAll('.escala-viatura-titulo'), function (t) { mostra(t, t.getAttribute('data-acao') === acao); });
       el.sub.textContent = c.sub;
       /* Viatura que entra ou Viatura: o Prefixo e a CNH */
       mostra(el.qual, !!c.qual);
@@ -238,12 +271,30 @@
       el.campoData.setAttribute('data-minimo', c.minimo);
       RosterWork.campos.ligarData(el.campoData);
       el.campoData.addEventListener('input', function () { c.est.data = el.campoData.value; atualizar(); });
-      corpo.appendChild(tela);
-      atualizar();
-      if (c.qual && !c.est.prefixo) el.prefixo.focus();
+      return tela;
     }
 
-    api.abrir(montar);
+    /* o clique fora: com a resposta pela metade (mexida e ainda não completa), espera e marca a pergunta que falta */
+    function podeFechar() {
+      var r = conferir(c);
+      if (r.pronto || JSON.stringify(c.est) === c.inicio) return true;
+      var e = c.est, qualFalta = !!c.qual && (!e.prefixo || !e.cnh || !!r.erroQual);
+      marcarFalta(falta, qualFalta ? el.qual : el.ate);
+      return false;
+    }
+
+    /* ao lado do item (geral-caixa-flutuante.js › solta, pelo escalas-painel-ao-lado.js, que começa o rascunho ao vivo) */
+    var tela = montar();
+    var caixa = tela ? RosterWork.caixaFlutuante.solta(tela) : null;
+    if (!caixa) return;
+    AL.abrir(item, caixa, {
+      alinhar: caixa.querySelector('.caixa-flutuante-corpo'),
+      montar: function () {
+        atualizar();
+        if (c.qual && !c.est.prefixo) el.prefixo.focus();
+      },
+      podeFechar: podeFechar
+    });
   }
 
   window.RosterWork.escalasPainelViaturaPerguntas = { abrir: abrir };

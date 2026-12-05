@@ -205,28 +205,16 @@
   function celulaHorario(m) { return { stack: horarios(m).map(function (h) { return { text: h }; }), alignment: 'right' }; }
 
   /* a tabela com a função (função · militar · horário): a função ocupa as linhas dela, no meio da altura (a mescla Chefe
-     + Condutor, dois rótulos empilhados); o lugar sem ninguém, com a frase → { linhas, altura } */
+     + Condutor, dois rótulos empilhados); as pessoas na ordem de antiguidade (no grupo, do mesclarFuncoes). O que não tem
+     ninguém não sai no papel: a função vazia, as horas vazias de uma função com gente e, sem nenhuma linha, o posto
+     → { linhas, altura } */
   function tabelaComFuncao(funcoes, c) {
-    var M = RW.mensagens.escala, h = alturaTexto(), vertical = relatorio().medidas.CELULA.vertical, linhas = [], total = 0;
+    var h = alturaTexto(), vertical = relatorio().medidas.CELULA.vertical, linhas = [], total = 0;
     funcoes.forEach(function (f) {
       var daFuncao = [];
       (f.militares || []).forEach(function (m) {
         var n = Math.max(1, (m.periodos || []).length);
         daFuncao.push({ n: n, celulas: [celulaMilitar(m, c, n), celulaHorario(m)] });
-      });
-      /* as pessoas na ordem de antiguidade (no grupo, f.partes, do mesclarFuncoes) e depois as vagas sem ninguém: a
-         função inteira vazia, com as horas em que faz falta (vazio_periodos), e a vaga na função com gente (vao), uma
-         linha por horário */
-      (f.partes || [f]).forEach(function (pt) {
-        if (!M.vagaVazia) return;
-        if (pt.vazio && !(f.partes && (pt.militares || []).length)) {
-          var horas = pt.vazio_periodos || [];
-          daFuncao.push({ n: Math.max(1, horas.length), celulas: [{ text: M.vagaVazia(pt.vazio_motivo), italics: true, color: c.suave },
-            horas.length ? celulaHorario({ periodos: horas }) : { text: '' }] });
-        }
-        (pt.vao || []).forEach(function (v) {
-          daFuncao.push({ n: 1, celulas: [{ text: M.vagaVazia('efetivo'), italics: true, color: c.suave }, celulaHorario({ periodos: [v] })] });
-        });
       });
       if (!daFuncao.length) return;
       var rotulos = (f.nomes && f.nomes.length) ? f.nomes : [f.nome];

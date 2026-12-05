@@ -129,8 +129,8 @@
    pelotão), visao: 'funcoes' | 'militares' (a aba Estagiários: só o dia
    da pessoa), exibida (a linha de um bloco só
    para ver), levado (no papel: a linha do papel que foi junto com
-   ele para outra função do posto), grupo() (o bloco da função
-   na lista), posto, funcao, rotulo, militar, periodos, folga (na De
+   ele para outra função do posto), posto, funcao, rotulo, militar,
+   periodos, folga (na De
    folga: a linha da folga, com o lancamento_id e a mudança), origem (no
    fora: o nome desta unidade, para onde ele volta), companhia (no
    companhia: { id, nome, cidade }) }
@@ -361,7 +361,7 @@
   function cartao(cfg, modo, item) {
     if (!RosterWork.escalasPainelLinha) return;
     RosterWork.escalasPainelLinha.abrir({
-      linha: cfg.linha, grupo: cfg.grupo(), modo: modo, tipo: cfg.tipo === 'vaga' ? 'vaga' : cfg.tipo === 'sem' ? 'sem' : 'funcao',
+      linha: cfg.linha, modo: modo, tipo: cfg.tipo === 'vaga' ? 'vaga' : cfg.tipo === 'sem' ? 'sem' : 'funcao',
       posto: cfg.posto || null, funcao: cfg.funcao || null, rotulo: cfg.rotulo || null, militar: cfg.militar || null,
       periodos: (cfg.periodos || []).map(copiar), aberta: !!cfg.aberta, estagiario: !!cfg.estagiario, item: item
     });
@@ -506,7 +506,7 @@
     ACOES[acao](cfg, opcoes || null);
   }
 
-  /* o item que abre ao lado, pedido por código (o lugar novo do posto, o Pôr um militar aqui): o menu da linha abre e o
+  /* o item que abre ao lado, pedido por código (o menu pedido já com o item, abrirMenuPedido): o menu da linha abre e o
      item abre ao lado dele, depois do clique que pediu (ele ainda chega ao document, e o geral-dropdown fecharia o menu) */
   function aoLadoPorCodigo(linha, acao) {
     setTimeout(function () {

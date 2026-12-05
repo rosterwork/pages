@@ -217,12 +217,6 @@
   color: var(--erro);
 }
 
-/* o Mudar na linha do erro causado, à direita do texto */
-.escala-distribuicao-aviso-acao {
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
 .escala-distribuicao-aviso-cabecalho {
   display: flex;
   align-items: center;

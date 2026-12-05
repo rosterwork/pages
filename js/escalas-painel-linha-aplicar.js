@@ -45,8 +45,7 @@
   }
 
   /* o posto abaixo do mínimo sem o militar cpf nas faixas dadas ([início, fim] em minutos): { pessoas (o menor número de
-     militares no posto nelas, sem ele e sem o estagiário), minimo, saiDaEscala (o posto que a Distribuição tira da escala
-     abaixo do mínimo, sem o administrador tê-lo posto na escala no horário) }, ou null */
+     militares no posto nelas, sem ele e sem o estagiário), minimo }, ou null */
   function abaixoDoMinimo(posto, faixas, cpf) {
     var api = ed(), H = api.horas, minimo = Number(posto && posto.efetivo_minimo) || 0;
     if (minimo < 1 || !faixas.length) return null;
@@ -69,10 +68,7 @@
       }
     });
     if (menor === null || menor >= minimo) return null;
-    var mantido = (api.rascunho().postos_mantidos || []).some(function (mt) {
-      return String(mt.posto_id) === String(posto.id) && faixas.some(function (fx) { return !!H.cruza(H.faixa(mt), fx); });
-    });
-    return { pessoas: menor, minimo: minimo, saiDaEscala: Number(posto.sem_minimo) === 1 && !mantido };
+    return { pessoas: menor, minimo: minimo };
   }
 
   /* trocar: c = quem entra (da lista do banco, já de serviço no dia, com as funções como o painel mostra:

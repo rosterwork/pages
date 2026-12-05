@@ -89,7 +89,7 @@
     function reiniciar() { est.onde = padrao; est.escolheu = false; chaveVagas = null; limpar(); }
 
     /* as vagas sem ninguém em todo o horário de quem entra, na ordem da lista do dia: [{ chave, posto, funcao }]; o lugar
-       aberto (o Adicionar mais um) não é vaga daqui */
+       aberto (o da viatura nova) não é vaga daqui */
     function vagasLivres() {
       var horas = H.uniao(cfg.periodos().map(H.faixa)), lista = [];
       if (!horas.length) return lista;

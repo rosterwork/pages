@@ -159,10 +159,13 @@
 /* a caixa 2 do Mudar o dia do serviço e do Mudar de unidade (as perguntas do painel, escalas-painel-mudar-dia.js e
    escalas-painel-remanejar.js): sem o título e sem o campo de quem, porque ele já vem escolhido (no Mudar o dia fica a
    frase do serviço dele, na cor das frases da caixa; o Trazer pergunta Quem vem), e cada pergunta separada da de cima
-   pelo traço do menu (a primeira, sem ele). A pergunta que falta (o clique fora com a resposta pela metade) ganha a
-   borda e o fundo de erro, como a .escala-celula-pergunta--falta */
+   pelo traço do menu (a primeira, sem ele). As perguntas da viatura (escalas-painel-viatura-perguntas.js) do mesmo
+   jeito, com a frase da viatura e do dia no alto, na cor das frases da caixa, e o traço em cima de cada pergunta. A
+   pergunta que falta (o clique fora com a resposta pela metade) ganha a borda e o fundo de erro, como a
+   .escala-celula-pergunta--falta */
 .caixa-flutuante .escala-mudar-dia,
-.caixa-flutuante .escala-remanejar {
+.caixa-flutuante .escala-remanejar,
+.caixa-flutuante .escala-viatura {
   gap: 8px;
   padding: 4px 4px 8px;
 }
@@ -174,7 +177,8 @@
   display: none;
 }
 
-.caixa-flutuante .escala-mudar-dia-servico {
+.caixa-flutuante .escala-mudar-dia-servico,
+.caixa-flutuante .escala-viatura-sub {
   color: var(--texto-suave);
 }
 
@@ -183,7 +187,8 @@
 .caixa-flutuante .escala-remanejar-horario,
 .caixa-flutuante .escala-remanejar-troca,
 .caixa-flutuante .escala-remanejar-sai,
-.caixa-flutuante .escala-remanejar-ondes > .grupo-caixa {
+.caixa-flutuante .escala-remanejar-ondes > .grupo-caixa,
+.caixa-flutuante .escala-viatura > .subtela-pergunta {
   padding-top: 8px;
   border-top: 1px solid var(--borda);
   border-radius: 0;
@@ -197,7 +202,8 @@
 
 .caixa-flutuante .escala-mudar-dia .grupo-caixa.grupo-caixa--erro,
 .caixa-flutuante .escala-remanejar .grupo-caixa.grupo-caixa--erro,
-.caixa-flutuante .escala-linha .grupo-caixa.grupo-caixa--erro {
+.caixa-flutuante .escala-linha .grupo-caixa.grupo-caixa--erro,
+.caixa-flutuante .escala-viatura .grupo-caixa.grupo-caixa--erro {
   padding: 8px;
   background-color: var(--erro-fundo);
   border: 1px solid var(--erro);

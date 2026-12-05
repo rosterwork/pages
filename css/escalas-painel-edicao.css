@@ -43,8 +43,9 @@
 }
 
 /* o nome da função e o título da caixa, clicáveis na Escala: o botão discreto em volta dos rótulos, com a cor e a letra
-   deles (no nome da função, o Como foi escolhido, para quem só vê; para quem edita o dia, o clique que abre ou fecha o
-   lugar vazio da função; no título, o menu da caixa, para quem edita o dia) */
+   deles (no nome da função, o Como foi escolhido, para quem só vê; para quem edita o dia, o clique que abre ao lado o Pôr
+   um militar aqui de um lugar novo da função ou, na viatura nova, fecha o lugar vazio dela; no título, o menu da caixa,
+   para quem edita o dia) */
 .escala-como-rotulo,
 .escala-funcao-botao,
 .escala-funcao-menu-botao {
@@ -235,10 +236,9 @@
 /* a linha do título das caixas do painel do dia (postos, Sem função, De folga, Sobreaviso, Observações e Lançar no SYSBM),
    solta ou na linha de título com o menu (.escala-titulo-linha): de uma borda à outra (desfaz o recuo de 8px da
    .grupo-caixa, geral-painel.css), só com algo embaixo do título (nas Observações sem nenhuma, o campo aberto); na troca
-   de viatura com data, embaixo do "No lugar da ..."; no posto que dá para mudar no dia, embaixo da nota dele */
-.painel-corpo .grupo-caixa:has(> .escala-edicao-grupo) > :is(.escala-titulo-linha, .rotulo-secao):first-child:not(:has(+ :is(.escala-posto-no-lugar, .escala-posto-nota))),
-.painel-corpo .grupo-caixa:has(> .escala-edicao-grupo) > .escala-posto-no-lugar:not(:has(+ .escala-posto-nota)),
-.painel-corpo .grupo-caixa:has(> .escala-edicao-grupo) > .escala-posto-nota,
+   de viatura com data, embaixo do "No lugar da ..." */
+.painel-corpo .grupo-caixa:has(> .escala-edicao-grupo) > :is(.escala-titulo-linha, .rotulo-secao):first-child:not(:has(+ .escala-posto-no-lugar)),
+.painel-corpo .grupo-caixa:has(> .escala-edicao-grupo) > .escala-posto-no-lugar,
 .painel-corpo .escala-observacoes-titulo,
 .painel-corpo .grupo-caixa > :is(.escala-titulo-linha, .rotulo-secao):first-child:has(+ .escala-observacao-add > .escala-observacao-campo:not(.oculto)),
 .painel-corpo .escala-sobreaviso-bloco:has(.escala-edicao-grupo) > :is(.escala-titulo-linha, .rotulo-secao):first-child,
@@ -426,7 +426,7 @@
   color: var(--erro);
 }
 
-/* o lugar aberto sem ninguém (o Adicionar mais um lugar neste posto): o "Vazio" em cinza, que não é erro */
+/* o lugar aberto sem ninguém (o Condutor e o Efetivo da viatura nova): o "Vazio" em cinza, que não é erro */
 .escala-edicao-vazio-leitura--aberta {
   color: var(--texto-suave);
 }
@@ -558,14 +558,18 @@
   content: none;
 }
 
-/* no posto pintado pelo nível (vermelho ou amarelo, escalas-painel.css), o título das perguntas fica na cor comum */
-.escala-linha .subtela-pergunta > .rotulo-secao {
+/* no posto pintado pelo nível (vermelho ou amarelo, escalas-painel.css), o título das perguntas (as do cartão da linha e
+   as da viatura) fica na cor comum */
+.escala-linha .subtela-pergunta > .rotulo-secao,
+.escala-viatura .subtela-pergunta > .rotulo-secao {
   color: var(--texto-suave);
 }
 
-/* a pergunta que falta (o clique fora do cartão com a resposta pela metade, escalas-painel-linha.js › marcarFalta): o
-   título vermelho e a frase vermelha embaixo dele (na caixa 2, também a borda e o fundo de erro, escalas-celula-editar.css) */
-.escala-linha-corpo > .grupo-caixa--erro > .rotulo-secao {
+/* a pergunta que falta (o clique fora do cartão com a resposta pela metade, escalas-painel-linha.js e
+   escalas-painel-viatura-perguntas.js › marcarFalta): o título vermelho e a frase vermelha embaixo dele (na caixa 2,
+   também a borda e o fundo de erro, escalas-celula-editar.css) */
+.escala-linha-corpo > .grupo-caixa--erro > .rotulo-secao,
+.escala-viatura > .grupo-caixa--erro > .rotulo-secao {
   color: var(--erro);
 }
 
@@ -833,10 +837,13 @@
   flex: 1;
 }
 
-/* a caixa 2 da célula ao lado do menu da linha (as perguntas da grade, escalas-painel-ao-lado-caixa.js, e o cartão da
-   linha): ela mora dentro do menu da linha, que não quebra o texto e fica na linha clicável; dentro dela, o texto quebra
-   e o cursor é o comum */
-.escala-edicao-opcoes-menu .caixa-flutuante {
+/* a caixa 2 ao lado de um menu do painel do dia (no menu da linha, as perguntas da grade, escalas-painel-ao-lado-caixa.js,
+   e o cartão da linha; nos menus do nome do posto e do Editar, o Pôr um militar aqui do Adicionar mais um e as perguntas
+   da viatura): ela mora dentro do menu, que não quebra o texto e fica na linha clicável; dentro dela, o texto quebra e o
+   cursor é o comum */
+.escala-edicao-opcoes-menu .caixa-flutuante,
+.escala-funcao-menu .caixa-flutuante,
+.painel-lateral .escala-edicao-menu-itens .caixa-flutuante {
   white-space: normal;
   cursor: default;
 }
@@ -847,8 +854,12 @@
   overflow-x: hidden;
 }
 
-/* o item que abre o menu ao lado e a função com o menu do horário aberto ficam cinza, como o item escolhido */
+/* o item que abre o menu ao lado, o nome da função com a caixa dele aberta e a função com o menu do horário aberto ficam
+   cinza, como o item escolhido */
 .escala-edicao-opcoes-menu .dropdown-item--ao-lado[aria-expanded="true"],
+.escala-funcao-menu .dropdown-item--ao-lado[aria-expanded="true"],
+.painel-lateral .escala-edicao-menu-itens .dropdown-item--ao-lado[aria-expanded="true"],
+.escala-edicao-funcao > .escala-funcao-botao[aria-expanded="true"],
 .escala-funcoes-linha:has(.escala-funcoes-hora[aria-expanded="true"]) {
   background-color: var(--fundo-medio);
 }
@@ -1036,8 +1047,12 @@
     box-shadow: none;
   }
 
-  /* a caixa 2 da célula no menu da linha: embaixo do item, recuada com a linha-guia, como o menu das funções */
-  html[data-celular] .escala-edicao-opcoes-menu .caixa-flutuante {
+  /* a caixa 2 num menu do painel do dia: embaixo do item, recuada com a linha-guia, como o menu das funções; a do nome
+     da função, embaixo do bloco dela */
+  html[data-celular] .escala-edicao-opcoes-menu .caixa-flutuante,
+  html[data-celular] .escala-funcao-menu .caixa-flutuante,
+  html[data-celular] .painel-lateral .escala-edicao-menu-itens .caixa-flutuante,
+  html[data-celular] .escala-edicao-grupo + .caixa-flutuante {
     width: auto;
     min-width: 0;
     margin-left: 16px;
@@ -1055,11 +1070,17 @@
   /* no celular, eles abrem embaixo do item: sem a setinha e sem o X (o menu fecha pelo toque fora) */
   html[data-celular] .painel-lateral .dropdown-item--ao-lado .escala-edicao-opcoes-seta,
   html[data-celular] .escala-ao-lado-fechar,
-  html[data-celular] .escala-edicao-opcoes-menu .caixa-flutuante .caixa-flutuante-fechar {
+  html[data-celular] .escala-edicao-opcoes-menu .caixa-flutuante .caixa-flutuante-fechar,
+  html[data-celular] .escala-funcao-menu .caixa-flutuante .caixa-flutuante-fechar,
+  html[data-celular] .painel-lateral .escala-edicao-menu-itens .caixa-flutuante .caixa-flutuante-fechar,
+  html[data-celular] .escala-edicao-grupo + .caixa-flutuante .caixa-flutuante-fechar {
     display: none;
   }
 
   html[data-celular] .escala-edicao-opcoes-menu .dropdown-item--ao-lado[aria-expanded="true"],
+  html[data-celular] .escala-funcao-menu .dropdown-item--ao-lado[aria-expanded="true"],
+  html[data-celular] .painel-lateral .escala-edicao-menu-itens .dropdown-item--ao-lado[aria-expanded="true"],
+  html[data-celular] .escala-edicao-funcao > .escala-funcao-botao[aria-expanded="true"],
   html[data-celular] .escala-funcoes-linha:has(.escala-funcoes-hora[aria-expanded="true"]) {
     background: none;
   }

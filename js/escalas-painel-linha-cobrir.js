@@ -380,7 +380,7 @@
     }
 
     /* põe a resposta no rascunho (dentro do ao vivo do cartão), nas horas do Horário, com o código de cada caminho. No
-       lugar aberto (o Adicionar mais um, linha.aberta), quem entra fica a mais: ninguém sai da função, e o lugar deixa de
+       lugar aberto (o Adicionar mais um ou o da viatura nova, linha.aberta), quem entra fica a mais: ninguém sai da função, e o lugar deixa de
        ser aberto */
     function aplicar() {
       var cpf = est.item.cpf, horas = cfg.periodos().map(copiar);

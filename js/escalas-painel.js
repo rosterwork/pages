@@ -547,11 +547,9 @@
 
   /* o erro da unidade abaixo do mínimo abre, recuados e na cor deles, os erros que ele causou (o posto fora da escala e o
      sem condutor dele, o abaixo do mínimo e do ideal dos postos na escala), um por posto e tipo, com os horários juntos.
-     No que dá para trocar, quem edita o dia tem o Pôr na escala (o posto fora fica na escala) ou o Remover da escala (o
-     mantido volta ao automático), o mesmo da nota do cartão do posto (escalas-painel-falta.js). Aberto, ele continua aberto
-     quando o painel redesenha */
+     Aberto, ele continua aberto quando o painel redesenha */
   var causadosAbertos = {};
-  function montarAvisoCausados(lista, l, admin) {
+  function montarAvisoCausados(lista, l) {
     var grupo = RosterWork.tpl('tpl-escala-distribuicao-aviso-grupo');
     if (!grupo || !lista) return;
     var cat = (RosterWork.mensagens && RosterWork.mensagens.escala) || {};
@@ -581,8 +579,6 @@
       if (!item) return;
       if (Number(c.nivel) === 2) item.classList.add('escala-distribuicao-aviso-item--alerta');
       item.querySelector('span').textContent = texto;
-      var mudar = admin && RosterWork.escalasPainelFalta ? RosterWork.escalasPainelFalta.botao(c) : null;
-      if (mudar) item.appendChild(mudar);
       detalhes.appendChild(item);
     });
     var cab = grupo.querySelector('.escala-distribuicao-aviso-cabecalho');
@@ -665,11 +661,7 @@
         /* a unidade abaixo do mínimo leva os erros que ela causou (do banco), para a linha abrir */
         var causados = [];
         itens.forEach(function (p) { causados = causados.concat(p.causados || []); });
-        /* o posto fora e o mantido abaixo do mínimo levam o que dá para mudar nele (o botão, escalas-painel-falta.js) */
-        var comMudar = itens.filter(function (p) { return p.mudar; });
         if (causados.length) linhas.push({ def: def, texto: texto, causados: causados });
-        else if (comMudar.length) linhas.push({ def: def, texto: texto, mudar: { posto_id: id, mudar: comMudar[0].mudar,
-          periodos: comMudar.map(function (p) { return { hi: p.hi, hf: p.hf }; }) } });
         else linha(def, texto);
       });
     }
@@ -873,12 +865,8 @@
     var alvo = aviso.querySelector('.escala-distribuicao-aviso-lista');
     linhas.forEach(function (l) {
       if (l.itens) montarAvisoGrupo(alvo, l.tipo, l.itens, l.def);
-      else if (l.causados) montarAvisoCausados(alvo, l, admin);
-      else {
-        var item = avisoItem(alvo, l.def.icone, l.texto, l.def.nivel);
-        var mudar = item && l.mudar && admin && RosterWork.escalasPainelFalta ? RosterWork.escalasPainelFalta.botao(l.mudar) : null;
-        if (mudar) item.appendChild(mudar);
-      }
+      else if (l.causados) montarAvisoCausados(alvo, l);
+      else avisoItem(alvo, l.def.icone, l.texto, l.def.nivel);
     });
     if (!alvo.children.length) return null;
     return aviso;

@@ -356,9 +356,7 @@
   /* ---------- Onde ---------- */
 
   /* lugar = onde as duas listas entram; cfg = { postos, posto, funcao, situacao(posto, nomeFuncao) -> texto (opcional:
-     o que acontece na função, embaixo do nome),
-     curto (opcional: os nomes abreviados, "Central" e "Rádio Op.", para um menu estreito),
-     aoMudar(posto, funcao) }. Devolve { valor() -> { posto, funcao } } */
+     o que acontece na função, embaixo do nome), aoMudar(posto, funcao) }. Devolve { valor() -> { posto, funcao } } */
   function onde(lugar, cfg) {
     lugar.textContent = '';
     var el = RosterWork.tpl('tpl-escala-onde');
@@ -390,9 +388,7 @@
     /* os nomes das funções do posto ("Efetivo", com a situação ao lado); a função que o posto ainda não tem é "Nova
        função: Efetivo" */
     var P = RosterWork.escalasPainel.pecas;
-    function nomeFuncao(nome) { return cfg.curto ? P.abreviarFuncao(nome) : nome; }
-    function nomePosto(nome) { return cfg.curto ? P.abreviarPosto(nome) : nome; }
-    function textoNova(nome) { return msg().novaFuncao(nomeFuncao(nome)); }
+    function textoNova(nome) { return msg().novaFuncao(nome); }
     function desenhar() {
       /* as listas fecham (o menu de fora, quando os campos moram num menu, fica) */
       if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns(el);
@@ -402,21 +398,21 @@
         var nomes = [];
         (est.posto.funcoes || []).forEach(function (f) { if (!BLOQUEADAS.test(f.nome) && nomes.indexOf(f.nome) < 0) nomes.push(f.nome); });
         nomes.forEach(function (nm) {
-          item(menu, nomeFuncao(P.rotuloDaFuncao(est.posto, nm)), cfg.situacao ? cfg.situacao(est.posto, nm) : '', function () { est.funcao = nm; mudou(); });
+          item(menu, P.rotuloDaFuncao(est.posto, nm), cfg.situacao ? cfg.situacao(est.posto, nm) : '', function () { est.funcao = nm; mudou(); });
         });
         var nova = est.posto.adicionar && est.posto.adicionar.nome_funcao;
         if (nova && !est.posto.cheio && nomes.indexOf(nova) < 0) {
           item(menu, textoNova(nova), cfg.situacao ? cfg.situacao(est.posto, nova) : '', function () { est.funcao = nova; mudou(); });
         }
       }
-      texto(dPosto, est.posto && nomePosto(est.posto.nome), vazioPosto);
-      texto(dFuncao, est.funcao && (eNova(est.funcao) ? textoNova(est.funcao) : nomeFuncao(P.rotuloDaFuncao(est.posto, est.funcao))), vazioFuncao);
+      texto(dPosto, est.posto && est.posto.nome, vazioPosto);
+      texto(dFuncao, est.funcao && (eNova(est.funcao) ? textoNova(est.funcao) : P.rotuloDaFuncao(est.posto, est.funcao)), vazioFuncao);
     }
     function mudou() { desenhar(); if (cfg.aoMudar) cfg.aoMudar(est.posto, est.funcao); }
 
     var menuPosto = dPosto.querySelector('.dropdown-menu');
     (cfg.postos || []).forEach(function (po) {
-      item(menuPosto, nomePosto(po.nome), '', function () { est.posto = po; est.funcao = null; mudou(); });
+      item(menuPosto, po.nome, '', function () { est.posto = po; est.funcao = null; mudou(); });
     });
     lugar.appendChild(el);
     desenhar();

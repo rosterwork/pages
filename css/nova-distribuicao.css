@@ -142,8 +142,7 @@
 
 .nova-distribuicao-rodizio { margin-top: 8px; }
 
-.nova-distribuicao-criterio-aviso,
-.nova-distribuicao-fora-aviso { padding: 0 8px 0 32px; }
+.nova-distribuicao-criterio-aviso { padding: 0 8px 0 32px; }
 
 /* o Quem escolher da função com dois ou mais lugares: depois da regra de todos, o traço e as exceções (cada uma numa
    caixa com o lugar, a lixeira e as escolhas dela) */

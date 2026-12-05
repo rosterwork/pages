@@ -1116,18 +1116,9 @@
         }
       },
       /* o erro da unidade abaixo do mínimo aberto: os erros que ele causou. {posto} = "AA-0020"; {faixas} = ", das 20:00 às
-         08:00". E a nota do cartão do posto que dá para mudar no dia, embaixo do nome (escalas-painel-falta.js), com o Pôr na
-         escala ou o Remover da escala: {faixas} = " das 20:00 às 08:00" (vazio no dia todo); {unidade} = "1ºPEL" */
+         08:00" */
       falta: {
-        semCondutor: 'Viatura sem condutor: {posto}{faixas}',
-        foraUnidade: function (faixas, unidade, pessoas, total, minimo) {
-          return 'Fora da escala' + faixas + ': falta gente n' + artigo(unidade) + ' ' + unidade + ' (' + pessoas + ' de ' + total +
-            ') para o mínimo de ' + minimo + '. Quem estaria nela vai para outras funções.';
-        },
-        foraRegras: 'Fora da escala{faixas}: pelas regras da Distribuição, falta gente para o mínimo de {minimo}. Quem estaria nela vai para outras funções.',
-        mantidaAbaixo: 'Na escala abaixo do mínimo: {pessoas} de {minimo}.',
-        mantidaSemCondutor: 'Na escala abaixo do mínimo: {pessoas} de {minimo}, sem condutor.',
-        mantidaVazia: 'Na escala sem ninguém: mínimo de {minimo}.'
+        semCondutor: 'Viatura sem condutor: {posto}{faixas}'
       },
       /* o subtítulo do painel do dia com a guarnição de serviço: "Terça-feira, 24 de novembro de 2026 · Guarnição C" */
       subtituloGuarnicao: function (data, letra) { return data + ' · Guarnição ' + letra; },
@@ -1364,11 +1355,10 @@
           return 'Nesse horário, o ' + militar + ' também está '
             + (quantos > 1 ? 'nestes lugares. Marque onde ele continua:' : 'neste lugar. Marque se ele continua:');
         },
-        /* o lugar que ele deixa e fica abaixo do mínimo sem ele; saiDaEscala = o posto sai da escala abaixo do mínimo
-           (a Distribuição o tira, e o administrador não o pôs na escala) */
-        deixaAbaixoMinimo: function (posto, feminino, pessoas, minimo, saiDaEscala) {
+        /* o lugar que ele deixa e fica abaixo do mínimo sem ele */
+        deixaAbaixoMinimo: function (posto, feminino, pessoas, minimo) {
           return 'Sem ele, ' + (feminino ? 'a ' : 'o ') + posto + ' fica com ' + pessoas + ' de ' + minimo
-            + (minimo === 1 ? ' militar' : ' militares') + ', abaixo do mínimo' + (saiDaEscala ? ', e sai da escala.' : '.');
+            + (minimo === 1 ? ' militar' : ' militares') + ', abaixo do mínimo.';
         },
         /* Acúmulo: a cadeira leva uma função que o modelo acumula (o Rancheiro do Efetivo do ABTR); vazios = o posto da
            instalação ("Rancho") ou a função da viatura ("Condutor da ABT-41") */
@@ -2219,15 +2209,9 @@
       reservaFrase: 'Vazia, fica fora da escala. Nunca dá erro nem aviso de efetivo.',
       /* a Central de Operações com efetivo 0 · 0 · 0 (no pelotão ela nunca sai: só o Rádio Operador) */
       centralSemRadio: 'Sem Rádio Operador. A Central exibe o Oficial de Área, o Chefe de Socorro, o Cabo de Dia e a Extrajornada.',
-      semMinimoFrases: [
-        'Sem o mínimo, fica fora da escala sem aviso.',
-        'Sem o mínimo, fica fora da escala com aviso amarelo.',
-        'Sem o mínimo, fica fora da escala com erro vermelho.'
-      ],
       semPostos: 'Marque as instalações e as viaturas no bloco Postos.',
       travaPapel: 'Escolhido em Funções especiais',
       travaCompanhia: 'Vem da companhia',
-      travaSempreEntra: 'Posto do {papel}, sempre entra na escala',
       /* bloco 4: funções especiais */
       ondeFica: 'Onde fica o {papel}?',
       oficialArea: 'Oficial de Área',

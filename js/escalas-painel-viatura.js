@@ -24,8 +24,8 @@
      unidade_id e data }. Uma por viatura e tipo. O Voltar e o
      Remover deste dia são um clique: a nova sai do rascunho, a
      gravada que começou no dia é cancelada e a de antes termina no
-     dia anterior. As perguntas ficam em
-     escalas-painel-viatura-perguntas.js.
+     dia anterior. Os itens com perguntas levam a setinha e abrem as
+     perguntas ao lado deles (escalas-painel-viatura-perguntas.js).
    O estado da tela vem da leitura à vista (a prévia já com o
    rascunho, postos_situacao); o código da gravada, da leitura
    gravada.
@@ -163,10 +163,11 @@
     if (naCaixaFora) [].forEach.call(molde.querySelectorAll('[data-parte="dia"] .dropdown-item'), function (b) { b.remove(); });
     limpar(molde);
     function item(acao) { return molde.querySelector('[data-acao="' + acao + '"]'); }
-    /* o item apagado não faz nada */
+    /* o item apagado não faz nada; fn recebe o item (o molde já está vazio na hora do clique: os itens foram para o
+       menu) */
     function aoClicar(acao, fn) {
       var b = item(acao);
-      if (b) b.addEventListener('click', function () { if (!b.classList.contains('dropdown-item--inativo') && ed().livre()) fn(); });
+      if (b) b.addEventListener('click', function () { if (!b.classList.contains('dropdown-item--inativo') && ed().livre()) fn(b); });
     }
 
     /* o que o banco recusaria: outra temporária ainda não terminou (só uma por vez); outra mudança marcada no dia; o fim
@@ -185,9 +186,9 @@
     if (titular) titular.textContent = prefixoDe(id) || posto.no_lugar_de || '';
 
     ['por-no-lugar', 'tirar', 'mudar-temporaria', 'prefixo-dia'].forEach(function (acao) {
-      aoClicar(acao, function () { P().abrir(acao, id); });
+      aoClicar(acao, function (b) { P().abrir(acao, id, null, b); });
     });
-    aoClicar('periodo', function () { P().abrir('periodo', id, fo ? 'fora' : 'substituicao'); });
+    aoClicar('periodo', function (b) { P().abrir('periodo', id, fo ? 'fora' : 'substituicao', b); });
     aoClicar('voltar-viatura', function () { voltar('substituicao', id); });
     aoClicar('voltar-escala', function () { voltar('fora', id); });
     aoClicar('remover-dia', function () { removerDia(id); });
