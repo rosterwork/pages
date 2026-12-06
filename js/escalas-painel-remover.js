@@ -183,7 +183,7 @@
       combo = RosterWork.comboMilitar.criar(inp, el.combo.querySelector('.dropdown-menu'), {
         atual: function () { return est.item; },
         aoEscolher: escolher,
-        textos: { selecione: L().digiteOuEscolha, semNinguem: L().ninguemDeServico, filtroVazio: msg().ninguemEncontrado }
+        textos: { semNinguem: L().ninguemDeServico, filtroVazio: msg().ninguemEncontrado }
       });
       el.marcarAlcance = ligarRadios(el.alcance, function (v) { est.alcance = v; atualizar(); });
       el.marcarBanco = ligarRadios(el.banco, function (v) { est.banco = v; atualizar(); });

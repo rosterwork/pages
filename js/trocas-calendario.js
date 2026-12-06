@@ -58,7 +58,7 @@
   function mesDe(dia) { var p = String(dia).split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, 1); }
   function mesDeHoje() { var h = new Date(); return new Date(h.getFullYear(), h.getMonth(), 1); }
   function mesmoMes(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth(); }
-  function nomeDoMes(d) { return msg().imprimir.mes(MESES[d.getMonth()], d.getFullYear()); }
+  function nomeDoMes(d) { return msg().periodoMes(MESES[d.getMonth()], d.getFullYear()); }
   function chaveDoRegistro(t) { return t.registro_id || t.troca_id; }
 
   /* a situação da troca, para a cor e o Filtros: aprovada, aguardando ou não vale mais */

@@ -18,9 +18,14 @@
      painel, já com ele (escalas-painel-linha-menu.js › naSubtela).
    A resposta vai ao rascunho do Dia ao vivo, sem refazer a lista (ela
    se refaz ao fechar com mudança).
+   Desde 05/12/2026, também os itens do pelotão (a caixa 2 da caixa do
+   pelotão da grade): os Adicionar e o Trazer de outra unidade do menu
+   Editar do painel e os Adicionar dos menus dos títulos da lista (o
+   da Extrajornada e o dos Estagiários), ao lado do menu.
    API: RosterWork.escalasPainelAoLadoCaixa
      fazer(cfg, acao, item): o item do menu da linha (o clique de novo
        no mesmo item fecha)
+     fazerNoDia(acao, item): o item do Editar e dos títulos (o mesmo)
    ============================================================ */
 (function () {
   'use strict';
@@ -72,27 +77,44 @@
     if (RW.fecharDropdowns) RW.fecharDropdowns();
   }
 
-  function fazer(cfg, acao, item) {
-    var api = ed(), m = cfg.militar || cfg.folga || {};
-    if (!A() || !api.livre()) return;
-    /* o clique de novo no mesmo item fecha; outro item aberto ao lado fecha antes, guardando */
-    if (AL().abertoEm(item)) { AL().fechar(); return; }
-    /* o de antes fecha guardando o que foi respondido, e o menu da linha fica (escalas-painel-ao-lado.js › trocar) */
+  /* o clique no item: o de novo no mesmo item fecha; outro item aberto ao lado fecha antes, guardando o que foi
+     respondido, e o menu fica (escalas-painel-ao-lado.js › trocar). Devolve se o item abre */
+  function comecar(item) {
+    if (!A() || !ed().livre()) return false;
+    if (AL().abertoEm(item)) { AL().fechar(); return false; }
     AL().trocar();
-    if (!item.isConnected) return;
-    var p =RW.escalasPainel.contexto() || {};
-    var a = { tipo: 'nome', noPainel: true, unidadeId: api.unidadeId(), iso: api.iso(), cpf: m.cpf, cfg: cfg };
+    return item.isConnected;
+  }
+
+  /* o contexto da ação, o mesmo da célula (a = { tipo, unidadeId, iso, ... }; cfg: a linha, no menu da linha) */
+  function contexto(a, cfg) {
+    var p = RW.escalasPainel.contexto() || {};
     var c = { a: a, dia: { unidadeId: a.unidadeId, iso: a.iso, unidadeNome: p.unidadeNome || '', unidadeCidade: p.unidadeCidade || '' } };
+    a.noPainel = true;
     c.fecharTudo = function (modo) { fecharTudo(c, modo); };
-    /* o que não cabe na caixa: a sub-tela do painel, já com ele (a caixa já fechou, guardando) */
+    /* o que não cabe na caixa: a sub-tela do painel, já com ele (a caixa já fechou, guardando), ou a aba Extrajornada */
     c.abrirPainel = function (cpf, opcoes) {
       var pedido = opcoes && opcoes.fazerAcao;
-      if (pedido) RW.escalasPainelLinhaMenu.naSubtela(cfg, pedido.acao || pedido, pedido.trocaId || null);
+      if (pedido && cfg) RW.escalasPainelLinhaMenu.naSubtela(cfg, pedido.acao || pedido, pedido.trocaId || null);
       else if (opcoes && opcoes.secao === 'extra') RW.escalasPainel.abrirAba('extra');
     };
     a.caixa = caixaDe(c);
-    A().fazer(acao, item, c);
+    return c;
   }
 
-  RW.escalasPainelAoLadoCaixa = { fazer: fazer };
+  function fazer(cfg, acao, item) {
+    var api = ed(), m = cfg.militar || cfg.folga || {};
+    if (!comecar(item)) return;
+    A().fazer(acao, item, contexto({ tipo: 'nome', unidadeId: api.unidadeId(), iso: api.iso(), cpf: m.cpf, cfg: cfg }, cfg));
+  }
+
+  /* o item do menu Editar do painel e dos menus dos títulos da lista (os Adicionar e o Trazer de outra unidade): a caixa
+     2 do pelotão da grade, ao lado do menu (escalas-celula-editar-acoes.js › fazerNoPelotao) */
+  function fazerNoDia(acao, item) {
+    var api = ed();
+    if (!comecar(item)) return;
+    A().fazerNoPelotao(acao, item, contexto({ tipo: 'pelotao', unidadeId: api.unidadeId(), iso: api.iso() }, null));
+  }
+
+  RW.escalasPainelAoLadoCaixa = { fazer: fazer, fazerNoDia: fazerNoDia };
 })();

@@ -315,9 +315,10 @@
     return r;
   }
 
-  /* mostra só os itens que valem; a parte sem nenhum some, e o traço só fica com o Ver embaixo de outra parte. O título de
-     cada parte: com militar, "Editar as funções de Sd.1ªCl. Calzavara" e "Editar o dia de Sd.1ªCl. Calzavara"; na vaga
-     sem ninguém, o lugar ("Condutor da ABT-14935") */
+  /* mostra só os itens que valem; a parte sem nenhum some, e o traço só fica com o Ver embaixo de outra parte. O
+     cabeçalho: o nome e, embaixo, onde ele está (a função no posto, "Efetivo da ABT-14935"; nos blocos sem posto, o nome
+     do bloco, cfg.lugar); na vaga sem ninguém, o lugar ("Condutor da ABT-14935"). Os títulos das partes ("Editar as
+     funções" e "Editar o dia", no HTML) só aparecem com alguém na linha e as duas partes no menu */
   function preparar(dd, cfg) {
     var vale = itens(cfg), tem = {}, m = cfg.militar, nome = m ? nomeDe(m) : '';
     [].forEach.call(dd.querySelectorAll('.escala-edicao-opcoes-parte'), function (parte) {
@@ -330,10 +331,17 @@
       parte.classList.toggle('oculto', !algum);
       tem[parte.getAttribute('data-parte')] = algum;
     });
-    var titulos = dd.querySelectorAll('.escala-edicao-opcoes-titulo');
-    titulos[0].textContent = m ? L().editarFuncoesDe(nome)
-      : cfg.posto && cfg.funcao ? ed().funcaoNoPosto(cfg.funcao, cfg.posto, null, true) : '';
-    titulos[1].textContent = m ? L().editarDiaDe(nome) : '';
+    var lugar = cfg.posto && cfg.funcao ? ed().funcaoNoPosto(cfg.rotulo || cfg.funcao, cfg.posto, m ? m.cpf : null)
+      : (cfg.lugar || '');
+    var cabecalho = dd.querySelector('.escala-edicao-opcoes-cabecalho');
+    var detalhe = cabecalho.querySelector('.dropdown-cabecalho-detalhe');
+    cabecalho.querySelector('.dropdown-cabecalho-nome').textContent = m ? nome : lugar;
+    detalhe.textContent = m ? lugar : '';
+    detalhe.classList.toggle('oculto', !detalhe.textContent);
+    cabecalho.classList.toggle('oculto', !(m || lugar));
+    dd.querySelector('.escala-edicao-opcoes-traco-cabecalho').classList.toggle('oculto', !(m || lugar));
+    var comTitulos = !!m && tem.funcao && tem.dia;
+    [].forEach.call(dd.querySelectorAll('.escala-edicao-opcoes-titulo'), function (t) { t.classList.toggle('oculto', !comTitulos); });
     dd.querySelector('.escala-edicao-opcoes-ver-funcoes').textContent = m ? L().verFuncoesDe(nome) : '';
     dd.querySelector('.escala-edicao-opcoes-ver-companhia').textContent = cfg.companhia ? L().verDiaNa(cfg.companhia.nome) : '';
     dd.querySelector('.escala-edicao-opcoes-devolver').textContent = cfg.origem ? L().devolverA(cfg.origem) : '';

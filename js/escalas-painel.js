@@ -362,14 +362,10 @@
   }
 
   /* nível do posto: o pior das suas funções; viatura sem condutor é erro (não opera sem motorista);
-     efetivo abaixo do mínimo também é erro; abaixo do ideal e acima do máximo (o administrador pôs a mais) são alerta.
-     O posto fora da escala (sem gente para o mínimo) fica na cor escolhida na Distribuição: aviso 2 erro, 1 alerta,
-     0 sem cor */
-  var NIVEL_FORA = ['', 'alerta', 'erro'];
+     efetivo abaixo do mínimo também é erro; abaixo do ideal e acima do máximo (o administrador pôs a mais) são alerta */
   function nivelDoPosto(posto) {
-    var fora = posto && posto.fora;
-    var nivel = (posto && (posto.sem_condutor || (posto.abaixo_minimo && !fora))) ? 'erro'
-      : (fora ? (NIVEL_FORA[fora.aviso] || '') : (posto && posto.abaixo_ideal ? 'alerta' : ''));
+    var nivel = (posto && (posto.sem_condutor || posto.abaixo_minimo)) ? 'erro'
+      : (posto && posto.abaixo_ideal ? 'alerta' : '');
     if (posto && posto.acima_maximo) nivel = piorNivel(nivel, 'alerta');
     ((posto && posto.funcoes) || []).forEach(function (f) { nivel = piorNivel(nivel, nivelDaFuncao(f, posto)); });
     return nivel;
@@ -545,8 +541,8 @@
     lista.appendChild(grupo);
   }
 
-  /* o erro da unidade abaixo do mínimo abre, recuados e na cor deles, os erros que ele causou (o posto fora da escala e o
-     sem condutor dele, o abaixo do mínimo e do ideal dos postos na escala), um por posto e tipo, com os horários juntos.
+  /* o erro da unidade abaixo do mínimo abre, recuados e na cor deles, os erros que ele causou (o abaixo do mínimo e do
+     ideal dos postos e o sem condutor), um por posto e tipo, com os horários juntos.
      Aberto, ele continua aberto quando o painel redesenha */
   var causadosAbertos = {};
   function montarAvisoCausados(lista, l) {
@@ -569,10 +565,9 @@
     });
     ordem.forEach(function (k) {
       var c = porChave[k];
-      var faixas = ', ' + c.periodos.map(function (p) { return preencher(erros.postoFora ? erros.postoFora.faixa : '', p); }).join(' e ');
+      var faixas = ', ' + c.periodos.map(function (p) { return preencher(erros.abaixoMinimo ? erros.abaixoMinimo.faixa : '', p); }).join(' e ');
       var dados = { posto: c.posto || '', pessoas: c.quantidade, minimo: c.limite, ideal: c.limite, faixas: faixas };
-      var texto = c.codigo === 'posto_fora' ? preencher(erros.postoFora && erros.postoFora.texto, dados)
-        : c.codigo === 'abaixo_minimo' ? preencher(erros.abaixoMinimo && erros.abaixoMinimo.texto, dados)
+      var texto = c.codigo === 'abaixo_minimo' ? preencher(erros.abaixoMinimo && erros.abaixoMinimo.texto, dados)
         : c.codigo === 'abaixo_ideal' ? preencher(erros.abaixoIdeal && erros.abaixoIdeal.texto, dados)
         : preencher(falta.semCondutor, dados);
       var item = RosterWork.tpl('tpl-escala-distribuicao-aviso-item');
@@ -640,8 +635,7 @@
       });
     }
     /* efetivo por posto: junta as faixas do mesmo posto ("das 08h às 14h e das 20h às 08h"). Com o nível (1 vermelho,
-       2 amarelo), só as ocorrências dele e na cor dele: o posto fora da escala e a unidade seguem o aviso escolhido na
-       Distribuição (a unidade, sem posto, vira uma linha só) */
+       2 amarelo), só as ocorrências dele e na cor dele (a unidade, sem posto, vira uma linha só) */
     function linhasEfetivoProblemas(codigo, def, nivel) {
       if (!def || !tem(codigo)) return;
       if (nivel === 2) def = { texto: def.texto, faixa: def.faixa, icone: def.icone, nivel: 'alerta' };
@@ -761,7 +755,6 @@
       linha(cat.semOficial, preencher(cat.semOficial.texto, { faixas: soTodo ? '' : ', ' + so.map(function (p) { return preencher(cat.semOficial.faixa, { hi: p.hi, hf: p.hf }); }).join(' e ') }));
     }
     linhasEfetivoProblemas('unidade_abaixo_minimo', cat.unidadeAbaixoMinimo, 1);
-    linhasEfetivoProblemas('posto_fora', cat.postoFora, 1);
     linhasEfetivoProblemas('abaixo_minimo', cat.abaixoMinimo);
     linhasEfetivoProblemas('acima_maximo', cat.acimaMaximo);
     /* o militar em situação errada */
@@ -804,7 +797,6 @@
     /* amarelo: funciona, com erro aceitável */
     if (tem('chefe_condutor')) linha(cat.chefeCondutor);
     linhasEfetivoProblemas('unidade_abaixo_minimo', cat.unidadeAbaixoMinimo, 2);
-    linhasEfetivoProblemas('posto_fora', cat.postoFora, 2);
     linhasEfetivoProblemas('abaixo_ideal', cat.abaixoIdeal);
     /* o estagiário sem função (sem lugar no estágio, ou com a viatura fora da escala), um por militar */
     porOcorrencia('estagio_sem_funcao', cat.estagioSemFuncao, function (p) { return p.cpf; },
@@ -1599,7 +1591,7 @@
       if (!linha) return null;
       linha.querySelector('.escala-observacao-texto').textContent = m.observacaoTexto(o);
       var rem = linha.querySelector('.escala-observacao-remover');
-      /* ✕ só nas do admin, no Editar; trocas e folgas nunca podem ser apagadas */
+      /* a lixeira só nas do admin, no Editar; trocas e folgas nunca podem ser apagadas */
       if (editar && o.classe === 'admin' && opcoes.aoRemover) {
         rem.addEventListener('click', function () { opcoes.aoRemover(o); });
       } else {

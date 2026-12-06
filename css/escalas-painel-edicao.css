@@ -450,6 +450,12 @@
   color: var(--texto-suave);
 }
 
+/* o menu do posto com uma parte só (o Neste dia da instalação e da viatura só deste dia): sem o título, que não tem o
+   que separar */
+.dropdown-menu:not(:has(> .escala-posto-menu-parte ~ .escala-posto-menu-parte)) > .escala-posto-menu-parte > .dropdown-titulo {
+  display: none;
+}
+
 /* ---------- a viatura no painel do dia (escalas-painel-viatura.js e -perguntas.js) ---------- */
 /* o item do menu do posto que o banco recusaria: apagado, com o motivo embaixo do texto */
 .escala-posto-menu-texto {
@@ -482,15 +488,6 @@
 .escala-viatura-cnh > .campo-entrada {
   flex: 1;
   min-width: 0;
-}
-
-/* o campo da data embaixo do Até uma data, recuado até o texto da opção */
-.escala-viatura-data {
-  padding: 0 8px 4px 32px;
-}
-
-.escala-viatura-campo-data {
-  max-width: 180px;
 }
 
 /* ---------- o fim do corpo do Dia: as alterações manuais do dia, na largura toda (o painel não tem rodapé próprio; o

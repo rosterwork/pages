@@ -115,14 +115,12 @@
     var el = RW.tpl('tpl-op-verao-quem');
     if (!el) return;
     var M = msg(), h = { inicio: o.inicio, fim: o.fim }, pedido = 0;
-    var sai = o.noLugar ? daChave(linhas(a), o.noLugar) : null;
     var inp = el.querySelector('input'), menu = el.querySelector('.dropdown-menu');
     inp.id = 'op-verao-quem-' + (++conta);
     var combo = RW.comboMilitar.criar(inp, menu, {
       atual: function () { return null; },
       aoEscolher: function (item) { escolher(a, item, h, o); },
-      textos: { selecione: sai ? M.escolherNoLugar(nomeDa(sai)) : o.oficial ? M.escolherOficial : M.escolher,
-        semNinguem: M.semNinguem, filtroVazio: M.filtroVazio }
+      textos: { semNinguem: M.semNinguem, filtroVazio: M.filtroVazio }
     });
     if (!combo) return;
     if (o.personalizado) {

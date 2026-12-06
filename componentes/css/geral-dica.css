@@ -42,6 +42,13 @@
   visibility: hidden;
   transition: none;
 }
+/* o botão com o menu dele aberto (e o item com a caixa ao lado aberta) não mostra a dica: ela cobriria o que abriu */
+.dropdown--aberto > [data-dica]::after,
+[data-dica][aria-expanded="true"]::after {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
 
 /* Quando não há espaço acima — JS adiciona essa classe */
 [data-dica].dica--baixo::after {

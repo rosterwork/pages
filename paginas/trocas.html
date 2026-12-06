@@ -25,7 +25,8 @@
 
   <!-- barra de comandos: à esquerda as ações, em todas as abas (Solicitar troca, do militar;
        o grupo Administração, só admin); à direita a ferramenta Imprimir (o painel Imprimir trocas). Na aba Calendário
-       (data-aba-painel="calendario"), também o mês, o Filtros, a busca, o traço e a Legenda (trocas-calendario.js) -->
+       (data-aba-painel="calendario"), também o mês, o Filtros, a busca, o traço e a Legenda (trocas-calendario.js); em
+       Todas e Saldos, a busca delas e o traço (data-aba-painel com as abas separadas por espaço) -->
   <div class="pagina-subcabecalho">
     <button type="button" class="botao botao--primario" id="btn-solicitar-troca">
       <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-trocas"/></svg>
@@ -73,7 +74,18 @@
         <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
       </button>
     </div>
-    <span class="pagina-subcabecalho-divisor oculto" aria-hidden="true" data-aba-painel="calendario"></span>
+    <!-- Todas e Saldos: a busca de militar (marcar ou filtrar, pelos nomes de cada troca e de cada saldo; trocas.js) -->
+    <div class="busca oculto" id="trocas-busca" data-aba-painel="todas saldos">
+      <button type="button" class="busca-modo" aria-label="Alternar entre marcar e filtrar" data-dica="Marcar">
+        <svg class="icone busca-modo-marcar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-pesquisar"/></svg>
+        <svg class="icone busca-modo-filtrar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-filtrar"/></svg>
+      </button>
+      <input type="text" class="busca-entrada" maxlength="100" enterkeyhint="search" placeholder="Pesquisar militar" aria-label="Pesquisar militar" />
+      <button type="button" class="busca-limpar" aria-label="Limpar pesquisa">
+        <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
+      </button>
+    </div>
+    <span class="pagina-subcabecalho-divisor oculto" aria-hidden="true" data-aba-painel="calendario todas saldos"></span>
     <div class="oculto" id="trocas-cal-legenda"></div>
     <button type="button" class="botao botao--quadrado" id="btn-imprimir-trocas" aria-label="Imprimir trocas" data-dica="Imprimir">
       <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-imprimir"/></svg>
@@ -436,7 +448,7 @@
     <button type="button" class="dropdown-item" data-acao="aprovar-forcar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg><span>Aprovar com pendências</span><span class="espacador-flex"></span><span class="etiqueta-adm">ADM</span></button>
     <button type="button" class="dropdown-item dropdown-item--perigo" data-acao="recusar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg><span>Recusar</span></button>
     <button type="button" class="dropdown-item dropdown-item--perigo" data-acao="recusar-admin"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg><span>Recusar</span><span class="espacador-flex"></span><span class="etiqueta-adm">ADM</span></button>
-    <button type="button" class="dropdown-item" data-acao="editar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Editar</span></button>
+    <button type="button" class="dropdown-item" data-acao="editar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Editar a troca</span></button>
     <button type="button" class="dropdown-item" data-acao="cancelar" data-so="uma"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-desfazer"/></svg><span>Cancelar troca</span></button>
     <button type="button" class="dropdown-item" data-acao="cancelar-pedido"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-desfazer"/></svg><span>Cancelar pedido</span></button>
     <button type="button" class="dropdown-item" data-acao="cancelar-alteracao"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-desfazer"/></svg><span>Cancelar alteração</span></button>

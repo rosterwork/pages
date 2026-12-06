@@ -157,7 +157,9 @@
      #tpl-seletor-menu e #tpl-seletor-menu-item), logo depois dele. O seletor fica escondido
      (.abas--em-menu, geral-abas.css) e continua dono da escolha: tocar num item clica a aba
      dele, e a página reage como sempre. O menu acompanha o seletor: a opção escolhida, as
-     opções escondidas e os números delas. A multisseleção fica como está. */
+     opções escondidas e os números delas. A multisseleção fica como está. O seletor que escolhe
+     um valor (com data-abas-menu, ex.: a quantidade de colunas da Escala) vira o menu também no
+     computador: o campo que abre a lista, com o mesmo código. */
 
   /* o texto que a aba mostra, sem as partes escondidas (ex.: a contagem com .oculto) */
   function textoVisivel(elemento) {
@@ -173,7 +175,8 @@
   function prepararMenuDoCelular(trilho) {
     if (!trilho.classList.contains('abas--seletor') || trilho.hasAttribute('data-abas-multi')) return;
     if (trilho.dataset.menuPronto || !trilho.closest('.pagina-subcabecalho')) return;
-    if (!(window.RosterWork.celular && window.RosterWork.celular())) return;
+    var valor = trilho.hasAttribute('data-abas-menu');
+    if (!valor && !(window.RosterWork.celular && window.RosterWork.celular())) return;
     var menu = window.RosterWork.tpl ? window.RosterWork.tpl('tpl-seletor-menu') : null;
     if (!menu) return;
     trilho.dataset.menuPronto = '1';

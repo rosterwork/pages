@@ -195,7 +195,7 @@
       atual: function () { return est.item; },
       aoEscolher: escolher,
       aoPerder: function () { est.item = null; },
-      textos: { selecione: msg().linha.digiteOuEscolha, semNinguem: M().ninguem, filtroVazio: msg().ninguemEncontrado }
+      textos: { semNinguem: M().ninguem, filtroVazio: msg().ninguemEncontrado }
     });
     /* o dia novo: o campo de data padrão, e o calendário abre por cima (dentro da caixa da pergunta, fora do rótulo do
        campo), já no dia escolhido ou no de antes, com acesos só os dias em que ele pode ficar */

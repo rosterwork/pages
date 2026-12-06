@@ -109,6 +109,13 @@
     return DIAS_SEMANA[new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()] + ', ' + diaMesExtenso(iso);
   }
 
+  /* quantos dias vai de um dia a outro, os dois contados (AAAA-MM-DD; 0 sem os dois ou com o fim antes do início):
+     o selo dos dias do período em datas (geral-horario.css › .horario-datas) */
+  function diasNoPeriodo(inicio, fim) {
+    if (!inicio || !fim || fim < inicio) return 0;
+    return Math.round((new Date(fim + 'T12:00:00') - new Date(inicio + 'T12:00:00')) / 86400000) + 1;
+  }
+
   /* o dia de serviço em curso (Date à meia-noite): ele vira às 08h, então antes disso ainda é o dia anterior */
   function diaDeServico() {
     var agora = new Date();
@@ -130,6 +137,7 @@
     diaComNome: diaComNome,
     diaMesExtenso: diaMesExtenso,
     comDiaSemanaExtenso: comDiaSemanaExtenso,
-    diaDeServico: diaDeServico
+    diaDeServico: diaDeServico,
+    diasNoPeriodo: diasNoPeriodo
   };
 })();

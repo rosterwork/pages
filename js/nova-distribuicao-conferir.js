@@ -26,32 +26,22 @@
     if (P().postoCurto(posto) !== posto) td.setAttribute('data-dica', posto);
   }
 
-  /* o mínimo do posto (o motivo de ficar fora da escala) e se algum posto pode ficar fora */
-  function minimoDe(ctx, posto) {
-    var item = (ctx.resp.instalacoes || []).concat(ctx.resp.viaturas || []).filter(function (x) { return x.nome === posto; })[0];
-    return item && item.efetivo && item.efetivo[0] != null ? item.efetivo[0] : '?';
-  }
-  function temFora(ctx) {
-    return (ctx.resp.instalacoes || []).concat(ctx.resp.viaturas || []).some(function (x) { return Number(x.sem_minimo) === 1; });
-  }
-
   /* o Chefe de Socorro (ou o Oficial de Área) dirige a viatura dele nesta coluna, sem outro erro no posto */
   function dirige(e, linha, r) {
     return !!e.chefe_condutor && ((r || {}).chefe_condutor || []).some(function (x) { return x.posto === linha.posto; });
   }
   function nomePapel(ctx) { return (ctx.calc && ctx.calc.papel_funcao) || ''; }
 
-  /* o nível da marca e do selo: a vazia e a fora da escala trazem o delas; o dirigindo é amarelo */
+  /* o nível da marca e do selo: a vazia traz o dela; o dirigindo é amarelo */
   function nivel(e, linha, r) {
-    if (e.estado === 'vazia' || e.estado === 'fora') return e.aviso || 0;
+    if (e.estado === 'vazia') return e.aviso || 0;
     return dirige(e, linha, r) ? 1 : 0;
   }
 
-  /* a dica: a situação (e quem cobre ou acumula), por que fica fora, a consequência ou quem dirige */
+  /* a dica: a situação (e quem cobre ou acumula), a consequência ou quem dirige */
   function dica(ctx, e, linha, r) {
     var frase = M().estados[e.estado] || M().estados.vazia;
     if (e.por) frase = P().texto(M().porQuem, { estado: frase, quem: P().completo(ctx, e.por) });
-    if (e.estado === 'fora') frase = P().texto(M().foraMotivo, { min: minimoDe(ctx, linha.posto) });
     if (e.causa) frase = P().texto(M().consequencia, { posto: e.causa });
     if (e.regra_vazia) frase = M().vaziaRegra;
     if (dirige(e, linha, r)) frase = P().texto(M().dirige, { papel: nomePapel(ctx), posto: linha.posto });
@@ -110,8 +100,6 @@
         tr.appendChild(td);
       });
     });
-    t.querySelector('tfoot tr[data-resumo="fora"]').classList.toggle('oculto', !temFora(ctx));
-    t.querySelector('.nova-distribuicao-legenda-fora').classList.toggle('oculto', !temFora(ctx));
     lugar.appendChild(t);
   }
 
@@ -125,12 +113,11 @@
   }
 
   /* os avisos dos postos na equipe: os erros (abaixo do mínimo, sem condutor) e depois os amarelos (abaixo do
-     ideal, o Chefe de Socorro dirigindo); os postos fora da escala com o nível escolhido */
+     ideal, o Chefe de Socorro dirigindo) */
   function avisosEquipe(lista, ctx, r) {
     var notas = [];
     (r.abaixo_minimo || []).forEach(function (x) { notas.push([2, P().texto(M().abaixoMinimo, { posto: x.posto, pessoas: x.pessoas, n: x.min })]); });
     (r.sem_condutor || []).forEach(function (x) { notas.push([2, P().texto(M().semCondutor, { posto: x.posto })]); });
-    (r.fora || []).filter(function (x) { return x.aviso > 0; }).forEach(function (x) { notas.push([x.aviso, P().texto(M().foraAviso, { posto: x.posto, min: x.min })]); });
     (r.abaixo_ideal || []).forEach(function (x) { notas.push([1, P().texto(M().abaixoIdeal, { posto: x.posto, pessoas: x.pessoas, n: x.ideal })]); });
     (r.chefe_condutor || []).forEach(function (x) { notas.push([1, P().texto(M().dirige, { papel: nomePapel(ctx), posto: x.posto })]); });
     notas.sort(function (a, b) { return b[0] - a[0]; }).forEach(function (n) {
@@ -194,11 +181,11 @@
         tr.querySelector('.nova-distribuicao-col-quem').textContent = e.pessoa || '';
         situacao(ctx, tr.querySelector('.nova-distribuicao-situacao'), e, l, r);
         var outro = tr.querySelector('.nova-distribuicao-outro-grau');
-        outro.classList.toggle('oculto', !(e.aviso_grau > 0) || e.estado === 'vazia' || e.estado === 'fora');
+        outro.classList.toggle('oculto', !(e.aviso_grau > 0) || e.estado === 'vazia');
         outro.classList.toggle('selo--alerta', e.aviso_grau === 1);
         outro.classList.toggle('selo--erro', e.aviso_grau === 2);
         /* na função fora da regra por graduação, por não haver outro que pudesse */
-        tr.querySelector('.nova-distribuicao-fora-regra').classList.toggle('oculto', !e.regra_graduacao || e.estado === 'vazia' || e.estado === 'fora');
+        tr.querySelector('.nova-distribuicao-fora-regra').classList.toggle('oculto', !e.regra_graduacao || e.estado === 'vazia');
         corpo.appendChild(tr);
       });
       avisosEquipe(s.querySelector('.nova-distribuicao-avisos-equipe'), ctx, r);

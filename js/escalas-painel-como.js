@@ -124,7 +124,6 @@
     var por = { servico: [], chefe: [], condutores: [], outras: [], efetivos: [], problemas: [] };
     (dados.servico || []).forEach(function (s) { por.servico.push(M.servico(s.hi, s.hf, s.quantidade)); });
     if (dados.minimo) por.servico.push(M.minimo(dados.minimo));
-    (dados.fora || []).forEach(function (f) { por.servico.push(M.fora(f.posto, f.faixas)); });
     (dados.funcoes || []).forEach(function (f) {
       var inicio = f.funcao + ' (' + f.posto + ')';
       (f.pessoas || []).forEach(function (p) { por[grupoDaFuncao(f.base)].push(M.pessoa(inicio, p, frasesDe(p))); });

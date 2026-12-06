@@ -3,7 +3,7 @@
    que muda nela por um tempo, sem passar pela Distribuição.
    - O menu do nome do posto (escalas-painel-editar.js ›
      montarTituloPosto, partes): na viatura da unidade, o
-     Temporariamente (Pôr outra viatura no lugar e Tirar da escala);
+     Temporariamente (Substituir temporariamente e Tirar da escala temporariamente);
      na temporária (no lugar de outra), o Mudar o período, o Mudar a
      viatura temporária e o Voltar à de sempre; na que está fora da
      escala (a caixa fechada no fim das viaturas, caixasFora), o

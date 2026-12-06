@@ -94,7 +94,7 @@
       atual: function () { return null; },
       ignorar: function () { return regra.excecoes.map(function (e) { return e.alvo; }); },
       aoEscolher: function (item) { excecao.alvo = item.cpf; redesenhar(); },
-      textos: { selecione: msg().escolhaQuem, filtroVazio: msg().ninguemEncontrado }
+      textos: { filtroVazio: msg().ninguemEncontrado }
     });
     function escolherUnidade(u) {
       unidadeNova = u ? u.id : null;

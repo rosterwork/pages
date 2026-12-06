@@ -37,7 +37,7 @@
   }
 
   /* O estado mostrado fica no próprio input: value = o militar escolhido; placeholder = os estados
-     ("Escolha o dia antes", "Selecione", "Carregando…"). Quem guarda a escolha é o formulário:
+     ("Escolha o dia antes", "Digite ou selecione", "Carregando…"). Quem guarda a escolha é o formulário:
      opcoes = { atual(), aoEscolher(mil), aoPerder(), ignorar() → [cpf] } */
   function comboMilitar(inp, menu, opcoes) {
     return RW.comboMilitar.criar(inp, menu, {
@@ -47,7 +47,7 @@
       criarItem: criarItem,
       criarVazio: function () { return molde('tpl-troca-parceiro-vazio'); },
       limparErro: function (el) { C().limparErro(el); },
-      textos: { selecione: txt('modalSelecione'), semNinguem: txt('modalParceiroVazio'), filtroVazio: txt('modalFiltroVazio') }
+      textos: { semNinguem: txt('modalParceiroVazio'), filtroVazio: txt('modalFiltroVazio') }
     });
   }
 

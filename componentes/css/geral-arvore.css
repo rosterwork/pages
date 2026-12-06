@@ -57,6 +57,14 @@
   color: transparent;
   cursor: pointer;
   flex-shrink: 0;
+  position: relative;
+}
+
+/* a área do clique: um quadrado de 24px em volta do centro; o desenho continua com 16px */
+.caixa-selecao::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 12px);
 }
 
 /* marcada (cinza forte): o usuário marcou — os dados desta unidade serão exibidos */
@@ -125,6 +133,14 @@
   justify-content: center;
   color: var(--texto-fraco);
   flex-shrink: 0;
+  position: relative;
+}
+
+/* a área do clique: um quadrado de 24px em volta do centro; o desenho continua com 12px */
+.arvore-seta::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 12px);
 }
 
 /* folha (sem filhos): seta some, mas mantém o espaço para alinhar com os pais */

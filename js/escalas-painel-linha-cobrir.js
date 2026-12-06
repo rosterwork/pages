@@ -123,7 +123,7 @@
     combo = RosterWork.comboMilitar.criar(inp, q('.escala-linha-combo .dropdown-menu'), {
       atual: function () { return est.item; },
       aoEscolher: escolher,
-      textos: { selecione: L().digiteOuEscolha, semNinguem: L().ninguemPode, filtroVazio: msg().ninguemEncontrado }
+      textos: { semNinguem: L().ninguemPode, filtroVazio: msg().ninguemEncontrado }
     });
     combo.habilitar(false);
     combo.definir(L().carregando, true);

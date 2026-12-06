@@ -26,7 +26,6 @@
   function P() { return RW.escalasPainelSobreaviso.naCaixa; }
   function api() { return RW.escalasPainelEditar.sub; }
   function msg() { return RW.mensagens.escala.sobreaviso; }
-  function nomeDe(m) { return ((m.grad || '') + ' ' + (m.nome || '')).trim(); }
   function textoDo(botao) { var s = botao && botao.querySelector('span'); return s ? (s.innerText || s.textContent).trim() : ''; }
 
   /* o clique é do sobreaviso? { cpf (o nome clicado; null: o dia), linha (a peça do nome), falta (a linha do que falta: a
@@ -72,13 +71,12 @@
   function campo(botao, c, cpf) {
     var a = c.a, M = msg(), el = RW.tpl('tpl-escala-celula-sobreaviso-campo');
     if (!el) return;
-    var m = cpf ? P().militar(cpf) : null;
     var inp = el.querySelector('input'), lista = el.querySelector('.dropdown-menu');
     inp.id = 'escala-celula-sobreaviso-campo-' + (++conta);
     var combo = RW.comboMilitar.criar(inp, lista, {
       atual: function () { return null; },
       aoEscolher: function (item) { P().escolher(cpf, item); c.fecharTudo(); },
-      textos: { selecione: m ? M.escolherNoLugar(nomeDe(m)) : M.escolherNovo, semNinguem: M.semNinguem, filtroVazio: M.filtroVazio }
+      textos: { semNinguem: M.semNinguem, filtroVazio: M.filtroVazio }
     });
     if (!combo) return;
     combo.habilitar(false);

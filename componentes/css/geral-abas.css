@@ -162,9 +162,26 @@
   color: var(--texto-forte);
 }
 
-/* o menu que faz as vezes do seletor da barra só existe no celular (ver o bloco do celular) */
+/* o menu que faz as vezes do seletor da barra existe no celular (ver o bloco do celular) e, no computador, só no seletor
+   que escolhe um valor (data-abas-menu): o campo que abre a lista, na largura do texto */
 .dropdown.seletor-menu {
   display: none;
+}
+
+.abas--em-menu[data-abas-menu] {
+  display: none;
+}
+
+.abas--em-menu[data-abas-menu] + .dropdown.seletor-menu {
+  display: inline-flex;
+}
+
+.abas--em-menu[data-abas-menu].oculto + .dropdown.seletor-menu {
+  display: none;
+}
+
+.abas--em-menu[data-abas-menu] + .seletor-menu > .seletor {
+  width: auto;
 }
 
 /* ---------- contagem dentro da aba (as duas variantes) ---------- */

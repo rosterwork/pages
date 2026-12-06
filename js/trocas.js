@@ -27,6 +27,8 @@
   var reqSeq = 0;   // token de requisição das listas (ignora resposta antiga ao trocar de aba/unidade)
   var esperaDaLista = null;   // a leitura da lista aberta (Minhas, Saldos ou Pendências)
   var filaPendencias = null;   // a fila da aba Pendências (geral-fila)
+  var busca = { termo: '', modo: 'marcar' };   // a busca de Todas e Saldos (a do Calendário é do trocas-calendario.js)
+  var saldos = null;   // as linhas da aba Saldos já lidas: a busca as redesenha sem ler de novo
 
   function unidades() {
     try { var p = JSON.parse(sessionStorage.getItem('rosterwork_preferencias')); return p && Array.isArray(p.unidades_selecionadas) ? p.unidades_selecionadas : []; } catch (e) { return []; }
@@ -116,14 +118,42 @@
     esperaDaLista = null;
   }
 
+  /* ---------- a busca de Todas e Saldos: pelos nomes ("Cb. Veloso"); marcar inverte o nome achado, filtrar deixa só o
+     que casa; o que casa leva o .busca-achado, que o Enter percorre (geral-busca.js) ---------- */
+  function casa(nome) { return !!busca.termo && RW.busca.casaTexto(busca.termo, RW.busca.chave({ nome: nome })); }
+  function filtradas(lista, casaFn) { return busca.termo && busca.modo === 'filtrar' ? lista.filter(casaFn) : lista; }
+  /* marca as peças do nome que casa; a linha casa se alguma casar */
+  function marcarNomes(el, pecas) {
+    var alguma = false;
+    pecas.forEach(function (p) {
+      var sim = !!p.el && p.nomes.some(casa);
+      if (sim) alguma = true;
+      if (p.el) p.el.classList.toggle('troca-nome--busca', sim && busca.modo === 'marcar');
+    });
+    el.classList.toggle('busca-achado', alguma);
+  }
+  function nomesDaTroca(t) {
+    if (t.registro_varias) return [(t.aceites || []).map(function (a) { return a.titulo || ''; })];
+    return [[fmt().nomeMilitar(t.solicitante_grau, t.solicitante_nome)], [fmt().nomeMilitar(t.parceiro_grau, t.parceiro_nome)]];
+  }
+  function trocaCasa(t) { return nomesDaTroca(t).some(function (n) { return n.some(casa); }); }
+  function saldoCasa(p) { return casa(fmt().nomeMilitar(p.devedor_grau, p.devedor_nome)) || casa(fmt().nomeMilitar(p.credor_grau, p.credor_nome)); }
+
   /* ---------- Todas: árvore de unidades (as trocas da unidade num bloquinho branco) ---------- */
   function renderTrocasNaUnidade(container, unidade, trocas) {
-    var bloquinho = trocas.length ? RW.tpl('tpl-arvore-bloquinho') : null;
+    var lista = filtradas(agruparRegistros(trocas), trocaCasa);
+    var bloquinho = lista.length ? RW.tpl('tpl-arvore-bloquinho') : null;
     if (!bloquinho) return;
-    agruparRegistros(trocas).forEach(function (t) { var el = montarItemTroca(t); if (el) bloquinho.appendChild(el); });
+    lista.forEach(function (t) {
+      var el = montarItemTroca(t);
+      if (!el) return;
+      var nomes = nomesDaTroca(t);
+      marcarNomes(el, [{ el: el.querySelector('.troca-item-a'), nomes: nomes[0] }, { el: el.querySelector('.troca-item-b'), nomes: nomes[1] || [] }]);
+      bloquinho.appendChild(el);
+    });
     container.appendChild(bloquinho);
   }
-  function contagemTrocas(trocas) { return trocas.length === 1 ? '1 troca' : trocas.length + ' trocas'; }
+  function contagemTrocas(trocas) { var n = filtradas(trocas, trocaCasa).length; return n === 1 ? '1 troca' : n + ' trocas'; }
 
   function montarArvoreTodas() {
     var alvo = conteudo.querySelector('#trocas-arvore');
@@ -186,6 +216,29 @@
     itemSelecionado = item;
     item.classList.add('troca-pendente--selecionada');
   }
+  /* os saldos lidos, com a busca: no filtrar, só os de quem casa (sem nenhum, o vazio da busca) */
+  function desenharSaldos(lista) {
+    var linhas = filtradas(saldos || [], saldoCasa);
+    if (!linhas.length) { mostrarVazio(lista, (saldos || []).length ? RW.mensagens.trocas.vazio.saldosBusca : RW.mensagens.trocas.vazio.pendentes); return; }
+    lista.textContent = '';
+    linhas.forEach(function (p) {
+      var el = montarPendente(p);
+      if (!el) return;
+      marcarNomes(el, [{ el: el.querySelector('.troca-pendente-devedor'), nomes: [fmt().nomeMilitar(p.devedor_grau, p.devedor_nome)] },
+        { el: el.querySelector('.troca-pendente-credor'), nomes: [fmt().nomeMilitar(p.credor_grau, p.credor_nome)] }]);
+      lista.appendChild(el);
+    });
+  }
+  /* a busca de Todas e Saldos mudou: a aba aberta se redesenha com o que já leu */
+  function aoBuscar(termo, modo) {
+    busca.termo = termo || '';
+    busca.modo = modo;
+    if (estado.aba === 'todas' && arvoreMontada && RW.arvoreUnidades) RW.arvoreUnidades.atualizar();
+    else if (estado.aba === 'saldos' && saldos) {
+      var lista = conteudo.querySelector('#trocas-pendentes-lista');
+      if (lista) desenharSaldos(lista);
+    }
+  }
   function carregarPendentes() {
     var lista = conteudo.querySelector('#trocas-pendentes-lista');
     if (!lista) return;
@@ -195,9 +248,8 @@
       if (!document.contains(lista) || req !== reqSeq) return;
       pararLista();
       if (!Array.isArray(linhas)) { falhaEm(lista, carregarPendentes); return; }   // null = falha
-      if (!linhas.length) { mostrarVazio(lista, RW.mensagens.trocas.vazio.pendentes); return; }
-      lista.textContent = '';
-      linhas.forEach(function (p) { var el = montarPendente(p); if (el) lista.appendChild(el); });
+      saldos = linhas;
+      desenharSaldos(lista);
     }).catch(function () {
       if (!document.contains(lista) || req !== reqSeq) return;
       pararLista();
@@ -206,11 +258,12 @@
   }
 
   /* ---------- troca de vista ---------- */
-  /* mostra o que é da aba (o corpo e, no Calendário, as peças da barra); saindo do Calendário, a escolha se desfaz */
+  /* mostra o que é da aba (o corpo e as peças da barra; a peça de mais de uma aba tem as abas separadas por espaço);
+     saindo do Calendário, a escolha se desfaz */
   function mostrarVista(nome) {
     var paineis = conteudo.querySelectorAll('[data-aba-painel]');
     for (var i = 0; i < paineis.length; i++) {
-      paineis[i].classList.toggle('oculto', nome !== paineis[i].getAttribute('data-aba-painel'));
+      paineis[i].classList.toggle('oculto', paineis[i].getAttribute('data-aba-painel').split(' ').indexOf(nome) < 0);
     }
     if (nome !== 'calendario' && RW.trocasCalendario) RW.trocasCalendario.sair();
   }
@@ -289,6 +342,8 @@
     estado.aba = 'todas';
     arvoreMontada = false;
     itemSelecionado = null;
+    busca = { termo: '', modo: 'marcar' };
+    saldos = null;
     /* ehAdmin: tem algum papel (aprovar e registrar); cada troca ainda confere a área no painel e no banco */
     contexto = { cpf: RosterWork.sessao.cpf(), ehAdmin: RosterWork.sessao.temPapel('pelotao'), aoMudar: recarregar, aoFechar: limparSelecao };
 
@@ -320,6 +375,9 @@
 
     /* a aba Calendário: o mês, o Filtros, a busca e a Legenda (o painel da troca usa o mesmo contexto das listas) */
     if (RW.trocasCalendario) RW.trocasCalendario.iniciar(conteudo, { contexto: contexto, unidades: unidades });
+    /* a busca de Todas e Saldos (o componente geral: marcar ou filtrar, a espera da digitação, o limpar e o Enter) */
+    var caixaBusca = conteudo.querySelector('#trocas-busca');
+    if (caixaBusca && RW.busca) RW.busca.criar({ caixa: caixaBusca, aoBuscar: aoBuscar });
 
     mostrarVista('todas');
     montarArvoreTodas();

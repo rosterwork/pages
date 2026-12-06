@@ -260,6 +260,12 @@
    Na folha, as respostas na altura do dedo (os campos, pelo componente).
    ============================================================ */
 @media (max-width: 767px) {
+  /* o cabeçalho com o nome sai da folha: o título dela já tem o nome ("Cb. Veloso no dia 05/12") */
+  html[data-celular] .caixa-flutuante .escala-edicao-opcoes-cabecalho,
+  html[data-celular] .caixa-flutuante .escala-edicao-opcoes-traco-cabecalho {
+    display: none;
+  }
+
   html[data-celular] .escala-celula-pergunta .geral-opcao {
     min-height: var(--toque-altura-celular);
     font-size: var(--fonte-padrao-celular);

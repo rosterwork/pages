@@ -2,7 +2,8 @@
    ESCALAS — o que cada item faz na caixa flutuante da célula da grade
    (escalas-celula-editar.js), no rascunho do Dia, com o mesmo código
    do painel (os itens do nome também abrem assim no menu da linha do
-   painel do dia, ao lado dele, a.noPainel:
+   painel do dia, e os do pelotão no menu Editar dele e nos menus dos
+   títulos da lista, ao lado deles, a.noPainel:
    escalas-painel-ao-lado-caixa.js):
    - na caixa 2: Mudar o horário do serviço (escalas-painel-horario-dia
      › criar), Mudar o dia do serviço (escalas-painel-mudar-dia ›
@@ -875,7 +876,7 @@
   function faixasNaLista(combo, menu) {
     var esperando = true, em = null;
     combo.habilitar(false);
-    combo.definir(L().digiteOuEscolha, true);
+    combo.definir(RW.mensagens.geral.digiteOuSelecione, true);
     /* com a caixa 2 parada (o clique do item, que fecha os menus abertos, também já passou) */
     quandoParada(menu, function () {
       var forma = esperando && menu.isConnected && RW.tpl('tpl-caixa-flutuante-forma');
@@ -904,10 +905,10 @@
     });
   }
   /* a lista não abre (a leitura falhou ou ninguém pode entrar; comItens: ele já vem escolhido, e a lista fica para trocar):
-     o menu das faixas fecha */
-  function fecharLista(combo, comItens) {
+     o menu das faixas fecha (inp: o campo), e o menu que tem a caixa dentro fica (o Editar e o menu da linha do painel) */
+  function fecharLista(combo, inp, comItens) {
     if (!comItens) combo.esvaziar();
-    if (RW.fecharDropdowns) RW.fecharDropdowns();
+    if (RW.fecharDropdowns) RW.fecharDropdowns(inp.closest('.caixa-flutuante') || undefined);
   }
 
   /* Adicionar neste dia: o campo, com quem tem horas livres no dia, por pelotão (o do bloco primeiro). oficial (o Oficial
@@ -923,7 +924,7 @@
     var combo = RW.comboMilitar.criar(inp, menu, {
       atual: function () { return a.escolhido || null; },
       aoEscolher: function (item) { if (oficial) oficial.aoEscolher(item); else escolherNaCaixa(item, c, el); },
-      textos: { selecione: L().digiteOuEscolha, semNinguem: L().ninguemDisponivel, filtroVazio: msg().ninguemEncontrado }
+      textos: { semNinguem: L().ninguemDisponivel, filtroVazio: msg().ninguemEncontrado }
     });
     a.caixa.segunda(botao, el, textoDo(botao));
     var quandoChegar = faixasNaLista(combo, menu);
@@ -932,7 +933,7 @@
     RW.escalasDados.disponiveis(a.unidadeId, a.iso, a.unidadeId, null, !!oficial).then(function (r) {
       quandoChegar(function () {
         if (c.a !== a || a.acao !== (oficial ? oficial.acao : 'neste-dia') || !el.isConnected) return;
-        if (!r) { fecharLista(combo); combo.definir(msg().falhaCarregar, true); RW.avisar({ tipo: 'erro', mensagem: RW.falha.frase(msg().falhaCarregar) }); return; }
+        if (!r) { fecharLista(combo, inp); combo.definir(msg().falhaCarregar, true); RW.avisar({ tipo: 'erro', mensagem: RW.falha.frase(msg().falhaCarregar) }); return; }
         var Ls = RW.escalasPainelAdicionarListas, lista = [];
         /* quem seria estagiário fica fora: ele entra pelo Adicionar estagiário */
         Ls.unidadesDia(r).forEach(function (u) {
@@ -940,9 +941,9 @@
           if (itens.length) lista = lista.concat([{ titulo: u.nome }], itens);
         });
         var dele = cpf ? lista.filter(function (x) { return x.cpf === cpf; })[0] : null;
-        if (!combo.preencher(lista)) { fecharLista(combo); if (cpf) semHoras(); return; }
-        if (cpf && !dele) { fecharLista(combo); semHoras(); return; }
-        if (dele) { fecharLista(combo, true); escolherNaCaixa(dele, c, el); combo.mostrarAtual(); return; }
+        if (!combo.preencher(lista)) { fecharLista(combo, inp); if (cpf) semHoras(); return; }
+        if (cpf && !dele) { fecharLista(combo, inp); semHoras(); return; }
+        if (dele) { fecharLista(combo, inp, true); escolherNaCaixa(dele, c, el); combo.mostrarAtual(); return; }
         inp.focus(); combo.abrir();
       });
     });
@@ -1073,7 +1074,7 @@
         if (RW.escalasFiltros && RW.escalasFiltros.mostrarSituacao) RW.escalasFiltros.mostrarSituacao('estagio');
         escolherNaCaixa(item, c, el);
       },
-      textos: { selecione: L().digiteOuEscolha, semNinguem: L().ninguemDisponivel, filtroVazio: msg().ninguemEncontrado }
+      textos: { semNinguem: L().ninguemDisponivel, filtroVazio: msg().ninguemEncontrado }
     });
     /* a lista do estágio escolhido, com o nome dele em cima */
     function preencher() {
@@ -1112,7 +1113,7 @@
     RW.escalasDados.disponiveis(a.unidadeId, a.iso, a.unidadeId, null, false).then(function (r) {
       quandoChegar(function () {
         if (c.a !== a || a.acao !== 'estagiario' || !el.isConnected) return;
-        if (!r) { fecharLista(combo); combo.definir(msg().falhaCarregar, true); RW.avisar({ tipo: 'erro', mensagem: RW.falha.frase(msg().falhaCarregar) }); return; }
+        if (!r) { fecharLista(combo, inp); combo.definir(msg().falhaCarregar, true); RW.avisar({ tipo: 'erro', mensagem: RW.falha.frase(msg().falhaCarregar) }); return; }
         resposta = r;
         preencher();
         inp.focus(); combo.abrir();
@@ -1145,18 +1146,18 @@
     var combo = RW.comboMilitar.criar(inp, menu, {
       atual: function () { return escolhido; },
       aoEscolher: function (item) { escolhido = item; P.desenharGuarnicao(item.m, g); },
-      textos: { selecione: L().digiteOuEscolha, semNinguem: L().ninguemDisponivel, filtroVazio: msg().ninguemEncontrado }
+      textos: { semNinguem: L().ninguemDisponivel, filtroVazio: msg().ninguemEncontrado }
     });
     a.caixa.segunda(botao, el, textoDo(botao));
     var quandoChegar = faixasNaLista(combo, menu);
     P.lerGuarnicao(a.unidadeId, a.iso, letra).then(function (r) {
       quandoChegar(function () {
         if (c.a !== a || a.acao !== 'guarnicao' || !el.isConnected) return;
-        if (!r) { fecharLista(combo); combo.definir(msg().falhaCarregar, true); RW.avisar({ tipo: 'erro', mensagem: RW.falha.frase(msg().falhaCarregar) }); return; }
-        if (!combo.preencher(r)) { fecharLista(combo); return; }
+        if (!r) { fecharLista(combo, inp); combo.definir(msg().falhaCarregar, true); RW.avisar({ tipo: 'erro', mensagem: RW.falha.frase(msg().falhaCarregar) }); return; }
+        if (!combo.preencher(r)) { fecharLista(combo, inp); return; }
         /* quem está fora da escala, clicado na grade (cpf, escalas-celula-fora.js): já vem escolhido */
         var dele = cpf && r.filter(function (x) { return x.cpf === cpf && !x.inativo; })[0];
-        if (dele) { fecharLista(combo, true); escolhido = dele; combo.mostrarAtual(); P.desenharGuarnicao(dele.m, g); return; }
+        if (dele) { fecharLista(combo, inp, true); escolhido = dele; combo.mostrarAtual(); P.desenharGuarnicao(dele.m, g); return; }
         inp.focus(); combo.abrir();
       });
     });
@@ -1164,6 +1165,9 @@
 
   RW.escalasCelulaAcoes = {
     fazer: fazer, menuDoPelotao: menuDoPelotao, prepararMenu: prepararMenu, sinais: sinais, chegou: chegou,
+    /* os itens do pelotão no menu Editar do painel do dia e nos menus dos títulos da lista, ao lado deles
+       (escalas-painel-ao-lado-caixa.js › fazerNoDia) */
+    fazerNoPelotao: fazerNoPelotao,
     encerrar: encerrar, fechar: fechar, reporNova: reporNova, podeFechar: podeFechar, escDentro: escDentro,
     /* a página Estágios: a caixa do pelotão sem o Adicionar extra neste dia (escalas-celula-extra.js) */
     soEstagiarios: soEstagiarios,

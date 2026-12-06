@@ -102,7 +102,14 @@
     }
     if (podeCancelar) {
       var bc = RosterWork.tpl('tpl-folga-cancelar');
-      if (bc) { bc.addEventListener('click', function () { cancelarFolga(l.id, l.situacao, l.extra, l.data_ref); }); linha.appendChild(bc); }
+      if (bc) {
+        /* a lixeira diz o que o clique faz, com o dia ("Cancelar a folga de 17/11") */
+        var dica = msg().cancelarFolgaDe(l.data_ref ? diaMes(String(l.data_ref).slice(0, 10)) : '');
+        bc.setAttribute('data-dica', dica);
+        bc.setAttribute('aria-label', dica);
+        bc.addEventListener('click', function () { cancelarFolga(l.id, l.situacao, l.extra, l.data_ref); });
+        linha.appendChild(bc);
+      }
     }
     return linha;
   }

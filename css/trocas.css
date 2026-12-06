@@ -145,6 +145,14 @@
   font-weight: 500;
 }
 
+/* a busca de Todas e Saldos (Marcar): o nome achado invertido, como no Calendário e na Escala */
+.troca-nome--busca {
+  padding: 0 2px;
+  border-radius: var(--raio-pequeno);
+  background-color: var(--fundo-contraste);
+  color: var(--texto-invertido);
+}
+
 .troca-pendente-conector {
   font-size: var(--fonte-padrao);
   color: var(--texto-suave);

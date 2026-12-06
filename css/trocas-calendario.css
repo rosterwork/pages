@@ -1,10 +1,10 @@
 /* ============================================================
    TROCAS — a aba Calendário (trocas-calendario.js)
    O mês do período e, com uma troca escolhida, os meses dela ao lado.
-   Cada mês tem a largura das listas (--leitura-largura), à esquerda;
-   quando dois não cabem, diminuem até 468px (dias de 60px) e, se nem
-   assim couberem, o mês desce (flex-wrap com a base mínima e a largura
-   máxima, como o painel de blocos); no celular, um embaixo do outro.
+   O mês ocupa a largura toda, como os calendários da Escala e da
+   Extrajornada; com dois, eles dividem a largura e, quando não cabem
+   (cada um no mínimo 468px, dias de 60px), o mês desce (flex-wrap com
+   a base mínima); no celular, um embaixo do outro.
    Cada mês é um bloco cinza com o mês em miniatura (geral-mini-calendario;
    o dia é uma caixa, sem clique). Em cada dia, as trocas: quem trabalha
    em cima e quem folga embaixo, riscado (as classes do calendário do
@@ -27,7 +27,6 @@
   flex-direction: column;
   flex: 1 1 468px;
   gap: 8px;
-  max-width: var(--leitura-largura);
   padding: 12px;
   border-radius: var(--raio-medio);
   background-color: var(--fundo-pagina);

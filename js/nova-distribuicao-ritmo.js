@@ -64,6 +64,8 @@
         obterData: function () { return D().paraData(campo.value); },
         aoEscolher: function (data) {
           var iso = D().paraIsoDeData(data);
+          if (iso === (guarnicaoEscolhida || guarnicaoSalva)) return;
+          api.passo();
           guarnicaoEscolhida = iso === guarnicaoSalva ? null : iso;
           api.redesenhar();
         }
@@ -79,6 +81,8 @@
     P().cartao(u, api, ctx, 'ritmo', M().ritmoTitulo, [resposta(atual())], function (lugar) {
       var opcoes = P().tpl('ritmo');
       P().bolinhas(opcoes, 'nova-distribuicao-ritmo', function (v) { return v === atual(); }, function (v) {
+        if (v === atual()) return;
+        api.passo();
         escolhido = v === salvo ? null : v;
         api.redesenhar();
       }, ctx.soLeitura || agendada);
@@ -89,6 +93,9 @@
   }
 
   window.RosterWork.novaDistribuicaoRitmo = {
-    iniciar: iniciar, mudou: mudou, descartar: descartar, paraSalvar: paraSalvar, guarnicaoParaSalvar: guarnicaoParaSalvar, ritmo: ritmo
+    iniciar: iniciar, mudou: mudou, descartar: descartar, paraSalvar: paraSalvar, guarnicaoParaSalvar: guarnicaoParaSalvar, ritmo: ritmo,
+    /* a foto para o Desfazer e a volta a ela (nova-distribuicao-historico.js, pela página) */
+    estado: function () { return { e: escolhido, g: guarnicaoEscolhida }; },
+    voltar: function (o) { escolhido = o.e; guarnicaoEscolhida = o.g; }
   };
 })();

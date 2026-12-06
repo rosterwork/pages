@@ -116,27 +116,27 @@
     return d.length === 3 ? d[2] + '/' + d[1] + (partes[1] ? ' ' + partes[1] : '') : '';
   }
 
-  /* um selo só por militar, na ordem: Inativo (neutro escuro), o afastamento até DD/MM, com o nome dele
-     (âmbar), e, só para o administrador (o banco manda a conta só para ele), o link de
-     cadastro até DD/MM HH:MM (âmbar) ou Sem conta (neutro); senão Ativo (verde) */
+  /* um selo só por militar, só com o que é do sistema: Inativo (neutro escuro; só aparece com o Incluir inativos) e, só
+     para o administrador (o banco manda a conta só para ele), o link de cadastro ou de nova senha até DD/MM HH:MM
+     (âmbar) ou Sem conta (neutro). O normal (o ativo com conta) e os afastamentos ficam sem selo */
   function preencherSituacao(selo, pessoa) {
     if (!selo) return;
     var T = RosterWork.mensagens.usuarios;
+    selo.classList.remove('oculto');
     if (pessoa.situacao === 'Inativo') {
       selo.textContent = pessoa.situacao_ate ? T.seloInativoDesde(formatarDataCurta(pessoa.situacao_ate)) : T.seloInativo;
       selo.classList.add('selo--escuro');
-    } else if (['Férias', 'Licença', 'Dispensa', 'Missão'].indexOf(pessoa.situacao) >= 0) {
-      /* o nome do afastamento ("Op. Verão até 21/11") */
-      selo.textContent = RosterWork.mensagens.geral.afastadoAte(pessoa.situacao_nome || pessoa.situacao, formatarDataCurta(pessoa.situacao_ate));
-      selo.classList.add('selo--alerta');
     } else if (pessoa.link_cadastro_ate) {
       selo.textContent = T.seloLinkCadastro(formatarDataHoraCurta(pessoa.link_cadastro_ate));
+      selo.classList.add('selo--alerta');
+    } else if (pessoa.link_senha_ate) {
+      selo.textContent = T.seloLinkSenha(formatarDataHoraCurta(pessoa.link_senha_ate));
       selo.classList.add('selo--alerta');
     } else if (pessoa.tem_conta === false) {
       selo.textContent = T.seloSemConta;
     } else {
-      selo.textContent = T.seloAtivo;
-      selo.classList.add('selo--sucesso');
+      selo.textContent = '';
+      selo.classList.add('oculto');
     }
   }
 

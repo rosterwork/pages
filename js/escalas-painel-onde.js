@@ -295,7 +295,7 @@
     comboSai = RosterWork.comboMilitar.criar(inp, el.sai.querySelector('.dropdown-menu'), {
       atual: function () { return est.sai; },
       aoEscolher: function (item) { est.sai = item; montarFuncoes(); mudou(); },
-      textos: { selecione: L().digiteOuEscolha, semNinguem: L().ninguemDeServico, filtroVazio: msg().ninguemEncontrado }
+      textos: { semNinguem: L().ninguemDeServico, filtroVazio: msg().ninguemEncontrado }
     });
 
     return {

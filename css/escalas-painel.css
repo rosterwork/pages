@@ -333,6 +333,15 @@
 
 .escala-observacoes-copiar {
   margin-left: auto;
+  position: relative;
+}
+
+/* a área do clique: um quadrado de 24px em volta do centro; o desenho continua com 22px (no celular, o de 44px do
+   .botao-discreto) */
+.escala-observacoes-copiar::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 12px);
 }
 
 .escala-observacao-grupo {

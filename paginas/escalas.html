@@ -55,11 +55,12 @@
         <button type="button" class="aba aba--ativa" data-colunas-tipo="dias">Dias</button>
         <button type="button" class="aba" data-colunas-tipo="unidades">Unidades</button>
       </div>
-      <div class="abas abas--seletor" id="escala-colunas-qtd">
-        <button type="button" class="aba" data-colunas="2">2</button>
-        <button type="button" class="aba aba--ativa" data-colunas="3">3</button>
-        <button type="button" class="aba" data-colunas="4">4</button>
-        <button type="button" class="aba" data-colunas="5">5</button>
+      <!-- a quantidade de colunas é um valor: o seletor vira o campo que abre a lista (data-abas-menu, geral-abas.js) -->
+      <div class="abas abas--seletor" id="escala-colunas-qtd" data-abas-menu>
+        <button type="button" class="aba" data-colunas="2">2 colunas</button>
+        <button type="button" class="aba aba--ativa" data-colunas="3">3 colunas</button>
+        <button type="button" class="aba" data-colunas="4">4 colunas</button>
+        <button type="button" class="aba" data-colunas="5">5 colunas</button>
       </div>
     </div>
 
@@ -815,8 +816,8 @@
      guarnição do dia -->
 <template id="tpl-escala-celula-fora">
   <div class="escala-celula-fora">
-    <button type="button" class="dropdown-item" data-acao="neste-dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
-    <button type="button" class="dropdown-item" data-acao="guarnicao"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span>Adicionar à guarnição <span class="escala-celula-letra"></span><span class="escala-celula-sem-letra oculto">do dia</span></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <button type="button" class="dropdown-item" data-acao="neste-dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar militar neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <button type="button" class="dropdown-item" data-acao="guarnicao"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span>Adicionar militar à guarnição <span class="escala-celula-letra"></span><span class="escala-celula-sem-letra oculto">do dia</span></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <button type="button" class="dropdown-item oculto" data-acao="mudar-entrada"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-base"/></svg><span>Mudar a entrada na guarnição</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <button type="button" class="dropdown-item oculto" data-acao="cancelar-saida"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-restaurar"/></svg><span>Cancelar a saída da guarnição</span></button>
     <button type="button" class="dropdown-item dropdown-item--perigo oculto" data-acao="cancelar-entrada"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-saida"/></svg><span>Cancelar a entrada na guarnição</span></button>
@@ -1029,7 +1030,7 @@
       <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
       <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Quem pode trabalhar"></div>
     </div>
-    <button type="button" class="botao-discreto op-verao-cadastrar oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Cadastrar guarda-vidas civil</span></button>
+    <button type="button" class="botao-discreto op-verao-cadastrar oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar guarda-vidas civil</span></button>
   </div>
 </template>
 <!-- a caixa 2 do Horário personalizado do Mudar o horário: o horário do site -->
@@ -1040,5 +1041,5 @@
 </template>
 <!-- a aba Guarda-vidas: o Cadastrar guarda-vidas civil, na barra (só o administrador da companhia) -->
 <template id="tpl-op-verao-barra-cadastrar">
-  <button type="button" class="botao op-verao-barra-cadastrar">Cadastrar guarda-vidas civil</button>
+  <button type="button" class="botao op-verao-barra-cadastrar">Adicionar guarda-vidas civil</button>
 </template>

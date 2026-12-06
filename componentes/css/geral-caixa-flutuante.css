@@ -38,8 +38,9 @@
   transition: opacity 0.15s ease-out, transform 0.15s ease-out;
 }
 
+/* 320px: Unidade e Militar lado a lado, com o "Digite ou selecione" e o nome escolhido inteiros */
 .caixa-flutuante--segunda {
-  width: 264px;
+  width: 320px;
 }
 
 /* esperando o conteúdo: no lugar, sem aparecer (nem receber o clique) */

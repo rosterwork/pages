@@ -7,22 +7,24 @@
    Esc desistem; o clique de novo no item fecha). No alto, a frase da
    viatura e do dia; o item já diz o que faz. A partir do dia do painel
    (o sistema já sabe, não pergunta):
-   - Pôr outra viatura no lugar: a Viatura que entra (Prefixo e CNH)
-     e o Até quando? (Só neste dia ou Até uma data).
-   - Tirar da escala: o Até quando? (Só neste dia, Até uma data ou Sem
-     data marcada, que volta pelo Voltar à escala).
+   - Substituir temporariamente: a Viatura que entra (Prefixo e CNH)
+     e o Período (o início é o dia do painel; o fim, datas iguais
+     para só este dia).
+   - Tirar da escala temporariamente: o Período (sem o fim, fica sem
+     data marcada e volta pelo Voltar à escala). Sem outra mudança
+     da viatura depois, a resposta já está completa ao abrir: o
+     rascunho mostra já, e o X e o Esc desistem.
    - Mudar o período (a temporária e a que está fora da escala): o
-     mesmo Até quando?, com a resposta de agora marcada; na que
-     começou antes do dia, o Só neste dia é o Até este dia.
+     mesmo Período, com o início e o fim de agora.
    - Mudar a viatura temporária: o Prefixo e a CNH dela (o mesmo
      período).
    - Adicionar viatura neste dia (o Editar) e o Mudar o prefixo da só
      deste dia: a Viatura (Prefixo e CNH). A nova entra com o Condutor
      e o Efetivo abertos, vazios.
-   O Até quando? abre sem nada marcado; o campo da data só aparece no
-   Até uma data. O que o banco recusaria (a data depois de outra
-   mudança da viatura, o Sem data marcada com outra mudança depois)
-   fica em vermelho ou apagado, com o motivo, e o Salvar desliga. A
+   O início fica travado (para começar outro dia, o painel daquele
+   dia) e os dias aparecem ao lado. O que o banco recusaria (o fim
+   depois de outra mudança da viatura, o sem fim com outra mudança
+   depois) fica em vermelho ou com o motivo, e o Salvar desliga. A
    resposta completa entra no rascunho ao vivo (escalas-painel-
    editar.js › aoVivo, rasc.postos pelo escalas-painel-viatura.js) e
    grava no Salvar do rodapé largo.
@@ -37,7 +39,6 @@
 
   window.RosterWork = window.RosterWork || {};
 
-  var conta = 0;   // nome único para os rádios de cada abertura
   var FORMATO_PREFIXO = /^[A-Z]+-[0-9]+$/;
 
   function ed() { return RosterWork.escalasPainelEditar.sub; }
@@ -55,29 +56,28 @@
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
 
-  /* o que cada pergunta mostra e o que começa respondido. est = { prefixo, cnh, ate ('dia' | 'data' | 'sem' | ''),
-     data (dd/mm/aaaa) } */
+  /* o que cada pergunta mostra e o que começa respondido. est = { prefixo, cnh, fim (dd/mm/aaaa; vazio = sem data
+     marcada) }; comeco = o início do período (AAAA-MM-DD, travado) */
   function preparar(acao, id, tipo) {
     var api = ed(), iso = api.iso(), v = V(), g = id ? v.gravada(id) || {} : {};
     var viatura = id ? v.prefixoDe(id) : '', dia = RosterWork.data.diaComNome(iso);
-    var c = { acao: acao, id: id, iso: iso, viatura: viatura, qual: '', ate: false, sem: false, soDia: 'dia', sub: '',
-      est: { prefixo: '', cnh: null, ate: '', data: '' }, minimo: iso, maximo: null, motivoSem: '', inicio: '' };
+    var c = { acao: acao, id: id, iso: iso, viatura: viatura, qual: '', ate: false, sem: false, sub: '', ajuda: '',
+      est: { prefixo: '', cnh: null, fim: '' }, comeco: iso, minimo: iso, maximo: null, motivoSem: '', inicio: '' };
     var proxima = g.proxima_mudanca;
     if (acao === 'por-no-lugar') {
-      c.qual = 'entra'; c.ate = true;
-      c.sub = v.texto(M().subPorNoLugar, { viatura: viatura, dia: dia });
+      c.qual = 'entra'; c.ate = true; c.ajuda = 'substituicao';
+      c.sub = v.texto(M().subPorNoLugar, { viatura: viatura });
     } else if (acao === 'tirar') {
-      c.ate = true; c.sem = true;
-      c.sub = v.texto(M().subTirar, { viatura: viatura, dia: dia });
+      c.ate = true; c.sem = true; c.ajuda = 'fora';
+      c.sub = v.texto(M().subTirar, { viatura: viatura });
     } else if (acao === 'periodo') {
       var x = tipo === 'fora' ? v.fora(id) : v.temporaria(id);
       if (!x) return null;
-      c.tipo = tipo; c.atual = x; c.ate = true; c.sem = tipo === 'fora';
-      if (x.inicio < iso) c.soDia = 'ate';
-      c.sub = tipo === 'fora' ? v.texto(M().subPeriodoFora, { viatura: viatura, dia: RosterWork.data.diaComNome(x.inicio) })
-        : v.texto(M().subPeriodoTemporaria, { prefixo: x.prefixo, viatura: viatura, dia: RosterWork.data.diaComNome(x.inicio) });
-      c.est.ate = !x.fim ? 'sem' : x.fim === iso ? 'dia' : 'data';
-      if (c.est.ate === 'data') c.est.data = RosterWork.data.isoParaBR(x.fim);
+      c.tipo = tipo; c.atual = x; c.ate = true; c.sem = tipo === 'fora'; c.comeco = x.inicio;
+      c.ajuda = tipo === 'fora' ? 'fora' : 'substituicao';
+      c.sub = tipo === 'fora' ? v.texto(M().subPeriodoFora, { viatura: viatura })
+        : v.texto(M().subPeriodoTemporaria, { prefixo: x.prefixo, viatura: viatura });
+      c.est.fim = x.fim ? RosterWork.data.isoParaBR(x.fim) : '';
       /* a temporária não cruza com a outra que vem depois */
       var outra = tipo !== 'fora' ? g.outra_temporaria : null;
       if (outra && outra.inicio > iso) c.maximo = outra.inicio;
@@ -102,12 +102,15 @@
     if (acao === 'tirar' || (acao === 'periodo' && tipo === 'fora')) {
       if (proxima) {
         c.maximo = proxima.data;
-        c.motivoSem = v.texto(M().outraMudanca, { viatura: viatura, data: v.diaMes(proxima.data) });
+        c.motivoSem = v.texto(M().fimPreciso, { viatura: viatura, data: v.diaMes(proxima.data) });
       }
       /* o que já está gravado sem data continua podendo ficar assim */
       if (c.atual && !c.atual.fim) c.motivoSem = '';
+      if (c.motivoSem) c.ajuda = 'fora-com-fim';
     }
     c.inicio = JSON.stringify(c.est);   // as respostas de quando abriu (o clique fora sem mexer só fecha)
+    /* o Tirar sem fim já é a resposta completa: conta como mexida (o rascunho mostra já; o X e o Esc desistem) */
+    if (acao === 'tirar' && !c.motivoSem) c.inicio = '';
     return c;
   }
 
@@ -121,24 +124,17 @@
       if (!e.cnh) r.pronto = false;
     }
     if (c.ate) {
-      if (!e.ate) r.pronto = false;
-      else if (e.ate === 'sem' && c.motivoSem) r.pronto = false;
-      else if (e.ate === 'data') {
-        var fim = e.data.length === 10 ? RosterWork.data.paraISO(e.data) : '';
-        if (!fim) { r.pronto = false; if (e.data.length === 10) r.erroAte = M().dataInvalida; }
-        else if (fim < c.minimo) { r.pronto = false; r.erroAte = V().texto(M().dataAntes, { data: V().diaMes(c.minimo) }); }
-        else if (c.maximo && fim >= c.maximo) { r.pronto = false; r.erroAte = V().texto(M().dataDepois, { data: V().diaMes(c.maximo) }); }
-      }
+      var fim = e.fim.length === 10 ? RosterWork.data.paraISO(e.fim) : '';
+      if (!e.fim) { if (!c.sem || c.motivoSem) r.pronto = false; }
+      else if (!fim) { r.pronto = false; if (e.fim.length === 10) r.erroAte = M().dataInvalida; }
+      else if (fim < c.minimo) { r.pronto = false; r.erroAte = V().texto(M().dataAntes, { data: V().diaMes(c.minimo) }); }
+      else if (c.maximo && fim >= c.maximo) { r.pronto = false; r.erroAte = V().texto(M().dataDepois, { data: V().diaMes(c.maximo) }); }
     }
     return r;
   }
 
-  /* o fim escolhido no Até quando? (nulo = sem data marcada) */
-  function fimDe(c) {
-    if (c.est.ate === 'dia') return c.iso;
-    if (c.est.ate === 'data') return RosterWork.data.paraISO(c.est.data);
-    return null;
-  }
+  /* o fim do Período (nulo = sem data marcada) */
+  function fimDe(c) { return c.est.fim ? RosterWork.data.paraISO(c.est.fim) : null; }
 
   /* a resposta completa vai para o rascunho (sobre a foto de quando a caixa abriu) */
   function aplicar(c) {
@@ -216,7 +212,10 @@
       el.erroQual.querySelector('.nota-texto').textContent = r.erroQual;
       mostra(el.erroAte, !!r.erroAte);
       el.erroAte.querySelector('.nota-texto').textContent = r.erroAte;
-      mostra(el.data, c.est.ate === 'data');
+      /* os dias do período (datas iguais = 1 dia) */
+      var n = RosterWork.data.diasNoPeriodo(c.comeco, c.est.fim.length === 10 ? RosterWork.data.paraISO(c.est.fim) : '');
+      el.dias.textContent = n ? RosterWork.mensagens.geral.dias(n) : '';
+      mostra(el.dias, !!n);
       /* só a resposta mexida muda o dia (a de quando abriu é o dia como está); a mexida pela metade desliga o Salvar */
       var mexida = JSON.stringify(c.est) !== c.inicio;
       if (r.pronto && mexida) api.aoVivo(function () { aplicar(c); }, false);
@@ -230,8 +229,8 @@
       var q = function (x) { return tela.querySelector(x); };
       el = {
         sub: q('.escala-viatura-sub'), qual: q('.escala-viatura-qual'), ate: q('.escala-viatura-ate'), prefixo: q('.escala-viatura-prefixo'),
-        cnh: q('.escala-viatura-cnh .campo-selecao'), data: q('.escala-viatura-data'), campoData: q('.escala-viatura-campo-data'),
-        sem: q('.escala-viatura-sem-data'), motivoSem: q('.escala-viatura-sem-data-motivo'),
+        cnh: q('.escala-viatura-cnh .campo-selecao'), inicio: q('.escala-viatura-inicio'), fim: q('.escala-viatura-fim'),
+        dias: q('.escala-viatura-dias'), motivoSem: q('.escala-viatura-sem-data-motivo'),
         erroQual: q('.escala-viatura-erro-qual'), erroAte: q('.escala-viatura-erro-ate')
       };
       el.sub.textContent = c.sub;
@@ -248,29 +247,17 @@
       });
       RosterWork.campos.definirSelecao(el.cnh, c.est.cnh || '');
       RosterWork.campos.ligarSelecao(el.cnh, function (valor) { c.est.cnh = valor; atualizar(); });
-      /* Até quando?: sem nada marcado (no Mudar o período, a resposta de agora) */
+      /* Período: o início travado, o fim (vazio ao abrir; no Mudar o período, o de agora), a ajuda do que vale e, quando o
+         sem fim não vale, o motivo */
       mostra(el.ate, c.ate);
-      [].forEach.call(tela.querySelectorAll('.escala-viatura-so-dia'), function (t) { mostra(t, t.getAttribute('data-so') === c.soDia); });
-      mostra(el.sem, c.sem);
-      var radioSem = el.sem.querySelector('input');
-      radioSem.disabled = !!c.motivoSem && c.est.ate !== 'sem';
+      [].forEach.call(tela.querySelectorAll('.escala-viatura-ajuda'), function (t) { mostra(t, t.getAttribute('data-ajuda') === c.ajuda); });
       el.motivoSem.textContent = c.motivoSem;
       mostra(el.motivoSem, c.sem && !!c.motivoSem);
-      var nome = 'escala-viatura-ate-' + (++conta);
-      [].forEach.call(el.ate.querySelectorAll('input[type="radio"]'), function (r) {
-        r.name = nome;
-        r.checked = r.value === c.est.ate;
-        r.addEventListener('change', function () {
-          if (!r.checked) return;
-          c.est.ate = r.value;
-          atualizar();
-          if (r.value === 'data') el.campoData.focus();
-        });
-      });
-      el.campoData.value = c.est.data;
-      el.campoData.setAttribute('data-minimo', c.minimo);
-      RosterWork.campos.ligarData(el.campoData);
-      el.campoData.addEventListener('input', function () { c.est.data = el.campoData.value; atualizar(); });
+      el.inicio.value = RosterWork.data.isoParaBR(c.comeco);
+      el.fim.value = c.est.fim;
+      el.fim.setAttribute('data-minimo', c.minimo);
+      RosterWork.campos.ligarData(el.fim);
+      el.fim.addEventListener('input', function () { c.est.fim = el.fim.value; atualizar(); });
       return tela;
     }
 

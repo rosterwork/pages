@@ -408,9 +408,6 @@
       grupos: { em_op: 'Em Op. Verão neste dia', civis: 'Guarda-vidas civis', outros: 'Outros militares da companhia',
         oficiais: 'Oficiais da companhia' },
       info: { servico: 'de serviço', oa: 'Oficial de Área no dia', noDia: 'já no dia neste horário' },
-      escolher: 'Escolha quem trabalha',
-      escolherOficial: 'Escolha o Oficial de Praia',
-      escolherNoLugar: function (nome) { return 'Quem fica no lugar de ' + nome; },
       semNinguem: 'Ninguém para escolher neste dia.',
       filtroVazio: 'Ninguém encontrado.',
       carregando: 'Carregando…',
@@ -429,7 +426,7 @@
       /* o cadastro do guarda-vidas civil (op-verao-civil.js) */
       civil: {
         pagina: 'Op. Verão',
-        tituloNovo: 'Cadastrar guarda-vidas civil',
+        tituloNovo: 'Novo guarda-vidas civil',
         tituloMudar: 'Guarda-vidas civil',
         subtitulo: function (companhia) { return 'Op. Verão · ' + companhia; },
         removerConfirmar: function (nome) {
@@ -482,7 +479,6 @@
         periodoDe: function (inicio, fim) { return 'De ' + inicio + ' a ' + fim; },
         naUnidade: function (n) { return n === 1 ? '1 militar da unidade nessas graduações hoje.' : n + ' militares da unidade nessas graduações hoje.'; },
         escolhidos: function (n) { return n === 1 ? '1 militar escolhido.' : n + ' militares escolhidos.'; },
-        militarPlaceholder: 'Digite ou escolha o militar',
         militarNinguem: 'Nenhum militar com esse nome.',
         militarInativo: 'Militar inativo',
         semUnidade: 'Sem unidade',
@@ -774,7 +770,6 @@
         efetivoAdministrativo: 'Todo o efetivo administrativo',
         tituloGrupo: 'Grupo',
         tituloMilitares: 'Militares',
-        escolhaQuem: 'Digite ou escolha',
         ninguemEncontrado: 'Ninguém encontrado.',
         escolhaDias: 'Dias',
         excecoesResumo: function (prontas, metade) {
@@ -841,8 +836,7 @@
         pref: { quer: 'Marcou Quero neste dia.', nao: 'Marcou Não quero neste dia.', sem: 'Sem preferência neste dia.' },
         /* a dica da bolinha do militar em foco, no bloco em que ele não tem extra */
         prefDia: { quer: 'Quer este dia', nao: 'Não quer este dia', sem: 'Sem preferência' },
-        /* o campo do Adicionar militar na célula: a busca e a lista sem ninguém para pôr */
-        pesquisarMilitar: 'Pesquisar militar',
+        /* o campo do Adicionar militar na célula: a lista sem ninguém para pôr */
         ninguemParaPor: 'Ninguém mais pode neste dia',
         aindaPodem: function (q, s) {
           var partes = [];
@@ -1049,10 +1043,8 @@
         semCondutor:         { texto: 'Viatura sem condutor', icone: 'icone-alerta', nivel: 'erro' },
         /* a companhia sem Oficial de Área (só Sub.Ten. ou mais antigo pode); {faixas} quando é só parte do dia */
         semOficial:          { texto: 'Sem Oficial de Área{faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'erro' },
-        /* efetivo da unidade abaixo do mínimo (uma linha só) e o posto que fica fora da escala sem gente para o mínimo
-           (uma por posto); a cor vem do banco, pelo aviso escolhido na Distribuição */
+        /* efetivo da unidade abaixo do mínimo (uma linha só); a cor vem do banco */
         unidadeAbaixoMinimo: { texto: 'Efetivo da unidade abaixo do mínimo: {pessoas} de {minimo}{faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'erro' },
-        postoFora:           { texto: '{posto} fora da escala: abaixo do mínimo de {minimo}{faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'erro' },
         /* efetivo do posto fora dos limites (uma linha por posto); {faixas} = ", das 20:00 às 08:00" quando é só parte do dia */
         abaixoMinimo:        { texto: 'Efetivo abaixo do mínimo: {posto} ({pessoas} de {minimo}){faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'erro' },
         abaixoIdeal:         { texto: 'Efetivo abaixo do ideal: {posto} ({pessoas} de {ideal}){faixas}', faixa: 'das {hi} às {hf}', icone: 'icone-alerta', nivel: 'alerta' },
@@ -1277,10 +1269,6 @@
         /* o rótulo do lápis para o leitor de tela (a linha do militar e a vaga) */
         editar: function (militar) { return 'Editar ' + militar; },
         editarVaga: 'Editar esta vaga',
-        /* o título de cada parte do menu da linha: o que é da função dele e o dia dele (na vaga sem ninguém, o lugar, o
-           "Condutor da ABT-14935" de sempre) */
-        editarFuncoesDe: function (militar) { return 'Editar as funções de ' + militar; },
-        editarDiaDe: function (militar) { return 'Editar o dia de ' + militar; },
         /* o título da caixa do nome na célula e das outras caixas do dia ("Sd. Lima no dia 21/11") e o Ver, que troca de
            aba */
         noDia: function (militar, data) { return militar + ' no dia ' + data; },
@@ -1289,7 +1277,6 @@
         verDiaNa: function (unidade) { return 'Ver o dia na ' + unidade; },
         diaTodoDica: 'O horário já é o dia todo',
         /* o campo de militar */
-        digiteOuEscolha: 'Digite o nome ou escolha',
         carregando: 'Carregando…',
         ninguemPode: 'Ninguém pode entrar nesta função',
         ninguemDisponivel: 'Ninguém disponível',
@@ -1741,8 +1728,6 @@
           missao: function (ate) { return 'Missão até ' + ate; },
           viagem: function (ate) { return 'Viagem até ' + ate; }
         },
-        escolherNoLugar: function (nome) { return 'Escolha quem fica no lugar do ' + nome; },
-        escolherNovo: 'Escolha quem entra no sobreaviso',
         carregando: 'Carregando…',
         semNinguem: 'Ninguém pode ficar de sobreaviso neste dia',
         filtroVazio: 'Ninguém encontrado.',
@@ -1762,10 +1747,12 @@
         outraMudanca: 'A {viatura} tem outra mudança marcada em {data}',
         limite: 'Só dá para mudar a partir de {data}',
         comGente: 'Tire antes quem está nela',
-        subPorNoLugar: 'No lugar da {viatura}, a partir de {dia}.',
-        subTirar: '{viatura}, a partir de {dia}. Quem estaria nela vai para os outros postos.',
-        subPeriodoTemporaria: '{prefixo} no lugar da {viatura}, desde {dia}.',
-        subPeriodoFora: '{viatura} fora da escala, desde {dia}.',
+        subPorNoLugar: 'No lugar da {viatura}.',
+        subTirar: '{viatura}. Quem estaria nela vai para os outros postos.',
+        subPeriodoTemporaria: '{prefixo} no lugar da {viatura}.',
+        subPeriodoFora: '{viatura} fora da escala.',
+        /* o Período sem o fim que não vale (outra mudança da viatura vem depois) */
+        fimPreciso: 'Escolha o fim: a {viatura} tem outra mudança marcada em {data}.',
         subMudarTemporaria: 'No lugar da {viatura}, de {inicio} a {fim}.',
         subMudarTemporariaDia: 'No lugar da {viatura}, só em {data}.',
         subAdicionar: 'Só em {dia}. Ela começa com o Condutor e o Efetivo vazios, e você põe quem vai.',
@@ -1948,11 +1935,6 @@
           return (hi === hf ? 'O dia todo' : 'Das ' + h(hi) + ' às ' + h(hf)) + ': ' + n + (n === 1 ? ' militar.' : ' militares.');
         },
         minimo: function (n) { return 'O mínimo da unidade é ' + n + '.'; },
-        fora: function (posto, faixas) {
-          var C = RosterWork.mensagens.escala.como;
-          var t = (faixas || []).map(function (f) { return C.horario(f.hi, f.hf); });
-          return posto + ' fica fora da escala' + (t.length ? ' ' + t.join(' e ') : '') + '.';
-        },
         /* a frase de uma pessoa: na sub-tela com a função na frente ("Condutor (ABTR-14462): 2ºSgt. Bravo, das 08h às
            20h. ..."), na caixa da função sem ela, ou só com o nome da função quando o rótulo junta duas */
         pessoa: function (inicio, p, frases) {
@@ -2165,7 +2147,7 @@
        {chave} = valor preenchido na hora; os textos fixos ficam em ajustes.html */
     novaDistribuicao: {
       pagina: 'Distribuição',
-      contagem: '{n} de 10 prontos',
+      contagem: '{n} de 9 prontos',
       soDeste: 'Só deste pelotão',
       compartilhado: 'Compartilhado com todos os pelotões',
       faltaResponder: 'Falta responder',
@@ -2183,36 +2165,29 @@
       guarnicaoTitulo: 'Dia da guarnição A',
       guarnicaoSem: 'Sem o dia, as guarnições ficam sem letra',
       guarnicaoTrava: 'O dia da guarnição A muda na distribuição em vigor.',
-      /* bloco 2: postos */
-      instalacoesPelotao: 'Quais instalações o pelotão tem?',
-      instalacoesCompanhia: 'Quais instalações a companhia tem?',
-      viaturasPelotao: 'Quais viaturas o pelotão tem?',
-      viaturasCompanhia: 'Quais viaturas a companhia tem?',
+      /* bloco 2: postos (um cartão por posto, com o efetivo dele) */
+      tituloInstalacoes: 'Instalações',
+      tituloViaturas: 'Viaturas',
       semPrefixo: 'Viatura sem prefixo',
       prefixoInvalido: 'Prefixo inválido (use LETRAS-NÚMERO, ex.: ABT-01).',
       prefixoVazio: 'Digite o prefixo da viatura.',
       cnhEscolha: 'Escolha a CNH da viatura.',
-      trocaTexto: '{prefixo} (CNH {cnh}) no lugar, de {inicio} a {fim}',
       trocaMesmoPrefixo: 'Use outro prefixo: este é o da própria viatura.',
       trocaEscolhaCnh: 'Escolha a CNH.',
       trocaErroFim: 'Escolha a data de fim.',
       trocaLimite: 'Só dá para mudar a partir de {data}.',
       trocaUmaPorVez: 'A {viatura} já tem outra viatura no lugar.',
-      foraTexto: 'Fora da escala de {inicio} a {fim}',
-      foraSemFim: 'Fora da escala desde {inicio}, sem data marcada',
-      exclusaoTexto: 'Sai da unidade em {inicio}',
       exclusaoMarcada: 'A remoção da unidade já está marcada.',
-      /* bloco 3: efetivo */
+      /* o efetivo do posto (no cartão do bloco 2) */
       tituloViatura: '{nome} · CNH {cnh}',
       viaturaSemCnh: '{nome} · CNH sem resposta',
       efetivoFalta: 'Efetivo: falta responder',
       reservaFrase: 'Vazia, fica fora da escala. Nunca dá erro nem aviso de efetivo.',
       /* a Central de Operações com efetivo 0 · 0 · 0 (no pelotão ela nunca sai: só o Rádio Operador) */
       centralSemRadio: 'Sem Rádio Operador. A Central exibe o Oficial de Área, o Chefe de Socorro, o Cabo de Dia e a Extrajornada.',
-      semPostos: 'Marque as instalações e as viaturas no bloco Postos.',
       travaPapel: 'Escolhido em Funções especiais',
       travaCompanhia: 'Vem da companhia',
-      /* bloco 4: funções especiais */
+      /* bloco 3: funções especiais */
       ondeFica: 'Onde fica o {papel}?',
       oficialArea: 'Oficial de Área',
       podeConduzir: 'O {papel} pode ser condutor?',
@@ -2234,7 +2209,7 @@
         'Se não houver ninguém disponível, não aparece e não exibe erro.',
         'Se não houver ninguém disponível, aparece com erro amarelo.'
       ],
-      /* bloco 5: acúmulos (Sempre e Se faltar); a frase do cartão fechado e os rótulos das linhas de quem */
+      /* bloco 4: acúmulos (Sempre e Se faltar); a frase do cartão fechado e os rótulos das linhas de quem */
       fraseSempre: 'Sempre, o {funcao} é o mesmo que {quem}',
       fraseFalta: 'Se faltar {funcao}, quem cobre é o {quem}',
       fraseReserva: 'Se ele faltar, o {quem}',
@@ -2258,7 +2233,7 @@
       },
       daPosto: function (posto) { return /^(Rancho|Almoxarifado)( \d+)?$/.test(posto) ? 'do' : 'da'; },
       seFaltarUmLugar: 'Se faltar vale para um lugar só.',
-      /* bloco 7: quem escolher */
+      /* bloco 6: quem escolher */
       quemSenta: 'Quem senta em {funcao}?',
       ordemMovida: 'Movida para a {n}ª posição.',
       papelFixo: 'Sempre o {perfil} mais antigo de serviço.',
@@ -2279,11 +2254,11 @@
       quemExcecao: 'Exceção: o {lugar} é {escolha}',
       rotuloLugar: 'Lugar',
       plurais: { 'Efetivo': 'Efetivos', 'Rádio Operador': 'Rádio Operadores', 'Rancheiro': 'Rancheiros', 'Almoxarife': 'Almoxarifes', 'Condutor': 'Condutores' },
-      /* bloco 8: regras por militar */
+      /* bloco 7: regras por militar */
       regraIncompleta: 'Escolha o militar, a regra, o posto e a função.',
       semMilitar: 'Escolha o militar',
       regraTexto: { proibido: 'Não pode {funcao}', exclusivo: 'Só pode {funcao}' },
-      /* bloco 9: regras por graduação */
+      /* bloco 8: regras por graduação */
       graduacaoIncompleta: 'Escolha a graduação, a regra, o posto e a função.',
       semGraduacao: 'Escolha a graduação',
       graduacaoTitulo: { apenas: 'Apenas {grau}', mais_antigo: 'Igual ou mais antigo que {grau}', mais_moderno: 'Igual ou mais moderno que {grau}', entre: 'De {grau} a {ate}' },
@@ -2299,13 +2274,12 @@
         poe: 'Se só houver {graduacao}, põe um deles, com aviso amarelo', vazio: 'Se só houver {graduacao}, deixa o {funcao} vazio, com erro vermelho',
         vazioPosto: 'Se só houver {graduacao}, deixa vazio, com erro vermelho'
       },
-      /* bloco 10: conferir */
-      estados: { tem_gente: 'Com gente', acumula: 'Acumulada', coberta: 'Coberta', companhia: 'Da companhia', vazia: 'Vazia', fora: 'Fora da escala' },
+      /* bloco 9: conferir */
+      estados: { tem_gente: 'Com gente', acumula: 'Acumulada', coberta: 'Coberta', companhia: 'Da companhia', vazia: 'Vazia' },
       vaziaRegra: 'Vazia pela regra por graduação.',
       porQuem: '{estado} por {quem}',
       sobraUm: '1 militar fica sem função.',
       sobraVarios: '{n} militares ficam sem função.',
-      foraMotivo: 'Fora da escala: abaixo do mínimo de {min}.',
       consequencia: 'Vazia por falta de gente no {posto}.',
       dirige: 'O {papel} dirige a {posto}.',
       abaixoMinimo: '{posto} abaixo do mínimo: {pessoas} de {n} pessoas.',
@@ -2314,7 +2288,6 @@
       postoPessoas: '{posto} ({pessoas} de {n})',
       membroCnh: '{nome} (CNH {cnh})',
       membroSemCnh: '{nome} (sem CNH)',
-      foraAviso: '{posto} fora da escala: abaixo do mínimo de {min}.',
       /* a mudança agendada */
       avisoTitulo: 'Mudança agendada para {data}',
       avisoTexto: 'A partir desse dia, a distribuição muda em: {lista}. Os campos que mudam estão marcados com o calendário.',
@@ -2435,10 +2408,10 @@
       falhaReadmissao: 'Não foi possível readmitir. Tente de novo.',
       falhaAdministracao: 'Não foi possível salvar a administração. Tente de novo.',
       /* selo único do card na lista (a situação do militar e, para o administrador, a da conta) */
-      seloAtivo: 'Ativo',
       seloInativo: 'Inativo',
       seloInativoDesde: function (data) { return 'Inativo desde ' + data; },
       seloLinkCadastro: function (ate) { return 'Link de cadastro até ' + ate; },
+      seloLinkSenha: function (ate) { return 'Link de nova senha até ' + ate; },
       seloSemConta: 'Sem conta',
       /* seção "Acesso ao sistema" da ficha: o link que o administrador manda no privado do militar */
       acessoSemConta: 'Este militar ainda não tem conta. Gere o link de cadastro e envie a ele.',
@@ -2606,7 +2579,9 @@
       vazio: {
         'minhas': 'Você ainda não participa de nenhuma troca.',
         'todas': 'Nenhuma troca registrada nesta unidade.',
-        'pendentes': 'Nenhum saldo de horas.'
+        'pendentes': 'Nenhum saldo de horas.',
+        /* Saldos com a busca filtrando e ninguém achado */
+        saldosBusca: 'Nenhum saldo de horas com esse militar.'
       },
       /* a aba Calendário: as opções do Filtros (Situação); a última fica à parte, desmarcada */
       calendario: {
@@ -2744,6 +2719,8 @@
         arquivo: function (numero, ano) { return 'Registro RW ' + numero + '-' + ano + '.pdf'; },
         arquivoVarios: function (mes, ano) { return 'Registros de trocas ' + mes + '-' + ano + '.pdf'; }
       },
+      /* o mês do Calendário, na barra e no nome de cada mês ("dezembro 2026", como nas outras telas) */
+      periodoMes: function (mes, ano) { return mes + ' ' + ano; },
       /* o painel Imprimir trocas (o botão Imprimir da barra): as trocas do mês, o texto para a Parte e o PDF */
       imprimir: {
         titulo: 'Imprimir trocas',
@@ -2856,7 +2833,6 @@
       modalSolicitanteAntes: 'Escolha o solicitante antes',
       modalDiaAntes: 'Escolha o dia antes',
       modalParceiroAntes: 'Selecione o parceiro antes',
-      modalSelecione: 'Selecione',
       modalEscolherDia: 'Escolher dia',
       modalCarregando: 'Carregando…',
       modalParceiroVazio: 'Nenhum militar disponível nesta unidade',
@@ -2968,6 +2944,8 @@
       vazioSaldos: 'Nenhum militar nas unidades selecionadas.',
       vazioLancamentos: 'Nenhuma folga registrada no período.',
       extratoVazio: 'Sem lançamentos ainda.',
+      /* a dica e o rótulo da lixeira da folga no extrato (só admin) */
+      cancelarFolgaDe: function (dia) { return dia ? 'Cancelar a folga de ' + dia : 'Cancelar a folga'; },
       pickerVazio: 'Selecione unidades no topo para escolher o militar.',
       buscaVazia: 'Nenhum militar encontrado.',
       situacao: { pendente: 'Pendente', aprovada: 'Aprovada', concedida: 'Concedida', recusada: 'Recusada', cancelada: 'Cancelada' },
@@ -3367,6 +3345,10 @@
     /* gerais (usadas em mais de uma tela) */
     geral: {
       camposCorrigir: 'Há campos a corrigir. Revise os destacados em vermelho.',
+      /* o campo de digitar e escolher (geral-combo-militar.js), vazio: o mesmo texto em todas as telas */
+      digiteOuSelecione: 'Digite ou selecione',
+      /* o selo dos dias do período em datas (início e fim) */
+      dias: function (n) { return n === 1 ? '1 dia' : n + ' dias'; },
       erroConexao: 'Erro de conexão. Tente novamente.',
       /* o título; o que fazer vem do geral-falha.js (RosterWork.falha) */
       falhaCarregar: 'Não foi possível carregar.',

@@ -45,7 +45,7 @@
       function minimos(d) {
         var r = {};
         ((d && d.problemas) || []).forEach(function (p) {
-          var vale = (p.codigo === 'unidade_abaixo_minimo' || p.codigo === 'posto_fora') ? p.nivel === 1 : p.codigo === 'abaixo_minimo';
+          var vale = p.codigo === 'unidade_abaixo_minimo' ? p.nivel === 1 : p.codigo === 'abaixo_minimo';
           if (vale) r[p.codigo + '|' + (p.posto_id || '') + '|' + p.hi + '|' + p.hf] = p;
         });
         return r;

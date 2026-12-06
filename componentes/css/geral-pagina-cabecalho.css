@@ -66,6 +66,13 @@
   background-color: var(--fundo-superficie);
 }
 
+/* um texto na barra, no lugar da escolha que tem uma opção só (ex.: a companhia nos Ajustes): como o mês da barra */
+.pagina-subcabecalho-texto {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-forte);
+}
+
 /* traço que separa as ferramentas (Ordem, Exibir, Legenda, Imprimir) do resto da barra */
 .pagina-subcabecalho-divisor {
   align-self: center;

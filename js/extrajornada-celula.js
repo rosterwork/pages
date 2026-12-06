@@ -316,7 +316,7 @@
       atual: atual || function () { return null; },
       aoEscolher: aoEscolher,
       criarItem: item,
-      textos: { selecione: msg().pesquisarMilitar, semNinguem: msg().ninguemParaPor, filtroVazio: msg().ninguemEncontrado }
+      textos: { semNinguem: msg().ninguemParaPor, filtroVazio: msg().ninguemEncontrado }
     });
     combo.preencher(lista);
     requestAnimationFrame(function () { if (!inp.isConnected || inp.disabled) return; inp.focus(); combo.abrir(); });

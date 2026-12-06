@@ -251,8 +251,8 @@
   /* ---------- os erros que pintam o gráfico (escala_erros_mes): a dica do gráfico e o relatório do painel do dia ---------- */
   /* os erros de falta, que a extra cobre (os do _falta_por_horario: as pessoas e o condutor; o posto travado fica com a
      escala): no vermelho e no amarelo */
-  var FALTA = { 1: ['abaixo_minimo', 'unidade_abaixo_minimo', 'posto_fora', 'sem_condutor', 'sem_condutor_habilitado'],
-                2: ['unidade_abaixo_minimo', 'posto_fora', 'chefe_condutor'] };
+  var FALTA = { 1: ['abaixo_minimo', 'unidade_abaixo_minimo', 'sem_condutor', 'sem_condutor_habilitado'],
+                2: ['unidade_abaixo_minimo', 'chefe_condutor'] };
   var erros = null, errosDe = null;   // { hoje, sem } do banco e o mês lido a que eles pertencem
   function eFalta(p) { return (FALTA[p.nivel] || []).indexOf(p.codigo) >= 0; }
   function naHora(p, h) { var x = RW.horario.faixa(p); return x[0] < (h + 1) * 60 && x[1] > h * 60; }

@@ -56,31 +56,25 @@
     <div class="abas abas--seletor" id="feriados-unidades" role="tablist" aria-label="Unidade"></div>
   </div>
 
-  <!-- barra de controles dos Estágios: o Novo estágio e a unidade (só na aba Estágios) -->
+  <!-- barra de controles dos Estágios: o Adicionar estágio e a unidade (só na aba Estágios) -->
   <div class="pagina-subcabecalho" id="estagios-barra">
-    <button type="button" class="botao" id="estagios-novo">Novo estágio</button>
+    <button type="button" class="botao" id="estagios-novo">Adicionar estágio</button>
     <div class="abas abas--seletor" id="estagios-unidades" role="tablist" aria-label="Unidade"></div>
   </div>
 
-  <!-- barra de controles do Sobreaviso: a companhia (só na aba Sobreaviso) -->
+  <!-- barra de controles do Sobreaviso: a companhia, como texto (uma só, nada a escolher; só na aba Sobreaviso) -->
   <div class="pagina-subcabecalho" id="sobreaviso-barra">
-    <div class="abas abas--seletor" role="tablist" aria-label="Companhia">
-      <button type="button" class="aba aba--ativa" id="sobreaviso-companhia"></button>
-    </div>
+    <span class="pagina-subcabecalho-texto" id="sobreaviso-companhia"></span>
   </div>
 
   <!-- barra de controles da Op. Verão: a companhia (só na aba Op. Verão) -->
   <div class="pagina-subcabecalho" id="op-verao-barra">
-    <div class="abas abas--seletor" role="tablist" aria-label="Companhia">
-      <button type="button" class="aba aba--ativa" id="op-verao-companhia"></button>
-    </div>
+    <span class="pagina-subcabecalho-texto" id="op-verao-companhia"></span>
   </div>
 
   <!-- barra de controles da Extrajornada: a companhia (só na aba Extrajornada) -->
   <div class="pagina-subcabecalho" id="regras-extra-barra">
-    <div class="abas abas--seletor" role="tablist" aria-label="Companhia">
-      <button type="button" class="aba aba--ativa" id="regras-extra-companhia"></button>
-    </div>
+    <span class="pagina-subcabecalho-texto" id="regras-extra-companhia"></span>
   </div>
 
   <div class="pagina-corpo pagina-corpo--colado">
@@ -105,52 +99,46 @@
             <span>2. Postos</span>
             <span class="nova-distribuicao-bloco-muda oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-agendado"/></svg></span>
           </button>
-          <button type="button" class="lista-item lista-item--clicavel nova-distribuicao-bloco" data-bloco="1">
-            <svg class="icone nova-distribuicao-bloco-pronto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg>
-            <svg class="icone nova-distribuicao-bloco-falta oculto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-            <span>3. Efetivo</span>
-            <span class="nova-distribuicao-bloco-muda oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-agendado"/></svg></span>
-          </button>
           <button type="button" class="lista-item lista-item--clicavel nova-distribuicao-bloco" data-bloco="2">
             <svg class="icone nova-distribuicao-bloco-pronto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg>
             <svg class="icone nova-distribuicao-bloco-falta oculto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-            <span>4. Funções especiais</span>
+            <span>3. Funções especiais</span>
             <span class="nova-distribuicao-bloco-muda oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-agendado"/></svg></span>
           </button>
           <button type="button" class="lista-item lista-item--clicavel nova-distribuicao-bloco" data-bloco="3">
             <svg class="icone nova-distribuicao-bloco-pronto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg>
             <svg class="icone nova-distribuicao-bloco-falta oculto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-            <span>5. Acúmulos</span>
+            <span>4. Acúmulos</span>
             <span class="nova-distribuicao-bloco-muda oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-agendado"/></svg></span>
           </button>
           <button type="button" class="lista-item lista-item--clicavel nova-distribuicao-bloco" data-bloco="4">
             <svg class="icone nova-distribuicao-bloco-pronto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg>
             <svg class="icone nova-distribuicao-bloco-falta oculto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-            <span>6. Ordem de importância</span>
+            <span>5. Ordem de importância</span>
             <span class="nova-distribuicao-bloco-muda oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-agendado"/></svg></span>
           </button>
           <button type="button" class="lista-item lista-item--clicavel nova-distribuicao-bloco" data-bloco="6">
             <svg class="icone nova-distribuicao-bloco-pronto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg>
             <svg class="icone nova-distribuicao-bloco-falta oculto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-            <span>7. Quem escolher</span>
+            <span>6. Quem escolher</span>
             <span class="nova-distribuicao-bloco-muda oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-agendado"/></svg></span>
           </button>
           <button type="button" class="lista-item lista-item--clicavel nova-distribuicao-bloco" data-bloco="7">
             <svg class="icone nova-distribuicao-bloco-pronto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg>
             <svg class="icone nova-distribuicao-bloco-falta oculto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-            <span>8. Regras por militar</span>
+            <span>7. Regras por militar</span>
             <span class="nova-distribuicao-bloco-muda oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-agendado"/></svg></span>
           </button>
           <button type="button" class="lista-item lista-item--clicavel nova-distribuicao-bloco" data-bloco="10">
             <svg class="icone nova-distribuicao-bloco-pronto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg>
             <svg class="icone nova-distribuicao-bloco-falta oculto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-            <span>9. Regras por graduação</span>
+            <span>8. Regras por graduação</span>
             <span class="nova-distribuicao-bloco-muda oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-agendado"/></svg></span>
           </button>
           <button type="button" class="lista-item lista-item--clicavel nova-distribuicao-bloco" data-bloco="8">
             <svg class="icone nova-distribuicao-bloco-pronto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg>
             <svg class="icone nova-distribuicao-bloco-falta oculto" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-            <span>10. Conferir</span>
+            <span>9. Conferir</span>
             <span class="nova-distribuicao-bloco-muda oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-agendado"/></svg></span>
           </button>
         </div>
@@ -168,6 +156,14 @@
         <!-- a conta de uma mudança que demora: a frase com a barra no lugar da de cima (nova-distribuicao-conta.js) -->
         <span class="rodape-texto oculto" id="nova-distribuicao-contando"></span>
         <span class="espacador-flex"></span>
+        <div class="rodape-historico">
+          <button type="button" class="botao botao--quadrado" id="nova-distribuicao-desfazer" aria-label="Desfazer" data-dica="Desfazer" disabled>
+            <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-desfazer"/></svg>
+          </button>
+          <button type="button" class="botao botao--quadrado" id="nova-distribuicao-refazer" aria-label="Refazer" data-dica="Refazer" disabled>
+            <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-refazer"/></svg>
+          </button>
+        </div>
         <div class="rodape-acoes">
           <button type="button" class="botao" id="nova-distribuicao-cancelar">Cancelar</button>
           <button type="button" class="botao botao--primario" id="nova-distribuicao-salvar">Salvar</button>
@@ -1070,10 +1066,7 @@
   <p class="nova-distribuicao-ajuda">Quanto tempo a unidade trabalha e quanto folga. Ao mudar, a escala dos militares da unidade é refeita a partir da data escolhida no Salvar.</p>
 </template>
 <template id="tpl-nova-distribuicao-nota-postos">
-  <p class="nova-distribuicao-ajuda">Quais postos a unidade tem, com o prefixo e a CNH das viaturas. O efetivo de cada posto fica no bloco Efetivo.</p>
-</template>
-<template id="tpl-nova-distribuicao-nota-efetivo">
-  <p class="nova-distribuicao-ajuda">O mínimo, o ideal e o máximo dizem quantas funções o posto tem e o aviso quando alguma fica vazia. Mínimo 0 é reserva: vazia, fica fora da escala.</p>
+  <p class="nova-distribuicao-ajuda">Quais postos a unidade tem e quantas funções cada um leva. A ordem da lista é a ordem exibida na escala. Sem gente para todas as viaturas, a de cima fica no mínimo antes de a de baixo receber gente. Mínimo 0 é reserva: vazia, fica fora da escala.</p>
 </template>
 <template id="tpl-nova-distribuicao-nota-funcoes">
   <p class="nova-distribuicao-ajuda">O Oficial de Área é sempre o oficial mais antigo de serviço, e o Chefe de Socorro, o praça mais antigo.</p>
@@ -1093,9 +1086,6 @@
 <template id="tpl-nova-distribuicao-nota-graduacao">
   <p class="nova-distribuicao-ajuda">O que uma graduação não pode fazer ou só pode fazer. A regra por militar vale mais que esta.</p>
 </template>
-<template id="tpl-nova-distribuicao-nota-ordem-postos">
-  <p class="nova-distribuicao-ajuda">A ordem da lista é a ordem exibida na escala. Sem gente para todas as viaturas, a de cima fica no mínimo antes de a de baixo receber gente.</p>
-</template>
 
 <!-- cartão que abre ao clicar: o título e a resposta embaixo (uma por linha) -->
 <template id="tpl-nova-distribuicao-cartao">
@@ -1106,6 +1096,32 @@
       <span class="nova-distribuicao-cartao-numeros"></span>
       <svg class="icone nova-distribuicao-cartao-seta bloco-campo-seta" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
     </button>
+    <div class="nova-distribuicao-cartao-resposta bloco-campo-resposta"></div>
+    <div class="nova-distribuicao-cartao-opcoes bloco-campo-opcoes oculto"></div>
+  </div>
+</template>
+
+<!-- o cartão do posto (bloco Postos): o Nº, o nome, os números do efetivo e a seta do cartão no botão; fora dele, as
+     setas da ordem na escala (só a viatura; a instalação guarda o lugar delas, para os números alinharem) -->
+<template id="tpl-nova-distribuicao-cartao-posto">
+  <div class="nova-distribuicao-cartao bloco-campo">
+    <div class="nova-distribuicao-cartao-topo">
+      <button type="button" class="nova-distribuicao-cartao-cabecalho bloco-campo-cabecalho" aria-expanded="false">
+        <span class="nova-distribuicao-linha-ordem"></span>
+        <span class="nova-distribuicao-cartao-titulo bloco-campo-titulo"></span>
+        <span class="selo nova-distribuicao-cartao-reserva oculto">Reserva</span>
+        <span class="nova-distribuicao-cartao-numeros"></span>
+        <svg class="icone nova-distribuicao-cartao-seta bloco-campo-seta" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+      </button>
+      <span class="nova-distribuicao-cartao-setas">
+        <button type="button" class="botao botao--icone nova-distribuicao-subir" aria-label="Subir">
+          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-cima"/></svg>
+        </button>
+        <button type="button" class="botao botao--icone nova-distribuicao-descer" aria-label="Descer">
+          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-baixo"/></svg>
+        </button>
+      </span>
+    </div>
     <div class="nova-distribuicao-cartao-resposta bloco-campo-resposta"></div>
     <div class="nova-distribuicao-cartao-opcoes bloco-campo-opcoes oculto"></div>
   </div>
@@ -1131,10 +1147,6 @@
 <!-- uma linha da resposta do cartão fechado -->
 <template id="tpl-nova-distribuicao-resposta-linha">
   <p class="nova-distribuicao-resposta-linha bloco-campo-linha"></p>
-</template>
-<!-- a linha com o número em negrito na frente (o Nº do posto, igual ao da tabela) -->
-<template id="tpl-nova-distribuicao-resposta-numerada">
-  <p class="nova-distribuicao-resposta-linha bloco-campo-linha"><span class="nova-distribuicao-linha-ordem"></span> <span class="nova-distribuicao-resposta-texto"></span></p>
 </template>
 
 <!-- trava: a resposta vem de outro lugar -->
@@ -1168,16 +1180,6 @@
   <div class="nova-distribuicao-opcoes"></div>
 </template>
 
-<!-- instalações: uma por linha, nas colunas das viaturas (o Nº começa nelas e segue nas viaturas) -->
-<template id="tpl-nova-distribuicao-instalacoes">
-  <div class="nova-distribuicao-viaturas">
-    <div class="nova-distribuicao-viaturas-cabecalho">
-      <span class="rotulo-secao">Nº</span>
-      <span class="rotulo-secao">Instalação</span>
-    </div>
-    <div class="nova-distribuicao-viaturas-lista"></div>
-  </div>
-</template>
 <!-- Adicionar instalação: o botão igual ao Adicionar viatura, com o menu dos tipos (a segunda do mesmo tipo ganha o número) -->
 <template id="tpl-nova-distribuicao-nova-instalacao">
   <div class="dropdown nova-distribuicao-adicionar">
@@ -1187,22 +1189,6 @@
       <button type="button" class="dropdown-item" data-valor="Rancho">Rancho</button>
       <button type="button" class="dropdown-item" data-valor="Almoxarifado">Almoxarifado</button>
     </div>
-  </div>
-</template>
-<template id="tpl-nova-distribuicao-instalacao">
-  <div class="nova-distribuicao-viatura nova-distribuicao-instalacao">
-    <span class="nova-distribuicao-linha-ordem"></span>
-    <span class="nova-distribuicao-instalacao-nome"></span>
-    <span class="nova-distribuicao-viatura-acoes">
-      <button type="button" class="botao botao--icone nova-distribuicao-fora" aria-label="Tirar da escala" data-dica="Tirar da escala">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
-      </button>
-      <button type="button" class="botao botao--icone nova-distribuicao-remover" aria-label="Remover da unidade" data-dica="Remover da unidade">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lixeira"/></svg>
-      </button>
-    </span>
-    <div class="nova-distribuicao-viatura-extra"></div>
-    <div class="nova-distribuicao-viatura-substituicoes"></div>
   </div>
 </template>
 
@@ -1271,57 +1257,56 @@
   </div>
 </template>
 
-<!-- lista de viaturas: Nº, prefixo, CNH alinhadas e as ações numa linha; as trocas e os erros embaixo -->
-<template id="tpl-nova-distribuicao-viaturas">
-  <div class="nova-distribuicao-viaturas">
-    <div class="nova-distribuicao-viaturas-cabecalho">
-      <span class="rotulo-secao">Nº</span>
-      <span class="rotulo-secao">Prefixo</span>
-      <span class="rotulo-secao">CNH</span>
+<!-- a viatura no cartão aberto: o prefixo e a CNH, com o rótulo em cima (como o Mínimo, o Ideal e o Máximo embaixo);
+     os erros da viatura embaixo -->
+<template id="tpl-nova-distribuicao-posto-viatura">
+  <div class="nova-distribuicao-posto-viatura">
+    <div class="nova-distribuicao-posto-viatura-campos">
+      <label class="campo nova-distribuicao-posto-prefixo">
+        <span class="campo-rotulo">Prefixo</span>
+        <input type="text" class="campo-entrada nova-distribuicao-prefixo" maxlength="12" placeholder="Ex.: ABT-01" autocomplete="off" />
+      </label>
+      <div class="campo">
+        <span class="campo-rotulo">CNH</span>
+        <div class="abas abas--seletor nova-distribuicao-cnh" aria-label="CNH exigida">
+          <button type="button" class="aba" data-valor="A">A</button>
+          <button type="button" class="aba" data-valor="B">B</button>
+          <button type="button" class="aba" data-valor="C">C</button>
+          <button type="button" class="aba" data-valor="D">D</button>
+          <button type="button" class="aba" data-valor="E">E</button>
+        </div>
+      </div>
     </div>
-    <div class="nova-distribuicao-viaturas-lista"></div>
+    <div class="nova-distribuicao-posto-erros"></div>
   </div>
 </template>
-<template id="tpl-nova-distribuicao-viatura">
-  <div class="nova-distribuicao-viatura">
-    <span class="nova-distribuicao-linha-ordem"></span>
-    <input type="text" class="campo-entrada nova-distribuicao-prefixo" maxlength="12" placeholder="Ex.: ABT-01" autocomplete="off" aria-label="Prefixo" />
-    <div class="abas abas--seletor nova-distribuicao-cnh" aria-label="CNH exigida">
-      <button type="button" class="aba" data-valor="A">A</button>
-      <button type="button" class="aba" data-valor="B">B</button>
-      <button type="button" class="aba" data-valor="C">C</button>
-      <button type="button" class="aba" data-valor="D">D</button>
-      <button type="button" class="aba" data-valor="E">E</button>
-    </div>
-    <span class="nova-distribuicao-viatura-acoes">
-      <button type="button" class="botao botao--icone nova-distribuicao-subir" aria-label="Subir">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-cima"/></svg>
-      </button>
-      <button type="button" class="botao botao--icone nova-distribuicao-descer" aria-label="Descer">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-baixo"/></svg>
-      </button>
-      <button type="button" class="botao botao--icone nova-distribuicao-trocar" aria-label="Pôr outra viatura no lugar" data-dica="Pôr outra viatura no lugar">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg>
-      </button>
-      <button type="button" class="botao botao--icone nova-distribuicao-fora" aria-label="Tirar da escala" data-dica="Tirar da escala">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
-      </button>
-      <button type="button" class="botao botao--icone nova-distribuicao-remover" aria-label="Remover da unidade" data-dica="Remover da unidade">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lixeira"/></svg>
-      </button>
-    </span>
-    <div class="nova-distribuicao-viatura-extra"></div>
-    <div class="nova-distribuicao-viatura-substituicoes"></div>
+<!-- as mudanças com data do posto, no cartão aberto (as linhas fechadas e a caixa aberta) -->
+<template id="tpl-nova-distribuicao-posto-mudancas">
+  <div class="nova-distribuicao-posto-mudancas"></div>
+</template>
+<!-- as ações do posto, no fim do cartão aberto (a viatura nova, ainda não salva, só tem o Remover da unidade; a Central
+     de Operações do pelotão não tem nenhuma) -->
+<template id="tpl-nova-distribuicao-posto-botoes">
+  <div class="nova-distribuicao-cartao-botoes">
+    <button type="button" class="botao nova-distribuicao-posto-trocar">Substituir temporariamente</button>
+    <button type="button" class="botao nova-distribuicao-posto-fora">Tirar da escala temporariamente</button>
+    <button type="button" class="botao botao--perigo nova-distribuicao-posto-remover">Remover da unidade</button>
   </div>
 </template>
-<!-- a mudança com data fechada (outra viatura no lugar, fora da escala ou a remoção da unidade): nas colunas do posto,
-     o editar embaixo do Pôr outra viatura no lugar e a lixeira embaixo da lixeira -->
+<!-- a mudança com data fechada (a viatura temporária, fora da escala ou a remoção da unidade), numa nota: no cartão
+     aberto do posto, com o editar e a lixeira; no fechado, sem eles. O ícone e a frase do tipo, com os valores do JS (o
+     prefixo da viatura que entra em destaque) -->
 <template id="tpl-nova-distribuicao-troca">
-  <div class="nova-distribuicao-troca">
-    <svg class="icone nova-distribuicao-troca-icone" data-icone="substituicao" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg>
-    <svg class="icone nova-distribuicao-troca-icone" data-icone="fora" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
-    <svg class="icone nova-distribuicao-troca-icone" data-icone="exclusao" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lixeira"/></svg>
-    <span class="nova-distribuicao-troca-texto"></span>
+  <div class="nota nova-distribuicao-troca">
+    <svg class="icone nova-distribuicao-troca-icone" data-icone="substituicao" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg>
+    <svg class="icone nova-distribuicao-troca-icone" data-icone="fora" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
+    <svg class="icone nova-distribuicao-troca-icone" data-icone="exclusao" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-lixeira"/></svg>
+    <span class="nota-texto nova-distribuicao-troca-texto">
+      <span data-frase="substituicao">Substituída temporariamente pela <strong class="nova-distribuicao-troca-entra" data-campo="prefixo"></strong> (CNH <span data-campo="cnh"></span>), entre <span data-campo="inicio"></span> e <span data-campo="fim"></span></span>
+      <span data-frase="fora">Fora da escala de <span data-campo="inicio"></span> a <span data-campo="fim"></span></span>
+      <span data-frase="fora-sem-fim">Fora da escala desde <span data-campo="inicio"></span>, sem data marcada</span>
+      <span data-frase="exclusao">Sai da unidade em <span data-campo="inicio"></span></span>
+    </span>
     <span class="nova-distribuicao-viatura-acoes">
       <button type="button" class="botao botao--icone nova-distribuicao-editar" aria-label="Editar" data-dica="Editar">
         <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg>
@@ -1332,66 +1317,84 @@
     </span>
   </div>
 </template>
-<!-- a mudança com data aberta no lugar do posto (vai no Salvar da página): o Nº fora da linha, o posto como título
-     fixo e os campos com os rótulos, nas colunas do posto (a outra viatura no lugar com a viatura que entra e a CNH; a
-     remoção só com a data; fora da escala, o Fim vazio = sem data marcada); as frases de erro, a ajuda, Cancelar (desfaz
-     o que foi digitado desde que abriu) e Concluir (confere e fecha) -->
+<!-- a mudança com data aberta no cartão do posto, no lugar do resto dele, no jeito da caixa ao lado da Escala (vai no
+     Salvar da página): no alto, o que ela é e o X (desiste: a nova sai e a gravada volta ao que era quando abriu; o Esc
+     também); embaixo, as perguntas, uma embaixo da outra: a Viatura que entra (o prefixo e a CNH, só na viatura
+     temporária) e o Período (início e fim, com os dias; datas iguais valem um dia só; fora da escala, sem o fim fica sem
+     data marcada) ou, na remoção, só o A partir de. O que se digita já vai ao rascunho; o clique fora da caixa guarda e
+     fecha (com a resposta pela metade, ela fica aberta, com as frases do que falta embaixo) -->
 <template id="tpl-nova-distribuicao-troca-caixa">
   <div class="nova-distribuicao-troca-caixa">
-    <span class="nova-distribuicao-linha-ordem"></span>
-    <span class="nova-distribuicao-troca-titulo">
-      <span class="nova-distribuicao-troca-viatura"></span>
-      <span class="nova-distribuicao-troca-tipo nova-distribuicao-troca-tipo-gravada">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg>
-        <span>Viatura temporária</span>
+    <div class="nova-distribuicao-troca-cabeca">
+      <span class="nova-distribuicao-troca-titulo">
+        <span class="nova-distribuicao-troca-tipo nova-distribuicao-troca-tipo-gravada">
+          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg>
+          <span>Viatura temporária</span>
+        </span>
+        <span class="nova-distribuicao-troca-tipo nova-distribuicao-troca-tipo-nova">
+          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg>
+          <span>Substituir temporariamente</span>
+        </span>
+        <span class="nova-distribuicao-troca-tipo nova-distribuicao-troca-tipo-fora">
+          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
+          <span>Fora da escala</span>
+        </span>
+        <span class="nova-distribuicao-troca-tipo nova-distribuicao-troca-tipo-fora-nova">
+          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
+          <span>Tirar da escala temporariamente</span>
+        </span>
+        <span class="nova-distribuicao-troca-tipo nova-distribuicao-troca-tipo-exclusao">
+          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lixeira"/></svg>
+          <span>Remover da unidade</span>
+        </span>
       </span>
-      <span class="nova-distribuicao-troca-tipo nova-distribuicao-troca-tipo-nova">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg>
-        <span>Pôr outra viatura no lugar</span>
-      </span>
-      <span class="nova-distribuicao-troca-tipo nova-distribuicao-troca-tipo-fora">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
-        <span>Fora da escala</span>
-      </span>
-      <span class="nova-distribuicao-troca-tipo nova-distribuicao-troca-tipo-fora-nova">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
-        <span>Tirar da escala</span>
-      </span>
-      <span class="nova-distribuicao-troca-tipo nova-distribuicao-troca-tipo-exclusao">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lixeira"/></svg>
-        <span>Remover da unidade</span>
-      </span>
-    </span>
-    <span class="rotulo-secao nova-distribuicao-troca-na-coluna-prefixo nova-distribuicao-troca-so-substituicao">Viatura que entra</span>
-    <span class="rotulo-secao nova-distribuicao-troca-so-substituicao">CNH</span>
-    <input type="text" class="campo-entrada nova-distribuicao-troca-na-coluna-prefixo nova-distribuicao-troca-prefixo nova-distribuicao-troca-so-substituicao" id="nova-distribuicao-troca-prefixo" maxlength="12" placeholder="Ex.: AA-9218" autocomplete="off" aria-label="Prefixo da viatura que entra" />
-    <div class="abas abas--seletor nova-distribuicao-troca-cnh nova-distribuicao-troca-so-substituicao" aria-label="CNH da viatura que entra">
-      <button type="button" class="aba" data-valor="A">A</button>
-      <button type="button" class="aba" data-valor="B">B</button>
-      <button type="button" class="aba" data-valor="C">C</button>
-      <button type="button" class="aba" data-valor="D">D</button>
-      <button type="button" class="aba" data-valor="E">E</button>
+      <button type="button" class="botao botao--icone nova-distribuicao-troca-fechar" aria-label="Desistir" data-dica="Desistir">
+        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
+      </button>
     </div>
-    <span class="rotulo-secao nova-distribuicao-troca-na-coluna-prefixo nova-distribuicao-troca-com-fim">Início</span>
-    <span class="rotulo-secao nova-distribuicao-troca-na-coluna-prefixo nova-distribuicao-troca-rotulo-desde">A partir de</span>
-    <span class="rotulo-secao nova-distribuicao-troca-com-fim">Fim</span>
-    <input type="text" class="campo-entrada nova-distribuicao-troca-na-coluna-prefixo nova-distribuicao-troca-data nova-distribuicao-troca-inicio" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" aria-label="Início" />
-    <input type="text" class="campo-entrada nova-distribuicao-troca-data nova-distribuicao-troca-fim nova-distribuicao-troca-com-fim" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" aria-label="Fim" />
+    <div class="nova-distribuicao-troca-pergunta nova-distribuicao-troca-so-substituicao">
+      <span class="rotulo-secao">Viatura que entra</span>
+      <div class="nova-distribuicao-troca-campos">
+        <label class="campo">
+          <span class="campo-rotulo">Prefixo</span>
+          <input type="text" class="campo-entrada nova-distribuicao-troca-prefixo" id="nova-distribuicao-troca-prefixo" maxlength="12" placeholder="Ex.: AA-9218" autocomplete="off" />
+        </label>
+        <div class="campo">
+          <span class="campo-rotulo">CNH</span>
+          <div class="abas abas--seletor nova-distribuicao-troca-cnh" aria-label="CNH da viatura que entra">
+            <button type="button" class="aba" data-valor="A">A</button>
+            <button type="button" class="aba" data-valor="B">B</button>
+            <button type="button" class="aba" data-valor="C">C</button>
+            <button type="button" class="aba" data-valor="D">D</button>
+            <button type="button" class="aba" data-valor="E">E</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nova-distribuicao-troca-pergunta">
+      <span class="rotulo-secao nova-distribuicao-troca-com-fim">Período</span>
+      <span class="rotulo-secao nova-distribuicao-troca-rotulo-desde">A partir de</span>
+      <span class="horario horario-datas">
+        <span class="horario-par">
+          <input type="text" class="campo-entrada nova-distribuicao-troca-inicio" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" aria-label="Início" />
+          <svg class="icone horario-seta nova-distribuicao-troca-com-fim" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita-longa"/></svg>
+          <input type="text" class="campo-entrada nova-distribuicao-troca-fim nova-distribuicao-troca-com-fim" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" aria-label="Fim" />
+        </span>
+        <span class="selo nova-distribuicao-troca-dias oculto"></span>
+      </span>
+      <p class="nova-distribuicao-ajuda nova-distribuicao-troca-ajuda" data-ajuda="substituicao">No período, a viatura que entra fica no lugar, com as mesmas funções e ordem. Depois do fim, a de sempre volta. Para um dia só, a mesma data nos dois.</p>
+      <p class="nova-distribuicao-ajuda nova-distribuicao-troca-ajuda" data-ajuda="fora">No período, o posto fica fora da escala. Depois do fim, volta. Sem o fim, fica fora até você marcar a data. Para um dia só, a mesma data nos dois.</p>
+      <p class="nova-distribuicao-ajuda nova-distribuicao-troca-ajuda" data-ajuda="exclusao">A partir da data, o posto sai da unidade e da escala. Até lá, continua nesta lista com o aviso.</p>
+    </div>
     <div class="nova-distribuicao-troca-erros"></div>
-    <p class="nova-distribuicao-ajuda nova-distribuicao-troca-ajuda" data-ajuda="substituicao">No período, a viatura que entra fica no lugar, com as mesmas funções e ordem. Depois do fim, a de sempre volta.</p>
-    <p class="nova-distribuicao-ajuda nova-distribuicao-troca-ajuda" data-ajuda="fora">No período, o posto fica fora da escala. Depois do fim, volta. Sem o fim, fica fora até você marcar a data.</p>
-    <p class="nova-distribuicao-ajuda nova-distribuicao-troca-ajuda" data-ajuda="exclusao">A partir da data, o posto sai da unidade e da escala. Até lá, continua nesta lista com o aviso.</p>
-    <div class="nova-distribuicao-troca-botoes">
-      <button type="button" class="botao nova-distribuicao-troca-cancelar">Cancelar</button>
-      <button type="button" class="botao nova-distribuicao-troca-concluir">Concluir</button>
-    </div>
   </div>
 </template>
 <template id="tpl-nova-distribuicao-nova-viatura">
   <button type="button" class="botao nova-distribuicao-adicionar nova-distribuicao-nova-viatura">Adicionar viatura</button>
 </template>
 
-<!-- cartão do posto aberto: prefixo e CNH (viatura) e efetivo, do componente geral-posto-editar; as funções por nível -->
+<!-- o efetivo no cartão do posto aberto: o mínimo, o ideal e o máximo (componente geral-posto-editar) e as funções por
+     nível -->
 <template id="tpl-nova-distribuicao-posto-campos">
   <div class="nova-distribuicao-posto-campos">
     <div class="nova-distribuicao-posto-efetivo"></div>
@@ -1634,7 +1637,7 @@
     <div class="nova-distribuicao-regra-linha">
       <span class="nova-distribuicao-regra-rotulo">Militar</span>
       <div class="dropdown campo-combo">
-        <input class="campo-entrada" type="text" maxlength="100" placeholder="Digite ou escolha" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Militar" />
+        <input class="campo-entrada" type="text" maxlength="100" placeholder="Digite ou selecione" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Militar" />
         <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
         <div class="dropdown-menu nova-distribuicao-selecao-menu" role="listbox" aria-label="Militares"></div>
       </div>
@@ -1784,7 +1787,6 @@
           <tr data-resumo="sem_condutor"><th colspan="2">Viaturas sem condutor</th></tr>
           <tr data-resumo="chefe_condutor"><th colspan="2"><span class="nova-distribuicao-conferir-pracas">Chefe de Socorro dirigindo</span><span class="nova-distribuicao-conferir-oficiais oculto">Oficial de Área dirigindo</span></th></tr>
           <tr data-resumo="sem_funcao"><th colspan="2">Sem função</th></tr>
-          <tr data-resumo="fora"><th colspan="2">Postos fora da escala</th></tr>
         </tfoot>
       </table>
     </div>
@@ -1794,7 +1796,6 @@
       <span class="nova-distribuicao-legenda-item"><span class="nova-distribuicao-estado nova-distribuicao-estado--coberta" aria-hidden="true">P</span><span>Acúmulo Se faltar</span></span>
       <span class="nova-distribuicao-legenda-item"><span class="nova-distribuicao-estado nova-distribuicao-estado--companhia" aria-hidden="true">C</span><span>Da companhia</span></span>
       <span class="nova-distribuicao-legenda-item"><span class="nova-distribuicao-estado nova-distribuicao-estado--vazia" aria-hidden="true"></span><span>Vazia</span></span>
-      <span class="nova-distribuicao-legenda-item nova-distribuicao-legenda-fora"><span class="nova-distribuicao-estado nova-distribuicao-estado--fora" aria-hidden="true">F</span><span>Posto fora da escala</span></span>
     </p>
   </div>
 </template>
@@ -1825,9 +1826,6 @@
 <template id="tpl-nova-distribuicao-estado-vazia">
   <span class="nova-distribuicao-estado nova-distribuicao-estado--vazia"></span>
 </template>
-<template id="tpl-nova-distribuicao-estado-fora">
-  <span class="nova-distribuicao-estado nova-distribuicao-estado--fora">F</span>
-</template>
 <template id="tpl-nova-distribuicao-conferir-total">
   <td class="nova-distribuicao-col-numero"></td>
 </template>
@@ -1857,7 +1855,7 @@
   </div>
 </template>
 <!-- simular a equipe e o dia real: o aviso de cada posto (abaixo do mínimo ou do ideal, sem condutor, o Chefe de Socorro
-     dirigindo, fora da escala), vermelho ou amarelo -->
+     dirigindo), vermelho ou amarelo -->
 <template id="tpl-nova-distribuicao-nota-equipe">
   <div class="nota">
     <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>

@@ -16,6 +16,8 @@
    do serviço à esquerda, quando o item o traz, na lista e no campo
    já escolhido).
    O campo é o .dropdown.campo-combo com o input e o .dropdown-menu.
+   Vazio, mostra sempre o "Digite ou selecione" (mensagens.geral):
+   a tela não manda texto próprio para esse estado.
    ============================================================ */
 (function () {
   'use strict';
@@ -47,7 +49,7 @@
 
   /* O estado mostrado fica no próprio input: value = o militar escolhido; placeholder = os estados.
      opcoes = { atual(), aoEscolher(item), aoPerder(), ignorar() -> [cpf], nome(item), criarItem(item),
-     escolhivel(item), criarVazio(), limparErro(inp), textos: { selecione, semNinguem, filtroVazio } }.
+     escolhivel(item), criarVazio(), limparErro(inp), textos: { semNinguem, filtroVazio } }.
      Na lista, { titulo } é o título de um grupo */
   function criar(inp, menu, opcoes) {
     if (!inp || !menu) return null;
@@ -70,7 +72,7 @@
       if (vazio) { inp.value = ''; inp.placeholder = texto || ''; mostrarIcone(null); } else { inp.value = texto || ''; }
     }
     function habilitar(ligado) { inp.disabled = !ligado; }
-    function mostrarAtual() { var m = opcoes.atual(); mostrarIcone(m); if (m) definir(nome(m), false); else definir(textos.selecione, true); }
+    function mostrarAtual() { var m = opcoes.atual(); mostrarIcone(m); if (m) definir(nome(m), false); else definir(RW.mensagens.geral.digiteOuSelecione, true); }
     /* no celular o campo só escolhe: somente leitura, então o toque não abre o teclado */
     function ajustarAoAparelho() { inp.readOnly = !!(RW.celular && RW.celular()); }
     function aberto() { return !!dropdown && dropdown.classList.contains('dropdown--aberto'); }

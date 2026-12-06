@@ -41,9 +41,10 @@
    Remover do dia.
    API: RosterWork.escalasPainelRemanejar.abrir(opcoes) (a sub-tela do
    painel; opcoes = { cpf }: o Enviar, com ele escolhido, o menu da
-   linha; { fazer: 'trazer' }: o Trazer, o Editar o dia; { cpf, parte: true, fora }: o Mudar o horário da parte
+   linha; { cpf, parte: true, fora }: o Mudar o horário da parte
    remanejada dele, do nome dele na unidade de destino ou, fora = true, da linha riscada na de origem), criar(opcoes,
-   pendurar) (as mesmas perguntas em outro lugar, a caixa 2 da célula:
+   pendurar) (as mesmas perguntas em outro lugar, a caixa 2 da célula
+   e a do painel, também com { fazer: 'trazer' }, o Trazer de outra unidade:
    pendurar(tela) põe a tela na página; devolve { pelaMetade(),
    marcarFalta() }), podeEnviar(cpf) (ele vai daqui para outra unidade:
    está de serviço aqui, sem estar remanejado, e você administra outra
@@ -103,8 +104,8 @@
     return R().deServico(ed().dados()).some(function (i) { return i.cpf === cpf; });
   }
 
-  /* a sub-tela do painel. opcoes = { cpf }: o Enviar, com ele escolhido (o menu da linha); { fazer: 'trazer' }: o Trazer (o
-     Trazer de outra unidade do Editar o dia) */
+  /* a sub-tela do painel. opcoes = { cpf }: o Enviar, com ele escolhido (o menu da linha); { cpf, parte: true, fora }: o
+     Mudar o horário da parte remanejada */
   function abrir(opcoes) {
     if (!ed().dados()) return;
     ed().abrir(function (corpo) { criar(opcoes, function (tela) { corpo.appendChild(tela); }); });
@@ -316,14 +317,14 @@
       atual: function () { return est.item; },
       aoEscolher: escolherQuem,
       aoPerder: function () { est.item = null; },
-      textos: { selecione: L().digiteOuEscolha, semNinguem: trazer() ? L().ninguemDisponivel : L().ninguemNaUnidade,
+      textos: { semNinguem: trazer() ? L().ninguemDisponivel : L().ninguemNaUnidade,
         filtroVazio: msg().ninguemEncontrado }
     });
     comboTroca = criarCombo(el.trocaCombo, {
       atual: function () { return est.itemTroca; },
       aoEscolher: function (item) { respondeu = true; est.itemTroca = item; atualizar(); },
       aoPerder: function () { est.itemTroca = null; },
-      textos: { selecione: L().digiteOuEscolha, semNinguem: L().ninguemNaUnidade, filtroVazio: msg().ninguemEncontrado }
+      textos: { semNinguem: L().ninguemNaUnidade, filtroVazio: msg().ninguemEncontrado }
     });
 
     /* ---------- as respostas ---------- */

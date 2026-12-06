@@ -24,12 +24,14 @@
   display: inline;
 }
 
-/* as abas: Mês e Guarda-vidas; a barra, sem o Filtros e a Legenda (o Imprimir só no Mês); embaixo dela, sem as notas */
+/* as abas: Mês e Guarda-vidas; a barra, sem o Filtros e a Legenda (o Imprimir só no Mês; sem ferramenta, sem o traço);
+   embaixo dela, sem as notas */
 .escala-pagina--op-verao #escala-modo-minha,
 .escala-pagina--op-verao [data-modo="colunas"],
 .escala-pagina--op-verao #escala-filtros,
 .escala-pagina--op-verao #escala-legenda-grade,
 .escala-pagina--op-verao .escala-barra:has(#escala-sub-militares:not(.oculto)) #escala-imprimir,
+.escala-pagina--op-verao .escala-barra:has(#escala-sub-militares:not(.oculto)) .pagina-subcabecalho-divisor,
 .escala-pagina--op-verao #escala-volta-aviso,
 .escala-pagina--op-verao #escala-cotas-aviso,
 .escala-pagina--op-verao #escala-extra-servico-aviso,

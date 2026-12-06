@@ -351,7 +351,7 @@
     var campo = RW.comboMilitar.criar(inp, menu, {
       atual: function () { return null; },
       aoEscolher: function (item) { escolher(m, item); },
-      textos: { selecione: m ? M.escolherNoLugar(nomeDe(m)) : M.escolherNovo, semNinguem: M.semNinguem, filtroVazio: M.filtroVazio }
+      textos: { semNinguem: M.semNinguem, filtroVazio: M.filtroVazio }
     });
     if (!campo) return;
     campo.definir(M.carregando, true);

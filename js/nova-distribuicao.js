@@ -5,12 +5,13 @@
    e as respostas em edição; cada mudança aparece na hora e pede a
    conta ao banco (-conta: abrir a unidade, a conta a cada mudança, a
    resposta mais nova vence; com a outra versão, o banco diz o que
-   muda); desenha o menu dos 10 blocos, o corpo e o rodapé.
-   Blocos: -ritmo (1), -postos (2), -efetivo (3), -funcoes
-   (4), -acumulos (5), -blocos (6 e 7), -militares (8),
-   -graduacao (9), -conferir (10); peças comuns em -pecas; as
+   muda); desenha o menu dos 9 blocos, o corpo e o rodapé.
+   Blocos: -ritmo (1), -postos com o efetivo de cada posto em
+   -efetivo (2), -funcoes (3), -acumulos (4), -blocos (5 e 6),
+   -militares (7), -graduacao (8), -conferir (9); peças comuns em -pecas; as
    mudanças dos postos com data em -caixas; o aviso, o Salvar com a
-   data e o começo da unidade em -versoes. Cancelar e a unidade
+   data e o começo da unidade em -versoes; o Desfazer e o Refazer
+   em -historico (a foto e a volta a ela moram aqui). Cancelar e a unidade
    moram aqui, e o pedido da Escala (o Para sempre do nome da
    viatura: a unidade, no bloco Postos, com a viatura). O banco
    grava no Histórico a cada Salvar.
@@ -43,6 +44,7 @@
   function V() { return RosterWork.novaDistribuicaoVersoes; }
   function Rt() { return RosterWork.novaDistribuicaoRitmo; }
   function Conta() { return RosterWork.novaDistribuicaoConta; }
+  function H() { return RosterWork.novaDistribuicaoHistorico; }
   function el(id) { return document.getElementById(id); }
   function copia(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
   function ehPelotao() { return !!(E.dados && E.dados.unidade.tipo === 'PEL'); }
@@ -96,6 +98,7 @@
     var bloco = E.bloco;
     RosterWork.novaDistribuicaoCaixas.descartar();
     Rt().iniciar(ritmos, r.unidade.id);
+    H().limpar();
     E = novoEstado();
     E.bloco = bloco;
     E.dados = r;
@@ -118,6 +121,7 @@
   function alterar(lado, fn, abrirId, naHora) {
     var alvo = lado === 'companhia' ? E.respCia : E.resp;
     if (!alvo) return;
+    H().guardar();
     fn(alvo);
     if (abrirId) E.aberto = abrirId;
     if (lado === 'companhia') E.sujoCia = true; else E.sujo = true;
@@ -131,13 +135,13 @@
      escolher e onde ficam as funções especiais) vão junto; o banco recebe a troca no Salvar (para
      as substituições dela e a mudança agendada irem junto) */
   function renomear(lado, indice, velho, novo) {
-    if (velho) {
-      var lista = E.renomeadas[lado];
-      var antes = lista.filter(function (p) { return p[1] === velho; })[0];
-      if (antes) antes[1] = novo; else lista.push([velho, novo]);
-      E.renomeadas[lado] = lista.filter(function (p) { return p[0] !== p[1]; });
-    }
     alterar(lado, function (x) {
+      if (velho) {
+        var lista = E.renomeadas[lado];
+        var antes = lista.filter(function (p) { return p[1] === velho; })[0];
+        if (antes) antes[1] = novo; else lista.push([velho, novo]);
+        E.renomeadas[lado] = lista.filter(function (p) { return p[0] !== p[1]; });
+      }
       var r = velho ? JSON.parse(JSON.stringify(x).split('· ' + velho + '"').join('· ' + novo + '"')) : x;
       function trocar(n) { return n === velho ? novo : n; }
       r.viaturas[indice].nome = novo;
@@ -159,6 +163,9 @@
     copiarCompanhia: function (botao) { V().comecar(contextoVersoes(), E.companhia.unidade.id, botao); },
     /* mudou algo que não redesenha a página (a substituição aberta): só o rodapé */
     atualizarRodape: function () { desenharRodape(); },
+    /* antes de uma mudança fora das respostas (as mudanças com data e o ritmo): o passo do Desfazer (campo = a digitação
+       seguida dele é um passo só) */
+    passo: function (campo) { H().guardar(campo); },
     /* com um argumento, lê o texto guardado; com dois, guarda (null apaga) */
     invalido: function (chave, valor) {
       if (arguments.length < 2) return invalidos.hasOwnProperty(chave) ? invalidos[chave] : null;
@@ -190,10 +197,11 @@
   }
 
   /* blocos prontos (o Ritmo, data-bloco 9, sempre; as Regras por graduação, data-bloco 10, vêm do banco depois do de
-     tudo); os Acúmulos (data-bloco 3) juntam o Sempre (3) e o Se faltar (5) do banco; no pelotão, Funções especiais e
-     Conferir dependem também da companhia */
+     tudo); os Postos (data-bloco 0) juntam os postos (0) e o efetivo (1) do banco; os Acúmulos (data-bloco 3) juntam o
+     Sempre (3) e o Se faltar (5) do banco; no pelotão, Funções especiais e Conferir dependem também da companhia */
   function prontos() {
     var r = ((E.calc && E.calc.prontos) || []).slice(0, 9);
+    r[0] = !!(r[0] && r[1]);
     r[3] = !!(r[3] && r[5]);
     r[9] = true;
     r[10] = !!(E.calc && E.calc.prontos && E.calc.prontos[9]);
@@ -210,8 +218,9 @@
   function desenharMenu() {
     var pr = prontos();
     var lista = el('nova-distribuicao-blocos');
-    /* o que muda no Se faltar (o bloco 5 do banco) marca os Acúmulos (data-bloco 3) */
-    var blocosMudam = ((E.calc && E.calc.diferencas) || []).map(function (d) { return d.bloco === 5 ? 3 : d.bloco; });
+    /* o que muda no efetivo (o bloco 1 do banco) marca os Postos (data-bloco 0); no Se faltar (o bloco 5 do banco), os
+       Acúmulos (data-bloco 3) */
+    var blocosMudam = ((E.calc && E.calc.diferencas) || []).map(function (d) { return d.bloco === 1 ? 0 : (d.bloco === 5 ? 3 : d.bloco); });
     var dica = E.dados && E.dados.agendada
       ? (E.vendoAgendada ? M().blocoDiferente : P().texto(M().blocoMuda, { data: RosterWork.data.isoParaBR(E.dados.agendada.inicio) })) : '';
     lista.classList.toggle('oculto', !E.periodo);
@@ -277,7 +286,7 @@
     var R = RosterWork;
     [
       function () { R.novaDistribuicaoPostos.postos(conteudo, ctx, api); },
-      function () { R.novaDistribuicaoEfetivo.efetivo(conteudo, ctx, api); },
+      function () { R.novaDistribuicaoPostos.postos(conteudo, ctx, api); },   /* o 1 (o efetivo) mora nos Postos */
       function () { R.novaDistribuicaoFuncoes.funcoes(conteudo, ctxs, api); },
       function () { R.novaDistribuicaoAcumulos.acumulos(conteudo, ctx, api); },
       function () { R.novaDistribuicaoBlocos.ordem(conteudo, ctx, api); },
@@ -292,10 +301,44 @@
     corpo.scrollTop = rolagem;
   }
 
+  /* o rodapé largo aparece com alteração e enquanto há o que refazer; sem alteração, sem a frase e com o Salvar e o
+     Cancelar desligados (os que mostram os pontinhos ficam como estão) */
   function desenharRodape() {
     var rodape = el('nova-distribuicao-rodape');
     if (!rodape) return;
-    rodape.classList.toggle('oculto', !E.periodo || !temEdicao());   /* o rodapé largo aparece só com alteração */
+    var mudou = !!E.periodo && temEdicao();
+    rodape.classList.toggle('oculto', !E.periodo || (!mudou && !H().temRefazer()));
+    var pendente = el('nova-distribuicao-pendente'), contando = el('nova-distribuicao-contando');
+    pendente.classList.toggle('oculto', !mudou || !contando.classList.contains('oculto'));
+    ['nova-distribuicao-salvar', 'nova-distribuicao-cancelar'].forEach(function (id) {
+      var b = el(id);
+      if (!b.classList.contains('carregando-travado')) b.disabled = !mudou;
+    });
+    H().atualizar();
+  }
+
+  /* ---------- o Desfazer e o Refazer (-historico): a foto do rascunho e a volta a ela ---------- */
+
+  function foto() {
+    return JSON.stringify({ r: E.resp, c: E.respCia, s: E.sujo, sc: E.sujoCia, n: E.renomeadas, a: E.aberto,
+      k: RosterWork.novaDistribuicaoCaixas.estado(), t: Rt().estado() });
+  }
+
+  /* a volta: o que foi digitado fora do formato sai, a tela mostra já e a conta vem depois */
+  function voltarA(f) {
+    var o = JSON.parse(f);
+    E.resp = o.r;
+    E.respCia = o.c;
+    E.sujo = o.s;
+    E.sujoCia = o.sc;
+    E.renomeadas = o.n;
+    E.aberto = o.a;
+    RosterWork.novaDistribuicaoCaixas.voltar(o.k);
+    Rt().voltar(o.t);
+    invalidos = {};
+    E.focar = null;
+    desenhar();
+    recalcular();
   }
 
   /* manterFoco: o desenho na hora de uma mudança; o foco pedido vale também no desenho da conta, que vem depois */
@@ -377,6 +420,7 @@
   }
 
   function ligar() {
+    H().ligar({ foto: foto, voltarA: voltarA, aMostra: function () { return montada() && !!el('nova-distribuicao-corpo').offsetParent && !!E.periodo; } });
     ligarUmaVez(el('nova-distribuicao-salvar'), 'click', salvar);
     ligarUmaVez(el('nova-distribuicao-cancelar'), 'click', cancelar);
     /* pelo abas.ligar, a unidade vira o menu "Opção ▾" no celular (geral-abas) */
@@ -432,19 +476,22 @@
     return pedido && pedido.unidade ? pedido : null;
   }
 
-  /* a unidade pedida já desenhada: o cartão das viaturas aberto e, nele, o mesmo que o clique da tela faria (o cursor no
-     prefixo da viatura, o Remover da unidade dela ou o Adicionar viatura; o botão travado não faz nada). Sem respostas,
-     ou sem a viatura na lista, só o cartão aberto. O cartão abre no mesmo desenho; o resto vem logo depois da troca de
-     tela, que ao terminar põe o foco no título da página (index-navegacao.js › anunciarTela): assim o campo fica com o
-     foco, sem o aviso de campo vazio de quem saiu dele */
+  /* a unidade pedida já desenhada: o cartão da viatura aberto e, nele, o mesmo que o clique da tela faria (o cursor no
+     prefixo ou o Remover da unidade), ou o Adicionar viatura; o botão travado não faz nada. Sem respostas, ou sem a
+     viatura na lista, nenhum cartão abre. O cartão abre no mesmo desenho; o resto vem logo depois da troca de tela, que
+     ao terminar põe o foco no título da página (index-navegacao.js › anunciarTela): assim o campo fica com o foco, sem
+     o aviso de campo vazio de quem saiu dele */
   function irAoPedido(pedido) {
     if (!montada() || !E.periodo || !E.calc || Number(E.unidadeId) !== Number(pedido.unidade)) return;
-    E.aberto = 'unidade:viaturas';
-    desenhar();
+    var viaturas = (E.resp && E.resp.viaturas) || [];
+    var ids = viaturas.map(function (v) { return String(v.id); });
+    var i = pedido.viatura == null ? -1 : ids.indexOf(String(pedido.viatura));
+    if (i >= 0) {
+      E.aberto = 'unidade:' + RosterWork.novaDistribuicaoPostos.idCartao(viaturas[i], 'v', i);
+      desenhar();
+    }
     setTimeout(function () {
       if (!montada() || Number(E.unidadeId) !== Number(pedido.unidade)) return;
-      var ids = ((E.resp && E.resp.viaturas) || []).map(function (v) { return String(v.id); });
-      var i = pedido.viatura == null ? -1 : ids.indexOf(String(pedido.viatura));
       var campo = i >= 0 ? document.querySelector('#nova-distribuicao-prefixo-unidade-' + i) : null;
       var botao = null;
       if (pedido.acao === 'prefixo') {
@@ -452,8 +499,8 @@
         return;
       }
       if (pedido.acao === 'remover') {
-        var linha = campo && campo.closest('.nova-distribuicao-viatura');
-        botao = linha && linha.querySelector('.nova-distribuicao-remover');
+        var cartao = campo && campo.closest('.nova-distribuicao-cartao');
+        botao = cartao && cartao.querySelector('.nova-distribuicao-posto-remover');
       } else if (pedido.acao === 'nova') {
         botao = el('nova-distribuicao-corpo').querySelector('.nova-distribuicao-nova-viatura');
       }

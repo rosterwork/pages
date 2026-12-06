@@ -30,6 +30,25 @@
   height: 12px;
 }
 
+/* o período em datas: início → fim, com os dois campos de data e os dias num selo ao lado (Afastamentos, as mudanças
+   da viatura na Distribuição e no painel do dia da Escala); sem lugar ao lado, os dias descem para a linha de baixo e a
+   data nunca corta */
+.horario-datas {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.horario-datas .horario-par {
+  min-width: 0;
+}
+
+.horario-datas .campo-entrada {
+  flex: 0 1 112px;
+  width: 112px;
+  min-width: 104px;   /* cabe o dd/mm/aaaa inteiro */
+  text-align: center;
+}
+
 /* só para ler: "08h → 08h", sem campos (painel de decisão) */
 .horario-leitura {
   display: inline-flex;
@@ -190,4 +209,20 @@
   justify-content: space-between;
   font-size: 11px;
   color: var(--texto-fraco);
+}
+
+/* ============================================================
+   CELULAR (até 767px; liga só com a marca data-celular no <html>)
+   O período em datas: as duas datas dividem a linha toda e os dias
+   descem para a linha de baixo.
+   ============================================================ */
+@media (max-width: 767px) {
+  html[data-celular] .horario-datas .horario-par {
+    flex: 1 1 100%;
+  }
+
+  html[data-celular] .horario-datas .campo-entrada {
+    flex: 1 1 0;
+    width: auto;
+  }
 }

@@ -1,18 +1,21 @@
 /* ============================================================
    NOVA DISTRIBUIÇÃO — bloco 2 (Postos)
-   Dois cartões que abrem para editar (fechados, a lista em texto).
-   As instalações, uma por linha (o nome; a segunda do mesmo tipo
-   com o número, "Central de Operações 2"), com Adicionar
-   instalação pelo tipo; e as viaturas, uma por linha: Nº (a contagem começa
-   nas instalações e segue nas viaturas), prefixo (vale ao
-   sair do campo; fora do formato fica só no campo, em vermelho),
-   CNH de A a E alinhadas, setas, Pôr outra viatura no lugar,
-   Tirar da escala e Remover da unidade. O posto gravado sai pela
-   remoção com data (a caixa); o novo, ainda não salvo, sai da
-   lista na hora; a Central de Operações do pelotão não tem o
-   Remover nem o Tirar da escala. Embaixo
-   de cada posto, os erros, o que muda na mudança agendada e as
-   mudanças com data (-caixas).
+   Um cartão por posto: primeiro as instalações (a segunda do mesmo
+   tipo com o número, "Central de Operações 2"), depois as viaturas,
+   com o Nº seguindo de uma lista para a outra. Fechado: o Nº, o nome
+   (a viatura com a CNH), Mín. · Ideal · Máx. e o selo Reserva
+   (-efetivo) e, embaixo, as frases do efetivo, as mudanças com data e
+   os erros; na viatura, as setas da ordem na escala ao lado da seta
+   do cartão. Aberto: na viatura, o prefixo (vale ao sair do campo;
+   fora do formato fica só no campo, em vermelho) e a CNH; as
+   mudanças com data (-caixas; a caixa aberta toma o lugar do resto
+   do cartão); o efetivo e as funções por nível (-efetivo); e os
+   botões Substituir temporariamente (só a viatura), Tirar da escala
+   temporariamente e Remover da unidade (vermelho). O posto gravado sai pela remoção com data (a
+   caixa); o novo, ainda não salvo, só tem o Remover e sai da lista
+   na hora; a Central de Operações do pelotão não tem nenhum.
+   Embaixo de cada lista, Adicionar instalação (o menu dos tipos) e
+   Adicionar viatura.
    ============================================================ */
 (function () {
   'use strict';
@@ -23,6 +26,7 @@
   function M() { return RosterWork.mensagens.novaDistribuicao; }
   function P() { return RosterWork.novaDistribuicaoPecas; }
   function K() { return RosterWork.novaDistribuicaoCaixas; }
+  function Ef() { return RosterWork.novaDistribuicaoEfetivo; }
 
   /* o nome da instalação nova do tipo: o tipo, ou o tipo com o primeiro número livre (2, 3...) */
   function nomeNovo(tipo, nomes) {
@@ -32,49 +36,132 @@
     return tipo + ' ' + n;
   }
 
-  /* as ações de um posto: Tirar da escala e Remover da unidade (o gravado abre a caixa da remoção; o novo sai da lista);
-     só no lado da unidade (os postos da companhia mudam na página da companhia) */
-  function acoesPosto(linha, ctx, api, posto, marcas, tirar) {
+  /* o id do cartão: o código do posto gravado (o mesmo quando ele sobe ou desce); o novo, pela posição na lista */
+  function idCartao(posto, tipo, i) { return 'posto-' + (posto.id || tipo + '-novo-' + i); }
+
+  /* as mudanças com data do posto gravado, em notas no fim do cartão fechado (só no lado da unidade); devolve quantas */
+  function notasDe(ctx, api, id) {
+    return function (onde) { return id && ctx.lado === 'unidade' ? K().notas(onde, api, { id: id }) : 0; };
+  }
+
+  function comFalta(linhas) { return linhas.some(function (l) { return l && l.falta; }); }
+
+  /* o cartão do posto: como o P().cartao, com o Nº na frente do nome e as setas da ordem fora do botão do cabeçalho.
+     extra = { numeros ([mín., ideal, máx.] ou uma frase), reserva, muda (as chaves da diferença), aberto,
+     setas ({ i, total, mover }; sem elas, o lugar delas fica vazio), notas (as mudanças com data no cartão fechado) } */
+  function cartao(destino, api, ctx, id, numero, titulo, linhas, montar, comErro, extra) {
+    var caixa = P().tpl('cartao-posto');
+    var cab = caixa.querySelector('.nova-distribuicao-cartao-cabecalho');
+    var aberto = !!extra.aberto || api.aberto() === ctx.lado + ':' + id;
+    caixa.querySelector('.nova-distribuicao-linha-ordem').textContent = numero;
+    caixa.querySelector('.nova-distribuicao-cartao-titulo').textContent = titulo;
+    var numeros = caixa.querySelector('.nova-distribuicao-cartao-numeros');
+    if (Array.isArray(extra.numeros)) {
+      var colunas = P().tpl('numeros');
+      colunas.querySelectorAll('[data-numero]').forEach(function (el) { el.textContent = String(extra.numeros[Number(el.getAttribute('data-numero'))]); });
+      numeros.appendChild(colunas);
+    } else numeros.textContent = extra.numeros;
+    caixa.querySelector('.nova-distribuicao-cartao-reserva').classList.toggle('oculto', !extra.reserva);
+    caixa.classList.toggle('nova-distribuicao-cartao--erro', !!comErro);
+    var setas = caixa.querySelector('.nova-distribuicao-cartao-setas');
+    if (extra.setas) P().setas(setas, extra.setas.i, extra.setas.total, extra.setas.mover, ctx.soLeitura);
+    else setas.classList.add('nova-distribuicao-cartao-setas--vazia');
+    var res = caixa.querySelector('.nova-distribuicao-cartao-resposta');
+    P().respostas(res, linhas);
+    var notas = aberto ? 0 : extra.notas(res);
+    res.classList.toggle('oculto', aberto || !(linhas.length + notas));
+    cab.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+    cab.addEventListener('click', function () { api.abrir(ctx.lado + ':' + id); });
+    if (aberto) {
+      var opcoes = caixa.querySelector('.nova-distribuicao-cartao-opcoes');
+      opcoes.classList.remove('oculto');
+      montar(opcoes);
+    }
+    extra.muda.forEach(function (chave) { P().marcarMuda(caixa, ctx, chave, caixa); });
+    destino.appendChild(caixa);
+  }
+
+  /* o cartão aberto: as mudanças com data (a caixa aberta fica sozinha, no lugar do resto), o efetivo e os botões.
+     antes(lugar) = o que vem antes das mudanças (o prefixo e a CNH da viatura); tirar() = o posto novo sai da lista */
+  function montarPosto(lugar, ctx, api, posto, d, mudarPosto, op) {
+    var mudancas = P().tpl('posto-mudancas');
+    var marcas = posto.id && ctx.lado === 'unidade' ? K().listar(mudancas, api, ctx, posto) : {};
+    if (marcas.aberta) { lugar.appendChild(mudancas); return; }
+    if (op.antes) op.antes(lugar);
+    if (mudancas.children.length) lugar.appendChild(mudancas);
+    Ef().montar(lugar, ctx, d, mudarPosto);
+    if (op.semAcoes) return;
+    var botoes = P().tpl('posto-botoes');
     var gravado = !!posto.id && ctx.lado === 'unidade';
-    var fora = linha.querySelector('.nova-distribuicao-fora');
-    fora.disabled = ctx.soLeitura || !gravado;
+    var trocar = botoes.querySelector('.nova-distribuicao-posto-trocar');
+    var fora = botoes.querySelector('.nova-distribuicao-posto-fora');
+    var remover = botoes.querySelector('.nova-distribuicao-posto-remover');
+    trocar.classList.toggle('oculto', !op.viatura || !gravado);
+    trocar.disabled = ctx.soLeitura || op.digitado || !!marcas.substituindo;
+    if (marcas.substituindo) trocar.setAttribute('data-dica', P().texto(M().trocaUmaPorVez, { viatura: posto.nome }));
+    trocar.addEventListener('click', function () { K().nova(api, 'substituicao', posto); });
+    fora.classList.toggle('oculto', !gravado);
+    fora.disabled = ctx.soLeitura;
     fora.addEventListener('click', function () { K().nova(api, 'fora', posto); });
-    var remover = linha.querySelector('.nova-distribuicao-remover');
     remover.disabled = ctx.soLeitura || (!!posto.id && (!gravado || !!marcas.excluindo));
     if (marcas.excluindo) remover.setAttribute('data-dica', M().exclusaoMarcada);
     remover.addEventListener('click', function () {
       if (posto.id) K().nova(api, 'exclusao', posto);
-      else tirar();
+      else op.tirar();
+    });
+    lugar.appendChild(botoes);
+  }
+
+  /* ---------- instalações ---------- */
+
+  function cartaoInstalacao(u, ctx, api, inst, i, postoCaixa) {
+    var d = Ef().dados(ctx, inst, 'i');
+    var posto = { id: inst.id, nome: inst.nome, cnh: null };
+    var erros = P().erros(ctx, 'instalacao:' + i);
+    var linhas = d.frases
+      .concat(erros.concat(d.erros).map(function (e) { return { texto: e, falta: true }; }));
+    /* a Central de Operações do pelotão nunca sai, nem por um tempo (é ela que exibe as funções especiais): sem Rádio
+       Operador, o efetivo dela fica 0 · 0 · 0 */
+    var centralFixa = !ctx.ehCia && inst.nome === 'Central de Operações';
+    cartao(u, api, ctx, idCartao(inst, 'i', i), (i + 1) + 'º', inst.nome, linhas, function (lugar) {
+      montarPosto(lugar, ctx, api, posto, d, function (fn) {
+        api.mudar(ctx.lado, function (x) { if (x.instalacoes[i]) fn(x.instalacoes[i]); });
+      }, {
+        semAcoes: centralFixa,
+        antes: function (onde) { erros.forEach(function (e) { P().erroCampo(onde, e); }); },
+        tirar: function () { api.mudar(ctx.lado, function (x) { x.instalacoes.splice(i, 1); }); }
+      });
+    }, comFalta(linhas) || !d.completo, {
+      numeros: d.completo ? d.efetivo : M().efetivoFalta, reserva: d.reserva, aberto: !!inst.id && postoCaixa === inst.id,
+      muda: ['instalacao:' + inst.nome, 'efetivo:' + inst.nome], notas: notasDe(ctx, api, inst.id)
     });
   }
 
-  function linhaInstalacao(lista, ctx, api, inst, i) {
-    var linha = P().tpl('instalacao');
-    linha.querySelector('.nova-distribuicao-linha-ordem').textContent = (i + 1) + 'º';
-    linha.querySelector('.nova-distribuicao-instalacao-nome').textContent = inst.nome;
-    var posto = { id: inst.id, nome: inst.nome, cnh: null };
-    var subs = linha.querySelector('.nova-distribuicao-viatura-substituicoes');
-    var marcas = posto.id && ctx.lado === 'unidade' ? K().listar(subs, api, ctx, posto, i + 1) : {};
-    linha.classList.toggle('nova-distribuicao-viatura--substituindo', !!marcas.aberta);
-    acoesPosto(linha, ctx, api, posto, marcas, function () {
-      api.mudar(ctx.lado, function (x) { x.instalacoes.splice(i, 1); });
+  /* Adicionar instalação: o botão abre o menu dos tipos; a nova entra na ordem dos tipos */
+  function novaInstalacao(u, ctx, api, insts) {
+    var nova = P().tpl('nova-instalacao');
+    nova.querySelector('.botao').disabled = ctx.soLeitura;
+    var nomes = insts.map(function (o) { return o.nome; });
+    nova.querySelectorAll('.dropdown-item[data-valor]').forEach(function (item) {
+      item.addEventListener('click', function () {
+        var nome = nomeNovo(item.getAttribute('data-valor'), nomes);
+        api.mudar(ctx.lado, function (x) {
+          x.instalacoes.push({ nome: nome, efetivo: [null, null, null] });
+          x.instalacoes.sort(function (a, b) {
+            var ta = TIPOS.indexOf(a.nome.replace(/ \d+$/, '')), tb = TIPOS.indexOf(b.nome.replace(/ \d+$/, ''));
+            return ta - tb || (Number((a.nome.match(/ (\d+)$/) || [0, 1])[1]) - Number((b.nome.match(/ (\d+)$/) || [0, 1])[1]));
+          });
+        });
+      });
     });
-    /* a Central de Operações do pelotão nunca sai, nem por um tempo (é ela que exibe as funções especiais): sem Rádio
-       Operador, o efetivo dela fica 0 · 0 · 0 no bloco Efetivo */
-    var centralFixa = !ctx.ehCia && inst.nome === 'Central de Operações';
-    linha.querySelector('.nova-distribuicao-remover').classList.toggle('oculto', centralFixa);
-    linha.querySelector('.nova-distribuicao-fora').classList.toggle('oculto', centralFixa);
-    var extra = linha.querySelector('.nova-distribuicao-viatura-extra');
-    P().erros(ctx, 'instalacao:' + i).forEach(function (e) { P().erroCampo(extra, e); });
-    P().marcarMuda(extra, ctx, 'instalacao:' + inst.nome);
-    extra.classList.toggle('oculto', !extra.children.length);
-    subs.classList.toggle('oculto', !subs.children.length);
-    lista.appendChild(linha);
+    u.appendChild(nova);
   }
+
+  /* ---------- viaturas ---------- */
 
   /* o que a viatura acusa: o prefixo digitado fora do formato ou vazio (a nova sem prefixo só acusa quando o campo
-     fica vazio ao sair, ou no Salvar), os erros do banco e a falta da CNH (desta linha: com prefixo repetido, a
-     outra viatura não acende) */
+     fica vazio ao sair, ou no Salvar), os erros do banco e a falta da CNH (desta viatura: com prefixo repetido, a
+     outra não acende) */
   function avisosViatura(ctx, api, v, i) {
     var digitado = api.invalido(ctx.lado + ':viatura:' + i);
     return {
@@ -84,53 +171,16 @@
     };
   }
 
-  /* as mudanças com data do posto gravado, em frases (só no lado da unidade) */
-  function mudancasDe(ctx, api, id) { return id && ctx.lado === 'unidade' ? K().frases(api, { id: id }) : []; }
-
-  /* os cartões fechados: um posto por linha ("1º Central de Operações", "3º ABT-14935 · CNH C") e, embaixo dele,
-     as mudanças com data e os erros */
-  function resumoInstalacoes(ctx, api, insts) {
-    if (!insts.length) return [M().nenhuma];
-    var linhas = [];
-    insts.forEach(function (inst, i) {
-      linhas.push({ numero: (i + 1) + 'º', texto: inst.nome });
-      mudancasDe(ctx, api, inst.id).forEach(function (f) { linhas.push(f); });
-      P().erros(ctx, 'instalacao:' + i).forEach(function (e) { linhas.push({ texto: e, falta: true }); });
-    });
-    return linhas;
-  }
-
-  function resumoViaturas(ctx, api, vtrs, base) {
-    if (!vtrs.length) return [M().nenhuma];
-    var linhas = [];
-    vtrs.forEach(function (v, i) {
-      var a = avisosViatura(ctx, api, v, i);
-      var nome = !v.nome ? M().semPrefixo
-        : P().texto(v.cnh ? M().tituloViatura : M().viaturaSemCnh, { nome: v.nome, cnh: v.cnh });
-      linhas.push({ numero: (base + i + 1) + 'º', texto: nome, falta: !v.nome || !v.cnh });
-      mudancasDe(ctx, api, v.id).forEach(function (f) { linhas.push(f); });
-      a.erros.forEach(function (e) { linhas.push({ texto: e, falta: true }); });
-    });
-    return linhas;
-  }
-
-  function comFalta(linhas) { return linhas.some(function (l) { return l && l.falta; }); }
-
-  /* base = quantas instalações vêm antes (o Nº da viatura continua a contagem delas) */
-  function linhaViatura(lista, ctx, api, v, i, total, base) {
-    var linha = P().tpl('viatura');
+  /* o prefixo e a CNH no cartão aberto, com os erros embaixo */
+  function camposViatura(lugar, ctx, api, v, i, a) {
     var chave = ctx.lado + ':viatura:' + i;
-    var avisos = avisosViatura(ctx, api, v, i);
-    var digitado = avisos.digitado;
-    var erros = avisos.erros;
-    var faltaCnh = avisos.faltaCnh;
-
-    linha.querySelector('.nova-distribuicao-linha-ordem').textContent = (base + i + 1) + 'º';
-    var inp = linha.querySelector('.nova-distribuicao-prefixo');
+    var campos = P().tpl('posto-viatura');
+    var erros = campos.querySelector('.nova-distribuicao-posto-erros');
+    var inp = campos.querySelector('.nova-distribuicao-prefixo');
     inp.id = 'nova-distribuicao-prefixo-' + ctx.lado + '-' + i;
-    inp.value = digitado != null ? digitado : v.nome;
+    inp.value = a.digitado != null ? a.digitado : v.nome;
     inp.disabled = ctx.soLeitura;
-    inp.classList.toggle('nova-distribuicao-entrada--erro', erros.length > 0);
+    inp.classList.toggle('nova-distribuicao-entrada--erro', a.erros.length > 0);
     inp.addEventListener('input', function () {
       var pos = inp.selectionStart;
       inp.value = inp.value.toUpperCase();
@@ -143,56 +193,88 @@
       api.invalido(chave, null);
       api.renomear(ctx.lado, i, v.nome, novo);
     });
-    /* saiu do campo vazio sem digitar: acusa só nesta linha, sem redesenhar (o clique que tirou o foco
-       não se perde); o campo tirado da tela por um redesenho não acusa */
+    /* saiu do campo vazio sem digitar: acusa só aqui, sem redesenhar (o clique que tirou o foco não se perde); o campo
+       tirado da tela por um redesenho não acusa */
     inp.addEventListener('blur', function () {
       setTimeout(function () {
         if (!inp.isConnected || v.nome || inp.value.trim() || api.invalido(chave) != null) return;
         api.invalido(chave, '');
         inp.classList.add('nova-distribuicao-entrada--erro');
-        P().erroCampo(extra, M().prefixoVazio);
-        extra.classList.remove('oculto');
+        P().erroCampo(erros, M().prefixoVazio);
+        erros.classList.remove('oculto');
       }, 0);
     });
 
-    var cnh = linha.querySelector('.nova-distribuicao-cnh');
+    var cnh = campos.querySelector('.nova-distribuicao-cnh');
     cnh.querySelectorAll('.aba').forEach(function (aba) {
       aba.classList.toggle('aba--ativa', aba.getAttribute('data-valor') === v.cnh);
       aba.disabled = ctx.soLeitura;
     });
-    cnh.classList.toggle('nova-distribuicao-espaco--erro', faltaCnh);
+    cnh.classList.toggle('nova-distribuicao-espaco--erro', a.faltaCnh);
     RosterWork.abas.ligar(cnh, function (aba) {
       var c = aba.getAttribute('data-valor');
       if (c !== v.cnh) api.mudar(ctx.lado, function (x) { x.viaturas[i].cnh = c; });
     });
 
-    P().setas(linha, i, total, function (passo) {
-      api.esquecerInvalidos(ctx.lado);
-      api.mudar(ctx.lado, function (x) { P().mover(x.viaturas, i, passo); });
-    }, ctx.soLeitura);
+    a.erros.forEach(function (e) { P().erroCampo(erros, e); });
+    if (a.faltaCnh) P().erroCampo(erros, M().cnhEscolha);
+    erros.classList.toggle('oculto', !erros.children.length);
+    lugar.appendChild(campos);
+  }
 
-    /* as mudanças com data: só da viatura gravada (a nova espera o Salvar) */
+  /* base = quantas instalações vêm antes (o Nº da viatura continua a contagem delas) */
+  function cartaoViatura(u, ctx, api, v, i, total, base, postoCaixa) {
+    var d = Ef().dados(ctx, v, 'v');
+    var a = avisosViatura(ctx, api, v, i);
     var posto = { id: v.id, nome: v.nome, cnh: v.cnh };
-    var gravada = !!v.id && ctx.lado === 'unidade';
-    var subs = linha.querySelector('.nova-distribuicao-viatura-substituicoes');
-    var marcas = gravada ? K().listar(subs, api, ctx, posto, base + i + 1) : {};
-    linha.classList.toggle('nova-distribuicao-viatura--substituindo', !!marcas.aberta);
-    var trocar = linha.querySelector('.nova-distribuicao-trocar');
-    trocar.disabled = ctx.soLeitura || !gravada || digitado != null || marcas.substituindo;
-    if (marcas.substituindo) trocar.setAttribute('data-dica', P().texto(M().trocaUmaPorVez, { viatura: v.nome }));
-    trocar.addEventListener('click', function () { K().nova(api, 'substituicao', posto); });
-    acoesPosto(linha, ctx, api, posto, marcas, function () {
-      api.esquecerInvalidos(ctx.lado);
-      api.mudar(ctx.lado, function (x) { x.viaturas.splice(i, 1); });
+    var titulo = !v.nome ? M().semPrefixo : P().texto(v.cnh ? M().tituloViatura : M().viaturaSemCnh, { nome: v.nome, cnh: v.cnh });
+    var linhas = d.frases
+      .concat(a.erros.concat(d.erros).map(function (e) { return { texto: e, falta: true }; }));
+    cartao(u, api, ctx, idCartao(v, 'v', i), (base + i + 1) + 'º', titulo, linhas, function (lugar) {
+      montarPosto(lugar, ctx, api, posto, d, function (fn) {
+        api.mudar(ctx.lado, function (x) { if (x.viaturas[i]) fn(x.viaturas[i]); });
+      }, {
+        viatura: true,
+        digitado: a.digitado != null,
+        antes: function (onde) { camposViatura(onde, ctx, api, v, i, a); },
+        tirar: function () {
+          api.esquecerInvalidos(ctx.lado);
+          api.mudar(ctx.lado, function (x) { x.viaturas.splice(i, 1); });
+        }
+      });
+    }, !v.nome || !v.cnh || comFalta(linhas) || !d.completo, {
+      numeros: d.completo ? d.efetivo : M().efetivoFalta, reserva: d.reserva, aberto: !!v.id && postoCaixa === v.id,
+      muda: v.nome ? ['viatura:' + v.nome, 'efetivo:' + v.nome] : [], notas: notasDe(ctx, api, v.id),
+      setas: {
+        i: i, total: total, mover: function (passo) {
+          api.esquecerInvalidos(ctx.lado);
+          api.mudar(ctx.lado, function (x) { P().mover(x.viaturas, i, passo); });
+        }
+      }
     });
+  }
 
-    var extra = linha.querySelector('.nova-distribuicao-viatura-extra');
-    erros.forEach(function (e) { P().erroCampo(extra, e); });
-    if (faltaCnh) P().erroCampo(extra, M().cnhEscolha);
-    if (v.nome) P().marcarMuda(extra, ctx, 'viatura:' + v.nome);
-    extra.classList.toggle('oculto', !extra.children.length);
-    subs.classList.toggle('oculto', !subs.children.length);
-    lista.appendChild(linha);
+  /* Adicionar viatura: a nova entra no fim, com o cartão aberto e o cursor no prefixo */
+  function novaViatura(u, ctx, api, vtrs) {
+    var nova = P().tpl('nova-viatura');
+    nova.disabled = ctx.soLeitura;
+    nova.addEventListener('click', function () {
+      var i = vtrs.length;
+      if (api.aberto() !== ctx.lado + ':' + idCartao({}, 'v', i)) api.abrir(ctx.lado + ':' + idCartao({}, 'v', i));
+      api.focarDepois('#nova-distribuicao-prefixo-' + ctx.lado + '-' + i);
+      api.mudar(ctx.lado, function (x) { x.viaturas.push({ nome: '', cnh: null, efetivo: [null, null, null] }); });
+    });
+    u.appendChild(nova);
+  }
+
+  /* ---------- o bloco ---------- */
+
+  /* o título de uma lista e, embaixo, o que muda nela na mudança agendada (entrou, saiu ou mudou de ordem) */
+  function tituloLista(u, ctx, texto, chave) {
+    var t = P().tpl('grupo-titulo');
+    t.textContent = texto;
+    u.appendChild(t);
+    P().marcarMuda(u, ctx, chave);
   }
 
   function postos(corpo, ctx, api) {
@@ -203,57 +285,22 @@
     var u = P().unidade(corpo, ctx);
     /* a caixa de uma mudança com data aberta deixa o cartão do posto dela aberto */
     var postoCaixa = ctx.lado === 'unidade' ? K().postoAberto() : null;
-    var temCaixa = function (lista) { return !!postoCaixa && lista.some(function (p) { return p.id === postoCaixa; }); };
 
-    var linhasInst = resumoInstalacoes(ctx, api, insts);
-    P().cartao(u, api, ctx, 'instalacoes', ctx.ehCia ? M().instalacoesCompanhia : M().instalacoesPelotao, linhasInst, function (lugar) {
-      /* a frase da ordem fica uma vez só, em cima: vale para a lista inteira (instalações e depois viaturas) */
-      lugar.appendChild(P().tpl('nota-ordem-postos'));
-      var tabela = P().tpl('instalacoes');
-      var lista = tabela.querySelector('.nova-distribuicao-viaturas-lista');
-      tabela.querySelector('.nova-distribuicao-viaturas-cabecalho').classList.toggle('oculto', !insts.length);
-      if (!insts.length) P().respostas(lista, [M().nenhuma]);
-      insts.forEach(function (inst, i) { linhaInstalacao(lista, ctx, api, inst, i); });
-      lugar.appendChild(tabela);
-      /* Adicionar instalação: o botão abre o menu dos tipos */
-      var nova = P().tpl('nova-instalacao');
-      nova.querySelector('.botao').disabled = ctx.soLeitura;
-      var nomes = insts.map(function (o) { return o.nome; });
-      nova.querySelectorAll('.dropdown-item[data-valor]').forEach(function (item) {
-        item.addEventListener('click', function () {
-          var nome = nomeNovo(item.getAttribute('data-valor'), nomes);
-          api.mudar(ctx.lado, function (x) {
-            x.instalacoes.push({ nome: nome, efetivo: [null, null, null] });
-            x.instalacoes.sort(function (a, b) {
-              var ta = TIPOS.indexOf(a.nome.replace(/ \d+$/, '')), tb = TIPOS.indexOf(b.nome.replace(/ \d+$/, ''));
-              return ta - tb || (Number((a.nome.match(/ (\d+)$/) || [0, 1])[1]) - Number((b.nome.match(/ (\d+)$/) || [0, 1])[1]));
-            });
-          });
-        });
-      });
-      lugar.appendChild(nova);
-    }, comFalta(linhasInst), { muda: 'instalacoes', aberto: temCaixa(insts) });
+    tituloLista(u, ctx, M().tituloInstalacoes, 'instalacoes');
+    if (!insts.length) P().respostas(u, [M().nenhuma]);
+    insts.forEach(function (inst, i) { cartaoInstalacao(u, ctx, api, inst, i, postoCaixa); });
+    novaInstalacao(u, ctx, api, insts);
 
-    var linhasVtr = resumoViaturas(ctx, api, vtrs, insts.length);
-    P().cartao(u, api, ctx, 'viaturas', ctx.ehCia ? M().viaturasCompanhia : M().viaturasPelotao, linhasVtr, function (lugar) {
-      var tabela = P().tpl('viaturas');
-      var lista = tabela.querySelector('.nova-distribuicao-viaturas-lista');
-      tabela.querySelector('.nova-distribuicao-viaturas-cabecalho').classList.toggle('oculto', !vtrs.length);
-      if (!vtrs.length) P().respostas(lista, [M().nenhuma]);
-      vtrs.forEach(function (v, i) { linhaViatura(lista, ctx, api, v, i, vtrs.length, insts.length); });
-      lugar.appendChild(tabela);
-      var nova = P().tpl('nova-viatura');
-      nova.disabled = ctx.soLeitura;
-      nova.addEventListener('click', function () {
-        api.focarDepois('#nova-distribuicao-prefixo-' + ctx.lado + '-' + vtrs.length);
-        api.mudar(ctx.lado, function (x) { x.viaturas.push({ nome: '', cnh: null, efetivo: [null, null, null] }); });
-      });
-      lugar.appendChild(nova);
-    }, comFalta(linhasVtr), { muda: 'viaturas', aberto: temCaixa(vtrs) });
+    tituloLista(u, ctx, M().tituloViaturas, 'viaturas');
+    if (!vtrs.length) P().respostas(u, [M().nenhuma]);
+    vtrs.forEach(function (v, i) { cartaoViatura(u, ctx, api, v, i, vtrs.length, insts.length, postoCaixa); });
+    novaViatura(u, ctx, api, vtrs);
   }
 
   window.RosterWork.novaDistribuicaoPostos = {
     postos: postos,
+    /* o id do cartão de uma viatura (o pedido da Escala abre o dela) */
+    idCartao: idCartao,
     /* as viaturas ainda sem prefixo da unidade e da companhia, na chave dos digitados ('lado:viatura:i') */
     semPrefixo: function (resp, respCia) {
       return [['unidade', resp], ['companhia', respCia]].reduce(function (lista, par) {

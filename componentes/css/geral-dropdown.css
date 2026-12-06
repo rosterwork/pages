@@ -73,6 +73,26 @@
   color: var(--texto-suave);
 }
 
+/* o cabeçalho do menu de uma pessoa ou de um lugar, no alto, antes de um traço (.dropdown-divisor): o nome em destaque
+   e, embaixo, em cinza, onde ele está ("Efetivo da ABT-14935"); sem o detalhe, só o nome */
+.dropdown-cabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 8px 4px;
+}
+
+.dropdown-cabecalho-nome {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto-forte);
+}
+
+.dropdown-cabecalho-detalhe {
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
 /* versão do sistema no rodapé do menu do usuário: informação, não ação */
 .dropdown-versao {
   font-size: 11px;
@@ -151,7 +171,8 @@
     max-width: calc(100% - 16px);
   }
 
-  html[data-celular] .dropdown-menu .dropdown-item {
+  html[data-celular] .dropdown-menu .dropdown-item,
+  html[data-celular] .dropdown-cabecalho {
     white-space: normal;
   }
 }

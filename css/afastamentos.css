@@ -64,6 +64,14 @@
   color: var(--texto-forte);
   cursor: pointer;
   transition: background-color 0.15s ease;
+  position: relative;
+}
+
+/* a área do clique: 24px de altura em volta do centro, na largura do nome; o desenho continua com 20px */
+.afastamentos-mes-nome::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 12px) 0;
 }
 
 .afastamentos-mes:not(.afastamentos-mes--atual) .afastamentos-mes-nome:hover {
@@ -370,24 +378,6 @@
   margin-top: 8px;
 }
 
-/* início → fim no molde do horário, com os dois campos de data e os dias ao lado; sem lugar ao lado (a caixa 2 da
-   grade), os dias descem para a linha de baixo e a data nunca corta */
-.ficha-periodo-datas {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-
-.ficha-periodo-datas .horario-par {
-  min-width: 0;
-}
-
-.ficha-periodo-datas .campo-entrada {
-  flex: 0 1 112px;
-  width: 112px;
-  min-width: 104px;   /* cabe o dd/mm/aaaa inteiro */
-  text-align: center;
-}
-
 /* ---------- o painel do militar ---------- */
 .ficha-afastamento-campos {
   display: flex;
@@ -494,19 +484,5 @@
   /* a caixa do mês na folha: o título é o da folha */
   html[data-celular] .afastamentos-menu-titulo {
     display: none;
-  }
-
-  html[data-celular] .ficha-periodo-datas {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-
-  html[data-celular] .ficha-periodo-datas .horario-par {
-    flex: 1 1 100%;
-  }
-
-  html[data-celular] .ficha-periodo-datas .campo-entrada {
-    flex: 1 1 0;
-    width: auto;
   }
 }

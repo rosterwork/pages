@@ -55,7 +55,9 @@
        menu da linha fica, e a lista se refaz quando o de agora fecha
        mostrando o dia ou quando o menu da linha fecha (como na caixa
        da célula, onde a caixa 1 fica)
-     abertoEm(item)
+     aberto(), abertoEm(item)
+   Com ele aberto, a lista do painel não se refaz com a prévia que chega:
+   ela espera ele fechar (escalas-painel-editar.js › perguntaFechou).
    ============================================================ */
 (function () {
   'use strict';
@@ -157,6 +159,8 @@
        ela se refaz quando ele fechar; 'guardar' e 'largar': quem chama refaz */
     if (modo === 'guardar' || modo === 'largar') largarPendente();
     else if (modo !== 'desistir') refazerPendente();
+    /* a prévia que chegou com ele aberto (a lista esperou) */
+    ed().perguntaFechou();
   }
   function terminarVivo(modo) {
     var api = ed();
@@ -209,6 +213,7 @@
     abrir: abrir,
     fechar: fechar,
     trocar: trocar,
+    aberto: function () { return !!aberto; },
     abertoEm: function (item) { return !!aberto && aberto.item === item; }
   };
 })();

@@ -428,13 +428,6 @@
   background-color: var(--alerta-fundo);
 }
 
-/* posto fora da escala: a cor é o nível escolhido (sem aviso, amarelo ou vermelho) */
-.nova-distribuicao-estado--fora { color: var(--texto-suave); }
-
-.nova-distribuicao-estado--fora.nova-distribuicao-estado--alerta { color: var(--alerta); }
-
-.nova-distribuicao-estado--fora.nova-distribuicao-estado--erro { color: var(--erro); }
-
 .nova-distribuicao-legenda {
   display: flex;
   flex-wrap: wrap;
@@ -510,110 +503,80 @@
 /* ---- regras por militar ---- */
 .nova-distribuicao-militar-vazio { color: var(--texto-suave); }
 
-/* ---- lista de viaturas: Nº, prefixo, CNH alinhadas e as ações; as trocas e os erros embaixo ---- */
-.nova-distribuicao-viaturas,
-.nova-distribuicao-viaturas-lista {
+/* ---- o cartão do posto (bloco Postos): o botão do cabeçalho estica; as setas da ordem ficam fora dele, ao lado da
+   seta do cartão (a instalação guarda o lugar delas, para os números alinharem com os das viaturas) ---- */
+.nova-distribuicao-cartao-topo {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.nova-distribuicao-viaturas-cabecalho,
-.nova-distribuicao-viatura {
-  display: grid;
-  grid-template-columns: 32px 160px auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
 
+.nova-distribuicao-cartao-topo > .nova-distribuicao-cartao-cabecalho {
+  flex: 1;
+  min-width: 0;
+}
+
+.nova-distribuicao-cartao-setas {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.nova-distribuicao-cartao-setas--vazia { visibility: hidden; }
+
+/* aberto: o prefixo e a CNH lado a lado, com o rótulo em cima (como o Mínimo, o Ideal e o Máximo); os erros embaixo */
+.nova-distribuicao-posto-viatura,
+.nova-distribuicao-posto-erros,
+.nova-distribuicao-posto-mudancas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nova-distribuicao-posto-viatura-campos {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.nova-distribuicao-posto-prefixo { width: 160px; }
+
+/* ---- as mudanças com data do posto: a fechada numa nota (no cartão aberto, com o editar e a lixeira; no fechado,
+   sem eles) e a aberta na caixa, no lugar do resto do cartão ---- */
 .nova-distribuicao-viatura-acoes {
   display: inline-flex;
-  justify-self: end;
+  flex-shrink: 0;
   gap: 4px;
-}
-
-/* a instalação: o nome nas colunas do prefixo e da CNH */
-.nova-distribuicao-instalacao-nome {
-  grid-column: 2 / 4;
-  min-width: 0;
-  font-size: 14px;
-  color: var(--texto-forte);
-}
-
-.nova-distribuicao-viatura-extra {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  grid-column: 2 / -1;
-}
-
-/* as substituições da viatura: a linha fechada e a caixa aberta usam as colunas da viatura */
-.nova-distribuicao-viatura-substituicoes {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  grid-column: 1 / -1;
-}
-
-.nova-distribuicao-troca,
-.nova-distribuicao-troca-caixa {
-  display: grid;
-  grid-template-columns: 32px 160px auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-}
-
-.nova-distribuicao-troca {
-  font-size: 12px;
-  color: var(--texto-suave);
-}
-
-.nova-distribuicao-troca-icone {
-  justify-self: center;
-  color: var(--texto-suave);
 }
 
 .nova-distribuicao-troca-texto {
-  grid-column: 2 / 4;
+  flex: 1;
   min-width: 0;
+  color: var(--texto);
 }
 
-/* aberta: a caixa toma o lugar da viatura (a linha dela some e ela vira o título) */
-.nova-distribuicao-viatura--substituindo > :not(.nova-distribuicao-viatura-substituicoes) { display: none; }
-
-.nova-distribuicao-troca-caixa {
-  position: relative;
-  margin: 8px 0;
-}
-
-/* a linha em volta começa depois do Nº (32px da coluna + 8px do vão − 8px) e fica 8px para fora nos outros
-   lados, para os campos de dentro não saírem das colunas */
-.nova-distribuicao-troca-caixa::before {
-  content: '';
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  bottom: -8px;
-  left: 32px;
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--raio-medio);
-  pointer-events: none;
-}
-
-.nova-distribuicao-troca-caixa > .nova-distribuicao-linha-ordem { align-self: start; }
-
-.nova-distribuicao-troca-titulo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  grid-column: 2 / -1;
-  min-width: 0;
-}
-
-.nova-distribuicao-troca-viatura {
-  font-size: 14px;
+/* o prefixo da viatura que entra, em destaque na frase */
+.nova-distribuicao-troca-entra {
   font-weight: 600;
   color: var(--texto-forte);
+}
+
+/* aberta, no jeito da caixa ao lado da Escala: no alto, o que ela é e o X; embaixo, as perguntas, cada uma com o traço
+   em cima e o rótulo; as frases de erro no fim */
+.nova-distribuicao-troca-caixa {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nova-distribuicao-troca-cabeca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nova-distribuicao-troca-titulo {
+  flex: 1;
+  min-width: 0;
 }
 
 .nova-distribuicao-troca-tipo {
@@ -624,25 +587,32 @@
   color: var(--texto-suave);
 }
 
-.nova-distribuicao-troca-na-coluna-prefixo { grid-column: 2; }
+.nova-distribuicao-troca-pergunta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borda);
+}
 
-.nova-distribuicao-troca-data { width: 160px; }
+.nova-distribuicao-troca-pergunta > .rotulo-secao {
+  color: var(--texto-suave);
+}
+
+/* o prefixo e a CNH lado a lado, com o rótulo em cima */
+.nova-distribuicao-troca-campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.nova-distribuicao-troca-prefixo { width: 160px; }
 
 .nova-distribuicao-troca-erros {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  grid-column: 2 / -1;
-}
-
-.nova-distribuicao-troca-ajuda { grid-column: 2 / -1; }
-
-/* Cancelar e Concluir no pé, à direita (brancos: gravar no banco é o Salvar do rodapé) */
-.nova-distribuicao-troca-botoes {
-  display: flex;
-  gap: 8px;
-  grid-column: 2 / -1;
-  justify-self: end;
 }
 
 /* título de cada unidade nas opções do Oficial de Área */
@@ -841,83 +811,25 @@
     flex-wrap: wrap;
   }
 
-  /* as viaturas: Nº, prefixo e CNH em cima (a CNH desce, se não couber); as ações embaixo, à direita */
-  html[data-celular] .nova-distribuicao-viaturas-cabecalho {
+  /* o cartão do posto: os números já descem para baixo do nome, então a instalação não guarda o lugar das setas */
+  html[data-celular] .nova-distribuicao-cartao-setas--vazia {
     display: none;
   }
 
-  html[data-celular] .nova-distribuicao-viatura {
-    display: flex;
+  /* aberto: o prefixo estica e a CNH desce, se não couber */
+  html[data-celular] .nova-distribuicao-posto-viatura-campos {
     flex-wrap: wrap;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--borda);
   }
 
-  html[data-celular] .nova-distribuicao-prefixo {
-    flex: 1 1 96px;
+  html[data-celular] .nova-distribuicao-posto-prefixo {
+    flex: 1 1 160px;
     width: auto;
-    min-width: 96px;
   }
 
-  html[data-celular] .nova-distribuicao-viatura-acoes {
-    flex-basis: 100%;
-    justify-content: flex-end;
-  }
-
-  html[data-celular] .nova-distribuicao-instalacao-nome {
-    flex: 1 1 0;
-  }
-
-  html[data-celular] .nova-distribuicao-instalacao > .nova-distribuicao-viatura-acoes,
-  html[data-celular] .nova-distribuicao-troca > .nova-distribuicao-viatura-acoes {
-    flex-basis: auto;
-  }
-
-  html[data-celular] .nova-distribuicao-viatura-extra,
-  html[data-celular] .nova-distribuicao-viatura-substituicoes {
-    flex-basis: 100%;
-  }
-
-  /* a mudança fechada: o ícone, a frase e as ações numa linha */
-  html[data-celular] .nova-distribuicao-troca {
-    grid-template-columns: 24px minmax(0, 1fr) auto;
-  }
-
-  html[data-celular] .nova-distribuicao-troca-texto {
-    grid-column: 2;
-  }
-
-  /* a mudança aberta: uma pergunta embaixo da outra, cada rótulo em cima do campo dele */
-  html[data-celular] .nova-distribuicao-troca-caixa {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    margin: 8px;
-  }
-
-  html[data-celular] .nova-distribuicao-troca-caixa::before {
-    left: -8px;
-  }
-
-  html[data-celular] .nova-distribuicao-troca-caixa > .nova-distribuicao-linha-ordem {
-    display: none;
-  }
-
-  html[data-celular] .nova-distribuicao-troca-caixa > .rotulo-secao.nova-distribuicao-troca-so-substituicao.nova-distribuicao-troca-na-coluna-prefixo { order: 1; }
-  html[data-celular] .nova-distribuicao-troca-prefixo { order: 2; }
-  html[data-celular] .nova-distribuicao-troca-caixa > .rotulo-secao.nova-distribuicao-troca-so-substituicao:not(.nova-distribuicao-troca-na-coluna-prefixo) { order: 3; }
-  html[data-celular] .nova-distribuicao-troca-cnh { order: 4; align-self: flex-start; }
-  html[data-celular] .nova-distribuicao-troca-caixa > .rotulo-secao.nova-distribuicao-troca-com-fim.nova-distribuicao-troca-na-coluna-prefixo,
-  html[data-celular] .nova-distribuicao-troca-rotulo-desde { order: 5; }
-  html[data-celular] .nova-distribuicao-troca-inicio { order: 6; }
-  html[data-celular] .nova-distribuicao-troca-caixa > .rotulo-secao.nova-distribuicao-troca-com-fim:not(.nova-distribuicao-troca-na-coluna-prefixo) { order: 7; }
-  html[data-celular] .nova-distribuicao-troca-fim { order: 8; }
-  html[data-celular] .nova-distribuicao-troca-erros { order: 9; }
-  html[data-celular] .nova-distribuicao-troca-ajuda { order: 10; }
-  html[data-celular] .nova-distribuicao-troca-botoes { order: 11; justify-content: flex-end; }
-
-  html[data-celular] .nova-distribuicao-troca-data {
-    width: 100%;
+  /* a mudança aberta: o prefixo na largura que sobra ao lado da CNH */
+  html[data-celular] .nova-distribuicao-troca-prefixo {
+    flex: 1 1 160px;
+    width: auto;
   }
 
   /* as regras e as opções: o rótulo em cima; embaixo, o campo e os botões */

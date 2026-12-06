@@ -43,6 +43,14 @@
   margin-left: auto;
   color: var(--texto-fraco);
   flex-shrink: 0;
+  position: relative;
+}
+
+/* a área do clique: um quadrado de 24px em volta do centro; o desenho continua com 12px */
+.filtro-ao-lado-abrir::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 12px);
 }
 
 .filtro-ao-lado--aberto > .filtro-ao-lado-linha {

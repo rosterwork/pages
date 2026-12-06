@@ -155,16 +155,13 @@
     return bloco.querySelector('.nova-distribuicao-unidade-corpo');
   }
 
-  /* as linhas da resposta: textos, ou { texto, falta, dica, numero } (numero = o "1º" em negrito na frente) */
+  /* as linhas da resposta: textos, ou { texto, falta, dica } */
   function respostas(lugar, linhas) {
     lugar.textContent = '';
     linhas.forEach(function (l) {
       var item = typeof l === 'string' ? { texto: l } : l;
-      var p = tpl(item.numero ? 'resposta-numerada' : 'resposta-linha');
-      if (item.numero) {
-        p.querySelector('.nova-distribuicao-linha-ordem').textContent = item.numero;
-        p.querySelector('.nova-distribuicao-resposta-texto').textContent = item.texto;
-      } else p.textContent = item.texto;
+      var p = tpl('resposta-linha');
+      p.textContent = item.texto;
       if (item.falta) p.classList.add('nova-distribuicao-resposta-linha--falta');
       lugar.appendChild(p);
     });

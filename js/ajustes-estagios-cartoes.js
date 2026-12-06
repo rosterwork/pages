@@ -163,7 +163,7 @@
     menu.id = 'estagios-militar-menu';
     inp.setAttribute('aria-controls', menu.id);
     var combo = RW.comboMilitar.criar(inp, menu, {
-      textos: { selecione: msg().militarPlaceholder, filtroVazio: msg().militarNinguem, semNinguem: msg().militarNinguem },
+      textos: { filtroVazio: msg().militarNinguem, semNinguem: msg().militarNinguem },
       atual: function () { return null; },
       ignorar: function () { return e.militares; },
       aoEscolher: function (m) { ctx.api.mudar(function (x) { x.militares.push(m.cpf); }); }

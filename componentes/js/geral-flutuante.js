@@ -2,11 +2,12 @@
    FLUTUANTE — posicionamento de painéis flutuantes (compartilhado)
    Coloca um painel ancorado num gatilho: abre no lado com mais espaço
    (flip), desliza para caber (shift), respeita o limite (o modal que
-   contém o gatilho, ou a janela) e — opcionalmente — limita a altura
-   ao espaço (o conteúdo rola por dentro). Mantém a posição ao rolar/
-   redimensionar, quando o painel ou o gatilho mudam de tamanho e
-   quando o gatilho muda de lugar (o conteúdo que chega acima dele),
-   e avisa (aoSair) se o gatilho sair da tela ou da página.
+   contém o gatilho, ou a janela até o rodapé de salvar à mostra) e
+   — opcionalmente — limita a altura ao espaço (o conteúdo rola por
+   dentro). Mantém a posição ao rolar/redimensionar, quando o painel
+   ou o gatilho mudam de tamanho, quando o gatilho muda de lugar (o
+   conteúdo que chega acima dele) e quando o rodapé de salvar aparece
+   ou some, e avisa (aoSair) se o gatilho sair da tela ou da página.
 
    Usado por geral-dropdown.js, geral-calendario.js e
    geral-caixa-flutuante.js. Cada componente cuida do próprio
@@ -24,7 +25,7 @@
    - 'sobre': por cima do gatilho, com o centro no dele;
    - 'ponto': o canto no opcoes.ponto ({ dx, dy } a partir do canto
      do gatilho), virando para o outro lado sem espaço.
-   Fora o 'baixo', o painel cabe inteiro na janela (desliza para
+   Fora o 'baixo', o painel cabe inteiro no limite (desliza para
    dentro) e marca .flutuante--esquerda quando abre à esquerda.
    No 'baixo', o painel com data-flutuante-medida (um seletor) toma a
    largura e a esquerda da peça de cima do gatilho que casa com ele
@@ -44,14 +45,17 @@
     if (el.style.getPropertyValue(nome) !== valor) el.style.setProperty(nome, valor);
   }
 
-  /* o lugar do gatilho (e o da peça que alinha, no lado 'direita') numa linha só, para comparar de um quadro ao outro */
+  /* o lugar do gatilho (e o da peça que alinha, no lado 'direita') e o fim do limite (o rodapé de salvar que aparece ou
+     some) numa linha só, para comparar de um quadro ao outro */
   function lugarDe(gatilho, opcoes) {
     var r = gatilho.getBoundingClientRect();
     var a = opcoes.alinhar ? opcoes.alinhar.getBoundingClientRect() : r;
-    return [r.top, r.left, r.width, r.height, a.top, a.left].map(Math.round).join(',');
+    return [r.top, r.left, r.width, r.height, a.top, a.left, obterLimite(gatilho).bottom].map(Math.round).join(',');
   }
 
-  /* limite onde o painel pode aparecer: o modal que contém o gatilho, ou a janela */
+  /* limite onde o painel pode aparecer: o modal que contém o gatilho, ou a janela até o alto do rodapé de salvar à
+     mostra (o largo ou o do painel) que fica abaixo do gatilho: nada abre por baixo nem por cima dele. O que abre de
+     dentro do próprio rodapé (o alto dele fica acima do gatilho) usa a janela inteira */
   function obterLimite(gatilho) {
     var modal = gatilho.closest('.modal');
     if (modal) {
@@ -59,7 +63,15 @@
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
     }
     var doc = document.documentElement;
-    return { top: 0, bottom: doc.clientHeight, left: 0, right: doc.clientWidth };
+    var lim = { top: 0, bottom: doc.clientHeight, left: 0, right: doc.clientWidth };
+    var alto = gatilho.getBoundingClientRect().top;
+    var rodapes = document.querySelectorAll('.rodape--largo, .conteudo > .painel-rodape');
+    for (var i = 0; i < rodapes.length; i++) {
+      if (!rodapes[i].getClientRects().length) continue;   /* oculto: não ocupa lugar */
+      var topo = rodapes[i].getBoundingClientRect().top;
+      if (topo > alto && topo < lim.bottom) lim.bottom = topo;
+    }
+    return lim;
   }
 
   /* ao lado, por cima ou num ponto (ver o alto do arquivo) */
