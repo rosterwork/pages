@@ -323,11 +323,19 @@
       vale.appendChild(item);
     });
 
-    /* o dia já marcado: o Remover tira a marca das unidades do "Vale para" */
+    /* o dia já marcado: o Remover tira a marca das unidades do "Vale para", com a confirmação */
     var remover = f.querySelector('.ajustes-exp-remover');
     if (marcado) {
       remover.classList.remove('oculto');
-      remover.addEventListener('click', function () { if (v.unidades.length) enviarDia(k, 'remover', remover); });
+      remover.addEventListener('click', function () {
+        if (!v.unidades.length) return;
+        var nomes = dados.unidades.filter(function (x) { return v.unidades.indexOf(x.id) >= 0; }).map(function (x) { return x.nome; });
+        RW.confirmar({
+          tipo: 'aviso', mensagem: msg().removerDia(d.nome || msg().motivos[d.motivo], RW.data.isoParaBR(k), nomes),
+          textoConfirmar: RW.mensagens.botoes.remover, textoCancelar: RW.mensagens.botoes.cancelar, confirmarPerigo: true,
+          aoConfirmar: function () { enviarDia(k, 'remover', remover); }
+        });
+      });
     }
     corpo.appendChild(f);
     atualizar();

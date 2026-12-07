@@ -181,12 +181,9 @@
     inAssunto.value = rec.assunto || '';
     inMensagem.value = rec.mensagem || '';
 
-    var trilho = no.querySelector('#programador-det-status');
-    var abasStatus = trilho.querySelectorAll('.aba');
-    abasStatus.forEach(function (b) {
-      b.classList.toggle('aba--ativa', b.getAttribute('data-status') === rec.status);
-      b.addEventListener('click', function () { mudarStatus(rec.id, b.getAttribute('data-status')); });
-    });
+    var situacao = no.querySelector('#programador-det-status');
+    RosterWork.campos.mostrarSelecao(situacao, rec.status);
+    RosterWork.campos.ligarSelecao(situacao, function (valor) { mudarStatus(rec.id, valor, situacao); });
 
     montarContexto(no, rec);
     montarBugLigado(no, rec);   /* a seção ainda no molde, antes de ir para a tela */
@@ -285,22 +282,26 @@
     });
   }
 
-  function mudarStatus(id, status) {
+  /* a situação salva na escolha; se não salvar, o campo volta para a gravada */
+  function mudarStatus(id, status, campo) {
+    function mostrarGravada() {
+      var rec = recadoPorId(id);
+      if (rec) RosterWork.campos.mostrarSelecao(campo, rec.status);
+    }
     RosterWork.rpc('recado_status', { p_id: id, p_status: status }).then(function (r) {
       if (r && r.success) {
         var rec = recadoPorId(id);
         if (rec) rec.status = status;
-        var trilho = raiz.querySelector('#programador-det-status');
-        if (trilho) trilho.querySelectorAll('.aba').forEach(function (b) {
-          b.classList.toggle('aba--ativa', b.getAttribute('data-status') === status);
-        });
+        mostrarGravada();
         renderLista();
         atualizarSubtitulo();
         if (RosterWork.recadosSelo) RosterWork.recadosSelo.atualizar();
-      } else if (RosterWork.avisar) {
-        RosterWork.avisar({ tipo: 'erro', mensagem: (r && r.error) || M().falhaSalvar });
+      } else {
+        mostrarGravada();
+        if (RosterWork.avisar) RosterWork.avisar({ tipo: 'erro', mensagem: (r && r.error) || M().falhaSalvar });
       }
     }).catch(function () {
+      mostrarGravada();
       if (RosterWork.avisar) RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.mensagens.geral.semConexao });
     });
   }

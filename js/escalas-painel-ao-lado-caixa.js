@@ -36,6 +36,14 @@
   function A() { return RW.escalasCelulaAcoes; }
   function AL() { return RW.escalasPainelAoLado; }
 
+  /* a caixa mudou um rascunho que não é o do Dia: o da extra, o dos afastamentos ou o das guarnições (o clique fora só
+     fecha) */
+  function mudou(a) {
+    if (a.acao === 'extra') return !!RW.escalasCelulaExtra && RW.escalasCelulaExtra.mudou(a);
+    if (a.acao === 'afastamento') return !!RW.afastamentosRascunho && RW.afastamentosRascunho.caixaMudou();
+    return !!RW.escalasPainelCiclo && RW.escalasPainelCiclo.perguntaMudou();
+  }
+
   /* o que a grade usa da caixa dela, no menu ao lado do painel. c = o contexto da ação (o mesmo da célula) */
   function caixaDe(c) {
     var host = null, item = null, fechada = false;
@@ -56,8 +64,7 @@
             A().fechar(c.a, modo);
           },
           podeFechar: function (alvo) { return A().podeFechar(c, alvo); },
-          /* o erro de uma pergunta do Adicionar afastamento segura também o X e o Esc (como na grade) */
-          podeDesistir: function (alvo) { return c.a.acao !== 'afastamento' || A().podeFechar(c, alvo); }
+          mudou: function () { return mudou(c.a); }
         });
         if (!abriu) { fechada = true; A().fechar(c.a); return; }
         host = nova;

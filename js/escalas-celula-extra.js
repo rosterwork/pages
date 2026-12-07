@@ -7,11 +7,13 @@
      extrajornada, Pôr outro no lugar dele, Remover da extrajornada
      neste dia, Abrir na Extrajornada (os Ajustes do mês, com o painel
      daquele dia aberto) e Abrir o painel do dia (na aba Extrajornada).
-     O Mudar a extrajornada do menu do nome abre a mesma caixa.
+   - O Editar a extrajornada do menu de quem está de extra no dia, na
+     célula e no painel (escalas-painel-linha-menu.js): os quatro
+     primeiros itens dessa caixa, ao lado do menu dele.
    - A caixa do pelotão (escalas-celula-editar-acoes.js) ganha o
      Adicionar extra neste dia: na caixa 2, o campo de militar (os
      grupos do painel do dia da Extrajornada) e, escolhido o nome, a
-     barra dele embaixo, vazia; o clique no horário põe a extra.
+     lista de horários embaixo; a escolha do horário põe a extra.
    O mês é lido no clique, só da cópia guardada (no pelotão, junto com
    o dia; escalas-painel-extra.js › carregar, que lê de novo quando um
    dia dele fica pronto): a caixa do pelotão espera por ele só na
@@ -26,13 +28,13 @@
   'use strict';
 
   var RW = window.RosterWork = window.RosterWork || {};
-  /* o Adicionar extra neste dia aberto: { c (o contexto da caixa do pelotão), a (a caixa dele), uid, k, escolhido, barra } */
+  /* o horário aberto na caixa 2 do menu do nome ou do Adicionar extra neste dia: { c (o contexto da caixa), a (a caixa),
+     lugar (o do horário), horario ({ el, refazer }) e, no Adicionar, uid, k e escolhido }. Os passos do Desfazer de quando
+     a caixa 2 abriu ficam na caixa (a.passoExtra) */
   var nova = null;
 
   function X() { return RW.escalasPainelExtra; }
   function C() { return RW.extrajornadaCelula; }
-  function L() { return RW.mensagens.escala.linha; }
-  function diaMes(k) { return k.slice(8, 10) + '/' + k.slice(5, 7); }
   /* o texto à vista do item (o título da folha do celular) */
   function textoDo(botao) { var s = botao.querySelector('span'); return s ? s.textContent.trim() : ''; }
 
@@ -103,24 +105,49 @@
     if (S && S.pendente()) E.fechar(); else E.largar();
     E.painelNoDia(d);   // com o painel aberto, ele vai junto para o dia
     var nome = [linha.querySelector('.linha-escalado-grad').textContent, linha.querySelector('.linha-escalado-nome').textContent].join(' ').trim();
-    C().abrirNome('escala', d.unidadeId, d.iso, cpf, L().noDia(nome, diaMes(d.iso)), preparar(d));
+    C().abrirNome('escala', d.unidadeId, d.iso, cpf, nome, preparar(d));
     return true;
   }
 
-  /* a linha da extra dele na célula do dia, à vista, ou null */
-  function linhaDaExtra(d, cpf) {
-    var cel = d && celula(d.unidadeId, d.iso);
-    var linha = cel && cel.querySelector('.linha-escalado[data-situacao="extra"][data-cpf="' + cpf + '"]');
-    return linha && linha.getClientRects().length ? linha : null;
+  /* os itens do Editar a extrajornada que valem para ele no dia ({ 'extra-horario': true, ... }), no menu do nome: com o
+     mês lido, o que se faz com a extra dele; sem ele, todos, pelo que ficou guardado do mês; nada quando a extra não se
+     mexe ali ou nada se sabe do mês */
+  function itens(d, cpf) {
+    var r = {};
+    if (!d || !seMexe(d)) return r;
+    var vale = X().lido(d.iso) ? C().vale(d.unidadeId, d.iso, cpf) : { horario: true, outro: true, unidade: true, remover: true };
+    Object.keys(vale).forEach(function (qual) { r['extra-' + qual] = vale[qual]; });
+    return r;
   }
 
-  /* o Mudar a extrajornada do menu do nome (escalas-celula-editar-acoes.js): a caixa da extra dele, a mesma do clique na
-     linha dela. podeAbrir diz antes (o sinal do item: a seta ou o ícone do painel); abrirDe abre (false: o painel do dia,
-     na aba Extrajornada) */
-  function podeAbrir(d, cpf) { return !!d && daCompanhia(d.unidadeId) && !!linhaDaExtra(d, cpf); }
-  function abrirDe(d, cpf) {
-    var linha = podeAbrir(d, cpf) ? linhaDaExtra(d, cpf) : null;
-    return !!linha && clique(linha.closest('.escala-mes-celula'), linha);
+  /* um desses itens (escalas-celula-editar-acoes.js, na célula e no menu da linha do painel): os três primeiros abrem na
+     caixa 2; o Remover sai na hora */
+  function fazer(qual, botao, c) {
+    comMes(botao, c, function () {
+      var a = c.a, uid = +a.unidadeId, k = a.iso, cpf = a.cpf, el = null;
+      if (!C().vale(uid, k, cpf)[qual]) { c.fecharTudo(); return; }
+      if (qual === 'remover') { c.fecharTudo(); C().tirar(uid, k, cpf); return; }
+      if (qual === 'outro') el = C().campo(uid, k, function (x) { c.fecharTudo(); C().trocarPor(uid, k, cpf, x.cpf); });
+      else if (qual === 'unidade') el = C().caixaUnidade(uid, function (outra) { c.fecharTudo(); C().levarPara(outra, k, cpf); });
+      else {
+        var h = C().montarHorario(cpf, uid, k);
+        if (!h) return;
+        el = h.el;
+        nova = { c: c, a: a, lugar: el, horario: h };
+        a.passoExtra = RW.extrajornadaGrade.passos();
+      }
+      a.caixa.segunda(botao, el, textoDo(botao));
+    });
+  }
+
+  /* a caixa 2 da extra mudou o rascunho? E ela termina; desistida (o X e o Esc), sai o que
+     mudou nela */
+  function mudou(a) { return a.passoExtra != null && RW.extrajornadaGrade.passos() > a.passoExtra; }
+  function terminar(a, desistir) {
+    var passo = a.passoExtra;
+    a.passoExtra = null;
+    nova = null;
+    if (desistir) RW.extrajornadaGrade.voltarAoPasso(passo);
   }
 
   /* o item Adicionar extra neste dia da caixa do pelotão: já vem certo, pelo que se sabe do mês (na 1ª vez no mês, a
@@ -133,10 +160,10 @@
     preparar(d).then(function (pode) { item.classList.toggle('oculto', !pode); });
   }
 
-  /* Adicionar extra neste dia: o mês ainda vindo, passando de 0,2 s a caixa 2 abre com as faixas até o campo de militar
-     chegar (elas ficam o mínimo na tela); se a extra não se mexe mais ali (o mês reaberto, a leitura que falhou), o painel
-     do dia na aba Extrajornada, que diz por quê */
-  function adicionar(botao, c) {
+  /* o item que precisa do mês: ele ainda vindo, passando de 0,2 s a caixa 2 abre com as faixas até o conteúdo chegar (elas
+     ficam o mínimo na tela); se a extra não se mexe mais ali (o mês reaberto, a leitura que falhou), o painel do dia na
+     aba Extrajornada, que diz por quê */
+  function comMes(botao, c, abrir) {
     var a = c.a;
     if (!a) return;
     a.acao = 'extra';
@@ -154,36 +181,44 @@
       function seguir() {
         if (!vale()) return;
         if (!pode) { c.fecharTudo('guardar'); c.abrirPainel(null, { secao: 'extra' }); return; }
-        abrirCampo(botao, c);
+        abrir();
       }
       var falta = formaEm != null && RW.etapas ? RW.etapas.faltaCaixa(formaEm) : 0;
       if (falta > 0) setTimeout(seguir, falta); else seguir();
     });
   }
 
-  /* na caixa 2 da caixa do pelotão, o campo de militar e, escolhido o nome, a barra dele */
+  /* Adicionar extra neste dia */
+  function adicionar(botao, c) { comMes(botao, c, function () { abrirCampo(botao, c); }); }
+
+  /* na caixa 2 da caixa do pelotão, o campo de militar e, escolhido o nome, a lista de horários dele */
   function abrirCampo(botao, c) {
     var a = c.a, el = RW.tpl('tpl-escala-celula-extra');
     if (!el) return;
-    var n = { c: c, a: a, uid: +a.unidadeId, k: a.iso, escolhido: null, barra: el.querySelector('.escala-celula-extra-barra') };
+    var n = { c: c, a: a, uid: +a.unidadeId, k: a.iso, escolhido: null, lugar: el.querySelector('.escala-celula-extra-horario'),
+      horario: null };
     nova = n;
+    a.passoExtra = RW.extrajornadaGrade.passos();
     el.querySelector('.escala-celula-extra-campo').appendChild(C().campo(n.uid, n.k,
-      function (x) { n.escolhido = x; desenharNova(); },
+      function (x) { n.escolhido = x; n.horario = null; desenharNova(); },
       function () { return n.escolhido; }));
     a.caixa.segunda(botao, el, textoDo(botao));
   }
 
-  /* a barra do escolhido, de novo a cada mudança do rascunho (enquanto a caixa 2 dele está aberta) */
+  /* o horário, que se acerta a cada mudança do rascunho (enquanto a caixa 2 dele está aberta) */
   function desenharNova() {
     var n = nova;
     if (!n) return;
-    if (n.c.a !== n.a || n.a.acao !== 'extra' || !n.barra.isConnected) { nova = null; return; }
-    n.barra.textContent = '';
-    var h = n.escolhido ? C().montarHorario(n.escolhido.cpf, n.uid, n.k) : null;
-    if (h) n.barra.appendChild(h);
+    if (n.c.a !== n.a || n.a.acao !== 'extra' || !n.lugar.isConnected) { nova = null; return; }
+    if (n.horario) { n.horario.refazer(); return; }
+    n.lugar.textContent = '';
+    n.horario = n.escolhido ? C().montarHorario(n.escolhido.cpf, n.uid, n.k, { titulo: true }) : null;
+    if (n.horario) n.lugar.appendChild(n.horario.el);
   }
   C().aoRedesenhar(desenharNova);
 
   RW.escalasCelulaExtra = { clique: clique, prepararItem: prepararItem, adicionar: adicionar, adiantar: adiantar, falta: falta,
-    podeAbrir: podeAbrir, abrirDe: abrirDe };
+    itens: itens, fazer: fazer, mudou: mudou, terminar: terminar,
+    /* o mês do dia ainda não foi lido, e a extra dele talvez se mexa (o menu da linha do painel lê e se refaz) */
+    semMes: function (d) { return !!d && temItem() && daCompanhia(d.unidadeId) && !X().lido(d.iso) && seMexe(d) !== false; } };
 })();

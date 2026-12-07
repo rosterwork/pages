@@ -165,20 +165,20 @@
     var mensagem = raiz.querySelector('#aviso-mensagem');
     var salvar = rodape ? rodape.querySelector('#aviso-salvar') : null;
     var cancelar = rodape ? rodape.querySelector('#aviso-cancelar') : null;
-    var trilho = raiz.querySelector('#aviso-alcance');
+    var paraQuem = raiz.querySelector('#aviso-alcance');
 
     mostrarDestino(raiz);
     montarUnidades(raiz);
     montarMilitares(raiz);
 
-    if (trilho && RW.abas) {
-      RW.abas.ligar(trilho, function (aba) {
-        alcance = aba.getAttribute('data-valor') || 'unidades';
-        mostrarDestino(raiz);
-        sujo = true;
-        validar(raiz);
-      });
-    }
+    RW.campos.mostrarSelecao(paraQuem, alcance);
+    RW.campos.ligarSelecao(paraQuem, function (valor) {
+      alcance = valor;
+      RW.campos.mostrarSelecao(paraQuem, alcance);
+      mostrarDestino(raiz);
+      sujo = true;
+      validar(raiz);
+    });
     if (titulo) titulo.addEventListener('input', function () { validar(raiz); });
     if (mensagem) mensagem.addEventListener('input', function () { validar(raiz); });
     if (titulo) titulo.focus();
@@ -225,6 +225,7 @@
       tipo: 'aviso', mensagem: msg().confirmarRemoverAviso,
       textoConfirmar: RW.mensagens.botoes.remover,
       textoCancelar: RW.mensagens.botoes.cancelar,
+      confirmarPerigo: true,
       aoConfirmar: function () {
         RW.apiFetch('/rest/v1/rpc/fn_avisos_desativar', { metodo: 'POST', corpo: { p_aviso_id: avisoId } })
           .then(function (resp) { return resp.ok ? resp.json() : { _falha: 'servidor' }; })

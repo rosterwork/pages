@@ -2,15 +2,16 @@
    EXTRAJORNADA — painel do dia
    A cobertura do dia (as horas em cima e as barras sem extra e com
    extra, com o gráfico da grade) e a lista do dia em grupos (cada
-   militar: a preferência, o nome, os selos e as cotas, que abrem os
-   outros dias, e embaixo a barra de horário; quem não pode, com o
-   motivo).
+   militar: a preferência, o nome, os selos, o horário da extra e as
+   cotas, que abrem os outros dias; quem não pode, com o motivo).
    Padrão de blocos: caixas (.grupo-caixa) e frases, sem linhas.
    Vale na Distribuição, nos Ajustes e na aba Extrajornada do painel
-   do dia da Escala. No fim, a caixa da extra na célula do calendário
-   (o menu, a barra e o campo de militar na caixa 2).
-   Montagem: js/extrajornada-dia.js, js/extrajornada-dia-outros.js e
-   js/extrajornada-celula.js
+   do dia da Escala. No fim, a caixa da extra (o menu e, na caixa 2, o
+   horário e o campo de militar). A linha de um dia de extra
+   (.extrajornada-outro) vale também na lista dos voluntários e na
+   caixa do horário.
+   Montagem: js/extrajornada-dia.js, js/extrajornada-dia-linha.js,
+   js/extrajornada-dia-outros.js e js/extrajornada-celula.js
    ============================================================ */
 
 
@@ -43,10 +44,11 @@
   flex-direction: column;
 }
 
-/* um militar: a preferência, o nome e as cotas; embaixo, na largura toda, a barra de horário */
+/* um militar: a preferência, o nome, o horário da extra dele no dia, as cotas e, na ponta, o lápis de quem tem extra no
+   dia (o lugar dele fica guardado em todas as linhas, e as cotas ficam uma embaixo da outra) */
 .extrajornada-painel-militar {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) 72px;
+  grid-template-columns: 8px minmax(0, 1fr) auto 72px 22px;
   align-items: center;
   column-gap: 8px;
   min-height: 32px;
@@ -95,7 +97,7 @@
 
 /* as cotas abrem os outros dias do militar (na linha do nome, à direita) */
 .extrajornada-painel-militar > .extrajornada-painel-cotas {
-  grid-column: 3;
+  grid-column: 4;
   grid-row: 1;
 }
 .extrajornada-painel-cotas {
@@ -135,69 +137,142 @@
   color: var(--erro);
 }
 
-/* a barra de horário embaixo do nome, na largura toda (cada horário de 6 h vale 1 cota); na barra escolhida, o seletor
-   de horas embaixo dela */
-.extrajornada-painel-militar > .extrajornada-painel-marcas {
-  grid-column: 2 / -1;
-}
-.extrajornada-regua {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-/* aberto embaixo do nome: o aviso de cota e os horários dos outros dias (o risco das horas sem extra num cinza que
-   aparece nesse fundo) */
+/* aberto embaixo do nome: o aviso de cota e os outros dias dele */
 .extrajornada-painel-outros {
-  --regua-vazia: var(--borda-forte);
   grid-column: 2 / -1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
   margin-top: 4px;
-  padding: 8px;
+  padding: 4px;
   border-radius: var(--raio-pequeno);
   background-color: var(--fundo-medio);
 }
 
-/* um outro dia do militar: o dia (e o aviso embaixo dele) e, embaixo, a barra de horário */
-.extrajornada-painel-outro {
+/* um dia de extra do militar, nas listas dos dias dele: a linha que o clique abre (a data, o pelotão e, à direita, o
+   horário e a setinha) e, embaixo, o aviso do dia */
+.extrajornada-outro {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  min-height: 24px;
+  border-radius: var(--raio-pequeno);
+}
+.extrajornada-outro-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--raio-pequeno);
+  background: none;
+  font-family: inherit;
+  font-size: var(--fonte-padrao);
+  text-align: left;
+  color: var(--texto-forte);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.extrajornada-outro-linha:hover:not(:disabled) { background-color: var(--fundo-medio); }
+.extrajornada-outro-dia { white-space: nowrap; }
+.extrajornada-outro-unidade {
+  flex: 1;
+  min-width: 0;
   font-size: 12px;
   color: var(--texto-suave);
 }
-.extrajornada-painel-outro-texto {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.extrajornada-outro-hora {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
-.extrajornada-painel-outro-aviso {
+.extrajornada-outro-seta {
+  flex-shrink: 0;
+  color: var(--texto-suave);
+}
+.extrajornada-outro-aviso {
+  padding: 0 8px 4px;
   font-size: 11px;
   color: var(--texto-fraco);
 }
-.extrajornada-painel-outro-aviso--erro {
-  color: var(--erro);
-}
-.extrajornada-painel-outro-aviso--alerta {
-  color: var(--alerta);
-}
-/* o dia de mais de 7 dias atrás: a faixa em cinza, sem clique */
-.extrajornada-painel-outro--antigo .regua-barra-hora--faixa {
-  --regua-cor: var(--texto-debil);
-}
-/* a extra salva que ficou sem horário: o dia em cinza até o Salvar (como na lista dos voluntários) */
-.extrajornada-painel-outro--sai .extrajornada-painel-outro-dia {
-  color: var(--texto-debil);
+.extrajornada-outro-aviso--erro { color: var(--erro); }
+.extrajornada-outro-aviso--alerta { color: var(--alerta); }
+.extrajornada-outro > .extrajornada-inicio { padding: 0 8px 4px; }
+
+/* sem clique (o dia que não muda mais): a setinha some, e o lugar dela fica */
+.extrajornada-outro-linha:disabled { cursor: default; }
+.extrajornada-outro-linha:disabled .extrajornada-outro-seta { visibility: hidden; }
+
+/* em cinza: o dia de mais de 7 dias atrás e a extra salva que ficou sem horário, até o Salvar */
+.extrajornada-outro--antigo .extrajornada-outro-linha,
+.extrajornada-outro--antigo .extrajornada-outro-unidade,
+.extrajornada-outro--sai .extrajornada-outro-linha,
+.extrajornada-outro--sai .extrajornada-outro-unidade { color: var(--texto-debil); }
+
+/* dentro de uma área cinza (embaixo da linha do painel e do nome da lista dos voluntários): o cinza do mouse num tom que
+   aparece nesse fundo */
+.extrajornada-painel-outros .extrajornada-outro-linha:hover:not(:disabled),
+.extrajornada-esq-aberto .extrajornada-outro-linha:hover:not(:disabled) { background-color: var(--fundo-superficie); }
+
+/* na caixa do horário, o dia abre embaixo: a setinha para baixo (aberto, para cima) e a linha aberta num bloco cinza com
+   a lista de horários e o Remover */
+.extrajornada-caixa-outros .extrajornada-outro-seta { transform: rotate(90deg); }
+.extrajornada-outro--aberto .extrajornada-outro-seta { transform: rotate(-90deg); }
+.extrajornada-outro--aberto { background-color: var(--fundo-medio); }
+.extrajornada-outro-aberto {
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px 4px;
 }
 
-/* quem casa com a busca do painel (o risco das horas sem extra num cinza que aparece nesse fundo) */
+/* o Remover, à direita */
+.extrajornada-outro-remover {
+  align-self: flex-end;
+  margin: 4px 8px;
+}
+
+/* o horário da extra dele no dia (extrajornada-dia-linha.js) */
+.extrajornada-painel-hora {
+  grid-column: 3;
+  grid-row: 1;
+  padding: 2px 4px;
+  border: none;
+  border-radius: var(--raio-pequeno);
+  background: none;
+  font-family: inherit;
+}
+button.extrajornada-painel-hora {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
+
+/* a linha que o clique abre: cinza com o mouse, menos em cima de um botão dela ou dos outros dias dele */
+.extrajornada-painel-militar.extrajornada-escolhivel { transition: background-color 0.15s ease; }
+.extrajornada-painel-militar.extrajornada-escolhivel:hover:not(:has(button:hover, .extrajornada-painel-outros:hover)) {
+  background-color: var(--fundo-medio);
+}
+
+/* o lápis: aparece com o mouse na linha e com o foco do teclado nele (como nas linhas da aba Funções) */
+.extrajornada-painel-lapis {
+  grid-column: 5;
+  grid-row: 1;
+  opacity: 0;
+  transition: opacity 0.08s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.extrajornada-painel-militar:hover > .extrajornada-painel-lapis,
+.extrajornada-painel-militar.caixa-flutuante-escolhida > .extrajornada-painel-lapis,
+.extrajornada-painel-lapis:focus-visible {
+  opacity: 1;
+  transition: opacity 0.1s ease-out, background-color 0.15s ease, color 0.15s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .extrajornada-painel-militar > .extrajornada-painel-lapis.extrajornada-painel-lapis {
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+}
+
+/* quem casa com a busca do painel */
 .extrajornada-painel-militar.busca-achado {
-  --regua-vazia: var(--borda-forte);
   background-color: var(--fundo-medio);
 }
 
@@ -273,31 +348,14 @@
 
 .extrajornada-painel-quem-nome > .extrajornada-origem { align-self: center; }
 
-/* a barra que não é a escolhida (a última mexida ou a linha clicada): as bolinhas de arrastar só com o mouse em cima ou
-   com o foco do teclado nela */
-.extrajornada-regua--quieta .regua-barra-alca {
-  opacity: 0;
-}
-
-.extrajornada-regua--quieta:hover .regua-barra-alca,
-.extrajornada-regua--quieta:focus-within .regua-barra-alca {
-  opacity: 1;
-}
-
-/* a linha da barra que não é a escolhida (no painel do dia, nas datas da lista e nas células do militar em foco): o
-   clique nela escolhe (aparecem o seletor de horas, o cadeado e a lixeira); os outros dias dele, no painel, não escolhem */
+/* o que o clique abre (a linha do painel do dia e o nome e a bolinha na célula do calendário); no painel, os outros dias
+   dele ficam fora do clique da linha */
 .extrajornada-escolhivel {
   cursor: pointer;
 }
 
 .extrajornada-escolhivel .extrajornada-painel-outros {
   cursor: default;
-}
-
-/* a linha de horário da barra escolhida: os campos à esquerda e, na ponta direita, alinhados com o fim da barra, o
-   cadeado e a lixeira */
-.extrajornada-regua .horario > .horario-par {
-  margin-right: auto;
 }
 
 /* painel do dia: o relatório do dia, uma linha por extra e pelo que ainda falta (como as observações da escala) */
@@ -399,8 +457,7 @@
 .extrajornada-painel-militar--sai .extrajornada-painel-cota { color: var(--texto-debil); }
 
 /* a extra do administrativo que começa no fim do expediente (a quarta): o aviso da falta que esse começo deixa,
-   embaixo da barra, na largura toda da linha (no painel do dia e na lista dos voluntários; nos outros dias, embaixo
-   do dia) */
+   na largura toda da linha (no painel do dia e nos dias dele) */
 .extrajornada-inicio {
   display: flex;
   flex-direction: column;
@@ -409,8 +466,6 @@
 }
 
 .extrajornada-painel-militar > .extrajornada-inicio { grid-column: 2 / -1; }
-
-.extrajornada-esq-data > .extrajornada-inicio { grid-column: 1 / -1; }
 
 .extrajornada-inicio-aviso {
   display: flex;
@@ -430,55 +485,63 @@
   flex-direction: column;
 }
 
-/* no alto do menu do militar, as cotas do mês dele (o número mais forte; passou da cota, em vermelho), com o traço do
-   menu embaixo */
-.extrajornada-caixa-cotas-linha {
-  display: block;
-  padding: 8px 8px 4px;
-  font-size: 12px;
-  color: var(--texto-suave);
-}
-
-.extrajornada-caixa-cotas-valor {
+/* no alto do menu do militar, embaixo do nome, as cotas do mês dele: passou da cota, o número em vermelho */
+.extrajornada-caixa-cotas-valor--erro {
   font-weight: 600;
-  color: var(--texto-forte);
+  color: var(--erro);
 }
 
-.extrajornada-caixa-cotas-valor--erro { color: var(--erro); }
-
-/* a caixa 2 do Mudar o horário: o dia em cima, a barra com 8px dos lados (a bolinha de arrastar fica dentro da caixa
-   nas 08h), os campos e o cadeado; quem passou da cota, a nota; embaixo, sempre, os outros dias dele (a peça do painel
-   do dia) */
+/* a caixa do horário: a lista de horários e as notas, recuadas; na Extrajornada, embaixo, os outros dias dele, de ponta a
+   ponta */
 .extrajornada-caixa-horario {
   display: flex;
   flex-direction: column;
-  padding: 4px 8px 8px;
+  padding: 4px 0;
 }
 
-.extrajornada-caixa-horario > .nota {
+.extrajornada-caixa-horario > .extrajornada-caixa-horario-titulo,
+.extrajornada-caixa-horario > .extrajornada-horarios,
+.extrajornada-caixa-horario-notas { padding: 0 8px; }
+
+.extrajornada-caixa-horario-notas > .nota {
   gap: 4px;
   margin-top: 8px;
   padding: 4px 8px;
   font-size: 11px;
 }
 
-.extrajornada-caixa-horario > .extrajornada-painel-outro { margin-top: 8px; }
-
-/* o dia que se edita, em cima da barra: o mesmo título dos outros dias, mais forte */
-.extrajornada-caixa-horario-dia {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--texto-forte);
+/* os outros dias de extra dele: o traço, o título e uma linha por dia */
+.extrajornada-caixa-outros {
+  display: flex;
+  flex-direction: column;
 }
 
-/* a faixa na cor do que ele marcou no pedido: verde quer, vermelho não quer, a neutra sem preferência (a hora que o
-   clique vai tirar fica tracejada, como em toda barra) */
-.extrajornada-caixa-horario--quer .regua-barra-hora--faixa:not(.regua-barra-hora--sai) { --regua-cor: var(--sucesso); }
-.extrajornada-caixa-horario--nao .regua-barra-hora--faixa:not(.regua-barra-hora--sai) { --regua-cor: var(--erro); }
+.extrajornada-caixa-outros-titulo { padding: 4px 8px; }
 
-/* o militar em foco já de extra em outro pelotão no dia: a barra daqui apagada, com a nota que diz para tirar de lá antes
-   (só a barra do dia; as dos outros dias dele, embaixo, ficam acesas) */
-.extrajornada-caixa-horario--outro > .extrajornada-painel-marcas .regua-barra { opacity: 0.35; }
+/* a lista de horários (extrajornada-horarios.js): a bolinha, as horas e, à direita, o nome do horário; no Personalizado,
+   os dois campos no lugar das horas */
+.extrajornada-horarios {
+  display: flex;
+  flex-direction: column;
+}
+
+.extrajornada-caixa-horario-titulo + .extrajornada-horarios { margin-top: 4px; }
+
+.extrajornada-horarios-hora {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.extrajornada-horarios-nome {
+  margin-left: auto;
+  color: var(--texto-suave);
+}
+
+.extrajornada-horarios-opcao:has(input:disabled) .extrajornada-horarios-nome { color: var(--texto-fraco); }
+
+/* sem o Personalizado marcado, os campos repetem, em cinza, o horário da opção marcada */
+.extrajornada-horarios-opcao:has(> input:not(:checked)) .horario .dropdown-numeros-btn { color: var(--texto-fraco); }
 
 /* o campo de militar (o Adicionar neste dia e o Pôr outro no lugar dele): a lista mais larga que a caixa */
 .extrajornada-adicionar .combo-militar-menu { width: 280px; }
@@ -490,16 +553,39 @@
 
 /* ============================================================
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
-   A barra de horário é a do componente (geral-regua), com a área de
-   toque das bolinhas.
+   As linhas na altura do dedo, e o lápis sempre à vista.
    ============================================================ */
 @media (max-width: 767px) {
   html[data-celular] .extrajornada-painel-militar:not(.extrajornada-painel-militar--indisponivel) {
-    grid-template-columns: 8px minmax(0, 1fr) auto;
+    grid-template-columns: 8px minmax(0, 1fr) auto auto auto;
+    column-gap: 4px;
+    min-height: var(--toque-altura-celular);
   }
 
-  /* as cotas no alto do menu do militar, na letra do celular */
-  html[data-celular] .extrajornada-caixa-cotas-linha {
+  html[data-celular] button.extrajornada-painel-hora,
+  html[data-celular] .extrajornada-painel-lapis,
+  html[data-celular] .extrajornada-outro-linha {
+    min-height: var(--toque-altura-celular);
+  }
+
+  html[data-celular] .extrajornada-painel-lapis {
+    min-width: var(--toque-altura-celular);
+    opacity: 1;
+  }
+
+  html[data-celular] .extrajornada-outro-linha { font-size: var(--fonte-padrao-celular); }
+
+  /* o menu do militar na folha: o nome já está no título dela; ficam as cotas (sem elas, o cabeçalho sai) */
+  html[data-celular] .extrajornada-caixa-quem .dropdown-cabecalho-nome,
+  html[data-celular] .extrajornada-caixa-quem:has(> .dropdown-cabecalho > .extrajornada-caixa-cotas.oculto) {
+    display: none;
+  }
+
+  html[data-celular] .extrajornada-caixa-cotas { font-size: var(--fonte-padrao-celular); }
+
+  /* a lista de horários, na altura do dedo e na letra do celular */
+  html[data-celular] .extrajornada-horarios-opcao {
+    min-height: var(--toque-altura-celular);
     font-size: var(--fonte-padrao-celular);
   }
 }

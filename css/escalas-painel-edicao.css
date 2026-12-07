@@ -875,7 +875,7 @@
   background-color: transparent;
 }
 
-/* cada função dele: a caixa de marcar com o nome e, na ponta direita, o horário, que abre o menu do horário */
+/* cada função: a caixa de marcar com o nome, o horário, que abre o menu do horário, e o cadeado, na ponta direita */
 .escala-funcoes-linha {
   display: flex;
   align-items: center;
@@ -912,14 +912,38 @@
   color: var(--texto-debil);
 }
 
-/* as linhas só para ver (o Chefe de Socorro, o Oficial de Área, o Efetivo do Condutor e o Sem função): o nome na altura
-   do das caixas de marcar e o horário na ponta direita */
+/* o cadeado: aberto e apagado (o sistema decide) ou fechado e forte (o administrador fixou ou impediu). Na função
+   especial e nas linhas só para ver, só o lugar dele: os horários ficam na mesma coluna */
+.escala-funcoes-cadeado,
+.escala-funcoes-cadeado-lugar {
+  flex-shrink: 0;
+  width: 30px;
+}
+
+.escala-funcoes-cadeado {
+  min-height: 30px;
+  padding: 0;
+  border-radius: var(--raio-pequeno);
+  color: var(--texto-debil);
+}
+
+.escala-funcoes-cadeado--fechado,
+.escala-funcoes-cadeado--fechado:hover {
+  color: var(--texto-forte);
+}
+
+.escala-funcoes-cadeado--lugar {
+  visibility: hidden;
+}
+
+/* as linhas só para ver (o Efetivo do Condutor e o Sem função): o nome na altura do das caixas de marcar e o horário na
+   coluna do das funções */
 .escala-funcoes-fixa {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   min-height: 30px;
-  padding: 0 8px 0 32px;
+  padding: 0 0 0 32px;
   font-size: var(--fonte-padrao);
   color: var(--texto);
 }
@@ -929,11 +953,12 @@
   min-width: 0;
 }
 
-/* o horário na mesma coluna do das funções (a borda direita da linha, como o recuo do horário delas) */
+/* o horário na mesma coluna do das funções (com o recuo do horário delas) */
 .escala-funcoes-fixa-horas {
   display: inline-flex;
   flex-shrink: 0;
   gap: 4px;
+  padding-right: 8px;
 }
 
 .escala-funcoes-fixa--sem .escala-funcoes-fixa-texto {
@@ -1084,8 +1109,15 @@
 
   html[data-celular] .escala-funcoes .escala-marcar,
   html[data-celular] .escala-onde-estagio .geral-opcao,
+  html[data-celular] .escala-funcoes-cadeado,
   html[data-celular] .escala-funcoes-fixa {
     min-height: var(--toque-altura-celular);
+  }
+
+  /* o cadeado com a largura do dedo */
+  html[data-celular] .escala-funcoes-cadeado,
+  html[data-celular] .escala-funcoes-cadeado-lugar {
+    width: var(--toque-altura-celular);
   }
 
   /* o Dia da folga do cartão: o dia com menos recuo, para "Serviço" caber (como a Minha escala) */

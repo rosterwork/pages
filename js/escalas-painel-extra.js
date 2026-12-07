@@ -9,7 +9,9 @@
    (escalas-painel-salvar.js, p_extra do escala_painel_salvar). A
    célula da grade, com o painel fechado, usa o mesmo mês e o mesmo
    rascunho (escalas-celula-extra.js: carregar, pronto, lido, sabido,
-   usarNaCelula). O mês vem só da cópia guardada, como a grade e a
+   usarNaCelula). Os passos do rascunho entram na ordem dos da Escala
+   (escalas-rascunho-dias.js: gaveta), e o Desfazer das outras abas
+   também volta a extra. O mês vem só da cópia guardada, como a grade e a
    página Extrajornada (a leitura nunca refaz a conta): o dia que mudou
    há pouco vem da versão de antes, com a nota amarela na aba, e o mês é
    lido de novo quando a cópia dele fica pronta (esquecer).
@@ -27,6 +29,7 @@
   var pedido = 0;      // latest-wins
   var lendo = null;    // a leitura da célula em curso: { comp, promessa }
   var onde = null;     // o dia da célula que mexe na extra, com a aba fechada: { unidadeId, iso, unidadeNome }
+  var naOrdem = 0;     // quantos passos do rascunho estão na ordem dos da Escala (escalas-rascunho-dias.js)
   /* por mês, o que decide se a extra do pelotão se mexe nele, sem ler de novo (fica depois do Salvar e do Cancelar):
      { 'AAAA-MM-01': { lancada, admin, unidades } } */
   var sabidos = {};
@@ -86,9 +89,33 @@
     corpo.parentNode.insertBefore(n, corpo);
   }
 
+  /* os passos novos entram na ordem dos da Escala, e os que saíram (a caixa desistida, o rascunho vazio) saem dela */
+  function acertarOrdem() {
+    var D = RW.escalasRascunhoDias, n = G().passos();
+    if (D) {
+      for (var i = naOrdem; i < n; i++) D.passou('extra', null);
+      if (n < naOrdem) D.largou('extra', null, naOrdem - n);
+    }
+    naOrdem = n;
+  }
+  /* um passo do Desfazer (voltar) ou do Refazer, e as telas refeitas como numa mudança; true: deu o passo */
+  function andar(voltar) {
+    if (!(voltar ? G().desfazer() : G().refazer())) return false;
+    naOrdem = G().passos();   // quem anda acerta a ordem (escalas-rascunho-dias.js › andar e andou)
+    RW.extrajornadaDia.reorganizar();
+    aoMudar();
+    return true;
+  }
+  function podeAndar(voltar) { return (!!ctx || !!onde) && lancada() && (voltar ? G().podeDesfazer() : G().podeRefazer()); }
+  /* o da aba Extrajornada: só os passos dela */
+  function andarNaAba(voltar) {
+    if (andar(voltar) && RW.escalasRascunhoDias) RW.escalasRascunhoDias.andou('extra', null, voltar);
+  }
+
   /* o rascunho mudou: o painel e a caixa da célula na hora, e o rodapé e as telas pelo aviso dos rascunhos
      (escalas-painel-salvar.js) */
   function aoMudar() {
+    acertarOrdem();
     G().calcularPicos(G().efetivas());
     RW.extrajornadaDia.redesenhar();
     if (RW.extrajornadaCelula) RW.extrajornadaCelula.redesenhar();
@@ -112,6 +139,7 @@
     RW.extrajornadaUtil.usar(r);
     G().iniciar(r, 'ajustes', aoMudar);
     G().limpar();
+    acertarOrdem();
     G().escalaDoMes();
     G().calcularPicos(G().efetivas());
   }
@@ -211,7 +239,7 @@
 
   /* o rascunho vazio; o mês é lido de novo na próxima vez que a aba abrir */
   function descartar() {
-    if (mes) G().limpar();
+    if (mes) { G().limpar(); acertarOrdem(); }
     mes = null;
     refeitos = {};
     onde = null;
@@ -255,12 +283,17 @@
     },
     usarNaCelula: function (d) { onde = { unidadeId: d.unidadeId, iso: d.iso, unidadeNome: d.unidadeNome || '' }; },
     naCelula: function () { return !ctx && onde && sujo() ? { unidadeId: onde.unidadeId, iso: onde.iso, secao: 'extra', unidadeNome: onde.unidadeNome } : null; },
-    /* o Desfazer e o Refazer do rodapé largo (escalas-painel-salvar.js): um passo do rascunho do mês, e o painel refeito
-       como numa mudança (na aba, ou na célula que mexeu na extra) */
-    podeDesfazer: function () { return (!!ctx || !!onde) && lancada() && G().podeDesfazer(); },
-    podeRefazer: function () { return (!!ctx || !!onde) && lancada() && G().podeRefazer(); },
-    desfazer: function () { if (G().desfazer()) { RW.extrajornadaDia.reorganizar(); aoMudar(); } },
-    refazer: function () { if (G().refazer()) { RW.extrajornadaDia.reorganizar(); aoMudar(); } },
+    /* o Desfazer e o Refazer do rodapé largo (escalas-painel-salvar.js), na aba: um passo do rascunho do mês */
+    podeDesfazer: function () { return podeAndar(true); },
+    podeRefazer: function () { return podeAndar(false); },
+    desfazer: function () { andarNaAba(true); },
+    refazer: function () { andarNaAba(false); },
+    /* para a gaveta dos dias (escalas-rascunho-dias.js), que guarda a ordem dos passos da Escala */
+    gaveta: {
+      pode: function (item, voltar) { return podeAndar(voltar); },
+      andar: function (item, voltar) { return podeAndar(voltar) && andar(voltar); },
+      limparRefazer: function () { if (mes) G().limparRefazer(); }
+    },
     /* o que o Salvar leva (null sem mudança; o banco aceita o ajuste sem motivo) */
     envio: function () {
       return sujo() ? { competencia: mes.competencia, mudancas: mudancas(), motivo: null } : null;

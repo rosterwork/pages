@@ -43,8 +43,8 @@
        aoFechar(modo) (antes de o rascunho ao vivo terminar),
        vivoProprio (o rascunho ao vivo é de quem abriu: aqui ele não
        começa nem termina; aoFechar(modo) faz), podeFechar(alvo) (false:
-       a resposta pela metade, o clique fora espera), podeDesistir(alvo)
-       (false: o X, alvo, e o Esc, null, esperam) }
+       a resposta pela metade, o clique fora espera), mudou() (true: ele
+       mudou outro rascunho, como o da extra, e o clique fora só fecha) }
      fechar(modo): sem modo, a mudança fica (um passo do desfazer) e a
        lista mostra o dia como vai ficar; 'guardar', fica sem redesenhar
        (quem chama redesenha); 'largar', sai sem guardar (depois de
@@ -117,7 +117,7 @@
        menu da linha */
     var x = el.querySelector('.escala-ao-lado-cabeca .escala-ao-lado-fechar, .caixa-flutuante-cabeca .caixa-flutuante-fechar');
     if (x) x.addEventListener('click', function () {
-      if (aberto !== a || !podeDesistir(a, x)) return;
+      if (aberto !== a) return;
       fechar('desistir');
       if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
     });
@@ -181,7 +181,7 @@
     var ocupado = !!(a.op.ocupado && a.op.ocupado());
     if (a.dd && a.dd.contains(t)) { if (!t.closest('.dropdown-item') && !ocupado && podeFechar(a, t)) fechar(); return; }
     if (ocupado || !podeFechar(a, t)) { ev.stopPropagation(); ev.preventDefault(); return; }
-    var noRodape = !!t.closest('.rodape--largo'), mudou = ed().vivoMudou();
+    var noRodape = !!t.closest('.rodape--largo'), mudou = ed().vivoMudou(true) || !!(a.op.mudou && a.op.mudou());
     fechar();
     if (!mudou || noRodape) return;
     if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
@@ -199,15 +199,12 @@
     ev.stopPropagation();
     ev.preventDefault();
     if (a.op.esc && a.op.esc()) return;
-    if (!podeDesistir(a, null)) return;
     fechar('desistir');
     if (a.item.isConnected && (!a.dd || a.dd.classList.contains('dropdown--aberto'))) a.item.focus();
   }
 
-  /* a resposta pela metade segura o clique fora (a pergunta que falta fica marcada) e o erro de uma pergunta segura o X e o
-     Esc: quem abriu decide (opcoes.podeFechar e opcoes.podeDesistir) */
+  /* a resposta pela metade segura o clique fora (a pergunta que falta fica marcada): quem abriu decide (opcoes.podeFechar) */
   function podeFechar(a, alvo) { return !a.op.podeFechar || a.op.podeFechar(alvo); }
-  function podeDesistir(a, alvo) { return !a.op.podeDesistir || a.op.podeDesistir(alvo); }
 
   window.RosterWork.escalasPainelAoLado = {
     abrir: abrir,

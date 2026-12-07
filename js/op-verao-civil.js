@@ -101,7 +101,7 @@
     campo('remover').addEventListener('click', function () {
       RW.confirmar({
         tipo: 'aviso', mensagem: msg().removerConfirmar(civil.nome_completo),
-        textoConfirmar: RW.mensagens.botoes.remover, textoCancelar: RW.mensagens.botoes.cancelar,
+        textoConfirmar: RW.mensagens.botoes.remover, textoCancelar: RW.mensagens.botoes.cancelar, confirmarPerigo: true,
         aoConfirmar: function () { enviar({ id: civil.id, remover: true }, campo('remover')); }
       });
     });

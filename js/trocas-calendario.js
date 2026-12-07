@@ -21,13 +21,16 @@
    fecha como na Escala (clique fora, Esc, Voltar), e a marcação sai
    junto. A mudança de mês desfaz a escolha. Os dias de outro mês das
    pontas ficam vazios (o mês vizinho abre ao lado). Na barra, só nesta
-   aba: o mês com o Hoje, o Filtros (Situação), a busca (marcar ou
-   filtrar) e a Legenda. A largura dos meses e a quebra de linha são do
-   CSS (trocas-calendario.css).
-   Expõe RosterWork.trocasCalendario.{ iniciar, carregar, sair }
-     iniciar(conteudo, { contexto, unidades }) — a cada visita da página
+   aba: o Filtros (Situação), a busca (marcar ou filtrar) e a Legenda.
+   O mês da barra (as setas, o nome que abre a escolha do mês e o Hoje)
+   também é daqui e vale para Todas e Minhas (trocas.js). A largura dos
+   meses e a quebra de linha são do CSS (trocas-calendario.css).
+   Expõe RosterWork.trocasCalendario.{ iniciar, carregar, sair, situacao, noMes }
+     iniciar(conteudo, { contexto, unidades, aoMudarMes }) — a cada visita da página
      carregar() — ao abrir a aba e ao recarregar (unidades, ações do painel)
      sair() — ao trocar de aba: desfaz a escolha e esconde o Filtros
+     situacao(troca) — 'aprovada', 'aguardando' ou 'nao-vale'
+     noMes(troca) — a troca tem um dia (o serviço ou a devolução) no mês da barra
    ============================================================ */
 (function () {
   'use strict';
@@ -40,8 +43,9 @@
   var conteudo = null;
   var contexto = null;        // o do trocas.js: quem olha e o que fazer depois de uma ação
   var lerUnidades = null;     // as unidades marcadas no topo
+  var avisarMes = null;       // o trocas.js: Todas e Minhas seguem o mês da barra
   var trocas = [];            // as trocas lidas, de todas as datas
-  var mesBase = null;         // o 1º dia do mês do período
+  var mesBase = null;         // o 1º dia do mês da barra
   var escolhido = null;       // a chave do registro escolhido (registro_id; a troca sem registro, troca_id)
   var caixa = null;           // a caixa aberta (geral-caixa-flutuante)
   var noPainel = null;        // o registro aberto no painel pela caixa: os dias seguem marcados até o painel fechar
@@ -78,6 +82,8 @@
     if (t.data_servico_parceiro) dias.push({ dia: String(t.data_servico_parceiro).slice(0, 10), trabalha: quemPediu, folga: colega });
     return dias;
   }
+
+  function noMes(t) { return diasDaTroca(t).some(function (d) { return mesmoMes(mesDe(d.dia), mesBase); }); }
 
   /* as trocas do registro, pela ordem do dia (a primeira é a que a lista mostra e o painel abre) */
   function trocasDoRegistro(chave) {
@@ -292,21 +298,26 @@
 
   /* ---------- o mês, o Filtros e a leitura ---------- */
 
-  /* o mês do período e o Hoje (só fora do mês de hoje) */
+  /* o mês da barra e o Hoje (só fora do mês de hoje) */
   function pintarPeriodo() {
-    var nome = q('#trocas-cal-mes'), hoje = q('#trocas-cal-hoje');
-    if (nome) nome.textContent = nomeDoMes(mesBase);
-    if (hoje) hoje.classList.toggle('oculto', mesmoMes(mesBase, mesDeHoje()));
+    var nome = q('#trocas-mes-nome'), hoje = q('#trocas-mes-hoje');
+    if (!nome || !hoje) return;
+    var noMesDeHoje = mesmoMes(mesBase, mesDeHoje());
+    nome.textContent = nomeDoMes(mesBase);
+    hoje.classList.toggle('oculto', noMesDeHoje);
+    /* o Hoje some: o foco continua no mês (quem usa o teclado não volta ao começo da página) */
+    if (noMesDeHoje && document.activeElement === hoje) nome.focus();
   }
 
-  /* muda o mês do período (as setas e o Hoje): o painel aberto fecha antes, e a escolha se desfaz */
-  function irParaMes(mes) {
+  /* muda o mês da barra (as setas, a escolha do mês e o Hoje): o painel aberto fecha antes, e a escolha se desfaz */
+  function irParaMes(ano, mes) {
     RW.painel.antesDeMudarTela(function () {
-      mesBase = mes;
+      mesBase = new Date(ano, mes, 1);
       escolhido = null;
       noPainel = null;
       pintarPeriodo();
       desenhar(true);
+      if (avisarMes) avisarMes();
     });
   }
 
@@ -326,7 +337,6 @@
       if (noPainel !== escolhido) escolhido = null;
     }
     if (filtros) filtros.mostrar(true);
-    pintarPeriodo();
     desenhar();
     var minha = ++leitura;
     if (espera) espera.parar();
@@ -367,11 +377,12 @@
     el.addEventListener('click', fn);
   }
 
-  /* a cada visita da página: o mês de hoje, o Filtros (a escolha fica na sessão), a busca, a Legenda e as setas */
+  /* a cada visita da página: o mês de hoje, o Filtros (a escolha fica na sessão), a busca, a Legenda e o mês da barra */
   function iniciar(conteudoEl, opcoes) {
     conteudo = conteudoEl;
     contexto = (opcoes && opcoes.contexto) || null;
     lerUnidades = (opcoes && opcoes.unidades) || null;
+    avisarMes = (opcoes && opcoes.aoMudarMes) || null;
     trocas = [];
     mesBase = mesDeHoje();
     escolhido = null;
@@ -404,10 +415,19 @@
       if (lugar && moldeLegenda && !lugar.children.length) lugar.appendChild(moldeLegenda.content.cloneNode(true));
     }
 
-    ligar('#trocas-cal-anterior', function () { irParaMes(new Date(mesBase.getFullYear(), mesBase.getMonth() - 1, 1)); });
-    ligar('#trocas-cal-proximo', function () { irParaMes(new Date(mesBase.getFullYear(), mesBase.getMonth() + 1, 1)); });
-    ligar('#trocas-cal-hoje', function () { irParaMes(mesDeHoje()); });
+    function escolherMes(data) { irParaMes(data.getFullYear(), data.getMonth()); }
+    ligar('#trocas-mes-anterior', function () { irParaMes(mesBase.getFullYear(), mesBase.getMonth() - 1); });
+    ligar('#trocas-mes-proximo', function () { irParaMes(mesBase.getFullYear(), mesBase.getMonth() + 1); });
+    ligar('#trocas-mes-hoje', function () { escolherMes(new Date()); });
+    /* o nome do mês abre a escolha do mês, como na Escala */
+    var nomeMes = q('#trocas-mes-nome');
+    if (nomeMes && RW.calendario) RW.calendario.ligar(nomeMes, {
+      obterModo: function () { return 'mes'; },
+      obterData: function () { return mesBase; },
+      aoEscolher: escolherMes
+    });
+    pintarPeriodo();
   }
 
-  RW.trocasCalendario = { iniciar: iniciar, carregar: carregar, sair: sair };
+  RW.trocasCalendario = { iniciar: iniciar, carregar: carregar, sair: sair, situacao: situacao, noMes: noMes };
 })();

@@ -456,7 +456,10 @@
         nomeFeriado: 'Escreva o nome do feriado.',
         nomeOutro: 'Escreva o nome.',
         parteFimAntes: 'O fim tem que ser depois do início.',
-        parteEncostada: 'A parte do dia tem que começar no início ou terminar no fim do expediente.'
+        parteEncostada: 'A parte do dia tem que começar no início ou terminar no fim do expediente.',
+        removerDia: function (nome, dia, unidades) {
+          return 'Remover "' + nome + '" do dia ' + dia + '? A mudança vale para ' + juntarComE(unidades) + '.';
+        }
       },
       /* aba Estágios (ajustes-estagios*.js): a lista, os títulos e as respostas dos cartões e o Salvar */
       estagios: {
@@ -894,6 +897,11 @@
         opVeraoCurto: function (faixas) {
           return ('Op. Verão ' + faixas.map(function (f) { return f[0] + ' às ' + f[1]; }).join(' e ')).replace(/ /g, '\u00a0');
         },
+        /* a lista de horários da extra (extrajornada-horarios.js): a dica do horário apagado com o pedido aberto */
+        soTirarHoras: 'Com o pedido aberto, só dá para tirar horas.',
+        /* o painel do dia: a dica do horário escrito e a da linha de quem não tem extra no dia */
+        mudarHorarioDe: function (nome) { return 'Mudar o horário da extrajornada de ' + nome; },
+        adicionarExtraPara: function (nome) { return 'Adicionar extra para ' + nome; },
         /* a regra por militar não deixa nenhum posto do pelotão no dia (embaixo do nome no painel do dia) */
         regraSemPosto: 'Pela regra dele, não há posto para ele neste pelotão.',
         querEsteDia: function (motivo) { return motivo + ', quer este dia'; },
@@ -904,7 +912,10 @@
         passouCotaCurto: function (n) { return 'Passou ' + n + (n === 1 ? ' cota' : ' cotas'); },
         /* a nota da Distribuição: quem passou da cota não deixa encerrar */
         passouNome: function (nome, n) { return nome + ' passou ' + n + (n === 1 ? ' cota.' : ' cotas.'); },
-        outroDia: function (dd, semana, unidade) { return 'dia ' + dd + ' · ' + semana + ' · ' + unidade; },
+        /* um dia de extra nas listas dos dias dele ("Sáb, 12/12") e a dica do clique (o dia sem horário: escolher) */
+        outroDia: function (semana, dia) { return semana.charAt(0).toUpperCase() + semana.slice(1) + ', ' + dia; },
+        mudarHorarioDoDia: function (dia) { return 'Mudar o horário do dia ' + dia; },
+        escolherHorarioDoDia: function (dia) { return 'Escolher o horário do dia ' + dia; },
         outroAntigo: 'Mais de 7 dias atrás, não muda mais',
         outroFalta: 'Este dia fica com falta de gente',
         outroIdeal: 'Este dia fica abaixo do ideal',
@@ -927,9 +938,6 @@
         /* passo 3: a lista dos voluntários e a trava das cotas (calendário, lista e painel do dia) */
         jaEmOutro: function (pel) { return 'Já está de extra no ' + pel + ' neste dia. Para pôr aqui, tire de lá antes.'; },
         saiAoSalvar: 'Sai ao salvar',
-        /* o cadeado da barra de horário: preso nos riscos ou livre (começa em qualquer hora) */
-        liberarHorario: 'Liberar o horário',
-        voltarHorarioPadrao: 'Voltar ao horário padrão',
         faltaIdealHoras: function (h) { return 'Ainda falta gente para o ideal de ' + h + '.'; },
         chefeDirigeHoras: function (h, cnh) { return 'O chefe ainda dirige de ' + h + ' por falta de condutor' + (cnh ? ', CNH ' + cnh : '') + '.'; },
         ajusteTexto: function (n) { return n + (n === 1 ? ' ajuste não salvo.' : ' ajustes não salvos.'); },
@@ -1416,6 +1424,11 @@
         /* Editar onde fica: a dica da função especial (a caixa marcada e travada: não sai por ali) */
         funcoesEspecialMaisAntigo: 'Escolhido pelo sistema: o mais antigo de serviço',
         funcoesEspecialCabo: 'Escolhido pelo sistema: o cabo ou soldado mais antigo de serviço',
+        /* Editar onde fica: a dica do cadeado aberto da função (o fechado é o Voltar ao automático); o leitor de tela ouve
+           também a função */
+        funcoesFixar: 'Fixar nesta função',
+        funcoesImpedir: 'Não pôr nesta função',
+        funcoesCadeado: function (acao, funcao) { return acao + ': ' + funcao; },
         /* Mudar o horário do serviço: o serviço dele, o que muda e o horário em que ele não está livre */
         horarioDiaServico: function (militar, data, origem, periodos) {
           return 'O ' + militar + ' está de serviço '
@@ -1592,6 +1605,7 @@
       },
       seletorMotivo: {
         regra: function (alvo) { return 'Regra: não pode ' + alvo; },
+        impedido: 'Não pode nesta função neste dia',
         cnh: function (cnh) { return 'Sem a CNH ' + cnh; }
       },
       /* dia sem ninguém de serviço na unidade */
@@ -1705,16 +1719,10 @@
         menuTitulo: function (nome) { return 'Editar o sobreaviso de ' + nome; },
         /* a dica do cadeado de quem o administrador pôs ou mudou (o sobreaviso não guarda quem foi) */
         fixado: 'Fixado pelo adm',
-        grupos: { vez: 'Na vez da fila', outros: 'Também podem', nao_podem: 'Não podem neste dia' },
-        ultimo: function (dia) { return dia ? 'Último sobreaviso em ' + dia : 'Nunca esteve de sobreaviso'; },
-        /* quem ficaria solto no dia (tem plantão perto, mas não no dia antes nem no depois) */
-        solto: function (dia) { return 'Solto neste dia, ' + (dia ? 'último em ' + dia : 'nunca esteve de sobreaviso'); },
-        /* a conta de quem pode entrar (a lista do Militar): o saldo arredondado e, depois, o solto ou o último */
-        conta: function (saldo, solto, dia) {
-          var n = Math.round(Math.abs(saldo));
-          var conta = n === 0 ? 'No justo' : n + (saldo < 0 ? ' a menos' : ' a mais') + ' que o justo';
-          return conta + ', ' + (solto ? 'solto neste dia' : dia ? 'último em ' + dia : 'nunca esteve de sobreaviso');
-        },
+        /* os grupos da lista do Militar (podem: a companhia que não divide o sobreaviso entre antigos e modernos) */
+        grupos: { antiga: 'Mais antigos', moderna: 'Mais modernos', podem: 'Podem neste dia', nao_podem: 'Não podem neste dia' },
+        /* o último sobreaviso de quem pode entrar e quantos dias até o dia aberto */
+        ultimo: function (dia, n) { return dia ? 'Último em ' + dia + ' (' + n + (n === 1 ? ' dia)' : ' dias)') : 'Nunca esteve de sobreaviso'; },
         /* a dica do nome na aba Militares da página Sobreaviso: a conta até hoje */
         contaMilitar: function (feitos, justo, desde) {
           return 'Fez ' + feitos + ' desde ' + desde + '; o justo é ' + String(justo).replace('.', ',') + '.';
@@ -2081,7 +2089,7 @@
         comFuncao: function (militar, funcao) { return militar + ' (' + funcao + ')'; },
         semRg: function (nomes) { return 'Sem RG no cadastro, fica de fora: ' + nomes + '.'; },
         semPar: function (nomes) { return 'Função sem par no SYSBM, fica de fora: ' + nomes + '.'; },
-        fora: function (nomes) { return 'Da companhia só vai o Oficial de Área. Fica de fora: ' + nomes + '.'; },
+        fora: function (nomes) { return 'Da companhia só vai a viatura do Oficial de Área. Fica de fora: ' + nomes + '.'; },
         semFuncao: function (nomes) { return 'Sem função, fica de fora: ' + nomes + '.'; },
         enviar: 'Enviar',
         enviado: 'Enviado',
@@ -2578,6 +2586,8 @@
       /* vazio por aba (cada lista sem itens) */
       vazio: {
         'minhas': 'Você ainda não participa de nenhuma troca.',
+        /* Todas (em cada unidade) e Minhas: nada no mês da barra */
+        mes: 'Nenhuma troca neste mês.',
         'todas': 'Nenhuma troca registrada nesta unidade.',
         'pendentes': 'Nenhum saldo de horas.',
         /* Saldos com a busca filtrando e ninguém achado */
@@ -2719,7 +2729,7 @@
         arquivo: function (numero, ano) { return 'Registro RW ' + numero + '-' + ano + '.pdf'; },
         arquivoVarios: function (mes, ano) { return 'Registros de trocas ' + mes + '-' + ano + '.pdf'; }
       },
-      /* o mês do Calendário, na barra e no nome de cada mês ("dezembro 2026", como nas outras telas) */
+      /* o mês da barra e o nome de cada mês do Calendário ("dezembro 2026", como nas outras telas) */
       periodoMes: function (mes, ano) { return mes + ' ' + ano; },
       /* o painel Imprimir trocas (o botão Imprimir da barra): as trocas do mês, o texto para a Parte e o PDF */
       imprimir: {

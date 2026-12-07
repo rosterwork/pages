@@ -42,8 +42,9 @@
      com ele, sem a pergunta Militar;
    - o painel do dia, já na tela do item: Registrar troca, o Remover
      deste dia de quem entrou de mais de um jeito ou por troca (também o
-     Tirar do dia do remanejado nesses casos), Mudar a extrajornada e o
-     painel;
+     Tirar do dia do remanejado nesses casos) e o painel;
+   - o Editar a extrajornada de quem está de extra no dia: os quatro
+     itens da caixa da extra (escalas-celula-extra.js);
    - o pelotão (o menu do dia, o mesmo molde e os mesmos itens do
      Editar o dia do painel, escalas-painel-editar › menuDoDia):
      Adicionar neste dia (escolhido o nome, ele já entra no
@@ -120,14 +121,19 @@
 
   /* o item termina: o que está concluído fica no rascunho (um passo do desfazer) e o dia é lido de novo com ele; o que
      ficou pela metade sai. modo 'guardar': fica, sem ler de novo (o painel vai abrir no dia); 'largar': sai tudo;
-     'desistir' (o X e o Esc da caixa): o que o item fez sai, e o dia e as guarnições voltam a como estavam antes dele */
+     'desistir' (o X e o Esc da caixa e, no celular, o Voltar da folha): o que o item fez sai, e o dia e as guarnições
+     voltam a como estavam antes dele */
   function terminar(a, modo) {
     var acao = a.acao, tinha = a.vivo, desistir = modo === 'desistir';
     /* o Adicionar afastamento (ou autorização de viagem): o que foi respondido fica no rascunho dos afastamentos, e o novo
-       em branco sai (como na caixa da página Afastamentos) */
-    if (acao === 'afastamento' && RW.afastamentosCelula) RW.afastamentosCelula.fechar();
+       em branco sai; o X e o Esc desistem (como na caixa da página Afastamentos) */
+    if (acao === 'afastamento' && RW.afastamentosCelula) RW.afastamentosCelula.fechar(desistir);
     /* o Cancelar a troca: a troca escolhida entra no rascunho das trocas, para o Salvar (o X e o Esc não cancelam) */
     if (acao === 'cancelar-troca' && RW.escalasCelulaCancelarTroca) RW.escalasCelulaCancelarTroca.fechar(a, modo);
+    /* a extra (o horário dela, pelo nome ou pelo Adicionar extra): o X e o Esc desistem do que mudou na caixa */
+    if (acao === 'extra' && RW.escalasCelulaExtra) RW.escalasCelulaExtra.terminar(a, desistir);
+    /* o Mudar o horário do sobreaviso: o X e o Esc desistem das horas escolhidas */
+    if (acao === 'sobreaviso' && RW.escalasCelulaSobreavisoCaixa) RW.escalasCelulaSobreavisoCaixa.terminar(a, desistir);
     /* o Editar onde fica: o menu do horário fecha e o horário que se cruzava volta ao último que valia */
     if (acao === 'funcoes' && a.funcoes) { a.funcoes.fechar(modo); a.funcoes = null; }
     if (acao === 'remover-guarnicao' || acao === 'mudar-saida' || acao === 'mudar-guarnicao' || acao === 'mudar-entrada') {
@@ -150,11 +156,12 @@
   /* a caixa fecha (escalas-celula-editar.js › fecharTudo) */
   function fechar(a, modo) { if (a.acao) terminar(a, modo); }
 
-  /* troca de item (ou o Voltar da folha): o item de antes termina e a caixa 2 fecha */
-  function encerrar(c, doVoltar) {
+  /* troca de item (ou, doVoltar, a folha que voltou ao menu): o item de antes termina (modo: o de terminar) e a caixa 2
+     fecha */
+  function encerrar(c, doVoltar, modo) {
     var a = c.a;
     if (!a) return;
-    terminar(a);
+    terminar(a, modo);
     a.sessao = null;
     a.remocao = null;
     a.perguntas = null;
@@ -169,6 +176,7 @@
     a.folgaHorario = null;
     a.escolha = a.escolhido = null;
     a.botao = null;
+    a.sobreavisoItem = null;
     if (!doVoltar && a.caixa) a.caixa.fecharSegunda();
   }
 
@@ -728,13 +736,11 @@
       a.caixa.segunda(botao, el, textoDo(botao));
     },
     devolver: function (botao, c) { remanejado(botao, c, true); },
-    /* a caixa da extra dele, a mesma do clique na linha da extra (escalas-celula-extra.js); sem ela (quem não administra a
-       companhia, ou a linha da extra escondida), o painel do dia na aba Extrajornada */
-    'mudar-extra': function (botao, c) {
-      if (RW.escalasCelulaExtra && RW.escalasCelulaExtra.abrirDe(c.dia, c.a.cpf)) return;
-      c.fecharTudo('guardar');
-      c.abrirPainel(null, { secao: 'extra' });
-    },
+    /* a extra dele no dia: os itens da caixa da extra (escalas-celula-extra.js) */
+    'extra-horario': function (botao, c) { RW.escalasCelulaExtra.fazer('horario', botao, c); },
+    'extra-outro': function (botao, c) { RW.escalasCelulaExtra.fazer('outro', botao, c); },
+    'extra-unidade': function (botao, c) { RW.escalasCelulaExtra.fazer('unidade', botao, c); },
+    'extra-remover': function (botao, c) { RW.escalasCelulaExtra.fazer('remover', botao, c); },
     /* os dois Adicionar do pelotão, já com ele */
     afastamento: function (botao, c) { adicionarAfastamento(botao, c, 'afastamento', c.a.cpf); },
     /* o Mudar para afastamento da linha da folga: o mesmo Adicionar afastamento, com ele */
@@ -763,23 +769,19 @@
 
   /* o sinal do Remover deste dia: a setinha quando ele abre a caixa 2 (o Dar folga sempre abre; o remanejado e quem veio
      de outro dia, a caixa deles), o ícone do painel quando vai ao painel (quem entrou de mais de um jeito e a troca) e
-     nenhum quando sai na hora.
-     O do Mudar a extrajornada: a setinha quando abre a caixa da extra; senão, o ícone do painel */
+     nenhum quando sai na hora. Também no menu da linha do painel (escalas-painel-linha-menu.js) */
   function prepararMenu(c, menu) {
     var a = c.a;
     if (!a || !menu) return;
-    sinais(menu, a.cpf, !!RW.escalasCelulaExtra && RW.escalasCelulaExtra.podeAbrir(c.dia, a.cpf));
+    sinais(menu, a.cpf);
   }
-  /* os dois sinais, também no menu da linha do painel (escalas-painel-linha-menu.js, onde a extra muda na aba
-     Extrajornada: extraNaCaixa = false) */
-  function sinais(menu, cpf, extraNaCaixa) {
+  function sinais(menu, cpf) {
     var mil = api().militarDoDia(cpf), P = RW.escalasPainelRemover;
     var reman = !!mil && !!P.analisarRemanejado(cpf);
     /* quem veio de outro dia: a caixa 2 das três respostas */
     var mud = !!mil && !reman && !!P.analisarMudanca(cpf);
     var r = mil && !reman && !mud ? P.analisarDoDia({ cpf: cpf, periodos: mil.janelas.map(copiar) }) : null;
     sinal(menu, 'remover-dia', reman || mud || (!!r && r.tipo !== 'sai' && r.tipo !== 'subtela'), !!r && r.tipo === 'subtela');
-    sinal(menu, 'mudar-extra', extraNaCaixa, !extraNaCaixa);
   }
   /* o sinal à direita do item: a setinha (abre a caixa) ou o ícone do painel */
   function sinal(menu, acao, seta, painel) {

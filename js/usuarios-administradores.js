@@ -103,13 +103,15 @@
     /* só as opções que quem está logado pode dar a este militar; a atual já marcada */
     var opcoes = (dados[cpf].opcoes || []).map(function (o) { return o.papel; });
     var papel = papelAtual(cpf);
-    var seletor = caixa.querySelector('.abas--seletor');
-    Array.prototype.forEach.call(seletor.querySelectorAll('[data-papel]'), function (aba) {
-      var valor = aba.getAttribute('data-papel');
-      if (opcoes.indexOf(valor) < 0) aba.remove();
-      else aba.classList.toggle('aba--ativa', valor === papel);
+    var campo = caixa.querySelector('.campo-selecao');
+    Array.prototype.forEach.call(caixa.querySelectorAll('.dropdown-item'), function (item) {
+      if (opcoes.indexOf(item.getAttribute('data-valor')) < 0) item.remove();
     });
-    RW.abas.ligar(seletor, function (aba) { escolher(linha, nota, cpf, aba.getAttribute('data-papel')); });
+    RW.campos.mostrarSelecao(campo, papel);
+    RW.campos.ligarSelecao(campo, function (valor) {
+      RW.campos.mostrarSelecao(campo, valor);
+      escolher(linha, nota, cpf, valor);
+    });
     pintarNota(nota, papel);
     caixa.querySelector('.usuarios-caixa-fechar').addEventListener('click', function () { fechar(true); });
 

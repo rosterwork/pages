@@ -247,12 +247,16 @@
   align-items: flex-start;
 }
 
-/* a caixa 2 do Adicionar extra neste dia: o campo de militar e, escolhido o nome, a barra dele embaixo
-   (.extrajornada-caixa-horario, extrajornada-dia.css) */
+/* a caixa 2 do Adicionar extra neste dia: o campo de militar e, escolhido o nome, a lista de horários embaixo
+   (.extrajornada-caixa-horario, extrajornada-dia.css), os dois na largura da caixa */
 .escala-celula-extra {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+.escala-celula-extra-campo {
+  display: flex;
+  flex-direction: column;
 }
 
 /* ============================================================

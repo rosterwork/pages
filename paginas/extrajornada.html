@@ -714,11 +714,19 @@
 <template id="tpl-extrajornada-imprimir">
   <div class="grupo-caixa" data-impressao-so="relatorios">
     <span class="rotulo-secao"><span data-impressao-num></span>. Relatório</span>
-    <div class="abas abas--seletor" data-imprimir-relatorio>
-      <button type="button" class="aba" data-relatorio="pedidos">Pedidos</button>
-      <button type="button" class="aba" data-relatorio="termos">Termos e cotas</button>
-      <button type="button" class="aba" data-relatorio="inicial">Inicial</button>
-      <button type="button" class="aba" data-relatorio="final">Final</button>
+    <div class="campo">
+      <div class="dropdown">
+        <button type="button" class="campo-entrada campo-selecao" data-imprimir-relatorio aria-label="Relatório">
+          <span class="campo-selecao-texto campo-selecao-texto--vazio">Selecione</span>
+          <svg class="icone seletor-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+        </button>
+        <div class="dropdown-menu">
+          <button type="button" class="dropdown-item" data-valor="pedidos">Pedidos</button>
+          <button type="button" class="dropdown-item" data-valor="termos">Termos e cotas</button>
+          <button type="button" class="dropdown-item" data-valor="inicial">Inicial</button>
+          <button type="button" class="dropdown-item" data-valor="final">Final</button>
+        </div>
+      </div>
     </div>
   </div>
   <div class="grupo-caixa" data-imprimir-unidade-caixa>
@@ -787,9 +795,8 @@
   </button>
 </template>
 
-<!-- as datas do militar em foco, embaixo do nome na lista, num bloco cinza com a linha clara à esquerda: uma linha por
-     data (a data e, embaixo dela, o pelotão quando é de outro; à direita, a barra de horário, que o clique na data escolhe
-     e mostra o seletor de horas, o cadeado e a lixeira, como no painel do dia; em cinza a que sai ao salvar) -->
+<!-- os dias de extra do militar em foco, embaixo do nome na lista, num bloco cinza com a linha clara à esquerda: uma linha
+     por dia (#tpl-extrajornada-outro, do index.html), que abre a caixa daquele dia -->
 <template id="tpl-extrajornada-esq-aberto">
   <div class="extrajornada-esq-aberto">
     <div class="extrajornada-esq-datas"></div>
@@ -797,16 +804,8 @@
   </div>
 </template>
 
-<template id="tpl-extrajornada-esq-data">
-  <div class="extrajornada-esq-data">
-    <span class="extrajornada-esq-dia"></span>
-    <span class="extrajornada-esq-data-pel"></span>
-    <span class="extrajornada-marcas"></span>
-  </div>
-</template>
-
 <!-- passo 3, o militar em foco, no bloco do pelotão em que ele não tem extra: só a bolinha do que ele marcou no pedido
-     (a dica diz qual); o clique abre a caixa dele, já com a barra de horário, e o nome aparece enquanto ela está aberta -->
+     (a dica diz qual); o clique abre a caixa dele, já com a lista de horários, e o nome aparece enquanto ela está aberta -->
 <template id="tpl-extrajornada-foco-ponto">
   <div class="extrajornada-foco extrajornada-foco-ponto">
     <span class="extrajornada-painel-ponto"></span>
@@ -899,14 +898,14 @@
   <div class="escala-legenda-grupo">
     <span class="rotulo-secao">Regras gerais</span>
     <ul class="extrajornada-legenda-lista">
-      <li>Cada dia tem 4 horários de 6 horas: 08h, 14h, 20h e 02h, separados pelos riscos da barra. A parte escura da barra é a extra.</li>
-      <li>Para pôr ou tirar 6 horas, clique entre dois riscos; para mudar o começo ou o fim, arraste as bolinhas ou use os campos de hora. O mouse em cima da barra mostra a hora.</li>
+      <li>Cada dia tem 4 horários de 6 horas: 08h, 14h, 20h e 02h.</li>
+      <li>Para mudar o horário, clique no nome do militar no dia e em Mudar o horário: 24 horas, Dia, Noite ou Personalizado, com a hora do começo e a do fim.</li>
       <li>Para mexer, clique no nome na lista ou abra o dia no calendário.</li>
-      <li>Sem nenhum horário na barra, o militar fica em cinza no dia e sai ao salvar.</li>
+      <li>Sem nenhum horário, o militar fica em cinza no dia e sai ao salvar.</li>
       <li>Ninguém passa da própria cota. Quem já usou todas, ao marcar, mostra os outros dias dele, e o Salvar espera tirar de outro dia.</li>
       <li>Uma extra por dia para cada militar. Nunca em dia de serviço, folga, férias, licença ou em dia que ele não quer.</li>
       <li>O administrativo só tira extra fora do expediente.</li>
-      <li>No dia em que o expediente termina antes das 14h (a quarta), a extra do administrativo pode começar no fim dele: arraste a bolinha do começo até lá.</li>
+      <li>No dia em que o expediente termina antes das 14h (a quarta), a extra do administrativo pode começar no fim dele: escolha a hora no Personalizado.</li>
       <li>A companhia só recebe extra posta manualmente.</li>
       <li>O Preencher pela sugestão só funciona com tudo salvo. Ele refaz as extras que o sistema pôs e mantém as que o administrador pôs ou mudou.</li>
       <li>O Preencher pela sugestão testa todas as combinações e fica com a melhor.</li>

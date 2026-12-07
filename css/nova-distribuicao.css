@@ -538,7 +538,11 @@
   gap: 8px;
 }
 
+/* o prefixo (o da viatura e o da que substitui) */
 .nova-distribuicao-posto-prefixo { width: 160px; }
+
+/* a CNH ao lado do prefixo (a da viatura e a da que substitui): cabe o "Selecione" */
+.nova-distribuicao-campo-cnh { width: 104px; }
 
 /* ---- as mudanças com data do posto: a fechada numa nota (no cartão aberto, com o editar e a lixeira; no fechado,
    sem eles) e a aberta na caixa, no lugar do resto do cartão ---- */
@@ -606,8 +610,6 @@
   align-items: flex-end;
   gap: 8px;
 }
-
-.nova-distribuicao-troca-prefixo { width: 160px; }
 
 .nova-distribuicao-troca-erros {
   display: flex;
@@ -816,18 +818,17 @@
     display: none;
   }
 
-  /* aberto: o prefixo estica e a CNH desce, se não couber */
+  /* a CNH: com a letra do celular, o "Selecione" pede mais largura */
+  html[data-celular] .nova-distribuicao-campo-cnh {
+    width: 128px;
+  }
+
+  /* aberto (e na mudança aberta): o prefixo estica e a CNH desce, se não couber */
   html[data-celular] .nova-distribuicao-posto-viatura-campos {
     flex-wrap: wrap;
   }
 
   html[data-celular] .nova-distribuicao-posto-prefixo {
-    flex: 1 1 160px;
-    width: auto;
-  }
-
-  /* a mudança aberta: o prefixo na largura que sobra ao lado da CNH */
-  html[data-celular] .nova-distribuicao-troca-prefixo {
     flex: 1 1 160px;
     width: auto;
   }

@@ -407,6 +407,21 @@
     return { dias: dias, marca: p.marca };
   }
 
+  /* a caixa do horário desistida (o X e o Esc): o rascunho volta a como estava com n passos, e o que ela fez não fica nem
+     no Refazer */
+  function voltarAoPasso(n) {
+    if (n == null || passos.length <= n) return;
+    /* os dias de cada passo que sai, também o do que mudou e voltou sozinho (o Desfazer do rodapé se acerta) */
+    var fotos = passos.slice(n).map(function (p) { return p.mud; }).concat([mud]), dias = [];
+    for (var i = 1; i < fotos.length; i++) {
+      diasEntre(fotos[i - 1], fotos[i]).forEach(function (k) { if (dias.indexOf(k) < 0) dias.push(k); });
+    }
+    mud = fotos[0];
+    passos.length = n;
+    refeitos = [];
+    if (aoMudar) dias.forEach(function (k) { aoMudar(k); });
+  }
+
   /* a extra do militar que começa no fim do expediente deixa falta que, começando na bolinha, ela cobriria: { cor
      ('erro' ou 'alerta'), das, ate } das horas que ficam descobertas, ou null */
   function faltaDoInicio(uid, k, cpf) {
@@ -452,6 +467,10 @@
     refazer: function () { return trocarPasso(refeitos, passos); },
     podeDesfazer: function () { return passos.length > 0; },
     podeRefazer: function () { return refeitos.length > 0; },
+    limparRefazer: function () { refeitos = []; },
+    /* quantos passos há, e a volta a eles (a caixa do horário desistida) */
+    passos: function () { return passos.length; },
+    voltarAoPasso: voltarAoPasso,
     chave: chave, base: base, alteracoes: alteracoes, passaram: passaram, passouNoRascunho: passouNoRascunho, aMenosVermelho: aMenosVermelho, fraseDasCotas: fraseDasCotas, lancada: lancada, encerrada: encerrada, mesmosBlocos: mesmosBlocos,
     vagas: vagas, vagaDe: vagaDe, efetivas: efetivas, alocDe: alocDe, sai: sai, doBloco: doBloco, usadas: usadas, voluntarios: voluntarios, blocos: blocos, naoSalvos: naoSalvos,
     conduz: conduz, impedimento: impedimento, viagemDe: viagemDe,

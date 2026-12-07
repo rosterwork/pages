@@ -63,7 +63,7 @@
       var v = RW.tpl('tpl-extrajornada-vaga');
       v.querySelector('.extrajornada-vaga-grad').textContent = curto && RW.escalasCelula ? RW.escalasCelula.postoCurto(m.grad) : (m.grad || '');
       v.querySelector('.extrajornada-vaga-nome').textContent = m.nome || a.cpf;
-      /* a dica: o horário escrito, como na barra ("12h às 00h"; o dia todo, "08h às 08h") */
+      /* a dica: o horário escrito ("12h às 00h"; o dia todo, "08h às 08h") */
       var horas = blocos.length ? util.horas(blocos, a.inicio) : '';
       /* sem nenhum horário: em cinza até o Salvar (pôr um horário traz de volta) */
       v.classList.toggle('extrajornada-vaga--sai', !blocos.length);

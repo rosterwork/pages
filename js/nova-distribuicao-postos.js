@@ -206,13 +206,11 @@
     });
 
     var cnh = campos.querySelector('.nova-distribuicao-cnh');
-    cnh.querySelectorAll('.aba').forEach(function (aba) {
-      aba.classList.toggle('aba--ativa', aba.getAttribute('data-valor') === v.cnh);
-      aba.disabled = ctx.soLeitura;
-    });
+    var campoCnh = cnh.querySelector('.campo-selecao');
+    RosterWork.campos.mostrarSelecao(campoCnh, v.cnh);
+    campoCnh.disabled = ctx.soLeitura;
     cnh.classList.toggle('nova-distribuicao-espaco--erro', a.faltaCnh);
-    RosterWork.abas.ligar(cnh, function (aba) {
-      var c = aba.getAttribute('data-valor');
+    RosterWork.campos.ligarSelecao(campoCnh, function (c) {
       if (c !== v.cnh) api.mudar(ctx.lado, function (x) { x.viaturas[i].cnh = c; });
     });
 

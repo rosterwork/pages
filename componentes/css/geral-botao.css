@@ -53,7 +53,7 @@
   font-size: var(--botao-fonte-pequeno);
 }
 
-/* destrutivo sólido (ex.: "Excluir do sistema"): vermelho cheio, alto contraste */
+/* destrutivo sólido, o clique que decide de vez (o botão da confirmação, o Recusar): vermelho cheio, alto contraste */
 .botao--perigo {
   background-color: var(--erro);
   border-color: var(--erro);
@@ -68,6 +68,13 @@
 .botao--perigo:focus-visible {
   background-color: var(--erro-hover);
   border-color: var(--texto-invertido);
+}
+
+/* o que remove e ainda depende do Salvar ou de uma confirmação (ex.: "Remover deste dia", "Dar baixa do sistema"): só o
+   contorno e o texto em vermelho */
+.botao--perigo-contorno {
+  border-color: var(--erro);
+  color: var(--erro);
 }
 
 /* novidade (ex.: o "Atualizar agora" da versão nova, no cabeçalho): verde, chama a atenção sem ser erro nem perigo */

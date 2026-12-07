@@ -16,9 +16,10 @@
    entra no rascunho na hora. O que está errado aparece na frase embaixo
    e em vermelho no campo (a data errada, o início, o fim ou as duas,
    até ser corrigida); na caixa da grade, o nome, a data ou o destino em
-   branco só aparece quando se tenta fechar, e ela não fecha com o
-   erro de uma pergunta que está nela (podeFechar). As letras seguidas
-   num campo são um passo só do Desfazer; sair do campo encerra o passo. O que é de mais de uma semana atrás fica
+   branco só aparece quando se tenta fechar, e o clique fora não a
+   fecha com o erro de uma pergunta que está nela (podeFechar). As
+   letras seguidas num campo são um passo só do Desfazer; sair do campo
+   encerra o passo (na caixa da grade, tudo é um passo só). O que é de mais de uma semana atrás fica
    travado (o mesmo limite do banco): o que terminou antes não muda; o
    que começou antes muda só o fim e o nome.
    ============================================================ */

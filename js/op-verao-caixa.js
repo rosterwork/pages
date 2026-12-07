@@ -8,7 +8,7 @@
      personalizado; a caixa 2 traz o campo de quem trabalha (a lista
      do banco, op_verao_candidatos: quem está em Op. Verão no dia, os
      guarda-vidas civis e os outros militares da companhia) e o
-     Cadastrar guarda-vidas civil (o painel direito; cadastrado, ele
+     Adicionar guarda-vidas civil (o painel direito; cadastrado, ele
      entra no dia);
    - no nome: Pôr num posto (os postos dos Ajustes e o Sem posto),
      Mudar o horário (os turnos e o personalizado) e Remover do dia;
@@ -17,7 +17,9 @@
      do Oficial de Praia, Pôr outro no lugar dele, Mudar o horário,
      Adicionar outro Oficial de Praia e Remover do dia.
    O que se escolhe entra no rascunho (op-verao-rascunho.js) e aparece
-   na hora; só o Salvar do rodapé largo grava. O dia de mais de 7 dias
+   na hora; só o Salvar do rodapé largo grava. No Horário personalizado
+   do Mudar o horário, o clique fora guarda e o X e o Esc (no celular,
+   o Voltar da folha) desistem. O dia de mais de 7 dias
    atrás não muda (o aviso). Não cria HTML (clona os moldes do
    escalas.html) nem escreve estilo.
    RosterWork.opVeraoCaixa.{ clique(evento), fechar() }
@@ -59,6 +61,7 @@
   function fechar() {
     var a = aberta;
     aberta = null;
+    R().terminar(false);
     if (a && a.caixa) a.caixa.fechar();
   }
 
@@ -80,7 +83,17 @@
   function abrir(a, conteudo, titulo, topo) {
     fechar();
     a.caixa = RW.caixaFlutuante.abrir({ peca: a.peca, titulo: titulo, topo: topo, conteudo: conteudo,
-      aoFechar: function () { if (aberta === a) aberta = null; } });
+      aoFechar: function (como) {
+        if (aberta !== a) return;
+        aberta = null;
+        R().terminar(como === 'x' || como === 'esc');
+      },
+      /* no celular, o Voltar da folha desiste do horário mudado, e o menu volta */
+      aoVoltar: function () {
+        if (aberta !== a) return;
+        R().terminar(true);
+        acharDeNovo();
+      } });
     if (a.caixa) aberta = a;
   }
 
@@ -186,7 +199,7 @@
     mudar(a, lista);
   }
 
-  /* o Cadastrar guarda-vidas civil: o painel direito; cadastrado, ele entra no dia no horário escolhido */
+  /* o Adicionar guarda-vidas civil: o painel direito; cadastrado, ele entra no dia no horário escolhido */
   function cadastrar(a, h) {
     var hora = { inicio: h.inicio, fim: h.fim };
     fechar();
@@ -233,6 +246,7 @@
       var l = daChave(linhas(a), a.chave), caixa = RW.tpl('tpl-op-verao-horario');
       if (!l || !caixa) return;
       var h = { inicio: l.inicio, fim: l.fim };
+      R().comecar(a.cia, a.iso);
       var linhaH = RW.horario.linha({ hi: h.inicio, hf: h.fim, opcoes: horas(), semAcoes: true,
         aoInicio: function (v) { h.inicio = v; if (h.fim > h.inicio) novoHorario(a, h.inicio, h.fim, true); },
         aoFim: function (v) { h.fim = v; if (h.fim > h.inicio) novoHorario(a, h.inicio, h.fim, true); } });
@@ -255,9 +269,13 @@
 
   /* ---------- as caixas 1 ---------- */
 
+  /* os itens da caixa 1 (o horário personalizado aberto na caixa 2 termina antes, guardado) */
   function ligarAcoes(el, fazer) {
     [].forEach.call(el.querySelectorAll('[data-acao]'), function (b) {
-      b.addEventListener('click', function () { fazer(b.getAttribute('data-acao'), b); });
+      b.addEventListener('click', function () {
+        R().terminar(false);
+        fazer(b.getAttribute('data-acao'), b);
+      });
     });
   }
 

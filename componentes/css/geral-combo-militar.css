@@ -126,6 +126,26 @@
   display: none;
 }
 
+/* a lista do sobreaviso: mais alta (até onde cabe na tela), com uma linha entre os grupos (acima de cada título à
+   vista, menos o primeiro) */
+.combo-militar-menu--divisoes {
+  max-height: min(480px, var(--flutuante-max-h, 480px));
+}
+
+.combo-militar-menu--divisoes .combo-militar-titulo:not(.oculto) ~ .combo-militar-titulo {
+  position: relative;
+  margin-top: 8px;
+}
+
+.combo-militar-menu--divisoes .combo-militar-titulo:not(.oculto) ~ .combo-militar-titulo::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--borda);
+}
+
 /* ============================================================
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
    A lista fica mais baixa, para caber acima do teclado, e o título

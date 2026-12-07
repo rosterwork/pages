@@ -72,14 +72,19 @@
     form.atualizar = atualizar;
     form.caixaUnidade = peca('unidade-caixa');
     form.caixaModo = peca('modo-caixa');
-    /* 1. o relatório: o do botão marcado; o que ainda não liberou, apagado com o motivo na dica */
-    Array.prototype.forEach.call(peca('relatorio').querySelectorAll('[data-relatorio]'), function (b) {
-      var q = b.getAttribute('data-relatorio'), porque = motivo(q, d);
-      b.classList.toggle('aba--ativa', q === form.qual);
-      b.disabled = !!porque;
-      if (porque) b.setAttribute('data-dica', porque);
+    /* 1. o relatório: o do botão já escolhido; o que ainda não liberou, apagado na lista com o motivo na dica */
+    var relatorio = peca('relatorio');
+    Array.prototype.forEach.call(relatorio.closest('.dropdown').querySelectorAll('.dropdown-item'), function (item) {
+      var porque = motivo(item.getAttribute('data-valor'), d);
+      item.disabled = !!porque;
+      if (porque) item.setAttribute('data-dica', porque);
     });
-    RW.abas.ligar(peca('relatorio'), function (b) { form.qual = b.getAttribute('data-relatorio'); atualizar(); });
+    RW.campos.mostrarSelecao(relatorio, form.qual);
+    RW.campos.ligarSelecao(relatorio, function (valor) {
+      form.qual = valor;
+      RW.campos.mostrarSelecao(relatorio, valor);
+      atualizar();
+    });
     /* 2. o pelotão: todos ou um da área */
     var seletor = peca('unidade');
     unidadesDaArea(d).forEach(function (u) {

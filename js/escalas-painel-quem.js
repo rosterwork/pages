@@ -80,7 +80,7 @@
   /* o motivo de quem não pode (ou de quem a regra não deixa), do código que o banco manda */
   function motivoTexto(c) {
     var mm = msg().seletorMotivo, mo = c.motivo || {};
-    if (mo.codigo === 'regra') return mm.regra(mo.alvo || mo.funcao);
+    if (mo.codigo === 'regra') return mo.impedido ? mm.impedido : mm.regra(mo.alvo || mo.funcao);
     if (mo.codigo === 'cnh') return mm.cnh(mo.cnh);
     return '';
   }
@@ -118,9 +118,9 @@
       info: texto.charAt(0).toUpperCase() + texto.slice(1) };
   }
 
-  /* quem a regra do militar não deixa nesta cadeira (o "não pode"): o administrador põe mesmo assim, e fica o aviso
-     amarelo. Vai para o fim do grupo dele, com o motivo no lugar da informação (naDica: no lugar da dica, na lista só
-     de nomes do Pôr um militar aqui) */
+  /* quem a regra do militar não deixa nesta cadeira (o "não pode"), ou o cadeado do dia (o Editar onde fica, o
+     impedido): o administrador põe mesmo assim (com a regra, fica o aviso amarelo). Vai para o fim do grupo dele, com o
+     motivo no lugar da informação (naDica: no lugar da dica, na lista só de nomes do Pôr um militar aqui) */
   function contraRegra(c) { return !!(c.motivo && c.motivo.codigo === 'regra'); }
   function regraPorUltimo(itens, naDica) {
     itens.forEach(function (x) {

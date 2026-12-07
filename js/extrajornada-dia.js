@@ -8,9 +8,10 @@
    colocado, o que ainda falta e quem ainda pode), a busca e a lista em
    grupos (Neste dia, Querem este dia, Sem preferência, Não querem e
    Indisponíveis; menos o Neste dia, cada grupo dividido por pelotão),
-   cada militar com as cotas e os 4 horários deste dia, que marcam e
-   desmarcam. Clicar nas cotas abre os outros dias dele
-   (extrajornada-dia-outros.js). A linha fica no grupo em que estava até
+   cada militar com as cotas e o horário da extra dele neste dia, que
+   abre a caixa da extra (extrajornada-dia-linha.js). Clicar nas cotas
+   abre os outros dias
+   dele (extrajornada-dia-outros.js). A linha fica no grupo em que estava até
    o Salvar, para o clique seguinte não cair em outro militar. Todas as
    caixas abrem e fecham pelo título e começam abertas ou fechadas pela
    cor do dia. Lê e muda o rascunho por RosterWork.extrajornadaGrade.
@@ -60,7 +61,6 @@
   function reorganizar() {
     fixos = {};
     if (RW.extrajornadaDiaOutros) RW.extrajornadaDiaOutros.esquecer();
-    if (RW.extrajornadaBarra) RW.extrajornadaBarra.esquecer();
     if (RW.extrajornadaCelula) RW.extrajornadaCelula.esquecer();
   }
 
@@ -165,7 +165,7 @@
       caixa.querySelector('.extrajornada-grupo-vazio').classList.toggle('oculto', lista.length > 0);
       var linhas = caixa.querySelector('.extrajornada-painel-grupo-linhas');
       function linha(x, comPelotao) {
-        var l = g === 'indisp' ? linhaIndisponivel(x.m, x.motivo) : linhaMilitar(x.m, uid, k, alocs, comPelotao);
+        var l = g === 'indisp' ? linhaIndisponivel(x.m, x.motivo) : linhaMilitar(x.m, uid, k, alocs, comPelotao, x.sai);
         l.setAttribute('data-busca', RW.busca ? RW.busca.chave(x.m) : '');
         if (x.sai) {
           l.classList.add('extrajornada-painel-militar--sai');
@@ -183,6 +183,7 @@
       corpo.appendChild(caixa);
     });
     aplicarBusca(corpo);
+    RW.extrajornadaDiaLinha.procurar();
   }
 
   /* as divisões de um grupo, uma por pelotão que tem alguém nele: a do pelotão do dia primeiro ("este pelotão"), depois
@@ -341,7 +342,7 @@
     return msg().ninguemPode(naoQuerem, semCota, grupos.indisp.length);
   }
 
-  function linhaMilitar(m, uid, k, alocs, comPelotao) {
+  function linhaMilitar(m, uid, k, alocs, comPelotao, sai) {
     var lin = RW.tpl('tpl-extrajornada-painel-militar');
     var ponto = lin.querySelector('.extrajornada-painel-ponto');
     if ((m.quer || []).indexOf(k) >= 0) ponto.classList.add('extrajornada-painel-ponto--quer');
@@ -361,20 +362,17 @@
       s24.textContent = msg().so24;
       linhaNome.appendChild(s24);
     }
-    /* embaixo do nome, em amarelo: o serviço de parte do dia e o posto na Op. Verão (a extra só nas outras horas; a barra
-       mostra em cinza; a sugestão nunca põe extra no dia do posto) e a regra do militar que não deixa nenhum posto deste
+    /* embaixo do nome, em amarelo: o serviço de parte do dia e o posto na Op. Verão (a extra só nas outras horas; a
+       sugestão nunca põe extra no dia do posto) e a regra do militar que não deixa nenhum posto deste
        pelotão no dia (o administrador põe mesmo assim; a sugestão nunca) */
-    var horas = G().horasServico(m, k), avisos = [];
-    function faixas(lista) { return lista.map(function (p) { return [RW.horario.curta(p.hi), RW.horario.curta(p.hf)]; }); }
-    var servico = faixas(horas.filter(function (p) { return !p.op; })), praia = faixas(horas.filter(function (p) { return p.op; }));
-    if (servico.length || praia.length) avisos.push(msg().deServicoDas(servico, praia));
+    var servico = RW.extrajornadaHorarios.textoServico(m, k), avisos = servico ? [servico] : [];
     if (((m.regra || {})[k] || []).map(String).indexOf(String(uid)) >= 0) avisos.push(msg().regraSemPosto);
     if (avisos.length) {
       var aviso = lin.querySelector('.extrajornada-painel-quem-aviso');
       aviso.textContent = avisos.join(' ');
       aviso.classList.remove('oculto');
     }
-    var a = G().vagaDe(m.cpf, k), marcados = a ? G().blocos(a) : [];
+    var a = G().vagaDe(m.cpf, k);
     /* no Neste dia, o cadeado da extra que o administrador pôs ou mudou, antes do nome (como na Escala) */
     var cadeado = a && +a.unidade === uid ? u().origem(a) : null;
     if (cadeado) linhaNome.insertBefore(cadeado, linhaNome.firstChild);
@@ -382,17 +380,10 @@
     var cota = lin.querySelector('.extrajornada-painel-cota');
     cota.textContent = msg().deCotas(usou, m.concedidas);
     cota.classList.toggle('extrajornada-painel-cota--erro', usou > m.concedidas);
-    /* a linha clicada de quem ainda não tem horário mostra os campos em branco */
-    ligarMarcas(lin.querySelector('.extrajornada-painel-marcas'), m, k, marcados, uid, { campos: true, vazio: true });
+    RW.extrajornadaDiaLinha.linha(lin, m, uid, k, sai);
     RW.extrajornadaDiaOutros.ligarInicio(lin, lin.querySelector('.extrajornada-painel-outros'), m, k, uid);
     RW.extrajornadaDiaOutros.preencher(lin, m, k, usou, desenhar);
     return lin;
-  }
-
-  /* a barra de horário do dia (as regras da extra em extrajornada-barra.js); a mesma peça do painel do dia, dos outros
-     dias, da lista dos voluntários e do calendário do militar em foco */
-  function ligarMarcas(caixa, m, k, marcados, uid, opcoes) {
-    RW.extrajornadaBarra.ligar(caixa, m, k, marcados, uid, opcoes);
   }
 
   function linhaIndisponivel(m, motivo) {
@@ -409,11 +400,11 @@
     redesenhar: desenhar,
     reorganizar: reorganizar,
     aberto: function () { return aberto; },
+    /* o painel é o da Escala (a aba Extrajornada dele)? */
+    naEscala: function () { return !comAbas; },
     fechar: function () { if (aberto && RW.painel.estaAberto()) RW.painel.fechar(); aberto = null; },
     /* a aba da Escala saiu da tela: o painel continua aberto, sem o dia */
     soltar: function () { aberto = null; },
-    /* a barra de horário, que os outros dias, a lista dos voluntários e o calendário também usam */
-    ligarMarcas: ligarMarcas,
     /* o grupo do militar no dia (Neste dia, Querem, Sem preferência, Não querem, Indisponíveis): o do painel e o da lista
        do Adicionar militar na célula (extrajornada-celula.js) */
     grupoDe: grupoDe

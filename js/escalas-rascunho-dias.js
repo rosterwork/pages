@@ -11,26 +11,29 @@
    descarta todos.
    Aqui fica também a ordem dos passos do Dia, do Ciclo e do Sobreaviso
    de todos os dias, dos afastamentos mexidos na grade (o rascunho dos
-   afastamentos, afastamentos-rascunho.js) e das trocas canceladas na
-   grade (escalas-rascunho-trocas.js), os dois um só e sempre
-   carregados, fora dos dias: o Desfazer volta o último, em qualquer
-   dia, e o Refazer o último desfeito (a aba Guarnições anda pelos
-   passos do Ciclo, e a ordem acompanha, andou; a pergunta que desiste
-   tira os dela, largou; a Extrajornada tem o Desfazer dela).
+   afastamentos, afastamentos-rascunho.js), das trocas canceladas na
+   grade (escalas-rascunho-trocas.js) e da extrajornada do mês
+   (escalas-painel-extra.js), os três um só e sempre carregados, fora
+   dos dias: o Desfazer volta o último, em qualquer dia, e o Refazer o
+   último desfeito (a aba Guarnições anda pelos passos do Ciclo, a
+   Extrajornada pelos dela, e a ordem acompanha, andou; a caixa da
+   extra que desiste tira os dela, largou).
    Cada parte dá, na API dela, o objeto gaveta: { vivo() (o dia
    carregado nela, { chave, unidadeId, iso, vivo: true }, ou null),
    contar(item), pode(item, desfazer), andar(item, desfazer) (true:
    deu o passo), limparRefazer(item), soltar(item, gravou) (o item
    guardado sai: descartado ou gravado) }. O item guardado é
-   { chave, unidadeId, iso, estado }. Os afastamentos e as trocas dão
-   só pode, andar e limparRefazer (o passo de outra parte zera o
-   Refazer deles), e o passo deles é passou('afastamentos', null) ou
-   passou('trocas', null).
+   { chave, unidadeId, iso, estado }. Os de fora dos dias dão só pode,
+   andar e limparRefazer (o passo de outra parte zera o Refazer deles),
+   e o passo deles é passou('afastamentos', null), passou('trocas',
+   null) ou passou('extra', null). O passo que muda mais de um dia da
+   mesma parte (a troca de dia do sobreaviso) diz os outros (junto, as
+   chaves): o Desfazer e o Refazer andam todos de uma vez.
    API: RosterWork.escalasRascunhoDias.{ guardar(parte, item),
    tirar(parte, chave), porDia() ([{ unidadeId, iso, dia, ciclo,
    sobreaviso }], os itens com mudança), contar(), datas() (quantos
    dias diferentes), descartar(gravou), soltar(parte, chave, gravou),
-   passou(parte, chave), andou(parte, chave, desfazer),
+   passou(parte, chave, junto), andou(parte, chave, desfazer),
    largou(parte, chave, n), podeDesfazer(), podeRefazer(), desfazer(),
    refazer() }
    ============================================================ */
@@ -40,9 +43,9 @@
   var RW = window.RosterWork = window.RosterWork || {};
 
   var PARTES = ['dia', 'ciclo', 'sobreaviso'];
-  var FORA = ['afastamentos', 'trocas'];   // as partes de fora dos dias: só os passos delas entram aqui
+  var FORA = ['afastamentos', 'trocas', 'extra'];   // as partes de fora dos dias: só os passos delas entram aqui
   var guardados = { dia: {}, ciclo: {}, sobreaviso: {} };   // chave -> o item guardado
-  var ordem = [];      // os passos dados, do mais antigo ao último: { parte, chave }
+  var ordem = [];      // os passos dados, do mais antigo ao último: { parte, chave, junto }
   var refeitos = [];   // os passos desfeitos (o Refazer volta o último)
 
   function deFora(nome) { return FORA.indexOf(nome) >= 0; }
@@ -56,6 +59,10 @@
     if (nome === 'trocas') {
       var T = RW.escalasRascunhoTrocas;
       return T && T.gaveta ? T.gaveta : null;
+    }
+    if (nome === 'extra') {
+      var X = RW.escalasPainelExtra;
+      return X && X.gaveta ? X.gaveta : null;
     }
     var m = nome === 'dia' ? RW.escalasPainelEditar : nome === 'ciclo' ? RW.escalasPainelCiclo : RW.escalasPainelSobreaviso;
     return m && m.gaveta ? m.gaveta : null;
@@ -127,9 +134,9 @@
     if (deFora(nome)) return { chave: null, vivo: true };   // um rascunho só, que avisa sozinho
     return itens(nome).filter(function (i) { return i.chave === chave; })[0] || null;
   }
-  /* um passo novo: o Refazer de todos os dias zera, e o dos afastamentos e o das trocas com o passo de outra parte */
-  function passou(nome, chave) {
-    ordem.push({ parte: nome, chave: chave });
+  /* um passo novo: o Refazer de todos os dias zera, e o dos de fora dos dias com o passo de outra parte */
+  function passou(nome, chave, junto) {
+    ordem.push({ parte: nome, chave: chave, junto: junto || [] });
     refeitos = [];
     PARTES.forEach(function (n) {
       var p = parte(n);
@@ -151,7 +158,7 @@
     if (i >= 0) de.splice(i, 1);
     (desfazer ? refeitos : ordem).push({ parte: nome, chave: chave });
   }
-  /* a parte largou os n últimos passos dela (a pergunta que desistiu): eles saem da ordem */
+  /* a parte largou os n últimos passos dela (a caixa da extra que desistiu): eles saem da ordem */
   function largou(nome, chave, n) {
     for (var k = 0; k < n; k++) {
       var i = ultimoDa(ordem, nome, chave);
@@ -177,9 +184,14 @@
     de.length = i;
     var item = achar(x.parte, x.chave);
     if (!parte(x.parte).andar(item, desfazer)) return false;
+    var junto = x.junto || [];   // os outros dias do mesmo passo
+    junto.forEach(function (chave) {
+      var outro = achar(x.parte, chave);
+      if (outro) parte(x.parte).andar(outro, desfazer, true);
+    });
     /* o lápis aberto guarda a mudança dele antes (um passo novo, que zera o Refazer): a pilha é lida de novo */
     (desfazer ? refeitos : ordem).push(x);
-    if (!item.vivo) avisar();   // o carregado avisa sozinho
+    if (!item.vivo || junto.length) avisar();   // o carregado avisa sozinho
     return true;
   }
 

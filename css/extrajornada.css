@@ -858,16 +858,14 @@
 
 .extrajornada-esq-motivo:empty { display: none; }
 
-/* as datas do militar em foco, embaixo do nome na lista, num bloco só com o nome: o mesmo fundo e a mesma linha da
-   esquerda do nome escolhido (.lista-item--ativo), reta, e o texto no mesmo recuo do nome; o risco das horas sem extra
-   da barra num cinza que aparece nesse fundo; a que sai ao salvar, em cinza */
+/* os dias de extra do militar em foco, embaixo do nome na lista, num bloco só com o nome: o mesmo fundo e a mesma linha
+   da esquerda do nome escolhido (.lista-item--ativo), reta, e o texto no mesmo recuo do nome (as linhas,
+   .extrajornada-outro, têm 8px por dentro; css/extrajornada-dia.css) */
 .extrajornada-esq-aberto {
-  --regua-vazia: var(--borda-forte);
   display: flex;
   flex-direction: column;
-  gap: 8px;
   margin: 0 0 8px;
-  padding: 4px 12px 12px;
+  padding: 4px 4px 8px;
   border-left: 2px solid var(--texto-forte);
   background-color: var(--fundo-medio);
 }
@@ -875,51 +873,10 @@
 .extrajornada-esq-datas {
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
-
-/* uma data: o dia numa coluna de largura fixa (as barras começam todas no mesmo lugar) e, embaixo dele, o pelotão quando
-   é de outro; à direita, a barra compacta; escolhida, o seletor de horas, o cadeado e a lixeira embaixo da barra; o
-   aviso do começo na largura toda */
-.extrajornada-esq-data {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  align-items: start;
-  column-gap: 8px;
-  font-size: 12px;
-  color: var(--texto-forte);
-}
-
-/* a data na altura dos quadrados da barra compacta */
-.extrajornada-esq-dia {
-  grid-column: 1;
-  grid-row: 1;
-  display: flex;
-  align-items: center;
-  min-height: 16px;
-}
-
-.extrajornada-esq-data-pel {
-  grid-column: 1;
-  grid-row: 2;
-  font-size: 11px;
-  color: var(--texto-suave);
-}
-
-.extrajornada-esq-data > .extrajornada-marcas {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-}
-
-.extrajornada-esq-data > .extrajornada-inicio {
-  grid-column: 1 / -1;
-}
-
-.extrajornada-esq-data--sai,
-.extrajornada-esq-data--sai .extrajornada-esq-data-pel { color: var(--texto-debil); }
 
 .extrajornada-esq-sem {
+  padding: 4px 8px;
   font-size: 12px;
   color: var(--texto-fraco);
 }

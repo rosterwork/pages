@@ -245,14 +245,14 @@
       f.prefixo = campos.prefixo.value.trim();
       marcar('prefixo');
     });
-    campos.cnh.querySelectorAll('.aba').forEach(function (aba) {
-      aba.classList.toggle('aba--ativa', aba.getAttribute('data-valor') === f.cnh);
-      aba.disabled = ctx.soLeitura;
-    });
-    RosterWork.abas.ligar(campos.cnh, function (aba) {
-      if (aba.getAttribute('data-valor') === f.cnh) return;
+    var campoCnh = campos.cnh.querySelector('.campo-selecao');
+    RosterWork.campos.mostrarSelecao(campoCnh, f.cnh);
+    campoCnh.disabled = ctx.soLeitura;
+    RosterWork.campos.ligarSelecao(campoCnh, function (valor) {
+      if (valor === f.cnh) return;
       api.passo();
-      f.cnh = aba.getAttribute('data-valor');
+      f.cnh = valor;
+      RosterWork.campos.mostrarSelecao(campoCnh, f.cnh);
       marcar('cnh');
     });
     ['inicio', 'fim'].forEach(function (c) {

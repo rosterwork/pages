@@ -34,6 +34,7 @@
   var pilhaDesfazer = [];   // o rascunho de antes de cada passo (o Desfazer volta um)
   var pilhaRefazer = [];    // os passos desfeitos
   var ultimaChave = null;   // o campo que está sendo digitado: as letras seguidas são um passo só
+  var caixa = null;         // com um item da caixa da grade aberto: o rascunho (a foto) de antes dele
   var ouvintes = {};        // quem redesenha a cada mudança: nome -> fn(origem)
   var seq = 0;
   var raiz = null;          // a página Afastamentos
@@ -120,17 +121,59 @@
 
   /* ---------- os passos (cada mudança entra no Desfazer) ---------- */
 
-  function foto() { return JSON.stringify(mudancas); }
+  /* o rascunho como texto (o militar que ficou sem nada mudado não entra); semBranco: também sem os novos em branco */
+  function foto(semBranco) {
+    var x = {};
+    Object.keys(mudancas).forEach(function (cpf) {
+      var m = mudancas[cpf];
+      if (semBranco) m = Object.assign({}, m, { novos: m.novos.filter(function (a) { return !vazio(a); }) });
+      if (m.novos.length || Object.keys(m.mudados).length || Object.keys(m.removidos).length) x[cpf] = m;
+    });
+    return JSON.stringify(x);
+  }
   function passo(chave) {
+    if (caixa !== null) return;   // o que a caixa da grade muda é um passo só, quando o item dela termina
     if (chave && chave === ultimaChave) return;
-    pilhaDesfazer.push(foto());
+    guardarPasso(foto());
+    ultimaChave = chave || null;
+  }
+  function guardarPasso(antes) {
+    pilhaDesfazer.push(antes);
     pilhaRefazer = [];
     /* na Escala, o passo entra na ordem dos passos dela, junto com os dos dias (escalas-rascunho-dias.js) */
     if (naEscala && RW.escalasRascunhoDias) RW.escalasRascunhoDias.passou('afastamentos', null);
-    ultimaChave = chave || null;
   }
   /* saiu do campo que se digitava (afastamentos-campos.js): a próxima mudança nele é um passo novo */
   function encerrarDigitacao() { ultimaChave = null; }
+
+  /* um item da caixa da grade abriu as perguntas (afastamentos-celula.js): o que elas mudarem é um passo só do Desfazer,
+     que entra quando ele termina (com a caixa aberta, o Desfazer não liga por causa dela) */
+  function comecarCaixa() {
+    terminarCaixa(false);
+    caixa = foto();
+  }
+  /* o item terminou: o que mudou fica, como um passo; desistir (o X e o Esc), o rascunho volta a como estava antes dele */
+  function terminarCaixa(desistir) {
+    if (caixa === null) return;
+    var antes = caixa;
+    caixa = null;
+    if (foto() === antes) return;
+    ultimaChave = null;
+    if (desistir) {
+      mudancas = JSON.parse(antes);
+      avisar('celula');
+      return;
+    }
+    guardarPasso(antes);
+    pintarRodape();
+    avisarEscala();
+  }
+  /* o item aberto mudou o rascunho? (o novo ainda em branco não conta) */
+  function caixaMudou() { return caixa !== null && foto(true) !== caixa; }
+  /* o Desfazer e o Refazer com a caixa da grade aberta: ela fecha antes, e o que mudou nela já é um passo */
+  function fecharCaixa() {
+    if (caixa !== null && RW.afastamentosCelula) RW.afastamentosCelula.fechar();
+  }
 
   /* um afastamento novo, em branco (não conta nem vai para o banco até ter algo; o primeiro campo é o primeiro passo
      do Desfazer); com tipo 'viagem', a autorização de viagem (só sai do sobreaviso; os destinos a escrever); devolve a
@@ -198,6 +241,7 @@
   }
 
   function desfazer() {
+    fecharCaixa();
     if (salvando || !pilhaDesfazer.length) return;
     pilhaRefazer.push(foto());
     mudancas = JSON.parse(pilhaDesfazer.pop());
@@ -205,6 +249,7 @@
     avisar(null);
   }
   function refazer() {
+    fecharCaixa();
     if (salvando || !pilhaRefazer.length) return;
     pilhaDesfazer.push(foto());
     mudancas = JSON.parse(pilhaRefazer.pop());
@@ -217,6 +262,7 @@
     pilhaDesfazer = [];
     pilhaRefazer = [];
     ultimaChave = null;
+    caixa = null;
     avisar(null);
   }
   function podeDesfazer() { return !salvando && pilhaDesfazer.length > 0; }
@@ -273,10 +319,11 @@
         return erro(aviso, ['guarnicao', 'marcas']);
       }
     }
-    /* dois do mesmo nome não se cruzam (a autorização de viagem só com outra autorização de viagem) */
+    /* dois do mesmo nome não se cruzam (a autorização de viagem só com outra autorização de viagem; o novo em branco não
+       conta) */
     var nome = af.nome.toLowerCase();
     var cruza = lista(af.cpf).filter(function (o) {
-      return o.chave !== af.chave && o.inicio && o.fim && o.nome.toLowerCase() === nome && viagem(o) === viagem(af) &&
+      return o.chave !== af.chave && !(o.novo && vazio(o)) && o.inicio && o.fim && o.nome.toLowerCase() === nome && viagem(o) === viagem(af) &&
         af.inicio <= o.fim && o.inicio <= af.fim;
     })[0];
     if (cruza) {
@@ -438,6 +485,7 @@
     pilhaDesfazer = [];
     pilhaRefazer = [];
     ultimaChave = null;
+    caixa = null;
     avisar('gravou');
     if (RW.arvoreUnidades && RW.arvoreUnidades.recarregar) RW.arvoreUnidades.recarregar();
     if (r && r.log && RW.resumo) RW.resumo.abrirModal(r.log, { pagina: 'Afastamentos' });
@@ -493,6 +541,7 @@
     pilhaDesfazer = [];
     pilhaRefazer = [];
     ultimaChave = null;
+    caixa = null;
     onde = {};
     ultimoOnde = null;
     avisar('gravou');
@@ -506,7 +555,10 @@
   function avisar(origem) {
     pintarRodape();
     Object.keys(ouvintes).forEach(function (k) { ouvintes[k](origem); });
-    /* na Escala, o rodapé largo e a prévia dela */
+    avisarEscala();
+  }
+  /* na Escala, o rodapé largo e a prévia dela */
+  function avisarEscala() {
     if (naEscala) window.dispatchEvent(new CustomEvent('rosterwork_escala_rascunho', { detail: { parte: 'afastamentos' } }));
   }
 
@@ -548,6 +600,7 @@
     pilhaDesfazer = [];
     pilhaRefazer = [];
     ultimaChave = null;
+    caixa = null;
     salvando = false;
     onde = {};
     ultimoOnde = null;
@@ -574,6 +627,7 @@
   window.RosterWork.afastamentosRascunho = {
     iniciar: iniciar, conhecer: conhecer, lista: lista, achar: achar, gravado: gravado, militares: militares,
     criar: criar, passarNovo: passarNovo, largar: largar, mudar: mudar, encerrarDigitacao: encerrarDigitacao, remover: remover,
+    comecarCaixa: comecarCaixa, terminarCaixa: terminarCaixa, caixaMudou: caixaMudou,
     contar: contar, problemaDe: problemaDe,
     conferir: conferir,
     isoLimite: isoLimite, ouvir: ouvir, perguntarAntes: perguntarAntes, salvando: function () { return salvando; },

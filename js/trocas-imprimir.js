@@ -305,8 +305,10 @@
     });
     form.copiar.addEventListener('click', copiar);
     /* o formato não busca de novo (os registros são os mesmos) */
-    RW.abas.ligar(peca('formato'), function (aba) {
-      form.formato = aba.getAttribute('data-formato');
+    RW.campos.mostrarSelecao(peca('formato'), form.formato);
+    RW.campos.ligarSelecao(peca('formato'), function (valor) {
+      form.formato = valor;
+      RW.campos.mostrarSelecao(peca('formato'), valor);
       form.ajudaFormato.textContent = msg().ajudaFormato[form.formato];
       if (form.todas) form.atualizar();
     });

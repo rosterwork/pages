@@ -682,8 +682,9 @@
     });
   }
 
-  /* quem pode ficar de sobreaviso no dia (RPC sobreaviso_candidatos), na ordem da fila: { metade, grupos: [{ grupo,
-     militares }] }; cpf = quem sai (o Pôr outro no lugar dele; sem ele, o Adicionar). null em falha */
+  /* quem pode ficar de sobreaviso no dia (RPC sobreaviso_candidatos): { metade, grupos: [{ grupo, militares }] }, cada
+     militar com a troca de dia, quando dá ({ dia, sobreaviso }, o outro dia como está gravado); cpf = quem sai (o Pôr outro
+     no lugar dele; sem ele, o Adicionar). null em falha */
   function sobreavisoCandidatos(unidadeId, iso, cpf) {
     var corpo = { p_unidade_id: Number(unidadeId), p_data: iso, p_cpf: cpf || null };
     return comRascunho('sobreaviso_candidatos', corpo, iso, function () {

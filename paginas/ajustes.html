@@ -900,7 +900,7 @@
       </div>
       <p class="campo-erro-texto oculto" data-erro="parte"></p>
     </div>
-    <button type="button" class="botao ajustes-exp-remover oculto">Remover</button>
+    <button type="button" class="botao botao--perigo-contorno ajustes-exp-remover oculto">Remover</button>
   </div>
 </template>
 
@@ -1266,14 +1266,20 @@
         <span class="campo-rotulo">Prefixo</span>
         <input type="text" class="campo-entrada nova-distribuicao-prefixo" maxlength="12" placeholder="Ex.: ABT-01" autocomplete="off" />
       </label>
-      <div class="campo">
+      <div class="campo nova-distribuicao-campo-cnh">
         <span class="campo-rotulo">CNH</span>
-        <div class="abas abas--seletor nova-distribuicao-cnh" aria-label="CNH exigida">
-          <button type="button" class="aba" data-valor="A">A</button>
-          <button type="button" class="aba" data-valor="B">B</button>
-          <button type="button" class="aba" data-valor="C">C</button>
-          <button type="button" class="aba" data-valor="D">D</button>
-          <button type="button" class="aba" data-valor="E">E</button>
+        <div class="dropdown nova-distribuicao-cnh">
+          <button type="button" class="campo-entrada campo-selecao" aria-label="CNH exigida">
+            <span class="campo-selecao-texto campo-selecao-texto--vazio">Selecione</span>
+            <svg class="icone seletor-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+          </button>
+          <div class="dropdown-menu">
+            <button type="button" class="dropdown-item" data-valor="A">A</button>
+            <button type="button" class="dropdown-item" data-valor="B">B</button>
+            <button type="button" class="dropdown-item" data-valor="C">C</button>
+            <button type="button" class="dropdown-item" data-valor="D">D</button>
+            <button type="button" class="dropdown-item" data-valor="E">E</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1290,7 +1296,7 @@
   <div class="nova-distribuicao-cartao-botoes">
     <button type="button" class="botao nova-distribuicao-posto-trocar">Substituir temporariamente</button>
     <button type="button" class="botao nova-distribuicao-posto-fora">Tirar da escala temporariamente</button>
-    <button type="button" class="botao botao--perigo nova-distribuicao-posto-remover">Remover da unidade</button>
+    <button type="button" class="botao botao--perigo-contorno nova-distribuicao-posto-remover">Remover da unidade</button>
   </div>
 </template>
 <!-- a mudança com data fechada (a viatura temporária, fora da escala ou a remoção da unidade), numa nota: no cartão
@@ -1355,18 +1361,24 @@
     <div class="nova-distribuicao-troca-pergunta nova-distribuicao-troca-so-substituicao">
       <span class="rotulo-secao">Viatura que entra</span>
       <div class="nova-distribuicao-troca-campos">
-        <label class="campo">
+        <label class="campo nova-distribuicao-posto-prefixo">
           <span class="campo-rotulo">Prefixo</span>
           <input type="text" class="campo-entrada nova-distribuicao-troca-prefixo" id="nova-distribuicao-troca-prefixo" maxlength="12" placeholder="Ex.: AA-9218" autocomplete="off" />
         </label>
-        <div class="campo">
+        <div class="campo nova-distribuicao-campo-cnh">
           <span class="campo-rotulo">CNH</span>
-          <div class="abas abas--seletor nova-distribuicao-troca-cnh" aria-label="CNH da viatura que entra">
-            <button type="button" class="aba" data-valor="A">A</button>
-            <button type="button" class="aba" data-valor="B">B</button>
-            <button type="button" class="aba" data-valor="C">C</button>
-            <button type="button" class="aba" data-valor="D">D</button>
-            <button type="button" class="aba" data-valor="E">E</button>
+          <div class="dropdown nova-distribuicao-troca-cnh">
+            <button type="button" class="campo-entrada campo-selecao" aria-label="CNH da viatura que entra">
+              <span class="campo-selecao-texto campo-selecao-texto--vazio">Selecione</span>
+              <svg class="icone seletor-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+            </button>
+            <div class="dropdown-menu">
+              <button type="button" class="dropdown-item" data-valor="A">A</button>
+              <button type="button" class="dropdown-item" data-valor="B">B</button>
+              <button type="button" class="dropdown-item" data-valor="C">C</button>
+              <button type="button" class="dropdown-item" data-valor="D">D</button>
+              <button type="button" class="dropdown-item" data-valor="E">E</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1484,7 +1496,7 @@
     </div>
     <div class="nova-distribuicao-regra-lista"></div>
     <div class="nova-distribuicao-cartao-botoes">
-      <button type="button" class="botao nova-distribuicao-remover-acumulo">Remover acúmulo</button>
+      <button type="button" class="botao botao--perigo-contorno nova-distribuicao-remover-acumulo">Remover acúmulo</button>
     </div>
   </div>
 </template>
@@ -1662,7 +1674,7 @@
       <span class="nova-distribuicao-espaco" data-espaco="funcao"></span>
     </div>
     <div class="nova-distribuicao-cartao-botoes">
-      <button type="button" class="botao nova-distribuicao-remover-regra">Remover regra</button>
+      <button type="button" class="botao botao--perigo-contorno nova-distribuicao-remover-regra">Remover regra</button>
     </div>
   </div>
 </template>
@@ -1747,7 +1759,7 @@
       </div>
     </div>
     <div class="nova-distribuicao-cartao-botoes">
-      <button type="button" class="botao nova-distribuicao-remover-regra">Remover regra</button>
+      <button type="button" class="botao botao--perigo-contorno nova-distribuicao-remover-regra">Remover regra</button>
     </div>
   </div>
 </template>
@@ -2047,7 +2059,7 @@
 <!-- o fim das perguntas: o Remover estágio -->
 <template id="tpl-estagios-remover">
   <div class="nova-distribuicao-cartao-botoes">
-    <button type="button" class="botao ajustes-estagios-remover">Remover estágio</button>
+    <button type="button" class="botao botao--perigo-contorno ajustes-estagios-remover">Remover estágio</button>
   </div>
 </template>
 <!-- o traço entre as partes (funções e acúmulos) -->

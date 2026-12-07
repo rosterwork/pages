@@ -19,6 +19,11 @@
   gap: 8px;
 }
 
+/* o Tema: o campo que abre a lista, na medida das opções */
+.campo .perfil-tema {
+  width: 240px;
+}
+
 /* "Ler os termos" (seção Privacidade): do tamanho do texto, à esquerda */
 .perfil-ler-termos {
   align-self: flex-start;
@@ -180,6 +185,10 @@
   /* nome completo, e-mail e termos: textos compridos na linha toda */
   html[data-celular] .perfil-dado--largo {
     grid-column: 1 / -1;
+  }
+
+  html[data-celular] .campo .perfil-tema {
+    width: 100%;
   }
 
   html[data-celular] .perfil-acoes {

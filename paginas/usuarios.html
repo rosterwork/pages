@@ -247,11 +247,19 @@
     </div>
     <div class="usuarios-caixa-corpo">
       <span class="rotulo-secao">Papel</span>
-      <div class="abas abas--seletor">
-        <button type="button" class="aba" data-papel="nenhum">Nenhum</button>
-        <button type="button" class="aba" data-papel="pelotao">Pelotão</button>
-        <button type="button" class="aba" data-papel="companhia">Companhia</button>
-        <button type="button" class="aba" data-papel="geral">Geral</button>
+      <div class="campo administradores-campo-papel">
+        <div class="dropdown">
+          <button type="button" class="campo-entrada campo-selecao" aria-label="Papel">
+            <span class="campo-selecao-texto campo-selecao-texto--vazio">Selecione</span>
+            <svg class="icone seletor-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+          </button>
+          <div class="dropdown-menu">
+            <button type="button" class="dropdown-item" data-valor="nenhum">Nenhum</button>
+            <button type="button" class="dropdown-item" data-valor="pelotao">Pelotão</button>
+            <button type="button" class="dropdown-item" data-valor="companhia">Companhia</button>
+            <button type="button" class="dropdown-item" data-valor="geral">Geral</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -329,7 +337,7 @@
 <!-- molde: o Dar baixa, no fim da Carreira (admin, militar ativo) -->
 <template id="tpl-ficha-baixa-botao">
   <div class="ficha-acoes-fim">
-    <button type="button" class="botao ficha-botao--perigo">Dar baixa do sistema</button>
+    <button type="button" class="botao botao--perigo-contorno ficha-botao--perigo">Dar baixa do sistema</button>
   </div>
 </template>
 

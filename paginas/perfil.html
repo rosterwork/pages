@@ -106,10 +106,16 @@
         <span class="rotulo-secao">Preferências</span>
         <div class="campo">
           <span class="campo-rotulo">Tema</span>
-          <div class="abas abas--seletor perfil-tema" id="perfil-tema">
-            <button type="button" class="aba" data-valor="automatico">Automático</button>
-            <button type="button" class="aba" data-valor="claro">Claro</button>
-            <button type="button" class="aba" data-valor="escuro">Escuro</button>
+          <div class="dropdown perfil-tema">
+            <button type="button" class="campo-entrada campo-selecao" id="perfil-tema" aria-label="Tema">
+              <span class="campo-selecao-texto campo-selecao-texto--vazio">Selecione</span>
+              <svg class="icone seletor-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+            </button>
+            <div class="dropdown-menu">
+              <button type="button" class="dropdown-item" data-valor="automatico">Automático</button>
+              <button type="button" class="dropdown-item" data-valor="claro">Claro</button>
+              <button type="button" class="dropdown-item" data-valor="escuro">Escuro</button>
+            </div>
           </div>
           <span class="campo-ajuda">Automático acompanha o tema do aparelho.</span>
         </div>

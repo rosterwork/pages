@@ -24,6 +24,8 @@
 
   function ed() { return RosterWork.escalasPainelEditar.sub; }
   function mesmoLugar(e, posto, funcao) { return e.posto.id === posto.id && e.funcao === funcao; }
+  function faixasDe(periodos) { var H = ed().horas; return H.uniao((periodos || []).map(H.faixa)); }
+  function uniaoDe(faixas) { return faixas.length ? ed().horas.uniao(faixas) : []; }
   function cruzaAlgum(per, periodos) {
     var H = ed().horas, f = H.faixa(per);
     return periodos.some(function (p) { return !!H.cruza(f, H.faixa(p)); });
@@ -134,41 +136,132 @@
     });
   }
 
+  /* ---------- o Editar onde fica ---------- */
+
+  /* o ajuste x do rascunho é dele neste lugar (o posto e a função): o fixado, o tirar ou o "não pode neste dia"; no
+     Efetivo da viatura, também o tirar do Chefe de Socorro (ou do Oficial de Área) que saiu da cadeira dele ali */
+  function doLugar(x, cpf, posto, funcao) {
+    var api = ed();
+    return x.cpf === cpf && (api.noLocal(x, posto, funcao)
+      || (funcao === 'Efetivo' && x.acao === 'tirar' && PAPEL.test(x.nome_funcao || '') && api.noLocal(x, posto, x.nome_funcao)));
+  }
+  function ajuste(acao, cpf, posto, funcao, per) {
+    return { acao: acao, cpf: cpf, nome_funcao: funcao, viatura_id: posto.tipo === 'viatura' ? posto.id : null,
+      instalacao_id: posto.tipo === 'instalacao' ? posto.id : null, substitui: null, hi: per.hi, hf: per.hf, acumula: true };
+  }
+  /* as faixas dos ajustes dele neste lugar, de uma ação */
+  function faixasNo(acao, cpf, posto, funcao) {
+    var api = ed();
+    return uniaoDe(api.rascunho().ajustes.filter(function (x) { return x.acao === acao && x.cpf === cpf && api.noLocal(x, posto, funcao); })
+      .map(api.horas.faixa));
+  }
+
+  /* tudo o que o administrador fez com ele neste lugar sai: o sistema decide de novo */
+  function soltar(cpf, l) {
+    var r = ed().rascunho();
+    r.ajustes = r.ajustes.filter(function (x) { return !doLugar(x, cpf, l.posto, l.funcao); });
+  }
+  /* o cadeado fechado na função marcada: ele fica fixado nela nas horas dele, sem mexer em mais ninguém */
+  function fixar(cpf, l) {
+    var api = ed(), H = api.horas, r = api.rascunho();
+    r.ajustes = r.ajustes.filter(function (x) { return !(x.acao === 'impedir' && doLugar(x, cpf, l.posto, l.funcao)); });
+    H.menos(faixasDe(l.periodos), faixasNo('colocar', cpf, l.posto, l.funcao)).forEach(function (f) {
+      r.ajustes.push(ajuste('colocar', cpf, l.posto, l.funcao, H.periodo(f)));
+    });
+  }
+  /* o cadeado fechado na função desmarcada: ele não pode nela neste dia (o serviço todo) */
+  function impedir(cpf, l) {
+    var r = ed().rascunho();
+    if (r.ajustes.some(function (x) { return x.acao === 'impedir' && doLugar(x, cpf, l.posto, l.funcao); })) return;
+    r.ajustes.push(ajuste('impedir', cpf, l.posto, l.funcao, { hi: '08:00', hf: '08:00' }));
+  }
+  /* ele sai do lugar nas faixas dadas: o tirar dele ali, onde ainda não há; no lugar do Chefe de Socorro (ou do Oficial de
+     Área), o da função especial, nas horas dela (ele continua com ela, sem lugar) */
+  function sair(cpf, l, faixas) {
+    var H = ed().horas, r = ed().rascunho();
+    function tirar(funcao, fs) {
+      H.menos(fs, faixasNo('tirar', cpf, l.posto, funcao)).forEach(function (f) { r.ajustes.push(ajuste('tirar', cpf, l.posto, funcao, H.periodo(f))); });
+    }
+    var resto = faixas;
+    (l.papeis || []).forEach(function (p) {
+      var fs = [];
+      faixas.forEach(function (x) { p.faixas.forEach(function (y) { var z = H.cruza(x, y); if (z) fs.push(z); }); });
+      if (!fs.length) return;
+      tirar(p.funcao, uniaoDe(fs));
+      resto = H.menos(resto, uniaoDe(fs));
+    });
+    if (resto.length && !l.lugar) tirar(l.funcao, resto);
+  }
+  /* as horas marcadas deixam de ter o tirar dele no lugar (o resto do tirar continua) */
+  function voltar(cpf, l) {
+    var H = ed().horas, r = ed().rascunho(), marcadas = faixasDe(l.periodos), ajustes = [];
+    r.ajustes.forEach(function (x) {
+      if (x.acao !== 'tirar' || !doLugar(x, cpf, l.posto, l.funcao)) { ajustes.push(x); return; }
+      H.menos([H.faixa(x)], marcadas).forEach(function (f) { ajustes.push(Object.assign({}, x, H.periodo(f))); });
+    });
+    r.ajustes = ajustes;
+  }
+  /* o lugar do Chefe de Socorro (ou do Oficial de Área): a função especial vai para o posto em que ele está fixado (o banco);
+     fixado em outro posto nas horas do lugar, ele fica fixado também nele, para continuar onde a caixa marca */
+  function guardarLugar(cpf, l) {
+    var api = ed(), H = api.horas, aqui = [], fora = [];
+    api.rascunho().ajustes.forEach(function (x) {
+      if (x.acao !== 'colocar' || x.cpf !== cpf) return;
+      (String(x.viatura_id || x.instalacao_id) === String(l.posto.id) ? aqui : fora).push(H.faixa(x));
+    });
+    var horas = fora.length ? H.menos(H.uniao(fora), uniaoDe(aqui)).map(H.periodo) : [];
+    if (horas.length) fixarEm(cpf, l.posto, l.funcao, l.periodos, horas);
+  }
+
   /* o Editar onde fica (escalas-painel-funcoes.js), sobre a foto de quando o menu abriu. linhas = [{ posto, funcao, m (ele
-     na lista do dia; nada na adicionada agora), original, periodos, marcada }]; papel = ele tem o Chefe de Socorro ou o
-     Oficial de Área (vai com ele). A desmarcada, ele deixa (o Remover desta função); a de horário mudado, o Mudar o
-     horário nesta função; a adicionada, ele entra nas horas dela sem tirar ninguém (onde já há gente, a mais; só a
-     mais, fora da equipe do plano, quando não fica com mais nada no dia). Nas horas que ele deixa e nas da função nova,
-     as outras marcadas dele ficam fixadas: o automático não o tira delas (o Rancheiro que vem do Efetivo do ABTR, por
-     exemplo, fica com ele) */
-  function aplicarFuncoes(cpf, linhas, papel) {
-    var api = ed(), H = api.horas, janelas = [];
-    function faixas(ps) { return H.uniao((ps || []).map(H.faixa)); }
+     na lista do dia; nada na adicionada agora), original, periodos, marcada, trava ('fixar' ou 'impedir': o cadeado
+     fechado por ele mesmo), livre (o cadeado aberto agora), papeis ([{ funcao, faixas }]: no Efetivo do posto em que ele é
+     o Chefe de Socorro ou o Oficial de Área), lugar (esse Efetivo, quando é só o lugar dele, sem a função), automatica (o
+     lugar sem mudança), levada (o lugar que ele deixa porque foi para outra viatura) }]; papel = ele tem o Chefe de
+     Socorro ou o Oficial de Área (vai com ele); soltos = [{ posto, funcao }], os lugares de que o cadeado foi aberto.
+     A desmarcada, ele deixa (o Remover desta função, também a fixada); a de horário mudado, o Mudar o horário nesta
+     função, e as horas que ele deixa ficam vazias; a adicionada, ele entra nas horas dela sem tirar ninguém (onde já há gente, a mais; só a mais, fora da
+     equipe do plano, quando não fica com mais nada no dia). Nas horas que ele deixa e nas da função nova, as outras
+     marcadas dele ficam fixadas: o automático não o tira delas (o Rancheiro que vem do Efetivo do ABTR, por exemplo,
+     fica com ele) */
+  function aplicarFuncoes(cpf, linhas, papel, soltos) {
+    var api = ed(), H = api.horas, faixas = faixasDe, janelas = [];
     function cfgDe(l) { return { tipo: 'funcao', posto: l.posto, funcao: l.funcao, militar: l.m, periodos: l.original }; }
+    (soltos || []).forEach(function (s) { soltar(cpf, s); });
     linhas.forEach(function (l) {
-      if (!l.m) return;
+      if (!l.m || l.automatica) return;
+      if (l.levada) { soltar(cpf, l); return; }
       if (!l.marcada) {
-        tirarDaFuncao(cfgDe(l), l.original);
+        if (!l.lugar) tirarDaFuncao(cfgDe(l), l.original);
+        sair(cpf, l, faixas(l.original));
         janelas = janelas.concat(faixas(l.original));
         return;
       }
       if (JSON.stringify(faixas(l.original)) === JSON.stringify(faixas(l.periodos))) return;
-      mudarHorario(cfgDe(l), l.periodos);
-      janelas = janelas.concat(H.menos(faixas(l.original), faixas(l.periodos)));
+      var deixa = H.menos(faixas(l.original), faixas(l.periodos));
+      voltar(cpf, l);
+      if (!l.lugar) mudarHorario(cfgDe(l), l.periodos);
+      sair(cpf, l, deixa);
+      janelas = janelas.concat(deixa);
     });
     linhas.forEach(function (l) {
       if (l.m || !l.marcada) return;
+      voltar(cpf, l);
       var antes = api.rascunho().ajustes.slice();
       var outra = papel || linhas.some(function (x) { return x !== l && x.marcada; });
       api.aplicarColocacao({ cpf: cpf, posto: l.posto, funcao: l.funcao, periodos: l.periodos, sistema: false, pontual: null, aberta: true });
       api.rascunho().ajustes.forEach(function (a) { if (antes.indexOf(a) < 0 && a.a_mais) a.acumula = outra; });
       janelas = janelas.concat(faixas(l.periodos));
     });
-    if (!janelas.length) return;
-    var horas = H.uniao(janelas).map(H.periodo);
     linhas.forEach(function (l) {
-      if (l.m && l.marcada && !l.m.fixado) fixarEm(cpf, l.posto, l.funcao, l.periodos, horas);
+      if (!l.marcada) { if (l.trava === 'impedir') impedir(cpf, l); return; }
+      if (l.trava === 'fixar' || (l.lugar && l.m && !l.automatica)) fixar(cpf, l);
     });
+    var horas = uniaoDe(janelas).map(H.periodo);
+    linhas.forEach(function (l) {
+      if (l.m && l.marcada && !l.m.fixado && !l.livre && !l.lugar) fixarEm(cpf, l.posto, l.funcao, l.periodos, horas);
+    });
+    linhas.forEach(function (l) { if (l.lugar && l.m && l.marcada && !l.livre) guardarLugar(cpf, l); });
   }
 
   /* o "Ninguém": a função fica vazia nos horários dados, ou em todos os dele (ele continua de serviço). Fixado no lugar
@@ -233,9 +326,10 @@
   }
 
   /* as horas que o Condutor deixou (o "tirar" que a mudança acabou de pôr) sem nenhuma outra função: nelas, ele vai para
-     o Efetivo da mesma viatura, a mais (não tira ninguém) */
+     o Efetivo da mesma viatura, a mais (não tira ninguém); quem não pode no Efetivo dela neste dia, não vai */
   function horasParaOEfetivo(cfg, m, antes) {
     var api = ed(), H = api.horas, r = api.rascunho();
+    if (faixasNo('impedir', m.cpf, cfg.posto, 'Efetivo').length) return;
     var outras = api.funcoesDoMilitar(m.cpf).filter(function (e) { return !mesmoLugar(e, cfg.posto, cfg.funcao); })
       .reduce(function (xs, e) { return xs.concat(e.periodos.map(H.faixa)); }, []);
     r.ajustes.filter(function (a) {
@@ -330,7 +424,7 @@
   }
 
   window.RosterWork.escalasPainelLinhaAplicar = {
-    ocupantes: ocupantes, abaixoDoMinimo: abaixoDoMinimo, trocar: trocar, aplicarFuncoes: aplicarFuncoes,
+    ocupantes: ocupantes, abaixoDoMinimo: abaixoDoMinimo, trocar: trocar, aplicarFuncoes: aplicarFuncoes, doLugar: doLugar,
     tirarDaFuncao: tirarDaFuncao, mudarHorario: mudarHorario, acumuladas: acumuladas, textosAcumulo: textosAcumulo,
     deixarVazia: deixarVazia, liberar: liberar, podeLiberar: podeLiberar
   };

@@ -31,25 +31,14 @@
     if (el) el.textContent = valor || '-';
   }
 
-  /* Tema: o seletor mostra a ESCOLHA (Automático, Claro ou Escuro), não a cor da tela */
+  /* Tema: o campo mostra a ESCOLHA (Automático, Claro ou Escuro), não a cor da tela */
   function marcarTema() {
-    var trilho = document.getElementById('perfil-tema');
-    if (!trilho) return;
-    var atual = RosterWork.tema.escolha();
-    var abas = trilho.querySelectorAll('.aba');
-    for (var i = 0; i < abas.length; i++) {
-      var ativa = abas[i].getAttribute('data-valor') === atual;
-      abas[i].classList.toggle('aba--ativa', ativa);
-      abas[i].setAttribute('aria-selected', ativa ? 'true' : 'false');
-    }
+    RosterWork.campos.mostrarSelecao(document.getElementById('perfil-tema'), RosterWork.tema.escolha());
   }
 
   function ligarTema() {
-    var trilho = document.getElementById('perfil-tema');
-    if (!trilho || !RosterWork.abas) return;
     marcarTema();
-    RosterWork.abas.ligar(trilho, function (aba) {
-      var valor = aba.getAttribute('data-valor');
+    RosterWork.campos.ligarSelecao(document.getElementById('perfil-tema'), function (valor) {
       if (valor !== RosterWork.tema.escolha()) RosterWork.tema.escolher(valor);
       marcarTema();
     });

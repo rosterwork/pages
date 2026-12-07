@@ -3,9 +3,9 @@
    O lápis de cada linha que o administrador edita abre o menu dela,
    embaixo da linha, e a linha inteira também abre (ela fica cinza
    enquanto o menu está aberto: é ela que mostra de quem é o menu).
-   O menu tem até duas partes, cada uma com o título dela ("Editar as
-   funções de Sd.1ªCl. Calzavara" e "Editar o dia de Sd.1ªCl.
-   Calzavara"; na vaga sem ninguém, o lugar), e
+   O menu tem até três partes, cada uma com o título dela ("Editar as
+   funções", "Editar o dia" e, para quem está de extra no dia, "Editar
+   a extrajornada"; na vaga sem ninguém, o lugar), e
    os itens que valem, cada um com o ícone dele (o que tira alguém por
    último, em vermelho, no fim da parte dele). Na aba Funções, a parte
    do lugar e, depois do traço, a parte do dia da pessoa (os mesmos
@@ -42,11 +42,8 @@
    pergunta ao lado, se ele sai daqui ou fica nas duas, e o
    serviço dele vai para ela neste dia, escalas-celula-oficial.js),
    Registrar troca de serviço (o formulário da troca no painel, já com
-   ele e o dia; na célula, com o ícone do painel, porque o painel abre), Mudar a
-   extrajornada (quem está de extra: abre a
-   aba Extrajornada do painel, onde a extra muda; na célula, a caixa da
-   extra dele, a mesma do clique na linha da extra, também com o painel
-   fechado), Dar folga neste dia
+   ele e o dia; na célula, com o ícone do painel, porque o painel abre),
+   Dar folga neste dia
    (quem está no dia pela guarnição ou por troca: sair do dia é a folga,
    na cor normal; na troca, ela continua valendo) e Remover deste dia
    (o resto, em vermelho; na troca, as perguntas dela na sub-tela) e,
@@ -82,6 +79,12 @@
    saída marcada depois dele, o Mudar e o Cancelar a saída; no dia da
    entrada dele, o Mudar e o Cancelar a entrada no lugar do Remover e
    do Mudar de guarnição.
+   A parte da extrajornada, de quem está de extra no dia e para quem
+   mexe nela (o administrador da companhia, no mês lançado): Mudar o
+   horário da extrajornada, Pôr outro no lugar dele, Mudar a
+   extrajornada de unidade e Remover da extrajornada neste dia, os
+   mesmos da caixa da extra na célula (escalas-celula-extra.js); quem
+   está só de extra não tem o Mudar de unidade neste dia.
    Na Estagiários, embaixo do traço, o Ver as funções troca de aba já
    com o menu da linha dele aberto. No nome da célula, o Editar onde fica
    no alto, separado da parte do dia pelo traço (sem os títulos).
@@ -97,10 +100,10 @@
    Mudar o horário do serviço, Mudar o dia do serviço, Mudar de unidade
    neste dia, Pôr como Oficial de Área, Dar folga neste dia, Remover
    deste dia, as guarnições, o horário da folga, a linha da mudança, o
-   Devolver e os dois Adicionar do afastamento, com o Mudar para
-   afastamento). O que abre uma tela no painel leva o ícone do painel
-   à direita: o Registrar troca de serviço, o Mudar a extrajornada (a
-   aba Extrajornada) e o Remover deste dia da troca e de quem entrou de
+   Devolver, os três primeiros da extrajornada e os dois Adicionar do
+   afastamento, com o Mudar para afastamento). O que abre uma tela no
+   painel leva o ícone do painel à direita: o Registrar troca de
+   serviço e o Remover deste dia da troca e de quem entrou de
    mais de um jeito (a sub-tela, já com ele). Na hora, com o Desfazer,
    o Voltar ao automático e o Remover desta função. O Adicionar
    afastamento e o Adicionar autorização de viagem ficam com o dia da
@@ -150,19 +153,24 @@
 
   /* ---------- quais itens valem ---------- */
 
-  /* a parte do dia: o que se faz com o serviço dele no dia (cada sub-tela diz quem ela aceita; a extra muda na aba
-     Extrajornada do painel) */
+  /* ele está de extra aqui no dia? e de serviço (o que não é a extra)? */
+  function deExtra(mil) { return !!mil && mil.janelas.some(function (j) { return j.origem === 'extra'; }); }
+  function deServico(mil) { return !!mil && mil.janelas.some(function (j) { return j.origem !== 'extra'; }); }
+  function diaAberto() { return { unidadeId: ed().unidadeId(), iso: ed().iso() }; }
+
+  /* a parte do dia: o que se faz com o serviço dele no dia (cada sub-tela diz quem ela aceita); e a da extrajornada, de
+     quem está de extra (escalas-celula-extra.js diz o que vale) */
   function itensDoDia(cpf, r) {
     var RW = RosterWork, mil = ed().militarDoDia(cpf);
     /* o horário do serviço; da parte remanejada (só um horário, aqui no destino), o horário dela */
     r['horario-dia'] = (!!RW.escalasPainelHorarioDia && RW.escalasPainelHorarioDia.pode(cpf))
       || (!!RW.escalasPainelRemanejar && RW.escalasPainelRemanejar.mudaParte(cpf));
     r['mudar-dia'] = !!RW.escalasPainelMudarDia && RW.escalasPainelMudarDia.podeMudar(cpf);
-    r['mudar-unidade'] = !!RW.escalasPainelRemanejar && RW.escalasPainelRemanejar.podeEnviar(cpf);
+    r['mudar-unidade'] = deServico(mil) && !!RW.escalasPainelRemanejar && RW.escalasPainelRemanejar.podeEnviar(cpf);
     r['oficial-area'] = !!RW.escalasCelulaOficial && RW.escalasCelulaOficial.podeSer(cpf);
     /* a troca: quem está de serviço aqui (fora só a extra); no Registrar, o administrador não entra */
-    r['registrar-troca'] = !!mil && mil.daUnidade && cpf !== RW.sessao.cpf() && mil.janelas.some(function (j) { return j.origem !== 'extra'; });
-    r['mudar-extra'] = !!mil && mil.janelas.some(function (j) { return j.origem === 'extra'; }) && RW.escalasPainel.temAba('extra');
+    r['registrar-troca'] = deServico(mil) && mil.daUnidade && cpf !== RW.sessao.cpf();
+    if (deExtra(mil) && RW.escalasCelulaExtra) Object.assign(r, RW.escalasCelulaExtra.itens(diaAberto(), cpf));
     /* sair do dia: pelo ciclo é a folga (Dar folga neste dia); o pontual e o resto, o Remover deste dia (o mesmo caminho);
        por troca, os dois: a folga dele, com a troca valendo, e o Remover deste dia com as perguntas da troca */
     var tirar = !!RW.escalasPainelRemover && RW.escalasPainelRemover.podeTirar(cpf);
@@ -228,11 +236,7 @@
       var c = itens(Object.assign({}, cfg, { visao: 'militares' }));
       delete c['ver-funcoes'];
       c['abrir-painel'] = true;
-      /* o Mudar a extrajornada também com o painel fechado (sem a aba Extrajornada), quando a caixa da extra dele abre aqui
-         (escalas-celula-extra.js) */
-      var X = RosterWork.escalasCelulaExtra, m = cfg.militar;
-      if (cfg.tipo === 'militar' && m && X && ed().mudancaNoRascunho(m.cpf) !== 'vem'
-          && X.podeAbrir({ unidadeId: ed().unidadeId(), iso: ed().iso() }, m.cpf)) c['mudar-extra'] = true;
+      var m = cfg.militar;
       /* quem entrou por troca (cfg.trocas, as trocas pelas quais ele está no dia): o mesmo Cancelar a troca da linha
          riscada de quem saiu (escalas-celula-cancelar-troca.js) */
       if (cfg.tipo === 'militar' && m && (cfg.trocas || []).length && RosterWork.escalasCelulaCancelarTroca
@@ -317,8 +321,9 @@
 
   /* mostra só os itens que valem; a parte sem nenhum some, e o traço só fica com o Ver embaixo de outra parte. O
      cabeçalho: o nome e, embaixo, onde ele está (a função no posto, "Efetivo da ABT-14935"; nos blocos sem posto, o nome
-     do bloco, cfg.lugar); na vaga sem ninguém, o lugar ("Condutor da ABT-14935"). Os títulos das partes ("Editar as
-     funções" e "Editar o dia", no HTML) só aparecem com alguém na linha e as duas partes no menu */
+     do bloco, cfg.lugar); na vaga sem ninguém, o lugar ("Condutor da ABT-14935"). Os títulos "Editar as funções" e
+     "Editar o dia" (no HTML) só aparecem com alguém na linha e mais de uma parte no menu; o "Editar a extrajornada", sempre
+     com a parte dele */
   function preparar(dd, cfg) {
     var vale = itens(cfg), tem = {}, m = cfg.militar, nome = m ? nomeDe(m) : '';
     [].forEach.call(dd.querySelectorAll('.escala-edicao-opcoes-parte'), function (parte) {
@@ -340,19 +345,26 @@
     detalhe.classList.toggle('oculto', !detalhe.textContent);
     cabecalho.classList.toggle('oculto', !(m || lugar));
     dd.querySelector('.escala-edicao-opcoes-traco-cabecalho').classList.toggle('oculto', !(m || lugar));
-    var comTitulos = !!m && tem.funcao && tem.dia;
+    var comTitulos = !!m && ((tem.funcao && tem.dia) || (tem.extra && (tem.funcao || tem.dia)));
     [].forEach.call(dd.querySelectorAll('.escala-edicao-opcoes-titulo'), function (t) { t.classList.toggle('oculto', !comTitulos); });
     dd.querySelector('.escala-edicao-opcoes-ver-funcoes').textContent = m ? L().verFuncoesDe(nome) : '';
     dd.querySelector('.escala-edicao-opcoes-ver-companhia').textContent = cfg.companhia ? L().verDiaNa(cfg.companhia.nome) : '';
     dd.querySelector('.escala-edicao-opcoes-devolver').textContent = cfg.origem ? L().devolverA(cfg.origem) : '';
-    /* o traço entre a parte do lugar e a do dia, só com as duas; o do afastamento e o do Ver, só com algo em cima */
+    /* o traço entre a parte do lugar e a do dia, só com as duas; o da extrajornada, o do afastamento e o do Ver, só com
+       algo em cima */
+    var emCima = tem.funcao || tem.dia;
     dd.querySelector('.escala-edicao-opcoes-traco-dia').classList.toggle('oculto', !(tem.funcao && tem.dia));
-    dd.querySelector('.escala-edicao-opcoes-traco-afastamento').classList.toggle('oculto', !(tem.afastamento && (tem.funcao || tem.dia)));
-    dd.querySelector('.escala-edicao-opcoes-traco').classList.toggle('oculto', !(tem.ver && (tem.funcao || tem.dia || tem.afastamento)));
+    dd.querySelector('.escala-edicao-opcoes-traco-extra').classList.toggle('oculto', !(tem.extra && emCima));
+    dd.querySelector('.escala-edicao-opcoes-traco-afastamento').classList.toggle('oculto', !(tem.afastamento && (emCima || tem.extra)));
+    dd.querySelector('.escala-edicao-opcoes-traco').classList.toggle('oculto', !(tem.ver && (emCima || tem.extra || tem.afastamento)));
     /* o sinal à direita do Remover deste dia (a setinha da caixa ao lado, o ícone do painel da sub-tela ou nada, quando ele
-       sai na hora) e do Mudar a extrajornada (o ícone do painel: a aba Extrajornada), pelo mesmo código da célula; na
-       célula, quem põe é ela (escalas-celula-editar-acoes.js › prepararMenu) */
-    if (cfg.visao !== 'celula' && m && RosterWork.escalasCelulaAcoes) RosterWork.escalasCelulaAcoes.sinais(dd, m.cpf, false);
+       sai na hora), pelo mesmo código da célula; na célula, quem põe é ela (escalas-celula-editar-acoes.js › prepararMenu) */
+    if (cfg.visao !== 'celula' && m && RosterWork.escalasCelulaAcoes) RosterWork.escalasCelulaAcoes.sinais(dd, m.cpf);
+    /* a parte da extrajornada depende do mês dela (lido uma vez): chegando com o menu aberto, ele se refaz */
+    var X = RosterWork.escalasCelulaExtra;
+    if (X && m && X.semMes(diaAberto()) && deExtra(ed().militarDoDia(m.cpf))) {
+      X.adiantar(diaAberto()).then(function (lido) { if (lido && dd.isConnected && dd.classList.contains('dropdown--aberto')) preparar(dd, cfg); });
+    }
     /* o Mudar de unidade depende das unidades da companhia (lidas uma vez): chegando com o menu aberto, ele se refaz */
     var R = RosterWork.escalasPainelRemanejar;
     if (R && !R.unidadesProntas()) {
@@ -464,7 +476,6 @@
     'mudar-dia': function (cfg) { RosterWork.escalasPainelMudarDia.abrir({ cpf: cfg.militar.cpf }); },
     'mudar-unidade': function (cfg) { RosterWork.escalasPainelRemanejar.abrir({ cpf: cfg.militar.cpf }); },
     'registrar-troca': function (cfg) { ed().registrarTroca(cfg.militar.cpf); },
-    'mudar-extra': function () { RosterWork.escalasPainel.abrirAba('extra'); },
     'remover-dia': function (cfg, opcoes) {
       largarMudanca(cfg.militar.cpf, 'vem', function () { removerDoDia(cfg, opcoes && opcoes.trocaId); });
     },
@@ -492,7 +503,7 @@
   var NA_CAIXA = { 'horario-dia': true, 'mudar-dia': true, 'mudar-unidade': true, 'oficial-area': true, 'remover-dia': true,
     'folga-dia': true, 'remover-guarnicao': true, 'mudar-guarnicao': true, 'mudar-saida': true, 'mudar-entrada': true,
     'horario-folga': true, 'mudar-mudanca': true, 'folga-mudanca': true, devolver: true, afastamento: true, viagem: true,
-    'afastamento-folga': true };
+    'afastamento-folga': true, 'extra-horario': true, 'extra-outro': true, 'extra-unidade': true, 'extra-remover': true };
 
   /* um item da linha (o clique no menu, ou por código; opcoes: { trocaId } no Remover deste dia pedido pelo Cancelar a
      troca da célula; { botao } no item clicado) */

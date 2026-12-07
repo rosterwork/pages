@@ -90,12 +90,6 @@
   gap: 8px;
 }
 
-/* o Dar baixa: contorno e texto em vermelho (a confirmação é que é vermelha cheia) */
-.ficha-botao--perigo {
-  color: var(--erro);
-  border-color: var(--erro);
-}
-
 /* o Cancelar da transferência marcada, na ponta da nota */
 .ficha-nota-acao {
   flex-shrink: 0;

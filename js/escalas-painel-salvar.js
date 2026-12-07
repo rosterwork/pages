@@ -257,16 +257,16 @@
   }
 
   /* o Desfazer e o Refazer da aba aberta: nas Funções e na Estagiários (e na célula da grade), os passos do Dia, do Ciclo
-     e do Sobreaviso de todos os dias e os dos afastamentos mexidos na grade, numa ordem só (escalas-rascunho-dias.js; com
-     uma sub-tela aberta, esperam); as Guarnições e a Extrajornada, os delas. Devolve { podeDesfazer(), podeRefazer(),
-     desfazer(), refazer() }, ou null */
+     e do Sobreaviso de todos os dias, os dos afastamentos mexidos na grade e os da extra, numa ordem só
+     (escalas-rascunho-dias.js; com uma sub-tela aberta, esperam); as Guarnições e a Extrajornada, os delas. Devolve
+     { podeDesfazer(), podeRefazer(), desfazer(), refazer() }, ou null */
   function daAba() {
     var c = contexto(), s = c && c.secao;
     var x = X() ? { podeDesfazer: X().podeDesfazer, podeRefazer: X().podeRefazer, desfazer: X().desfazer, refazer: X().refazer } : null;
     var dosDias = G() && E() && !E().emSub() ? { podeDesfazer: G().podeDesfazer, podeRefazer: G().podeRefazer, desfazer: G().desfazer, refazer: G().refazer } : null;
     function anda(h) { return !!h && (h.podeDesfazer() || h.podeRefazer()); }
     /* com o painel fechado (a célula da grade, a extra mexida nela, um afastamento, ou nada aberto, com o rascunho esperando
-       o Salvar), os passos dos dias e dos afastamentos; sem nada a desfazer neles, a extra */
+       o Salvar), os passos de todos; com uma sub-tela aberta, os da extra */
     if (!RW.painel.estaAberto()) return anda(dosDias) ? dosDias : x;
     if (s === 'distribuicao' || s === 'estagiarios') return dosDias;
     if ((s === 'continuos' || s === 'volta') && C()) {

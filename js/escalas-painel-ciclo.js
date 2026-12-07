@@ -14,7 +14,9 @@
      de depois do militar (marcarPasso, desmarcarPasso), ou de vários
      de uma vez (passoVarios, a volta de férias; porVarias põe a
      sugestão sem ser passo; passoDaFoto, o que uma sub-tela ao vivo
-     mudou, escalas-painel-editar.js › terminarVivo). Os passos entram
+     mudou, escalas-painel-editar.js › terminarVivo). As respostas de
+     uma pergunta da caixa 2 viram um passo só quando ela fecha
+     (responder). Os passos entram
      na ordem única do Desfazer do rodapé (escalas-rascunho-dias.js), e
      a aba Guarnições anda pelos deles, com a ordem acompanhando;
    - analisar: a lista do que acontece com as trocas e folgas a
@@ -60,6 +62,7 @@
      começa vazio) */
   function trocarDia(k) {
     if (rascunho.chave === k) return;
+    if (pergunta) guardarPasso(pergunta);
     if (G() && rascunho.chave && (rascunho.lista.length || pilha.length || refeitos.length)) {
       var p = rascunho.chave.split('|');
       G().guardar('ciclo', { chave: rascunho.chave, unidadeId: p[0], iso: p[1], estado: { rascunho: rascunho, pilha: pilha, refeitos: refeitos } });
@@ -159,15 +162,19 @@
   /* a sub-tela ao vivo terminou (escalas-painel-editar.js › terminarVivo; foto = copia() de quando ela abriu): o que ela
      mudou no rascunho vira um passo só, com cada militar que mudou */
   function passoDaFoto(foto) {
-    if (!foto || foto.chave !== rascunho.chave) return;
-    var antes = {}, agora = {}, cpfs = [];
-    foto.lista.forEach(function (x) { antes[x.cpf] = x; cpfs.push(x.cpf); });
-    rascunho.lista.forEach(function (x) { agora[x.cpf] = x; if (!antes[x.cpf]) cpfs.push(x.cpf); });
-    var lista = cpfs.filter(function (cpf) { return antes[cpf] !== agora[cpf]; })
-      .map(function (cpf) { return { cpf: cpf, antes: antes[cpf] || null, depois: agora[cpf] || null }; });
+    var lista = mudadosDesde(foto);
     if (!lista.length) return;
     novoPasso({ lista: lista });
     avisar();   // o rodapé liga o Desfazer
+  }
+  /* cada militar que mudou no rascunho desde a foto: [{ cpf, antes, depois }] */
+  function mudadosDesde(foto) {
+    if (!foto || foto.chave !== rascunho.chave) return [];
+    var antes = {}, agora = {}, cpfs = [];
+    foto.lista.forEach(function (x) { antes[x.cpf] = x; cpfs.push(x.cpf); });
+    rascunho.lista.forEach(function (x) { agora[x.cpf] = x; if (!antes[x.cpf]) cpfs.push(x.cpf); });
+    return cpfs.filter(function (cpf) { return antes[cpf] !== agora[cpf]; })
+      .map(function (cpf) { return { cpf: cpf, antes: antes[cpf] || null, depois: agora[cpf] || null }; });
   }
   /* um passo do Desfazer (ou do Refazer) num estado { rascunho, pilha, refeitos }: o de agora ou o de um dia guardado na
      gaveta. false: sem passo */
@@ -249,7 +256,8 @@
 
   /* ---------- a aba Funções: o Remover da guarnição, o Mudar a saída e o Cancelar a saída (o menu da linha) ---------- */
 
-  var pergunta = null;   // a pergunta Último serviço aberta embaixo de uma linha: { el, pedido, passos }
+  /* a pergunta aberta na caixa 2: { el, pedido, unidadeId, iso, cpf, antes (a mudança dele no rascunho quando ela abriu) } */
+  var pergunta = null;
   var conta = 0;         // nome único para os rádios de cada pergunta
 
   function ed() { return RosterWork.escalasPainelEditar.sub; }
@@ -275,7 +283,7 @@
     return (dd.ultimo_servico || []).filter(function (x) { return x.cpf === cpf; })[0] || null;
   }
 
-  /* a pergunta sai: 'largar', sem mudar o rascunho (depois de salvar ou descartar); 'guardar', a resposta fica;
+  /* a pergunta sai: 'largar', sem mudar o rascunho (depois de salvar ou descartar); 'guardar', a resposta fica, como um passo;
      'desistir' (o X e o Esc da caixa 2): o rascunho volta ao que era; sem modo, também a lista se refaz, já com a saída */
   function fecharPergunta(modo) {
     var p = pergunta;
@@ -283,24 +291,40 @@
     if (!p) return;
     p.pedido++;
     if (modo === 'desistir') voltarDa(p);
+    else if (modo !== 'largar') guardarPasso(p);
     if (p.el.parentNode) p.el.remove();
     if (!modo) ed().redesenhar();
   }
-  /* a pergunta de outra peça (o Mudar de guarnição; p = { el, pedido, passos, cpf, antes }): a de agora fica respondida e
-     ela passa a ser a aberta (o fecharPergunta, o voltarDa e o X da caixa da célula valem para ela) */
+  /* a pergunta de outra peça (o Mudar de guarnição e o Mudar a entrada): a de agora fica respondida e ela passa a ser a aberta (o fecharPergunta, o voltarDa e o X da caixa da célula valem para ela) */
   function abrirPergunta(p) {
     fecharPergunta('guardar');
     pergunta = p;
   }
   function perguntaAberta(p) { return pergunta === p; }
-  /* o rascunho volta a como estava antes da pergunta: os passos dela saem (também da ordem do rodapé) e ele volta à
-     mudança de antes */
+  /* a resposta da pergunta aberta vai ao rascunho (mudanca nula: sai dele); ela só vira um passo quando a pergunta fecha (com
+     a caixa aberta, o Desfazer não liga por causa dela) */
+  function responder(p, mudanca) {
+    trocarDia(p.unidadeId + '|' + p.iso);
+    trocarDe(p.cpf, mudanca);
+    avisar();
+  }
+  /* a pergunta mudou o rascunho do dia dela? */
+  function mudouNa(p) {
+    return rascunho.chave === p.unidadeId + '|' + p.iso
+      && JSON.stringify(marcado(p.unidadeId, p.iso, p.cpf)) !== JSON.stringify(p.antes);
+  }
+  /* o que a pergunta mudou vira um passo só do Desfazer */
+  function guardarPasso(p) {
+    if (!mudouNa(p)) return;
+    var depois = marcado(p.unidadeId, p.iso, p.cpf);
+    novoPasso({ cpf: p.cpf, antes: p.antes, depois: depois });
+    p.antes = depois;
+    avisar();
+  }
+  /* o rascunho volta a como estava antes da pergunta */
   function voltarDa(p) {
-    if (!p.passos) return;
-    pilha.splice(pilha.length - p.passos, p.passos);
-    if (G()) G().largou('ciclo', rascunho.chave, p.passos);
+    if (!mudouNa(p)) return;
     trocarDe(p.cpf, p.antes);
-    p.passos = 0;
     avisar();
   }
 
@@ -317,7 +341,7 @@
     if (!el || !opcoes.dentro) return;
     var api = ed(), uid = api.unidadeId(), iso = api.iso(), cpf = m.cpf, antes = marcado(uid, iso, cpf);
     var vizinhos = ((api.dados() || {}).servicos_vizinhos || {})[cpf] || {};
-    var p = { el: el, pedido: 0, passos: 0, cpf: cpf, antes: antes }, ver = null;
+    var p = { el: el, pedido: 0, unidadeId: uid, iso: iso, cpf: cpf, antes: antes }, ver = null;
     var marcador = el.querySelector('.escala-remover-guarnicao-efeito'), nome = 'escala-remover-guarnicao-' + (++conta);
     [vizinhos.antes, iso, vizinhos.depois].filter(Boolean).forEach(function (dia) {
       var op = RosterWork.tpl('tpl-escala-mudar-saida-opcao');
@@ -330,8 +354,7 @@
         if (!r.checked) return;
         var data = dia < iso ? iso : diaSeguinte(dia), meu = ++p.pedido;
         ver.esconder();
-        marcarPasso(uid, iso, { cpf: cpf, acao: 'tirar', tipo: 'sair', data: data, itens: [] });
-        p.passos++;
+        responder(p, { cpf: cpf, acao: 'tirar', tipo: 'sair', data: data, itens: [] });
         analisar(uid, cpf, data, RosterWork.mensagens.saida.escalaTirar).then(function (aviso) {
           if (pergunta !== p || meu !== p.pedido) return;
           if (aviso.erro) { RosterWork.avisar({ tipo: 'erro', mensagem: aviso.erro }); return; }
@@ -361,7 +384,7 @@
     var api = ed(), uid = api.unidadeId(), iso = api.iso(), cpf = m.cpf, antes = marcado(uid, iso, cpf);
     var soNoRascunho = !!antes && antes.acao === 'tirar';
     var gravada = antes && antes.acao === 'mudar_saida' ? antes.saida : s.saida;
-    var p = { el: el, pedido: 0, passos: 0, cpf: cpf, antes: antes }, ver = null;
+    var p = { el: el, pedido: 0, unidadeId: uid, iso: iso, cpf: cpf, antes: antes }, ver = null;
     var marcador = el.querySelector('.escala-mudar-saida-efeito'), nome = 'escala-mudar-saida-' + (++conta);
     (s.dias || []).forEach(function (dia) {
       var op = RosterWork.tpl('tpl-escala-mudar-saida-opcao');
@@ -375,10 +398,9 @@
         if (!r.checked) return;
         var nova = diaSeguinte(dia), meu = ++p.pedido;
         ver.esconder();
-        if (soNoRascunho) marcarPasso(uid, iso, { cpf: cpf, acao: 'tirar', tipo: 'sair', data: nova, itens: [] });
-        else if (nova === gravada) desmarcarPasso(uid, iso, cpf);
-        else marcarPasso(uid, iso, { cpf: cpf, acao: 'mudar_saida', tipo: 'mudar_saida', saida: gravada, data: nova, ultimo: dia, itens: [] });
-        p.passos++;
+        if (soNoRascunho) responder(p, { cpf: cpf, acao: 'tirar', tipo: 'sair', data: nova, itens: [] });
+        else if (nova === gravada) responder(p, null);
+        else responder(p, { cpf: cpf, acao: 'mudar_saida', tipo: 'mudar_saida', saida: gravada, data: nova, ultimo: dia, itens: [] });
         /* para antes: o que acontece com as trocas e folgas dele dali em diante (para depois, nada sai) */
         if (nova >= s.saida) return;
         analisar(uid, cpf, nova, RosterWork.mensagens.saida.escalaTirar).then(function (aviso) {
@@ -419,7 +441,9 @@
     podeSair: podeSair, perguntarSaida: perguntarSaida, cancelarSaida: cancelarSaida, fecharPergunta: fecharPergunta,
     saidaMarcada: saidaMarcada, perguntarMudarSaida: perguntarMudarSaida,
     /* a pergunta do Mudar de guarnição (escalas-painel-mudar-guarnicao.js) */
-    abrirPergunta: abrirPergunta, perguntaAberta: perguntaAberta, voltarDa: voltarDa,
+    abrirPergunta: abrirPergunta, perguntaAberta: perguntaAberta, responder: responder, voltarDa: voltarDa,
+    /* a pergunta aberta mudou o rascunho? (o clique fora da caixa, escalas-painel-ao-lado-caixa.js) */
+    perguntaMudou: function () { return !!pergunta && mudouNa(pergunta); },
     /* o dia mais antigo que se mexe (o Cancelar a saída da caixa do Fora da escala, escalas-celula-fora.js) */
     limite: limite,
     abrirDia: abrirDia,
@@ -427,6 +451,7 @@
        vai para a gaveta), e no fim o que ela mudou vira um passo */
     irParaDia: function (unidadeId, iso) { trocarDia(unidadeId + '|' + iso); },
     passoDaFoto: passoDaFoto,
+    mudouDesde: function (foto) { return mudadosDesde(foto).length > 0; },
     /* para a gaveta dos dias (escalas-rascunho-dias.js): os passos do Ciclo entram na ordem do Desfazer do rodapé */
     gaveta: {
       vivo: function () {

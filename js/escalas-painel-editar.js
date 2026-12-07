@@ -187,7 +187,7 @@
   /* "da AA-01", "do Rancho": viatura é feminino; instalação pelo nome (a regra é a do escalas-painel.js) */
   function postoFeminino(posto) { return pecas().postoFeminino(posto); }
   /* "Efetivo da ABTR-14462": a função com o nome da tela (com a pessoa, cpf, o estagiário no Efetivo é "Estagiário");
-     curto, com os nomes abreviados ("Rádio Op. da Central"), nos títulos dos menus da linha */
+     curto, com os nomes abreviados ("Rádio Op. da Central"), no título do horário do Editar onde fica */
   function funcaoNoPosto(funcao, posto, cpf, curto) {
     var p = pecas(), f = p.rotuloDaFuncao(posto, funcao, cpf);
     return curto ? msg().funcaoNoPosto(p.abreviarFuncao(f), p.abreviarPosto(posto.nome), postoFeminino(posto))
@@ -474,6 +474,8 @@
     }
     if (c.refazer) rasc.automatico = true;
     if (c.sistema) return;
+    /* o cadeado que o impedia nesta função neste dia sai: o administrador o põe nela */
+    rasc.ajustes = rasc.ajustes.filter(function (a) { return !(a.acao === 'impedir' && a.cpf === c.cpf && noLocal(a, c.posto, c.funcao)); });
     if (c.aberta) tirarAberta({ viatura_id: vidPosto(c.posto), instalacao_id: iidPosto(c.posto), nome_funcao: c.funcao });
     var janelas = c.periodos.map(faixa);
     var varios = pecas().variosLugares(c.funcao);
@@ -561,11 +563,12 @@
     });
   }
 
-  /* tira das colocações e dos cortes manuais do militar os trechos dados (o resto de cada um continua) */
+  /* tira das colocações e dos cortes manuais do militar os trechos dados (o resto de cada um continua); a função em que
+     ele não pode neste dia vale o dia todo e fica */
   function cortarAjustes(cpf, trechos) {
     var novos = [];
     rasc.ajustes.forEach(function (a) {
-      if (a.cpf !== cpf) { novos.push(a); return; }
+      if (a.cpf !== cpf || a.acao === 'impedir') { novos.push(a); return; }
       menos([faixa(a)], trechos).forEach(function (f) {
         var b = copiar(a), pr = periodo(f);
         b.hi = pr.hi; b.hf = pr.hf;
@@ -929,6 +932,16 @@
     if (!ctx.carregando && S && S.marcaGeral && ctx.marcaGeral === S.marcaGeral()) return;
     mostrarPrevia(false, { marca: D.marcaDoSalvar(), pedido: d.pedido.then(function (r) { return r || D.lerPrevia('ler_distribuicao_dia', {}); }) },
       daCaixa);
+  });
+
+  /* o rascunho ficou vazio (o Desfazer da extra, de um afastamento ou de uma troca, que mudam o dia de fora dele): a grade
+     lê o gravado, sem a prévia, e a lista do painel volta ao dia gravado */
+  window.addEventListener('rosterwork_escala_previa', function () {
+    if (!ctx || !base || ctx.emSub || ctx.semLista || ctx.salvando || !ctx.corpo || !ctx.corpo.isConnected) return;
+    if (!editavel() || precisaPrevia() || (!ctx.carregando && ctx.dados === base.dados)) return;
+    if (perguntaAoLado()) { ctx.previaEsperando = { geral: null }; return; }
+    pedido++;
+    exibir(base.dados);
   });
 
   /* o dia como vai ficar com os rascunhos das duas abas (escala_previa: o Salvar num ensaio, nada é gravado). A mudança
@@ -2428,7 +2441,11 @@
       aoVivo: aoVivo,
       terminarVivo: terminarVivo,
       largarVivo: function () { vivo = null; },
-      vivoMudou: function () { return !!(vivo && vivo.mudou); },
+      /* a mudança ao vivo mudou o Dia (comGuarnicoes: ou as guarnições, o Adicionar à guarnição)? */
+      vivoMudou: function (comGuarnicoes) {
+        var C = RosterWork.escalasPainelCiclo;
+        return !!vivo && (vivo.mudou || (!!comGuarnicoes && !!C && C.mudouDesde(vivo.ciclo)));
+      },
       /* a pergunta ao lado fechou (escalas-painel-ao-lado.js): a prévia que esperou entra na lista */
       perguntaFechou: perguntaFechou,
       redesenhar: desenhar,

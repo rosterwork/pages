@@ -852,13 +852,13 @@
   </div>
 </template>
 
-<!-- a caixa 2 do Pôr outro no lugar dele e do Adicionar ao sobreaviso (componente geral-combo-militar): a lista na ordem da
-     fila, com quem não pode apagado e o motivo -->
+<!-- a caixa 2 do Pôr outro no lugar dele e do Adicionar ao sobreaviso (componente geral-combo-militar): os mais
+     antigos, os mais modernos e quem não pode, apagado e com o motivo -->
 <template id="tpl-escala-celula-sobreaviso-campo">
   <div class="dropdown campo-combo escala-celula-adicionar">
     <input class="campo-entrada campo-entrada--pequeno" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Quem fica de sobreaviso" />
     <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
-    <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Quem pode ficar de sobreaviso"></div>
+    <div class="dropdown-menu combo-militar-menu combo-militar-menu--divisoes" role="listbox" aria-label="Quem pode ficar de sobreaviso"></div>
   </div>
 </template>
 
@@ -903,11 +903,11 @@
 </template>
 
 <!-- a caixa 2 do Adicionar extra neste dia (escalas-celula-extra.js): o campo de militar da Extrajornada (os grupos do
-     painel do dia dela) e, escolhido o nome, a barra dele embaixo -->
+     painel do dia dela) e, escolhido o nome, a lista de horários embaixo -->
 <template id="tpl-escala-celula-extra">
   <div class="escala-celula-extra">
     <div class="escala-celula-extra-campo"></div>
-    <div class="escala-celula-extra-barra"></div>
+    <div class="escala-celula-extra-horario"></div>
   </div>
 </template>
 
@@ -1021,7 +1021,7 @@
   <button type="button" class="dropdown-item" data-posto=""><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mapa-pin"/></svg><span>Sem posto</span></button>
 </template>
 <!-- a caixa 2 de quem trabalha: o horário (no personalizado), o campo com a lista (componente geral-combo-militar) e o
-     Cadastrar guarda-vidas civil (o painel direito) -->
+     Adicionar guarda-vidas civil (o painel direito) -->
 <template id="tpl-op-verao-quem">
   <div class="op-verao-quem">
     <div class="op-verao-quem-horario oculto"></div>
@@ -1039,7 +1039,7 @@
     <div class="op-verao-quem-horario"></div>
   </div>
 </template>
-<!-- a aba Guarda-vidas: o Cadastrar guarda-vidas civil, na barra (só o administrador da companhia) -->
+<!-- a aba Guarda-vidas: o Adicionar guarda-vidas civil, na barra (só o administrador da companhia) -->
 <template id="tpl-op-verao-barra-cadastrar">
   <button type="button" class="botao op-verao-barra-cadastrar">Adicionar guarda-vidas civil</button>
 </template>

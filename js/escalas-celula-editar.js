@@ -172,14 +172,10 @@
       aoFechar: function (como) { if (aberto === a) fecharTudo(como === 'x' || como === 'esc' ? 'desistir' : undefined); },
       /* a resposta pela metade: o clique fora (e o rodapé largo, fora o Cancelar) espera, com a pergunta que falta marcada */
       aoClicarFora: function (alvo) { return aberto !== a || A().podeFechar(contexto(), alvo); },
-      /* o X e o Esc: o erro de uma pergunta do Adicionar afastamento segura os dois (como na caixa da página Afastamentos);
-         o Esc com o menu do horário do Editar onde fica aberto fecha só ele */
-      aoTentarFechar: function (alvo) {
-        if (aberto === a && !alvo && A().escDentro(contexto())) return false;
-        return aberto !== a || a.acao !== 'afastamento' || A().podeFechar(contexto(), alvo);
-      },
-      /* no celular, o Voltar da folha: a pergunta pela metade sai e o menu volta */
-      aoVoltar: function () { if (aberto === a) A().encerrar(contexto(), true); },
+      /* o Esc com o menu do horário do Editar onde fica aberto fecha só ele */
+      aoTentarFechar: function (alvo) { return !(aberto === a && !alvo && A().escDentro(contexto())); },
+      /* no celular, a folha volta ao menu; a seta Voltar desiste do item, como o X */
+      aoVoltar: function (tocou) { if (aberto === a) A().encerrar(contexto(), true, tocou ? 'desistir' : undefined); },
       /* a espera do dia (1 s, 10 s e o aviso em 25 s); o Tentar de novo pede o dia de novo (a leitura em curso é a mesma) */
       fraseEspera: msg().carregandoDia, fraseDemora: msg().caixaDemoraDia, falhaTitulo: msg().falhaCarregarDia,
       aoTentar: function () { if (aberto === a) api().lerDeNovo(); }
@@ -206,12 +202,14 @@
     return false;
   }
 
-  /* o mês da Extrajornada (o Adicionar extra neste dia), pedido já no clique, junto com o dia: a caixa do pelotão espera
-     por ele só na 1ª vez no mês (depois, o que se sabe dele fica, mesmo com o Salvar); se a leitura falha, o menu vem sem
-     o item */
+  /* o mês da Extrajornada (o Adicionar extra neste dia do pelotão e o Editar a extrajornada do nome de quem está de extra),
+     pedido já no clique, junto com o dia: a caixa espera por ele só na 1ª vez no mês (depois, o que se sabe dele fica,
+     mesmo com o Salvar); se a leitura falha, o menu vem sem os itens */
   function extraPronta(a) {
     var X = RW.escalasCelulaExtra;
-    if (a.tipo !== 'pelotao' || a.extraLida || !X || !X.falta(dia)) return true;
+    if (a.extraLida || !X || !X.falta(dia)) return true;
+    var mil = a.tipo === 'nome' ? api().militarDoDia(a.cpf) : null;
+    if (a.tipo !== 'pelotao' && !(mil && mil.janelas.some(function (j) { return j.origem === 'extra'; }))) return true;
     X.adiantar(dia).then(function () { a.extraLida = true; if (aberto === a && a.esperando) mostrar(); });
     return false;
   }

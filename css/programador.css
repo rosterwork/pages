@@ -79,6 +79,11 @@
   overflow-wrap: anywhere;
 }
 
+/* a Situação da mensagem e a Gravidade do bug: o campo que abre a lista, na medida das opções */
+.campo .programador-selecao {
+  width: 240px;
+}
+
 .programador-detalhe-topo {
   display: flex;
   align-items: center;
@@ -335,6 +340,10 @@
   /* o filtro que não cabe rola para o lado */
   html[data-celular] .programador-filtro-barra {
     overflow-x: auto;
+  }
+
+  html[data-celular] .campo .programador-selecao {
+    width: 100%;
   }
 
   /* os botões do registro: o que não cabe desce de linha */

@@ -55,7 +55,7 @@
     var api = ed(), dd = api.dados() || {}, uid = api.unidadeId(), iso = api.iso(), cpf = m.cpf;
     var letra = dd.guarnicao, n = dd.intervalo, horasServico = dd.horas_servico || 24;
     var vizinhos = (dd.servicos_vizinhos || {})[cpf] || {};
-    var p = { el: el, pedido: 0, passos: 0, cpf: cpf, antes: C().marcado(uid, iso, cpf) };
+    var p = { el: el, pedido: 0, unidadeId: uid, iso: iso, cpf: cpf, antes: C().marcado(uid, iso, cpf) };
     var est = { ultimo: null, entra: null };
     var q = function (s) { return el.querySelector(s); };
     var caixaEntra = q('.escala-mudar-guarnicao-entra'), campo = q('.escala-mudar-guarnicao-data');
@@ -125,10 +125,9 @@
       var meu = ++p.pedido;
       ver.esconder();
       desenharFolga();
-      if (!est.entra) { if (p.passos) C().voltarDa(p); return; }
+      if (!est.entra) { C().voltarDa(p); return; }
       var data = est.ultimo < iso ? iso : somar(est.ultimo, 1), nova = letraDe(est.entra), ultimo = est.ultimo, entra = est.entra;
-      C().marcarPasso(uid, iso, { cpf: cpf, acao: 'adicionar', tipo: 'mudar', letra: nova, data: data, ultimo: ultimo, entra: entra, itens: [] });
-      p.passos++;
+      C().responder(p, { cpf: cpf, acao: 'adicionar', tipo: 'mudar', letra: nova, data: data, ultimo: ultimo, entra: entra, itens: [] });
       C().analisarMudar(uid, data, m, nova, entra).then(function (aviso) {
         if (!C().perguntaAberta(p) || meu !== p.pedido) return;
         if (aviso.erro) { RW.avisar({ tipo: 'erro', mensagem: aviso.erro }); return; }

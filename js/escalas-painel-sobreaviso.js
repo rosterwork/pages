@@ -14,9 +14,13 @@
    hora (o Desfazer e o Refazer da aba Funções passam por aqui antes
    do rascunho do Dia) e só grava no Salvar do rodapé largo
    (escalas-painel-salvar.js manda a parte "sobreaviso" do
-   escala_painel_salvar). A lista do Militar vem do banco, na ordem
-   da fila (sobreaviso_candidatos), com a conta de cada um (o saldo)
-   e quem não pode apagado, com o motivo. Na célula da grade, o clique num nome do sobreaviso abre,
+   escala_painel_salvar). A lista do Militar vem do banco
+   (sobreaviso_candidatos): os mais antigos, os mais modernos e quem
+   não pode, primeiro quem está há mais tempo sem sobreaviso, com a
+   data do último. No Pôr outro no lugar dele, os dois trocam de dia
+   quando o banco diz que dá: quem sai fica com o próximo sobreaviso
+   de quem entra, no rascunho dos dois dias (o outro na gaveta), um
+   passo só do Desfazer. Na célula da grade, o clique num nome do sobreaviso abre,
    para quem mexe nele, a caixa ao lado (escalas-celula-sobreaviso-
    caixa.js, pelo naCaixa: o mesmo rascunho, sem o painel); para os
    outros, o painel com o lápis dele aberto. A grade mostra o
@@ -35,12 +39,15 @@
 
   var RW = window.RosterWork = window.RosterWork || {};
 
-  var dia = null;          // { chave, companhia, unidadeId, iso, falta, antes, agora }
+  /* { chave, companhia, unidadeId, iso, falta, antes, agora }; quem entra no rascunho leva, quando é o caso, lugarDe (quem
+     saiu para ele entrar), trocou (a chave do outro dia da troca) e porTroca (no outro dia: as horas com que entrou) */
+  var dia = null;
   var pilha = [];          // os "agora" de antes de cada mudança (o Desfazer volta um)
   var pilhaRefazer = [];   // os desfeitos
   var aberta = null;       // a linha aberta: { cpf (quem sai; null = o Adicionar), modo: 'militar' | 'horario' }
   var tela = null;         // o bloco na tela: { bloco, editavel }
   var menuPedido = null;   // o cpf cujo lápis abre quando o bloco aparecer (o clique na célula da grade)
+  var horarioNaCaixa = null;   // o Mudar o horário da caixa da célula aberto: { chave (do dia), agora (a lista de antes dele) }
 
   function msg() { return RW.mensagens.escala.sobreaviso; }
   function nomeDe(m) { return ((m.grad || '') + ' ' + (m.nome || '')).trim(); }
@@ -73,19 +80,24 @@
   }
   function mudou() { return mudouEm(dia); }
 
-  /* as alterações não salvas, como no rascunho do Dia: os passos dados (pelo menos 1), só com o dia diferente */
-  function contar() { return mudou() ? Math.max(1, pilha.length) : 0; }
+  /* as alterações não salvas, como no rascunho do Dia: os passos dados, com o do horário aberto na caixa (pelo menos 1), só
+     com o dia diferente */
+  function contar() { return mudou() ? Math.max(1, pilha.length + (horarioMudou() ? 1 : 0)) : 0; }
 
   function avisar() {
     naGrade();
     window.dispatchEvent(new CustomEvent('rosterwork_escala_rascunho', { detail: { parte: 'sobreaviso' } }));
   }
 
+  /* quem veio pela troca de dia, sem o horário mudado: fica como do sistema (sem o cadeado) */
+  function veioNaTroca(m) { return !!m.porTroca && m.porTroca.hi === m.horaInicio && m.porTroca.hf === m.horaFim; }
+
   /* o rascunho como vai ficar: quem entra e o horário mudado ficam como do administrador (o cadeado), como no Salvar */
   function comoVaiFicar(d) {
     return copia(d.agora).map(function (m) {
       var a = d.antes.filter(function (x) { return x.cpf === m.cpf; })[0] || null;
-      m.origem = !a || a.horaInicio !== m.horaInicio || a.horaFim !== m.horaFim ? 'administrador' : a.origem;
+      if (a && a.horaInicio === m.horaInicio && a.horaFim === m.horaFim) m.origem = a.origem;
+      else m.origem = !a && veioNaTroca(m) ? 'sistema' : 'administrador';
       return m;
     });
   }
@@ -103,6 +115,7 @@
   function G() { return RW.escalasRascunhoDias || null; }
   /* o dia de agora sai: com mudança ou passo, fica guardado (a grade continua mostrando o rascunho dele) */
   function guardarAgora() {
+    terminarHorario(false);
     if (G() && dia && (mudou() || pilha.length || pilhaRefazer.length)) {
       G().guardar('sobreaviso', { chave: dia.chave, unidadeId: dia.unidadeId, iso: dia.iso,
         estado: { dia: dia, pilha: pilha, pilhaRefazer: pilhaRefazer } });
@@ -115,26 +128,48 @@
     dia = item.estado.dia; pilha = item.estado.pilha; pilhaRefazer = item.estado.pilhaRefazer; aberta = null;
   }
 
-  /* uma mudança é um passo do Desfazer (também na ordem dos passos de todos os dias, escalas-rascunho-dias.js) */
-  function mudar(fazer) {
-    pilha.push(copia(dia.agora));
+  /* uma mudança é um passo do Desfazer (também na ordem dos passos de todos os dias, escalas-rascunho-dias.js; junto: as
+     chaves dos outros dias que mudaram com ela) */
+  function guardarPasso(agora, junto) {
+    pilha.push(agora);
     pilhaRefazer = [];
-    if (G()) G().passou('sobreaviso', dia.chave);
+    if (G()) G().passou('sobreaviso', dia.chave, junto);
+  }
+  function mudar(fazer, junto) {
+    guardarPasso(copia(dia.agora), junto);
     fazer();
     desenhar();
     avisar();
   }
 
-  /* o que vai para o Salvar: { antes, depois } (cada um [{ cpf, hi, hf }]), ou null sem mudança (d: um dia guardado na
-     gaveta; sem ele, o de agora) */
+  /* o Mudar o horário da caixa da célula: as horas escolhidas são um passo só, que entra quando ele termina (com a caixa
+     aberta, o Desfazer não liga por causa dela); desistir (o X e o Esc), a lista volta a como estava antes dele */
+  function horarioMudou() {
+    var h = horarioNaCaixa;
+    return !!h && !!dia && dia.chave === h.chave && JSON.stringify(h.agora) !== JSON.stringify(dia.agora);
+  }
+  function terminarHorario(desistir) {
+    var h = horarioNaCaixa, mudouNele = horarioMudou();
+    horarioNaCaixa = null;
+    if (!mudouNele) return;
+    if (desistir) dia.agora = h.agora; else guardarPasso(h.agora);
+    desenhar();
+    avisar();
+  }
+
+  /* o que vai para o Salvar: { antes, depois } (cada um [{ cpf, hi, hf }], com troca: true em quem veio pela troca de dia),
+     ou null sem mudança (d: um dia guardado na gaveta; sem ele, o de agora) */
   function envio(d) {
     d = d || dia;
     if (!mudouEm(d)) return null;
     var curto = function (lista) { return lista.map(function (m) { return { cpf: m.cpf, hi: m.horaInicio, hf: m.horaFim }; }); };
-    return { antes: curto(d.antes), depois: curto(d.agora) };
+    var depois = curto(d.agora);
+    d.agora.forEach(function (m, i) { if (veioNaTroca(m)) depois[i].troca = true; });
+    return { antes: curto(d.antes), depois: depois };
   }
 
   function descartar() {
+    horarioNaCaixa = null;
     if (!dia) return;
     dia.agora = copia(dia.antes);
     pilha = []; pilhaRefazer = []; aberta = null;
@@ -145,12 +180,14 @@
   /* gravou: o painel lê o dia de novo e o bloco recomeça dele */
   function aposGravar() {
     if (dia && mudou()) naGrade(true);
+    horarioNaCaixa = null;
     dia = null; pilha = []; pilhaRefazer = []; aberta = null;
   }
 
   function podeDesfazer() { return !!dia && !aberta && pilha.length > 0; }
   function podeRefazer() { return !!dia && !aberta && pilhaRefazer.length > 0; }
   function desfazer() {
+    terminarHorario(false);
     if (!podeDesfazer()) return;
     pilhaRefazer.push(copia(dia.agora));
     dia.agora = pilha.pop();
@@ -158,6 +195,7 @@
     avisar();
   }
   function refazer() {
+    terminarHorario(false);
     if (!podeRefazer()) return;
     pilha.push(copia(dia.agora));
     dia.agora = pilhaRefazer.pop();
@@ -171,16 +209,20 @@
      tem mudança ou passo a refazer no mesmo dia da mesma companhia (no sobreaviso de cada pelotão, do mesmo pelotão) */
   function preparar(s, unidadeId, iso) {
     if (!s) return false;
-    var chave = (s.unidade_id || s.companhia_id) + '|' + iso;
+    var chave = chaveDe(s, iso);
     /* outro dia: o de agora, com mudança ou passo, vai para a gaveta (escalas-rascunho-dias.js), e o deste volta dela */
     if (dia && dia.chave !== chave) guardarAgora();
     if (!dia) trazerGuardado(chave);
     if (!dia || dia.chave !== chave || (!contar() && !pilha.length && !pilhaRefazer.length)) {
-      dia = { chave: chave, companhia: s.companhia_id, unidadeId: unidadeId, iso: iso, falta: s.falta || 0,
-        antes: copia(s.militares), agora: copia(s.militares) };
+      dia = diaGravado(s, unidadeId, iso);
       pilha = []; pilhaRefazer = []; aberta = null;
     }
     return true;
+  }
+  function chaveDe(s, iso) { return (s.unidade_id || s.companhia_id) + '|' + iso; }
+  function diaGravado(s, unidadeId, iso) {
+    return { chave: chaveDe(s, iso), companhia: s.companhia_id, unidadeId: unidadeId, iso: iso, falta: s.falta || 0,
+      antes: copia(s.militares), agora: copia(s.militares) };
   }
 
   /* o bloco no corpo da aba Funções (escalas-painel-editar.js › renderLista) */
@@ -299,11 +341,14 @@
     return dd;
   }
 
+  function remover(cpf) {
+    var m = deAgora(cpf);
+    if (!m) return;
+    mudar(function () { dia.agora = dia.agora.filter(function (x) { return x.cpf !== cpf; }); }, desfazerTroca(m));
+  }
+
   function fazer(acao, m) {
-    if (acao === 'remover') {
-      mudar(function () { dia.agora = dia.agora.filter(function (x) { return x.cpf !== m.cpf; }); });
-      return;
-    }
+    if (acao === 'remover') { remover(m.cpf); return; }
     aberta = { cpf: m.cpf, modo: acao === 'horario' ? 'horario' : 'militar' };
     desenhar();
   }
@@ -342,7 +387,7 @@
     return el;
   }
 
-  /* o campo Militar: a lista do banco, na ordem da fila; quem já está no rascunho do dia fica apagado */
+  /* o campo Militar: a lista do banco; quem já está no rascunho do dia fica apagado */
   function campoMilitar(el, m) {
     var M = msg();
     var inp = el.querySelector('.escala-sobreaviso-editar-militar input');
@@ -357,41 +402,93 @@
     campo.definir(M.carregando, true);
     campo.habilitar(false);
     var pedido = aberta;
-    RW.escalasDados.sobreavisoCandidatos(dia.unidadeId, dia.iso, m ? m.cpf : null).then(function (r) {
+    RW.escalasDados.sobreavisoCandidatos(dia.unidadeId, dia.iso, cpfDaLista(m)).then(function (r) {
       if (aberta !== pedido || !inp.isConnected) return;   // fechou ou abriu outra linha enquanto lia
       if (!r) { campo.definir(M.falhaLista, true); return; }
       campo.preencher(lista(r, m));
     });
   }
 
-  /* os grupos do banco para o campo: os dois primeiros abertos; à direita, a conta (o saldo) com o último sobreaviso ou o
-     solto, ou o motivo */
+  /* os grupos do campo: os mais antigos, os mais modernos e quem não pode (na companhia que não divide em metades, quem
+     pode num grupo só). Começa aberto o de quem foi clicado (m) ou, no Adicionar, o da metade que falta no dia; vazio, o
+     da outra. À direita do nome, o último sobreaviso ou o motivo */
   function lista(r, m) {
-    var M = msg(), noDia = dia.agora.map(function (x) { return x.cpf; }), itens = [];
+    var M = msg(), noDia = dia.agora.map(function (x) { return x.cpf; }), metades = {};
+    var grupos = { antiga: [], moderna: [], podem: [], nao_podem: [] };
     (r.grupos || []).forEach(function (g) {
-      var deles = (g.militares || []).filter(function (x) { return !(m && x.cpf === m.cpf); }).map(function (x) {
+      (g.militares || []).forEach(function (x) {
+        metades[x.cpf] = x.metade;
+        if (m && x.cpf === m.cpf) return;
         var motivo = x.motivo || (noDia.indexOf(x.cpf) >= 0 ? 'ja_esta' : null);
-        var ultimo = x.ultimo ? diaMes(x.ultimo) : '';
-        return { cpf: x.cpf, grad: x.grad, nome: x.nome, nome_completo: x.nome_completo, rg: x.rg, inativo: !!motivo,
+        grupos[g.grupo === 'nao_podem' ? 'nao_podem' : x.metade || 'podem'].push({
+          cpf: x.cpf, grad: x.grad, nome: x.nome, nome_completo: x.nome_completo, rg: x.rg, inativo: !!motivo, troca: x.troca || null,
           info: motivo ? M.motivo[motivo](x.ate ? diaMes(x.ate) : '')
-            : x.saldo != null ? M.conta(Number(x.saldo), x.solto, ultimo)
-            : (x.solto ? M.solto : M.ultimo)(ultimo) };
+            : x.ultimo ? M.ultimo(diaMes(x.ultimo), RW.data.diasNoPeriodo(x.ultimo, dia.iso) - 1) : M.ultimo('') });
       });
-      if (!deles.length) return;
-      itens.push({ titulo: M.grupos[g.grupo], aberto: g.grupo !== 'nao_podem' });
-      itens = itens.concat(deles);
     });
-    return itens;
+    function quantos(metade) { return noDia.filter(function (cpf) { return metades[cpf] === metade; }).length; }
+    var aberto = m ? metades[m.cpf] || r.metade : quantos('antiga') <= quantos('moderna') ? 'antiga' : 'moderna';
+    if (!grupos[aberto] || !grupos[aberto].length) aberto = grupos.antiga.length ? 'antiga' : 'moderna';
+    return Object.keys(grupos).reduce(function (itens, g) {
+      if (!grupos[g].length) return itens;
+      return itens.concat({ titulo: M.grupos[g], aberto: g === aberto || g === 'podem' }, grupos[g]);
+    }, []);
+  }
+
+  function entrada(p, hi, hf) {
+    return { cpf: p.cpf, grad: p.grad, nome: p.nome, nome_completo: p.nome_completo, rg: p.rg, horaInicio: hi, horaFim: hf, conflito: null };
   }
 
   function escolher(m, item) {
-    var novo = { cpf: item.cpf, grad: item.grad, nome: item.nome, nome_completo: item.nome_completo, rg: item.rg,
-      horaInicio: m ? m.horaInicio : '08:00', horaFim: m ? m.horaFim : '08:00', conflito: null };
+    var novo = entrada(item, m ? m.horaInicio : '08:00', m ? m.horaFim : '08:00');
+    var sai = m ? quemSai(m) : null;
+    var desfeita = m ? desfazerTroca(m) : [], feita = sai ? trocarDeDia(sai, item) : [];
+    if (sai) novo.lugarDe = sai;
+    if (feita.length) novo.trocou = feita[0];
     aberta = null;
     mudar(function () {
       if (m) dia.agora = dia.agora.map(function (x) { return x.cpf === m.cpf ? novo : x; });
       else dia.agora.push(novo);
-    });
+    }, desfeita.concat(feita));
+  }
+
+  /* ---------- a troca de dia: quem sai fica com o próximo sobreaviso de quem entra ---------- */
+
+  /* quem sai do dia quando outro entra no lugar de m: quem já tinha saído para m entrar; senão o próprio m, se ele está no
+     gravado ou veio de uma troca. Quem foi só adicionado no rascunho não troca (null) */
+  function quemSai(m) { return m.lugarDe || (deAntes(m.cpf) || m.porTroca ? m : null); }
+  /* de quem o banco faz a lista (a metade e a troca de dia); sem ninguém, o Adicionar */
+  function cpfDaLista(m) { return m ? (quemSai(m) || m).cpf : null; }
+
+  /* quem entra no lugar dele fica com o dia clicado, e ele com o dia de quem entra (item.troca, do banco) */
+  function trocarDeDia(sai, item) {
+    var t = item.troca;
+    if (!t || !t.sobreaviso) return [];
+    return noOutroDia(chaveDe(t.sobreaviso, t.dia), item.cpf, function (d) {
+      var dele = d.agora.filter(function (x) { return x.cpf === item.cpf; })[0];
+      return dele && Object.assign(entrada(sai, dele.horaInicio, dele.horaFim), { porTroca: { hi: dele.horaInicio, hf: dele.horaFim } });
+    }, diaGravado(t.sobreaviso, dia.unidadeId, t.dia));
+  }
+  /* m, que entrou trocando de dia, sai do rascunho: o outro dia volta a ser dele */
+  function desfazerTroca(m) {
+    if (!m.trocou) return [];
+    return noOutroDia(m.trocou, m.lugarDe.cpf, function (d) { return copia(d.antes).filter(function (x) { return x.cpf === m.cpf; })[0]; });
+  }
+  /* o rascunho do outro dia, que fica na gaveta: no lugar de cpf entra quem(d), se ele ainda não está no dia (gravado: o dia
+     como o banco mandou, quando ele ainda não tem rascunho). Devolve [a chave] do dia que mudou, ou [] */
+  function noOutroDia(chave, cpf, quem, gravado) {
+    if (!G()) return [];
+    var guardado = G().tirar('sobreaviso', chave), estado = guardado ? guardado.estado : { dia: gravado, pilha: [], pilhaRefazer: [] };
+    var d = estado.dia, novo = d && quem(d);
+    function esta(c) { return d.agora.some(function (x) { return x.cpf === c; }); }
+    var muda = !!novo && esta(cpf) && !esta(novo.cpf);
+    if (muda) {
+      estado.pilha.push(copia(d.agora));
+      d.agora = d.agora.map(function (x) { return x.cpf === cpf ? novo : x; });
+    }
+    if (muda || guardado) G().guardar('sobreaviso', { chave: chave, unidadeId: d.unidadeId, iso: d.iso, estado: estado });
+    if (muda) naGradeDe(d);
+    return muda ? [chave] : [];
   }
 
   /* ---------- o clique na célula da grade ---------- */
@@ -413,16 +510,20 @@
     /* s: o sobreaviso do dia lido pela célula (ler_distribuicao_dia); false: o dia não tem */
     preparar: preparar,
     militar: function (cpf) { return dia ? deAgora(cpf) : null; },
-    remover: function (cpf) {
-      if (!deAgora(cpf)) return;
-      mudar(function () { dia.agora = dia.agora.filter(function (x) { return x.cpf !== cpf; }); });
-    },
+    remover: remover,
     /* quem entra no lugar de cpf (sem ele, o Adicionar) */
     escolher: function (cpf, item) { escolher(cpf ? deAgora(cpf) : null, item); },
+    /* o Mudar o horário: abriu, cada hora escolhida e terminou (desistir: o X e o Esc) */
+    comecarHorario: function () { if (dia) horarioNaCaixa = { chave: dia.chave, agora: copia(dia.agora) }; },
     horario: function (cpf, campo, valor) {
       if (!deAgora(cpf)) return;
-      mudar(function () { deAgora(cpf)[campo] = valor; });
+      if (!horarioNaCaixa) { mudar(function () { deAgora(cpf)[campo] = valor; }); return; }
+      deAgora(cpf)[campo] = valor;
+      desenhar();
+      avisar();
     },
+    terminarHorario: terminarHorario,
+    cpfDaLista: function (cpf) { return cpf ? cpfDaLista(deAgora(cpf)) : null; },
     lista: function (r, cpf) { return lista(r, cpf ? deAgora(cpf) : null); },
     /* o Abrir o painel do dia da caixa: o painel abre com o bloco à vista (cpf: com o lápis dele aberto) */
     pedirBloco: function (cpf) { menuPedido = { cpf: cpf || null }; }
@@ -459,8 +560,10 @@
         if (item.vivo) return voltar ? podeDesfazer() : podeRefazer();
         return (voltar ? item.estado.pilha : item.estado.pilhaRefazer).length > 0;
       },
-      andar: function (item, voltar) {
+      /* junto: anda com o passo de outro dia (a troca de dia), e a linha aberta no painel fecha */
+      andar: function (item, voltar, junto) {
         if (item.vivo) {
+          if (junto && (voltar ? pilha : pilhaRefazer).length) aberta = null;
           if (voltar) desfazer(); else refazer();
           return true;
         }

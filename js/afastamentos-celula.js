@@ -17,14 +17,17 @@
    início e o fim nesse dia). Em todas, Abrir o painel do
    militar. No espaço vazio do bloquinho
    do calendário, os dois Adicionar: a caixa 2 pergunta primeiro o
-   Militar (o efetivo da unidade, por antiguidade) e, escolhido ele, as
+   Militar (o campo de digitar e escolher, com o efetivo da unidade,
+   por antiguidade) e, escolhido ele, as
    outras perguntas aparecem embaixo, com o início e o fim no dia. No
    nome do mês do cabeçalho do Ano, a caixa do mês: Ver o mês e Ver o
    calendário. As respostas entram no rascunho na hora: a grade
    se redesenha e a caixa acompanha a peça nova (sem a peça, a célula
    do militar ou, no Calendário, o bloquinho do dia: ela não fecha
-   sozinha). Com o erro de uma pergunta dela (o nome, uma data, o
-   destino), o clique fora, o X e o Esc não fecham.
+   sozinha). O clique fora guarda (um passo só do Desfazer) e, com o
+   erro de uma pergunta dela (o nome, uma data, o destino), espera; o
+   X e o Esc (no celular, o Voltar da folha) desistem: o rascunho
+   volta a como estava quando o item abriu.
    Na Escala, a mesma caixa (abrirNaEscala): a linha do afastado e a da
    autorização de viagem (quem administra o dia; a caixa espera, com as
    faixas, os afastamentos do militar, lidos uma vez, e acha o do dia
@@ -49,9 +52,10 @@
   var NOVO = { adicionar: null, viagem: 'viagem' };
   var TOPO_BLOCO = 8;   // a caixa do bloquinho: o topo dela abaixo do topo dele (px), como no pelotão da Escala
 
-  /* a caixa aberta: { tipo ('ano', 'mes', 'cal', 'bloco' ou 'mesNome'), cpf, pessoa, mes, dia, unidadeId, chave, campos,
-     caixa } */
+  /* a caixa aberta: { tipo ('ano', 'mes', 'cal', 'bloco' ou 'mesNome'), cpf, pessoa, mes, dia, unidadeId, chave, acao (o
+     item com as perguntas abertas), campos, caixa } */
   var aberto = null;
+  var conta = 0;          // o id de cada campo Militar
   var abrirPainel = null; // a página abre o painel do militar (afastamentos.js)
   /* na Escala: os militares cujos afastamentos já foram lidos (cpf -> true), o efetivo (a promessa da leitura) e o posto e o
      nome de cada militar mexido (o motivo do rodapé) */
@@ -68,14 +72,37 @@
     return { inicio: !!(g && g.inicio < lim), fim: !!(g && g.fim < lim) };
   }
 
-  /* a caixa do pelotão da Escala é dela (escalas-celula-editar.js): aqui sai só o que é do afastamento */
-  function fechar() {
+  /* a caixa do pelotão da Escala é dela (escalas-celula-editar.js): aqui sai só o que é do afastamento. desistir (true): o X
+     e o Esc */
+  function fechar(desistir) {
     var a = aberto;
     aberto = null;
     if (!a) return;
-    clearTimeout(a.relogio);
-    if (a.chave && a.cpf) R().largar(a.cpf, a.chave);
+    terminar(a, desistir === true);
     if (a.caixa && a.caixa.aberta() && a.tipo !== 'pelotao') a.caixa.fechar();
+  }
+  /* o item aberto termina: o que foi respondido fica no rascunho e o novo em branco sai; desistir, sai tudo o que ele mudou */
+  function terminar(a, desistir) {
+    clearTimeout(a.relogio);
+    if (!desistir) largarBranco(a);
+    R().terminarCaixa(desistir);
+  }
+  function largarBranco(a) { if (a.chave && a.cpf) R().largar(a.cpf, a.chave); }
+  /* um item abre as perguntas: o de antes termina, guardado (o mesmo de novo continua) */
+  function comecarItem(a, acao) {
+    if (a.acao === acao) return;
+    if (a.acao) largarBranco(a);
+    a.acao = acao;
+    R().comecarCaixa();
+  }
+
+  /* no celular, o Voltar da folha desiste do item, como o X, e o menu volta (o novo que saiu leva a chave dele; no
+     bloquinho, também o militar escolhido) */
+  function voltarAoMenu(a) {
+    a.acao = a.campos = a.combo = a.campoMilitar = null;
+    terminar(a, true);
+    if (a.tipo === 'bloco') a.cpf = a.pessoa = a.chave = null;
+    else if (a.chave && !R().achar(a.cpf, a.chave)) a.chave = null;
   }
 
   /* o que identifica a peça (o segundo clique na mesma peça fecha a caixa) */
@@ -119,8 +146,8 @@
     return peca ? { peca: peca, junto: linhas.filter(function (l) { return l !== peca; }) } : null;
   }
 
-  /* a caixa pode fechar? Com o erro de uma pergunta dela (o nome, uma data, o destino), não: a frase aparece e o campo
-     fica vermelho; o Cancelar e o Desfazer do rodapé desistem */
+  /* o clique fora pode fechar a caixa? Com o erro de uma pergunta dela (o nome, uma data, o destino), não: a frase aparece
+     e o campo fica vermelho; o Cancelar e o Desfazer do rodapé fecham */
   function podeFechar(a, alvo) {
     if (aberto !== a || !a.campos) return true;
     if (alvo && alvo.closest && alvo.closest('#afastamentos-cancelar, #afastamentos-desfazer, .escala-painel-cancelar, .escala-painel-desfazer')) return true;
@@ -132,15 +159,14 @@
   function abrirCaixa(a, peca, junto, menu, titulo, topo, espera) {
     a.caixa = RW.caixaFlutuante.abrir(Object.assign({
       peca: peca, junto: junto || [], conteudo: menu, titulo: titulo, topo: topo,
-      aoFechar: function () {
+      aoFechar: function (como) {
         if (aberto !== a) return;
         aberto = null;
-        clearTimeout(a.relogio);
-        if (a.chave && a.cpf) R().largar(a.cpf, a.chave);
+        terminar(a, como === 'x' || como === 'esc');
       },
-      /* o erro de uma pergunta da caixa segura o clique fora (e o rodapé), o X e o Esc */
-      aoClicarFora: function (alvo) { return podeFechar(a, alvo); },
-      aoTentarFechar: function (alvo) { return podeFechar(a, alvo); }
+      aoVoltar: function () { if (aberto === a) voltarAoMenu(a); },
+      /* o erro de uma pergunta da caixa segura o clique fora (e o rodapé) */
+      aoClicarFora: function (alvo) { return podeFechar(a, alvo); }
     }, espera || {}));
     if (!a.caixa) { aberto = null; return; }
     if (menu) ligarMenu(a, menu);
@@ -176,41 +202,45 @@
     var cartao = RW.tpl('tpl-afastamentos-cartao');
     var campo = RW.tpl('tpl-afastamento-militar');
     if (!cartao || !campo) return;
-    var botao = campo.querySelector('[data-af-militar]');
+    var entrada = campo.querySelector('[data-af-militar]');
+    entrada.id = 'afastamento-militar-' + (++conta);
     a.campoMilitar = campo;
-    popularMilitares(a);
-    RW.campos.ligarSelecao(botao, function (cpf) {
-      if (aberto !== a || cpf === a.cpf) return;
-      var antes = a.cpf;
-      a.cpf = cpf;
-      a.pessoa = a.efetivo.filter(function (p) { return String(p.usuario_id) === cpf; })[0] || null;
-      if (a.tipo === 'pelotao') marcarNaEscala(a);
-      while (campo.nextSibling) cartao.removeChild(campo.nextSibling);
-      if (!a.chave) a.chave = R().criar(cpf, a.dia, NOVO[acao]);
-      else R().passarNovo(antes, a.chave, cpf, 'celula');
-      perguntas(a, cartao, acao);
+    a.combo = RW.comboMilitar.criar(entrada, campo.querySelector('.dropdown-menu'), {
+      atual: function () { return a.pessoa ? itemDe(a.pessoa) : null; },
+      aoEscolher: function (m) {
+        if (aberto !== a || m.cpf === a.cpf) return;
+        var antes = a.cpf;
+        a.cpf = m.cpf;
+        a.pessoa = a.efetivo.filter(function (p) { return String(p.usuario_id) === m.cpf; })[0] || null;
+        if (a.tipo === 'pelotao') marcarNaEscala(a);
+        while (campo.nextSibling) cartao.removeChild(campo.nextSibling);
+        if (!a.chave) a.chave = R().criar(m.cpf, a.dia, NOVO[acao]);
+        else R().passarNovo(antes, a.chave, m.cpf, 'celula');
+        perguntas(a, cartao, acao);
+      },
+      textos: { semNinguem: RW.mensagens.escala.linha.ninguemDisponivel, filtroVazio: RW.mensagens.escala.ninguemEncontrado }
     });
+    popularMilitares(a);
+    cartao.appendChild(campo);
     /* o outro Adicionar do mesmo bloquinho: o que ficou em branco sai, e o militar escolhido continua */
     if (a.cpf) {
       novoDe(a, acao);
-      RW.campos.definirSelecao(botao, a.cpf);
-      botao.querySelector('.campo-selecao-texto').textContent =
-        ((a.pessoa.grau_abreviacao || '') + ' ' + (a.pessoa.nome_de_guerra || '')).trim();
+      perguntas(a, cartao, acao);
     }
-    cartao.appendChild(campo);
-    if (a.cpf) perguntas(a, cartao, acao);
     a.caixa.segunda(item, cartao, item.textContent.trim());
-    botao.focus({ preventScroll: true });
+    entrada.focus({ preventScroll: true });
   }
-  /* a lista do Militar: o efetivo da unidade (na Escala, desligada até a leitura chegar) */
+  /* a lista do Militar: o efetivo da unidade (na Escala, o campo fica desligado até a leitura chegar) */
   function popularMilitares(a) {
-    var campo = a.campoMilitar;
-    if (!campo) return;
-    RW.campos.popularOpcoes(campo.querySelector('.dropdown-menu'), (a.efetivo || []).map(function (p) {
-      return { rotulo: nomeDe(p), valor: String(p.usuario_id) };
-    }));
-    campo.querySelector('[data-af-militar]').disabled = !!a.lendo;
+    if (!a.combo) return;
+    if (a.lendo) {
+      a.combo.habilitar(false);
+      a.combo.definir(RW.mensagens.geral.digiteOuSelecione, true);
+      return;
+    }
+    a.combo.preencher((a.efetivo || []).map(itemDe));
   }
+  function itemDe(p) { return { cpf: String(p.usuario_id), grad: p.grau_abreviacao, nome: p.nome_de_guerra }; }
 
   /* o item escolhido: a caixa 2 com as perguntas dele, ou a ação na hora */
   function escolher(a, item) {
@@ -242,6 +272,7 @@
       return;
     }
     if (!PARTES[acao]) return;
+    comecarItem(a, acao);
     if (a.tipo === 'bloco') { adicionarNoBloco(a, item); return; }
     if (NOVO.hasOwnProperty(acao)) novoDe(a, acao);
     perguntasNaCaixa(a, item, acao);
@@ -478,6 +509,7 @@
     var a = { tipo: 'pelotao', cpf: null, pessoa: null, dia: d.iso, unidadeId: String(d.unidadeId), unidadeNome: d.unidadeNome || '',
       chave: null, efetivo: [], caixa: caixa, lendo: true };
     aberto = a;
+    comecarItem(a, acao);
     if (militar) {
       a.cpf = String(militar.cpf);
       a.pessoa = { usuario_id: a.cpf, grau_abreviacao: militar.grad || '', nome_de_guerra: militar.nome || '' };
@@ -506,6 +538,7 @@
         a.efetivo = lista;
       }
       popularMilitares(a);
+      if (lista && campo) campo.querySelector('[data-af-militar]').focus({ preventScroll: true });
     });
   }
   /* a caixa do pelotão pode fechar? (o erro de uma pergunta do afastamento segura o clique fora, como aqui) */

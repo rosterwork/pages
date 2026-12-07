@@ -65,7 +65,7 @@
     var api = ed(), dd = api.dados() || {}, uid = api.unidadeId(), iso = api.iso(), cpf = m.cpf, pri = daLeitura(cpf);
     if (!el || !pri || !opcoes.dentro) return;
     var letra = dd.guarnicao || '', n = dd.intervalo || 1;
-    var p = { el: el, pedido: 0, passos: 0, cpf: cpf, antes: C().marcado(uid, iso, cpf) };
+    var p = { el: el, pedido: 0, unidadeId: uid, iso: iso, cpf: cpf, antes: C().marcado(uid, iso, cpf) };
     var est = { entra: pri.entrada };
     var q = function (s) { return el.querySelector(s); };
     var campo = q('.escala-mudar-entrada-data'), nota = q('.escala-mudar-entrada-guarnicao');
@@ -104,9 +104,8 @@
       var outra = !!entra && !!letra && nova !== letraDe(pri.entrada);
       nota.classList.toggle('oculto', !outra);
       nota.querySelector('.nota-texto').textContent = outra ? L().entraNaGuarnicao(nova) : '';
-      if (!entra || entra === pri.entrada) { if (p.passos) C().voltarDa(p); return; }
-      C().marcarPasso(uid, iso, { cpf: cpf, acao: 'mudar_entrada', tipo: 'mudar_entrada', entrada: pri.entrada, data: entra, itens: [] });
-      p.passos++;
+      if (!entra || entra === pri.entrada) { C().voltarDa(p); return; }
+      C().responder(p, { cpf: cpf, acao: 'mudar_entrada', tipo: 'mudar_entrada', entrada: pri.entrada, data: entra, itens: [] });
       if (!outra && entra < pri.entrada) return;
       C().analisar(uid, cpf, pri.entrada, L().entradaEscalaMudar(nova, diaMes(entra)), outra ? null : entra).then(function (aviso) {
         if (!C().perguntaAberta(p) || meu !== p.pedido) return;

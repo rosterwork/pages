@@ -4,13 +4,15 @@
    Cotas), em dois grupos: os que ainda têm cota para colocar
    (Faltam) e os que já colocaram todas (Completos), cada um com o
    pelotão e as cotas colocadas de recebidas. Clicar no nome abre
-   embaixo as datas dele, com a barra de horário (a mesma peça do
-   painel do dia; em cinza a que sai ao salvar), e põe o militar em foco no
-   calendário (extrajornada-por-dia.js): os outros nomes somem e, em
-   todos os pelotões e dias, aparece a barra de horário dele (ou o
-   motivo de não poder). A nota no alto diz quem está em foco e as cotas,
-   com o X para sair (ou clicar de novo no nome, clicar fora do nome,
-   das datas dele e da barra, ou o Esc). Enquanto
+   embaixo os dias de extra dele (a mesma peça do painel do dia,
+   extrajornada-dia-outros.js; em cinza o que sai ao salvar; o clique
+   abre a caixa daquele dia, ao lado, já no horário,
+   extrajornada-celula.js, aqui a tela 'lista'), e põe o militar em foco
+   no calendário (extrajornada-por-dia.js): os outros nomes somem e, em
+   todos os pelotões e dias, aparece a extra dele ou a bolinha do que
+   ele marcou no pedido (ou o motivo de não poder). Para sair, clicar de
+   novo no nome, clicar fora do nome, dos dias dele e da caixa, ou o Esc
+   (com a caixa aberta, o primeiro Esc é dela). Enquanto
    está em foco, ele não muda de grupo. Uma escolha por vez: pôr um
    militar em foco fecha o painel do dia, e abrir um dia tira o foco
    (extrajornada-dia.js). A alça abre e fecha o painel; com o painel do
@@ -38,11 +40,22 @@
   function msg() { return RW.mensagens.extrajornada.org; }
   function u() { return RW.extrajornadaUtil; }
   function G() { return RW.extrajornadaGrade; }
+  function C() { return RW.extrajornadaCelula; }
   /* "pagina" é o conteúdo do shell, sempre o mesmo: quem diz se a Distribuição está na tela é a alça */
   function naPagina() { return !!pagina && !!pagina.querySelector('#p3-alca'); }
 
+  /* a caixa do dia clicado na lista (extrajornada-celula.js) */
+  C().tela('lista', {
+    textos: 'extrajornada', topo: 0,
+    peca: function (uid, k, cpf) {
+      return document.querySelector('#p3-esq .extrajornada-outro[data-cpf="' + cpf + '"][data-dia="' + k + '"] > .extrajornada-outro-linha');
+    },
+    junto: function () { return []; },
+    painel: function (uid, k) { RW.extrajornadaDia.abrir(uid, k); }
+  });
+
   /* a alça abre e fecha o painel esquerdo; a faixa de cada grupo abre e fecha a lista dele (o CSS lê o aria-expanded);
-     o X da nota e o Esc tiram o foco (o Esc só quando nada mais está aberto por cima: painel ou aviso) */
+     o Esc tira o foco (só quando nada mais está aberto por cima: painel, caixa ou aviso) */
   function ligar(el) {
     pagina = el;
     var alca = el.querySelector('#p3-alca'), lateral = el.querySelector('#p3-lateral');
@@ -62,10 +75,10 @@
       escLigado = true;
       document.addEventListener('keydown', function (ev) {
         if (ev.key !== 'Escape' || !foco || !naPagina()) return;
-        if (RW.painel.estaAberto() || document.querySelector('.modal-veu--aberto')) return;
+        if (RW.painel.estaAberto() || document.querySelector('.modal-veu--aberto, .caixa-flutuante--aberta')) return;
         sairDoFoco();
       }, true);   // na captura: vê o painel ainda aberto antes de o Esc do painel fechá-lo
-      /* clicar fora do nome, das datas dele e da caixa da célula tira o foco (o aviso da cota, que vem da bolinha, e o
+      /* clicar fora do nome, dos dias dele e da caixa da extra tira o foco (o aviso da cota, que vem da bolinha, e o
          balão do passo a passo, não); clicar de novo no nome e o Esc também */
       document.addEventListener('click', function (ev) {
         if (!foco || !naPagina()) return;
@@ -148,6 +161,8 @@
     });
     /* a pesquisa da barra deixa na lista só quem casa */
     if (RW.extrajornadaFiltros) RW.extrajornadaFiltros.aplicar();
+    /* a caixa aberta num dia da lista acha a linha nova */
+    C().procurarNa('lista');
   }
 
   /* um voluntário: posto e nome, o pelotão e as cotas colocadas de recebidas; clicar põe ou tira do foco */
@@ -174,20 +189,18 @@
     return b;
   }
 
-  /* as datas dele (inclusive as sem horário, em cinza até o Salvar), cada uma com a barra de horário à direita; como no
-     painel do dia, clicar na data escolhe e mostra o seletor de horas, o cadeado e a lixeira */
+  /* os dias de extra dele (inclusive os sem horário, em cinza até o Salvar): o clique abre a caixa daquele dia, já no
+     horário; o dia sem horário, a lista de horários */
   function datas(m) {
     var caixa = RW.tpl('tpl-extrajornada-esq-aberto');
     var lista = caixa.querySelector('.extrajornada-esq-datas');
     var minhas = G().vagas().filter(function (a) { return a.cpf === m.cpf; }).sort(function (x, y) { return x.data < y.data ? -1 : 1; });
     minhas.forEach(function (a) {
-      var lin = RW.tpl('tpl-extrajornada-esq-data');
-      lin.querySelector('.extrajornada-esq-dia').textContent = u().br(a.data);
-      lin.querySelector('.extrajornada-esq-data-pel').textContent = +a.unidade !== m.unidade_id ? ((u().unidade(a.unidade) || {}).nome || '') : '';
-      lin.classList.toggle('extrajornada-esq-data--sai', !a.blocos.length);
-      RW.extrajornadaDia.ligarMarcas(lin.querySelector('.extrajornada-marcas'), m, a.data, G().blocos(a), +a.unidade, { campos: true, lugar: 'lista', linha: lin });
-      RW.extrajornadaDiaOutros.ligarInicio(lin, null, m, a.data, +a.unidade);
-      lista.appendChild(lin);
+      var nome = ((m.grad || '') + ' ' + (m.nome || '')).trim();
+      lista.appendChild(RW.extrajornadaDiaOutros.linha(m, a, function (el, temHoras) {
+        if (temHoras) C().abrirNome('lista', +a.unidade, a.data, m.cpf, nome, null, true);
+        else C().abrirLista('lista', +a.unidade, a.data, m.cpf, nome);
+      }));
     });
     caixa.querySelector('.extrajornada-esq-sem').classList.toggle('oculto', minhas.length > 0);
     return caixa;

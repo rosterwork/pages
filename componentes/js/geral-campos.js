@@ -171,6 +171,21 @@
     texto.classList.toggle('campo-selecao-texto--vazio', !valor);
   }
 
+  /* mostra no campo de seleção a opção do valor (o texto do item, que pode ser outro) e a marca na lista; sem opção com
+     esse valor, o campo fica vazio */
+  function mostrarSelecao(gatilho, valor) {
+    var dropdown = gatilho ? gatilho.closest('.dropdown') : null;
+    if (!dropdown) return;
+    var escolhido = null;
+    Array.prototype.forEach.call(dropdown.querySelectorAll('.dropdown-item'), function (item) {
+      var ativo = !!valor && item.getAttribute('data-valor') === valor;
+      item.classList.toggle('dropdown-item--ativo', ativo);
+      if (ativo) escolhido = item;
+    });
+    definirSelecao(gatilho, escolhido ? valor : '');
+    if (escolhido) gatilho.querySelector('.campo-selecao-texto').textContent = escolhido.textContent;
+  }
+
   /* insere as opções de um campo de seleção dinâmico (clona #tpl-nu-opcao) */
   function popularOpcoes(menu, itens) {
     if (!menu) return;
@@ -361,7 +376,7 @@
     mascararCelular: mascararCelular, mascararData: mascararData,
     capitalizarNome: capitalizarNome, filtrarLetras: filtrarLetras,
     ligarMascara: ligarMascara, ligarNome: ligarNome, ligarNomeDeGuerra: ligarNomeDeGuerra,
-    ligarSelecao: ligarSelecao, definirSelecao: definirSelecao,
+    ligarSelecao: ligarSelecao, definirSelecao: definirSelecao, mostrarSelecao: mostrarSelecao,
     popularOpcoes: popularOpcoes, ligarCalendario: ligarCalendario, ligarData: ligarData,
     marcarErro: marcarErro, limparErro: limparErro, limparErros: limparErros, ligarValidacao: ligarValidacao
   };

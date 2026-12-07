@@ -219,8 +219,8 @@
   /* o militar em foco no bloco de cada pelotão, em todos os dias: onde ele tem extra, o cartão de sempre (posto por
      preencher); onde não tem, só a bolinha do que ele marcou no pedido (verde quer, vermelho não quer, cinza sem
      preferência), com a dica, e o nome enquanto a caixa dele está aberta. O clique no cartão ou na bolinha abre a caixa
-     dele, já com a barra de horário (extrajornada-celula.js). No dia em que ele não pode, nada no bloco (o dia todo fica
-     apagado, com o motivo no alto: marcarImpedido). Já de extra em outro pelotão no dia, a barra daqui fica apagada na
+     dele, já com a lista de horários (extrajornada-celula.js). No dia em que ele não pode, nada no bloco (o dia todo fica
+     apagado, com o motivo no alto: marcarImpedido). Já de extra em outro pelotão no dia, a lista fica apagada na
      caixa, com a nota que diz para tirar de lá antes (é uma extra por dia). curto: o posto curto da célula pequena do
      Calendário */
   function focoNoBloco(cel, uid, k, cpf, curto) {

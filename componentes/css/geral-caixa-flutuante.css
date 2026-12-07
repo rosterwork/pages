@@ -71,6 +71,13 @@
   min-width: 0;
 }
 
+/* o cabeçalho da página na linha do alto (o nome em destaque e o detalhe, .dropdown-cabecalho, que o JS traz do conteúdo
+   da caixa 2): à esquerda, com o X na altura do nome */
+.caixa-flutuante--segunda .caixa-flutuante-cabeca:has(> .caixa-flutuante-cabecalho) {
+  align-items: flex-start;
+  gap: 0;
+}
+
 .caixa-flutuante-corpo {
   display: flex;
   flex-direction: column;

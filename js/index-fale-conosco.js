@@ -19,7 +19,7 @@
 
     var assunto = document.getElementById('fc-assunto');
     var mensagem = document.getElementById('fc-mensagem');
-    var tipoTrilho = document.getElementById('fc-tipo');
+    var tipo = document.getElementById('fc-tipo');
     var btnEnviar = document.getElementById('fc-enviar');
     var btnCancelar = document.getElementById('fc-cancelar');
     var tipoEscolhido = '';
@@ -36,25 +36,12 @@
       c.classList.remove('campo--erro');
       var e = c.querySelector('.campo-erro-texto'); if (e) e.textContent = '';
     }
-    function limparTipo() {
-      if (!tipoTrilho) return;
-      var abas = tipoTrilho.querySelectorAll('.aba');
-      for (var i = 0; i < abas.length; i++) abas[i].classList.remove('aba--ativa');
+    function escolherTipo(valor) {
+      tipoEscolhido = valor;
+      RosterWork.campos.mostrarSelecao(tipo, valor);
+      limparErro(tipo);
     }
-
-    if (tipoTrilho) {
-      var abas = tipoTrilho.querySelectorAll('.aba');
-      for (var i = 0; i < abas.length; i++) {
-        (function (b) {
-          b.addEventListener('click', function () {
-            tipoEscolhido = b.getAttribute('data-valor') || '';
-            limparTipo();
-            b.classList.add('aba--ativa');
-            limparErro(tipoTrilho);
-          });
-        })(abas[i]);
-      }
-    }
+    RosterWork.campos.ligarSelecao(tipo, escolherTipo);
 
     function temTexto() {
       return !!((assunto && assunto.value.trim()) || (mensagem && mensagem.value.trim()));
@@ -64,9 +51,8 @@
     function abrir() {
       if (assunto) assunto.value = '';
       if (mensagem) mensagem.value = '';
-      tipoEscolhido = '';
-      limparTipo();
-      limparErro(assunto); limparErro(mensagem); limparErro(tipoTrilho);
+      escolherTipo('');
+      limparErro(assunto); limparErro(mensagem);
       if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
       if (RosterWork.abrirModal) RosterWork.abrirModal('veu-fale-conosco');
     }
@@ -96,11 +82,11 @@
 
     function enviar() {
       if (enviando) return;
-      limparErro(assunto); limparErro(mensagem); limparErro(tipoTrilho);
+      limparErro(assunto); limparErro(mensagem); limparErro(tipo);
       var a = assunto ? assunto.value.trim() : '';
       var m = mensagem ? mensagem.value.trim() : '';
       if (!a) { erro(assunto, M.assuntoVazio); return; }
-      if (!tipoEscolhido) { erro(tipoTrilho, M.selecioneTipo); return; }
+      if (!tipoEscolhido) { erro(tipo, M.selecioneTipo); return; }
       if (!m) { erro(mensagem, M.mensagemVazia); return; }
 
       enviando = true;

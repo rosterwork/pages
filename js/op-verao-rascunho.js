@@ -3,7 +3,8 @@
    O que as caixas da grade mudam (op-verao-caixa.js) entra aqui, dia
    por dia (a lista inteira do dia da companhia, com os Oficiais de
    Praia), e a grade mostra na hora (op-verao-celula.js). Cada mudança
-   é um passo: o Desfazer e o Refazer do rodapé (também Ctrl+Z e
+   é um passo (as do Horário personalizado aberto na caixa, um só,
+   quando ele termina; o X e o Esc desistem): o Desfazer e o Refazer do rodapé (também Ctrl+Z e
    Ctrl+Y) andam por eles. O rodapé largo (.op-verao-rodape, no
    escalas.html) aparece com mudança não salva e enquanto há o que
    refazer: a frase com quantas, o Cancelar (pergunta antes de
@@ -12,7 +13,7 @@
    o resumo. Fechar ou recarregar o navegador, ou ir para outra
    página, com mudança não salva: o aviso (geral-guarda-saida).
    Não cria HTML nem escreve estilo.
-   RosterWork.opVeraoRascunho.{ ligar, mudar, nova, copia }
+   RosterWork.opVeraoRascunho.{ ligar, mudar, comecar, terminar, nova, copia }
    ============================================================ */
 (function () {
   'use strict';
@@ -21,6 +22,7 @@
 
   var feitos = [];      // os passos: { cia, iso, antes (null: o gravado), depois }
   var desfeitos = [];   // os passos desfeitos, que o Refazer refaz
+  var horario = null;   // o Horário personalizado aberto na caixa: { cia, iso, antes (null: o gravado) }
   var seq = 0;          // a chave das linhas novas
   var salvando = false;
   var raiz = null;      // a página aberta (o rodapé dela)
@@ -70,15 +72,36 @@
     atualizar();
   }
 
-  /* uma mudança da caixa: a lista nova do dia inteiro */
+  /* uma mudança da caixa: a lista nova do dia inteiro (no Horário personalizado, o passo entra quando ele termina) */
   function mudar(cia, iso, linhas) {
-    var antes = C().temRascunho(cia, iso) ? copia(C().linhasDoDia(cia, iso)) : null;
+    if (!horario) guardarPasso(cia, iso, antesDe(cia, iso), linhas);
+    aplicar(cia, iso, linhas);
+  }
+  function antesDe(cia, iso) { return C().temRascunho(cia, iso) ? copia(C().linhasDoDia(cia, iso)) : null; }
+  function guardarPasso(cia, iso, antes, linhas) {
     feitos.push({ cia: String(cia), iso: iso, antes: antes, depois: copia(linhas) });
     desfeitos = [];
-    aplicar(cia, iso, linhas);
+  }
+
+  /* o Horário personalizado abriu na caixa e terminou: o que mudou fica, como um passo só (com a caixa aberta, o Desfazer
+     não liga por causa dela); desistir (o X e o Esc), o dia volta a como estava */
+  function comecar(cia, iso) {
+    terminar(false);
+    horario = { cia: cia, iso: iso, antes: antesDe(cia, iso) };
+  }
+  function terminar(desistir) {
+    var h = horario;
+    horario = null;
+    if (!h) return;
+    var linhas = C().linhasDoDia(h.cia, h.iso);
+    if (iguais(linhas, h.antes || C().gravadas(h.cia, h.iso))) return;
+    if (desistir) { aplicar(h.cia, h.iso, h.antes); return; }
+    guardarPasso(h.cia, h.iso, h.antes, linhas);
+    atualizar();
   }
 
   function voltar(desfazer) {
+    terminar(false);
     var de = desfazer ? feitos : desfeitos, para = desfazer ? desfeitos : feitos;
     var p = de.pop();
     if (!p) return;
@@ -175,6 +198,7 @@
     raiz = pagina;
     feitos = [];
     desfeitos = [];
+    horario = null;
     salvando = false;
     C().limpar();
     var el = rodape() || (pagina && pagina.querySelector('.op-verao-rodape'));
@@ -202,5 +226,5 @@
   /* fechar ou recarregar o navegador, ou ir para outra página, com mudança não salva: o aviso */
   if (RW.guardaSaida) RW.guardaSaida.registrar(function () { return !!C() && C().ativa() && !!rodape() && total() > 0; });
 
-  RW.opVeraoRascunho = { ligar: ligar, mudar: mudar, nova: nova, copia: copia };
+  RW.opVeraoRascunho = { ligar: ligar, mudar: mudar, comecar: comecar, terminar: terminar, nova: nova, copia: copia };
 })();

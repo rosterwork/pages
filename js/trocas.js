@@ -2,7 +2,9 @@
    TROCAS — orquestrador da página
    Cinco visões: Todas (árvore de unidades — a troca fica na unidade
    de quem solicitou), Minhas (as trocas em que eu entro), Calendário
-   (as trocas em cada dia do mês; trocas-calendario.js), Saldos
+   (as trocas em cada dia do mês; trocas-calendario.js), as três no mês
+   da barra (as que aguardam confirmação ou aprovação ficam no alto de
+   Todas e de Minhas em todos os meses), Saldos
    (as dívidas de horas) e Pendências (a fila do que espera decisão:
    a troca que pediram a você e, para o administrador, as trocas para
    aprovar; componente geral-fila, a mesma da página Pendências).
@@ -29,6 +31,7 @@
   var filaPendencias = null;   // a fila da aba Pendências (geral-fila)
   var busca = { termo: '', modo: 'marcar' };   // a busca de Todas e Saldos (a do Calendário é do trocas-calendario.js)
   var saldos = null;   // as linhas da aba Saldos já lidas: a busca as redesenha sem ler de novo
+  var minhas = null;   // as trocas em que eu entro já lidas, de todas as datas: o mês as redesenha sem ler de novo
 
   function unidades() {
     try { var p = JSON.parse(sessionStorage.getItem('rosterwork_preferencias')); return p && Array.isArray(p.unidades_selecionadas) ? p.unidades_selecionadas : []; } catch (e) { return []; }
@@ -57,6 +60,17 @@
       if (!p || t.data_servico_solicitante < p.data_servico_solicitante || (t.data_servico_solicitante === p.data_servico_solicitante && t.troca_id < p.troca_id)) primeira[t.registro_id] = t;
     });
     return trocas.filter(function (t) { return !t.registro_varias || primeira[t.registro_id] === t; });
+  }
+
+  /* as linhas do mês da barra (Todas e Minhas): as que aguardam confirmação ou aprovação, sempre e no alto, e as que têm
+     um dia nele (no registro de várias trocas, um dia de qualquer uma delas) */
+  function linhasDoMes(trocas) {
+    var cal = RW.trocasCalendario, comDia = {};
+    function chave(t) { return t.registro_varias ? t.registro_id : t.troca_id; }
+    function aguarda(t) { return cal.situacao(t) === 'aguardando'; }
+    trocas.forEach(function (t) { if (cal.noMes(t)) comDia[chave(t)] = true; });
+    var linhas = agruparRegistros(trocas);
+    return linhas.filter(aguarda).concat(linhas.filter(function (t) { return !aguarda(t) && comDia[chave(t)]; }));
   }
 
   /* uma linha de troca (compartilhada por Todas e Minhas); o registro de várias trocas: os militares e o RW nº */
@@ -141,7 +155,9 @@
 
   /* ---------- Todas: árvore de unidades (as trocas da unidade num bloquinho branco) ---------- */
   function renderTrocasNaUnidade(container, unidade, trocas) {
-    var lista = filtradas(agruparRegistros(trocas), trocaCasa);
+    var doMes = linhasDoMes(trocas);
+    if (!doMes.length) { mostrarVazio(container, RW.mensagens.trocas.vazio.mes); return; }
+    var lista = filtradas(doMes, trocaCasa);
     var bloquinho = lista.length ? RW.tpl('tpl-arvore-bloquinho') : null;
     if (!bloquinho) return;
     lista.forEach(function (t) {
@@ -153,7 +169,7 @@
     });
     container.appendChild(bloquinho);
   }
-  function contagemTrocas(trocas) { var n = filtradas(trocas, trocaCasa).length; return n === 1 ? '1 troca' : n + ' trocas'; }
+  function contagemTrocas(trocas) { var n = filtradas(linhasDoMes(trocas), trocaCasa).length; return n === 1 ? '1 troca' : n + ' trocas'; }
 
   function montarArvoreTodas() {
     var alvo = conteudo.querySelector('#trocas-arvore');
@@ -171,6 +187,12 @@
   }
 
   /* ---------- Minhas: lista das trocas em que eu entro ---------- */
+  function desenharMinhas(lista) {
+    var linhas = linhasDoMes(minhas), vazio = RW.mensagens.trocas.vazio;
+    if (!linhas.length) { mostrarVazio(lista, minhas.length ? vazio.mes : vazio.minhas); return; }
+    lista.textContent = '';
+    linhas.forEach(function (t) { var el = montarItemTroca(t); if (el) lista.appendChild(el); });
+  }
   function carregarMinhas() {
     var lista = conteudo.querySelector('#trocas-minhas-lista');
     if (!lista) return;
@@ -179,21 +201,28 @@
     espera.segurar(RW.trocasDados.listar(unidades())).then(function (todas) {
       if (!document.contains(lista) || req !== reqSeq) return;
       pararLista();
+      minhas = null;
       if (!Array.isArray(todas)) { falhaEm(lista, carregarMinhas); return; }   // null = falha (Postgres devolve [] p/ vazio)
       var cpf = RosterWork.sessao.cpf();
       /* as trocas em que eu entro e, nas várias trocas, os registros de que participo (uma linha por registro) */
-      var minhas = agruparRegistros(todas.filter(function (t) {
+      minhas = todas.filter(function (t) {
         return t.solicitante_cpf === cpf || t.parceiro_cpf === cpf
           || (t.registro_varias && (t.aceites || []).some(function (a) { return a.cpf === cpf; }));
-      }));
-      if (!minhas.length) { mostrarVazio(lista, RW.mensagens.trocas.vazio.minhas); return; }
-      lista.textContent = '';
-      minhas.forEach(function (t) { var el = montarItemTroca(t); if (el) lista.appendChild(el); });
+      });
+      desenharMinhas(lista);
     }).catch(function () {
       if (!document.contains(lista) || req !== reqSeq) return;
       pararLista();
+      minhas = null;
       falhaEm(lista, carregarMinhas);
     });
+  }
+
+  /* o mês da barra mudou: Todas e Minhas se redesenham com o que já leram */
+  function aoMudarMes() {
+    if (arvoreMontada && RW.arvoreUnidades) RW.arvoreUnidades.atualizar();
+    var lista = conteudo.querySelector('#trocas-minhas-lista');
+    if (minhas && lista) desenharMinhas(lista);
   }
 
   /* ---------- Pendentes: dívidas de devolução (cards) ---------- */
@@ -344,6 +373,7 @@
     itemSelecionado = null;
     busca = { termo: '', modo: 'marcar' };
     saldos = null;
+    minhas = null;
     /* ehAdmin: tem algum papel (aprovar e registrar); cada troca ainda confere a área no painel e no banco */
     contexto = { cpf: RosterWork.sessao.cpf(), ehAdmin: RosterWork.sessao.temPapel('pelotao'), aoMudar: recarregar, aoFechar: limparSelecao };
 
@@ -373,8 +403,8 @@
 
     if (!ouvindoUnidades) { window.addEventListener('rosterwork_units_changed', recarregar); ouvindoUnidades = true; }
 
-    /* a aba Calendário: o mês, o Filtros, a busca e a Legenda (o painel da troca usa o mesmo contexto das listas) */
-    if (RW.trocasCalendario) RW.trocasCalendario.iniciar(conteudo, { contexto: contexto, unidades: unidades });
+    /* o mês da barra e a aba Calendário: o Filtros, a busca e a Legenda (o painel da troca usa o mesmo contexto das listas) */
+    if (RW.trocasCalendario) RW.trocasCalendario.iniciar(conteudo, { contexto: contexto, unidades: unidades, aoMudarMes: aoMudarMes });
     /* a busca de Todas e Saldos (o componente geral: marcar ou filtrar, a espera da digitação, o limpar e o Enter) */
     var caixaBusca = conteudo.querySelector('#trocas-busca');
     if (caixaBusca && RW.busca) RW.busca.criar({ caixa: caixaBusca, aoBuscar: aoBuscar });

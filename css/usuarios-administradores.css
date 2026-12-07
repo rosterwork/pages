@@ -60,6 +60,11 @@
   padding: 4px 12px 12px;
 }
 
+/* o Papel: o campo que abre a lista, na medida das opções */
+.administradores-campo-papel {
+  width: 240px;
+}
+
 /* a nota de várias linhas: o ícone no alto */
 .usuarios-caixa .nota {
   align-items: flex-start;
@@ -73,7 +78,7 @@
 /* ============================================================
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
    A linha na altura do toque, com o papel embaixo do nome; quem não
-   tem papel fica só com o nome. As quatro opções cabem numa linha só.
+   tem papel fica só com o nome. O campo do Papel na largura toda.
    ============================================================ */
 @media (max-width: 767px) {
   html[data-celular] .administradores-linha {
@@ -95,7 +100,7 @@
     display: none;
   }
 
-  html[data-celular] .usuarios-caixa .abas--seletor .aba {
-    padding: 0 8px;
+  html[data-celular] .administradores-campo-papel {
+    width: 100%;
   }
 }

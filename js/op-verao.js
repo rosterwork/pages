@@ -3,7 +3,7 @@
    A mesma Escala (escalas.html e os mesmos arquivos; o manifesto em
    index-navegacao.js), só com a Operação Verão: o iniciar põe a marca
    .escala-pagina--op-verao (o css/op-verao.css troca os textos e
-   esconde o que não é dela), põe na barra o Cadastrar guarda-vidas
+   esconde o que não é dela), põe na barra o Adicionar guarda-vidas
    civil (op-verao-militares.js mostra) e liga o rodapé
    (op-verao-rascunho.js). Ela se registra como página filtrada
    (RosterWork.paginasFiltradas, lida pelo RosterWork.paginaFiltrada
@@ -119,11 +119,11 @@
     if (pagina) pagina.classList.add('escala-pagina--op-verao');
     var ajuda = conteudo.querySelector('.pagina-ajuda');
     if (ajuda) ajuda.setAttribute('data-manual', 'op-verao');
-    /* o Cadastrar guarda-vidas civil, na frente da barra (só na aba Guarda-vidas, pelo CSS; só para quem administra) */
-    var barra = conteudo.querySelector('.escala-barra'), botao = RW.tpl('tpl-op-verao-barra-cadastrar');
-    if (barra && botao) {
+    /* o Adicionar guarda-vidas civil, na barra, depois do mês (só na aba Guarda-vidas, pelo CSS; só para quem administra) */
+    var periodo = conteudo.querySelector('.escala-barra > .geral-periodo'), botao = RW.tpl('tpl-op-verao-barra-cadastrar');
+    if (periodo && botao) {
       botao.classList.add('oculto');
-      barra.insertBefore(botao, barra.firstChild);
+      periodo.parentNode.insertBefore(botao, periodo.nextSibling);
     }
     RW.opVeraoRascunho.ligar(pagina);
     return RW.paginas.escalas.iniciar(conteudo);

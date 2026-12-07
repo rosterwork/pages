@@ -37,7 +37,11 @@
    (o Conferindo a mudança) vem para a direita da linha, antes do X (na
    folha, no fim da linha do título); só a barra aparece, a frase fica
    para o leitor de tela (.texto-leitor), e a caixa não muda de tamanho
-   quando ela aparece ou some. O Esc fecha só a caixa (o painel
+   quando ela aparece ou some. E, no computador, à esquerda dela, o
+   cabeçalho da página: a peça do conteúdo da caixa 2 marcada com
+   .caixa-flutuante-cabecalho (o nome em destaque e o detalhe,
+   .dropdown-cabecalho); na folha, que tem o título dela, ele fica no
+   conteúdo. O Esc fecha só a caixa (o painel
    lateral atrás dela fica); com a lista ou o calendário de um campo
    dela aberto, fecha só ele. Uma caixa por vez. A posição vem do geral-flutuante.js
    (que acompanha a rolagem e o tamanho da peça) e a animação do CSS;
@@ -50,12 +54,14 @@
         opcoes = { peca, junto (o que é marcado com ela), topo (o bloco: o topo da caixa, em px, abaixo do topo dele;
                    sem ele, o primeiro item no meio da peça), titulo (o da folha), conteudo, esperar (sem o conteúdo no
                    quadro seguinte, a forma), aoFechar(como) (fechou pelo clique fora, pelo Esc, pelo X, pelo Voltar
-                   do navegador ou pela peça que saiu: como = 'fora', 'esc', 'x', 'voltar' ou 'peca'), aoVoltar() (o Voltar da folha), aoClicarFora(alvo) (false: a caixa fica, e o clique não faz
-                   mais nada; o alvo é o que foi clicado, também no rodapé largo), aoTentarFechar(alvo) (o mesmo para o
-                   X e o Esc; o alvo é o X, ou null no Esc), preferirEsquerda (a caixa 1 abre à
+                   do navegador ou pela peça que saiu: como = 'fora', 'esc', 'x', 'voltar' ou 'peca'), aoVoltar(tocou) (a
+                   folha voltou ao menu; tocou: pela seta Voltar, que desiste do item), aoClicarFora(alvo) (false: a caixa
+                   fica, e o clique não faz mais nada; o alvo é o que foi clicado, também no rodapé largo),
+                   aoTentarFechar(alvo) (o mesmo para o X e o Esc; o alvo é o X, ou null no Esc), preferirEsquerda (a caixa 1 abre à
                    esquerda da peça quando cabe: booleano ou função, como no geral-flutuante), fraseEspera e
                    fraseDemora (as frases da espera; sem elas, as gerais), falhaTitulo (o título do aviso de falha),
-                   aoTentar() (o Tentar de novo do aviso: pede o conteúdo de novo; sem ele, o aviso vem sem o botão) }
+                   aoTentar() (o Tentar de novo do aviso: pede o conteúdo de novo; sem ele, o aviso vem sem o botão),
+                   campos (a caixa 1 sem menu, já com os campos: a largura e o X da caixa 2) }
         caixa = { conteudo(el), faltaForma() (quantos ms a forma à vista ainda fica), segunda(item, el, titulo),
                   fecharSegunda(), trocarPeca(peca, junto), fechar(), aberta(), falha() (a leitura falhou: o aviso
                   já, no lugar das faixas), esperar() (as faixas de novo, com a espera contada do zero) }
@@ -129,6 +135,24 @@
     lugar.appendChild(linha);
   }
 
+  /* o cabeçalho da página (a peça marcada com .caixa-flutuante-cabecalho no conteúdo da caixa 2) vai para a linha do alto,
+     à esquerda, no computador; o do conteúdo de antes sai */
+  function subirCabecalho(caixa, el) {
+    var cabeca = caixa.querySelector('.caixa-flutuante-cabeca'), antes = cabeca.querySelector('.caixa-flutuante-cabecalho');
+    if (antes) antes.remove();
+    var novo = el && el.querySelector ? el.querySelector('.caixa-flutuante-cabecalho') : null;
+    if (novo) cabeca.insertBefore(novo, cabeca.querySelector('.caixa-flutuante-espera'));
+  }
+
+  /* o conteúdo da caixa 2, no computador, com o que é da linha do alto */
+  function porConteudo(caixa, el) {
+    var corpo = caixa.querySelector('.caixa-flutuante-corpo');
+    corpo.textContent = '';
+    corpo.appendChild(el);
+    subirEspera(caixa, el);
+    subirCabecalho(caixa, el);
+  }
+
   /* ---------- a peça escolhida ---------- */
 
   function marcar(c, sim) {
@@ -184,6 +208,10 @@
     if (opcoes.conteudo) c.c1.querySelector('.caixa-flutuante-corpo').appendChild(opcoes.conteudo);
     atual = c;
     marcar(c, true);
+    if (opcoes.campos && !c.folha) {
+      comoSegunda(c, c.c1);
+      subirCabecalho(c.c1, opcoes.conteudo);
+    }
     /* esperando o conteúdo, a caixa fica no lugar, sem aparecer (a peça já fica escolhida), com a forma dentro: o que
        chega em até 0,2 s (a leitura guardada, a rápida) aparece direto; passando disso, a forma aparece */
     c.esperando = !!opcoes.esperar && !opcoes.conteudo;
@@ -200,7 +228,7 @@
     if (c.folha) {
       c.c1.classList.add('caixa-flutuante--folha');
       c.veu = RW.tpl('tpl-caixa-flutuante-veu');
-      c.c1.querySelector('.caixa-flutuante-voltar').addEventListener('click', function () { fecharSegunda(c); });
+      c.c1.querySelector('.caixa-flutuante-voltar').addEventListener('click', function () { fecharSegunda(c, true); });
       document.body.appendChild(c.c1);
       if (!c.esperando) porVeu(c);
     } else {
@@ -291,6 +319,17 @@
 
   /* ---------- a caixa 2 ---------- */
 
+  /* a caixa dos campos: a largura da caixa 2 e o X no alto (no computador, sem o título), que fecha tudo, como o Esc (a
+     página decide o que fica, aoFechar) */
+  function comoSegunda(c, caixa) {
+    caixa.classList.add('caixa-flutuante--segunda');
+    caixa.querySelector('.caixa-flutuante-titulo').textContent = '';
+    var x = caixa.querySelector('.caixa-flutuante-fechar');
+    if (!x) return;
+    x.classList.remove('oculto');
+    x.addEventListener('click', function () { if (podeFechar(c, x)) fecharDe(c, 'x'); });
+  }
+
   function segunda(c, item, el, titulo) {
     if (atual !== c) return;
     if (c.folha) {
@@ -309,25 +348,12 @@
       return;
     }
     /* o mesmo item: só o conteúdo muda (sem animar de novo) */
-    if (c.c2 && c.item === item) {
-      var corpo = c.c2.querySelector('.caixa-flutuante-corpo');
-      corpo.textContent = '';
-      corpo.appendChild(el);
-      subirEspera(c.c2, el);
-      return;
-    }
+    if (c.c2 && c.item === item) { porConteudo(c.c2, el); return; }
     fecharSegunda(c);
     var c2 = novaCaixa('');
     if (!c2) return;
-    c2.classList.add('caixa-flutuante--segunda');
-    c2.querySelector('.caixa-flutuante-corpo').appendChild(el);
-    subirEspera(c2, el);
-    /* o X no alto (no computador): fecha as duas, como o Esc (a página decide o que fica, aoFechar) */
-    var x = c2.querySelector('.caixa-flutuante-fechar');
-    if (x) {
-      x.classList.remove('oculto');
-      x.addEventListener('click', function () { if (podeFechar(c, x)) fecharDe(c, 'x'); });
-    }
+    comoSegunda(c, c2);
+    porConteudo(c2, el);
     document.body.appendChild(c2);
     c.c2 = c2;
     c.item = item;
@@ -343,7 +369,8 @@
     depois(function () { if (c.c2 === c2) c2.classList.add('caixa-flutuante--aberta'); });
   }
 
-  function fecharSegunda(c) {
+  /* tocou: na folha, pela seta Voltar */
+  function fecharSegunda(c, tocou) {
     if (c.folha) {
       if (!c.guardado) return;
       var corpo = c.c1.querySelector('.caixa-flutuante-corpo');
@@ -354,7 +381,7 @@
       c.c1.querySelector('.caixa-flutuante-voltar').classList.add('oculto');
       c.guardado = null;
       c.item = null;
-      if (c.opcoes.aoVoltar) c.opcoes.aoVoltar();
+      if (c.opcoes.aoVoltar) c.opcoes.aoVoltar(!!tocou);
       return;
     }
     if (c.item) c.item.classList.remove('caixa-flutuante-item--escolhido');
@@ -482,24 +509,18 @@
   }
 
   /* a caixa 2 solta, que a página põe ao lado do menu dela (o menu da linha do painel do dia,
-     escalas-painel-ao-lado-caixa.js): o mesmo molde e o mesmo desenho da caixa 2, com o X no alto e a espera da página na
-     linha do alto; a posição, o abrir e o fechar são da página. trocarConteudo(caixa, el): o mesmo item com o conteúdo
-     novo, sem animar de novo */
-  function trocarConteudo(caixa, el) {
-    var corpo = caixa.querySelector('.caixa-flutuante-corpo');
-    corpo.textContent = '';
-    corpo.appendChild(el);
-    subirEspera(caixa, el);
-  }
+     escalas-painel-ao-lado-caixa.js): o mesmo molde e o mesmo desenho da caixa 2, com o X, a espera e o cabeçalho da
+     página na linha do alto; a posição, o abrir e o fechar são da página. trocarConteudo(caixa, el): o mesmo item com o
+     conteúdo novo, sem animar de novo */
   function solta(el) {
     var c2 = novaCaixa('');
     if (!c2) return null;
     c2.classList.add('caixa-flutuante--segunda');
     c2.querySelector('.caixa-flutuante-fechar').classList.remove('oculto');
-    trocarConteudo(c2, el);
+    porConteudo(c2, el);
     depois(function () { if (c2.isConnected) c2.classList.add('caixa-flutuante--aberta'); });
     return c2;
   }
 
-  RW.caixaFlutuante = { abrir: abrir, aviso: aviso, aberta: function () { return !!atual; }, solta: solta, trocarConteudo: trocarConteudo };
+  RW.caixaFlutuante = { abrir: abrir, aviso: aviso, aberta: function () { return !!atual; }, solta: solta, trocarConteudo: porConteudo };
 })();

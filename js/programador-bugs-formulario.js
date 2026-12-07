@@ -71,7 +71,7 @@
     no.querySelector('#bug-form-salvar').classList.toggle('oculto', !editar);
 
     var inTitulo = no.querySelector('#bug-form-titulo');
-    var trilhoGravidade = no.querySelector('#bug-form-gravidade');
+    var campoGravidade = no.querySelector('#bug-form-gravidade');
     var inOnde = no.querySelector('#bug-form-onde');
     var inDescricao = no.querySelector('#bug-form-descricao');
 
@@ -89,15 +89,10 @@
     inTitulo.value = inicial.titulo;
     inOnde.value = inicial.onde;
     inDescricao.value = inicial.descricao;
-    Array.prototype.forEach.call(trilhoGravidade.querySelectorAll('.aba'), function (b) {
-      b.classList.toggle('aba--ativa', b.getAttribute('data-gravidade') === inicial.gravidade);
-    });
+    RosterWork.campos.mostrarSelecao(campoGravidade, inicial.gravidade);
     ligarRelator(no, estado);
 
-    function gravidadeEscolhida() {
-      var ativa = trilhoGravidade.querySelector('.aba--ativa');
-      return ativa ? ativa.getAttribute('data-gravidade') : '';
-    }
+    function gravidadeEscolhida() { return campoGravidade.getAttribute('data-valor') || ''; }
     function cpfRelator(relator) { return relator ? relator.cpf : ''; }
 
     formulario = {
@@ -112,7 +107,10 @@
     var campos = RosterWork.campos;
     inTitulo.addEventListener('input', function () { campos.limparErro(inTitulo); });
     inDescricao.addEventListener('input', function () { campos.limparErro(inDescricao); });
-    if (RosterWork.abas) RosterWork.abas.ligar(trilhoGravidade, function () { campos.limparErro(trilhoGravidade); });
+    campos.ligarSelecao(campoGravidade, function (valor) {
+      campos.mostrarSelecao(campoGravidade, valor);
+      campos.limparErro(campoGravidade);
+    });
 
     no.querySelector('#bug-form-cancelar').addEventListener('click', function () { opcoes.aoCancelar(); });
 
@@ -122,7 +120,7 @@
       var gravidade = gravidadeEscolhida();
       var descricao = inDescricao.value.trim();
       if (!titulo) { campos.marcarErro(inTitulo, M().tituloVazio); return; }
-      if (!gravidade) { campos.marcarErro(trilhoGravidade, M().gravidadeVazia); return; }
+      if (!gravidade) { campos.marcarErro(campoGravidade, M().gravidadeVazia); return; }
       if (!descricao) { campos.marcarErro(inDescricao, M().descricaoVazia); return; }
       opcoes.aoSalvar({
         p_id: bug ? bug.id : null,

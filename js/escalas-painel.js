@@ -1458,7 +1458,8 @@
          Colunas → Dias), o bloquinho inteiro da unidade (nome incluso) vale como a célula que está dentro dele */
       var alvo = evento.target.closest ? evento.target.closest('.escala-mes-celula, [data-abre-dia], .escala-calendario-unidade') : null;
       var celula = alvo && alvo.classList.contains('escala-calendario-unidade') ? alvo.querySelector('.escala-mes-celula') : alvo;
-      if (!celula || !celula.dataset.unidadeId || !celula.dataset.iso) return;
+      /* a célula da Extrajornada (data-uid) cuida do próprio clique: este ouvinte continua no conteúdo na página dela */
+      if (!celula || !celula.dataset.unidadeId || !celula.dataset.iso || celula.dataset.uid) return;
       /* quem administra o dia: o rápido se faz na própria célula, também o do sobreaviso; com o painel aberto, ele vai
          junto para o dia (escalas-celula-editar.js) */
       if (RosterWork.escalasCelulaEditar && RosterWork.escalasCelulaEditar.clique(evento, celula)) return;

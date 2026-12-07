@@ -11,11 +11,13 @@
    sobreaviso e Abrir o painel do dia. O painel só abre pelo item
    dele. O que muda vai para o rascunho do bloco do painel
    (escalas-painel-sobreaviso.js › naCaixa), aparece na grade na hora
-   e grava no Salvar do rodapé largo, mesmo com o painel fechado.
+   e grava no Salvar do rodapé largo, mesmo com o painel fechado; no
+   Mudar o horário, o clique fora guarda (um passo só do Desfazer) e o
+   X e o Esc desistem.
    Não cria HTML (clona os moldes do escalas.html) nem escreve estilo.
    Na aba Militares da página Sobreaviso, o telefone abre a mesma caixa
    (abrirFora).
-   RosterWork.escalasCelulaSobreavisoCaixa.{ alvo(evento, celula), menu(contexto), abrirFora(o) }
+   RosterWork.escalasCelulaSobreavisoCaixa.{ alvo(evento, celula), menu(contexto), abrirFora(o), terminar(a, desistir) }
    ============================================================ */
 (function () {
   'use strict';
@@ -59,6 +61,7 @@
   function fazer(acao, botao, c) {
     var a = c.a;
     if (!a || !a.caixa || a.sobreavisoItem === botao) return;
+    RW.escalasCelulaAcoes.fechar(a);   // o horário aberto termina, guardado
     a.caixa.fecharSegunda();
     a.sobreavisoItem = null;
     if (acao === 'painel') { P().pedirBloco(a.cpf); c.fecharTudo('guardar'); c.abrirPainel(null); return; }
@@ -67,7 +70,7 @@
     campo(botao, c, acao === 'por-outro' ? a.cpf : null);
   }
 
-  /* a caixa 2 do Pôr outro no lugar dele (cpf: quem sai) e do Adicionar ao sobreaviso: a lista do banco, na ordem da fila */
+  /* a caixa 2 do Pôr outro no lugar dele (cpf: quem sai) e do Adicionar ao sobreaviso: a lista do banco */
   function campo(botao, c, cpf) {
     var a = c.a, M = msg(), el = RW.tpl('tpl-escala-celula-sobreaviso-campo');
     if (!el) return;
@@ -83,7 +86,7 @@
     combo.definir(M.carregando, true);
     a.sobreavisoItem = botao;
     a.caixa.segunda(botao, el, textoDo(botao));
-    RW.escalasDados.sobreavisoCandidatos(a.unidadeId, a.iso, cpf).then(function (r) {
+    RW.escalasDados.sobreavisoCandidatos(a.unidadeId, a.iso, P().cpfDaLista(cpf)).then(function (r) {
       if (c.a !== a || a.sobreavisoItem !== botao || !el.isConnected) return;
       if (!r) { combo.definir(M.falhaLista, true); return; }
       if (!combo.preencher(P().lista(r, cpf))) return;
@@ -92,7 +95,8 @@
     });
   }
 
-  /* a caixa 2 do Mudar o horário: o horário do site; cada escolha entra no rascunho */
+  /* a caixa 2 do Mudar o horário: o horário do site; cada escolha entra no rascunho. Ele termina como os outros itens da
+     célula (escalas-celula-editar-acoes.js › terminar) */
   function horario(botao, c) {
     var a = c.a, m = P().militar(a.cpf), el = RW.tpl('tpl-escala-celula-cartao');
     if (!m || !el) return;
@@ -101,7 +105,13 @@
       aoFim: function (v) { P().horario(a.cpf, 'horaFim', v); } });
     if (linha) el.querySelector('.escala-celula-cartao-horario').appendChild(linha);
     a.sobreavisoItem = botao;
+    a.acao = 'sobreaviso';
+    P().comecarHorario();
     a.caixa.segunda(botao, el, textoDo(botao));
+  }
+  function terminar(a, desistir) {
+    a.sobreavisoItem = null;
+    P().terminarHorario(desistir);
   }
 
   /* a caixa fora da grade de células (a aba Militares da página Sobreaviso): o = { d (o dia: unidadeId, iso, unidadeNome,
@@ -120,5 +130,5 @@
     E.abrirSobreaviso(o.d, o.peca, o.cpf, o.titulo, [], true);
   }
 
-  RW.escalasCelulaSobreavisoCaixa = { alvo: alvo, menu: menu, abrirFora: abrirFora };
+  RW.escalasCelulaSobreavisoCaixa = { alvo: alvo, menu: menu, abrirFora: abrirFora, terminar: terminar };
 })();

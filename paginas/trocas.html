@@ -23,11 +23,23 @@
     </div>
   </div>
 
-  <!-- barra de comandos: à esquerda as ações, em todas as abas (Solicitar troca, do militar;
-       o grupo Administração, só admin); à direita a ferramenta Imprimir (o painel Imprimir trocas). Na aba Calendário
-       (data-aba-painel="calendario"), também o mês, o Filtros, a busca, o traço e a Legenda (trocas-calendario.js); em
-       Todas e Saldos, a busca delas e o traço (data-aba-painel com as abas separadas por espaço) -->
+  <!-- barra de comandos: à esquerda o mês (Todas, Minhas e Calendário) e as ações, em todas as abas (Solicitar troca, do
+       militar; o grupo Administração, só admin); à direita a ferramenta Imprimir (o painel Imprimir trocas). Na aba
+       Calendário (data-aba-painel="calendario"), também o Filtros, a busca, o traço e a Legenda (trocas-calendario.js);
+       em Todas e Saldos, a busca delas e o traço (data-aba-painel com as abas separadas por espaço) -->
   <div class="pagina-subcabecalho">
+    <!-- Todas, Minhas e Calendário: o mês (as setas andam um mês, o nome abre a escolha do mês e o Hoje aparece fora do
+         mês de hoje) -->
+    <div class="geral-periodo oculto" data-aba-painel="todas minhas calendario">
+      <button type="button" class="botao botao--icone" id="trocas-mes-anterior" aria-label="Mês anterior">
+        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-esquerda"/></svg>
+      </button>
+      <button type="button" class="geral-periodo-nome" id="trocas-mes-nome"></button>
+      <button type="button" class="botao botao--icone" id="trocas-mes-proximo" aria-label="Próximo mês">
+        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg>
+      </button>
+      <button type="button" class="botao geral-periodo-hoje oculto" id="trocas-mes-hoje">Hoje</button>
+    </div>
     <button type="button" class="botao botao--primario" id="btn-solicitar-troca">
       <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-trocas"/></svg>
       <span>Solicitar troca</span>
@@ -46,17 +58,6 @@
           <span>Registrar troca</span>
         </button>
       </div>
-    </div>
-    <!-- Calendário: o mês (as setas andam um mês; o Hoje aparece fora do mês de hoje) -->
-    <div class="geral-periodo oculto" data-aba-painel="calendario">
-      <button type="button" class="botao botao--icone" id="trocas-cal-anterior" aria-label="Mês anterior">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-esquerda"/></svg>
-      </button>
-      <span class="geral-periodo-nome" id="trocas-cal-mes"></span>
-      <button type="button" class="botao botao--icone" id="trocas-cal-proximo" aria-label="Próximo mês">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg>
-      </button>
-      <button type="button" class="botao geral-periodo-hoje oculto" id="trocas-cal-hoje">Hoje</button>
     </div>
     <span class="espacador-flex"></span>
     <!-- Calendário: o botão Filtros (componente geral-filtros: a Situação; quem mostra e esconde é o trocas-calendario.js,
@@ -380,10 +381,18 @@
   </div>
   <div class="grupo-caixa">
     <span class="rotulo-secao"><span data-impressao-num></span>. Formato</span>
-    <div class="abas abas--seletor" data-imprimir-formato>
-      <button type="button" class="aba aba--ativa" data-formato="lista">Lista</button>
-      <button type="button" class="aba" data-formato="registro">Registro técnico</button>
-      <button type="button" class="aba" data-formato="alteracoes">Alterações</button>
+    <div class="campo">
+      <div class="dropdown">
+        <button type="button" class="campo-entrada campo-selecao" data-imprimir-formato aria-label="Formato">
+          <span class="campo-selecao-texto campo-selecao-texto--vazio">Selecione</span>
+          <svg class="icone seletor-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+        </button>
+        <div class="dropdown-menu">
+          <button type="button" class="dropdown-item" data-valor="lista">Lista</button>
+          <button type="button" class="dropdown-item" data-valor="registro">Registro técnico</button>
+          <button type="button" class="dropdown-item" data-valor="alteracoes">Alterações</button>
+        </div>
+      </div>
     </div>
     <span class="campo-ajuda" data-imprimir-formato-ajuda></span>
   </div>

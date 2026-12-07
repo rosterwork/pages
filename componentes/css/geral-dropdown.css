@@ -146,6 +146,16 @@
   pointer-events: none;
 }
 
+/* item travado (disabled): como o inativo, mas a dica dele mostra o motivo */
+.dropdown-item:disabled {
+  color: var(--texto-fraco);
+  cursor: default;
+}
+
+.dropdown-item:disabled:hover {
+  background-color: transparent;
+}
+
 /* item destrutivo */
 .dropdown-item--perigo {
   color: var(--erro);
