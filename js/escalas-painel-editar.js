@@ -10,9 +10,11 @@
    grade, prepararMenuDoDia: Editar o serviço do dia, Editar a
    guarnição, Editar os estagiários, Editar a extra do dia, Trazer
    de outra unidade, Adicionar afastamento, Adicionar autorização de
-   viagem, Registrar troca de serviço, Voltar o dia ao automático e,
-   só no painel, Adicionar viatura neste dia e Adicionar viatura na
-   Distribuição, à esquerda) fica no subcabeçalho; o nome do posto
+   viagem, Registrar troca de serviço e, só no painel, Adicionar
+   viatura neste dia e Adicionar viatura na Distribuição, à esquerda)
+   fica no subcabeçalho, com a linha do Automático embaixo
+   (escalas-painel-automatico.js: a caixa Automático, o Soltar fixados
+   e o Calcular automático); o nome do posto
    abre o menu dele (Neste dia; na viatura, o Temporariamente e, na da
    unidade, o Para sempre, que leva à Distribuição;
    escalas-painel-viatura.js, que também põe as viaturas fora da
@@ -57,10 +59,15 @@
    para, onde, dia }]: o Muda para outra data, no dia novo; dia = o de
    antes, que continua com a mesma marca), automatico (o
    sistema decide o dia de novo, sem devolver cada um ao lugar de
-   antes: o Voltar ao automático e o Adicionar com O sistema
-   distribui), postos (as mudanças das viaturas: o Temporariamente e
-   a viatura só deste dia, no formato das mudanças dos postos da
-   Distribuição; escalas-painel-viatura.js) }.
+   antes: o Soltar fixados com a caixa Automático marcada e o Adicionar
+   com O sistema distribui), dia_automatico (a caixa Automático do dia,
+   quando muda: true, marcada, o sistema arruma as funções; false,
+   desmarcada, ele não põe nem tira ninguém; null, a gravada), linhas
+   (com ela desmarcada, as funções de que o dia parte: as da tela quando
+   ela foi desmarcada, calculada ou solta), calcular e calculado (o
+   Calcular automático: pedido; já nas linhas), postos (as mudanças das
+   viaturas: o Temporariamente e a viatura só deste dia, no formato das
+   mudanças dos postos da Distribuição; escalas-painel-viatura.js) }.
    O menu da linha e o cartão embaixo dela, o Adicionar militar, o
    Remover do dia, o Mudar de unidade neste dia, o Mudar o horário do
    serviço e o Mudar o dia do serviço (sub-telas) e a folga no dia
@@ -238,10 +245,10 @@
   }
 
   /* o rascunho muda a escala do dia? (funções, pontuais, folgas dadas ou canceladas, funções abertas, remanejados ou
-     devolvidos, a mudança de dia, ou o Voltar ao automático; as observações, não) */
+     devolvidos, a mudança de dia, a caixa Automático, o Soltar fixados ou o Calcular automático; as observações, não) */
   function mudaAEscala() {
     if (!rasc || !base) return false;
-    return !!rasc.automatico || !mesmosAjustes(base.ajustes, rasc.ajustes) || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0
+    return mexeNoAutomatico() || !mesmosAjustes(base.ajustes, rasc.ajustes) || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0
       || rasc.folgas_cancelar.length > 0 || rasc.folgas_horario.length > 0 || rasc.abertas.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0
       || comMudancaDeDia() || rasc.postos.length > 0;
   }
@@ -256,7 +263,37 @@
     rasc = { ajustes: copiar(base.ajustes), pontuais: copiar(base.pontuais), estagio_onde: copiar(base.estagio_onde || {}),
       estornar: [], folgas: [], folgas_cancelar: [], folgas_horario: [],
       observacoes: { adicionar: [], remover: [] }, abertas: [], remanejar: [], devolver: [],
-      mudar_dia: [], desfazer_mudanca: [], tirar_mudanca: [], remarcar_mudanca: [], postos: [] };
+      mudar_dia: [], desfazer_mudanca: [], tirar_mudanca: [], remarcar_mudanca: [], postos: [],
+      dia_automatico: null, linhas: null, calcular: false, calculado: false };
+  }
+
+  /* ---------- a caixa Automático do dia (a linha do painel, escalas-painel-automatico.js) ---------- */
+
+  /* a caixa do dia, com o rascunho: marcada (o padrão), o sistema arruma as funções; desmarcada, ele não põe nem tira
+     ninguém. dados = a leitura do dia de outra unidade (a caixa dela) */
+  function automatico(dados) {
+    if (dados) return dados.dia_automatico !== false;
+    if (!base) return true;
+    return rasc && rasc.dia_automatico !== null ? rasc.dia_automatico : base.dados.dia_automatico !== false;
+  }
+  /* o rascunho mexe na caixa, calcula ou solta? */
+  function mexeNoAutomatico() { return !!rasc.automatico || rasc.dia_automatico !== null || rasc.calcular || !!rasc.linhas; }
+
+  /* com a caixa desmarcada, ninguém sai do lugar sozinho: o fixado que o administrador tira da função sai dela de vez
+     (o tirar), senão continuaria onde a escala o tem. x = o trecho; dados = a leitura do dia de outra unidade */
+  function sairDoLugar(cpf, posto, nomeFuncao, x, dados) {
+    if (automatico(dados)) return;
+    var nele = rasc.linhas && (!dados || dados === ctx.dados)
+      ? rasc.linhas.some(function (l) { return l.cpf === cpf && noLocal(l, posto, nomeFuncao) && !!cruza(faixa(l), x); })
+      : funcoesDoMilitar(cpf, dados && dados !== ctx.dados ? dados : base.dados).some(function (e) {
+        return e.posto.id === posto.id && e.funcao === nomeFuncao && e.periodos.some(function (per) { return !!cruza(faixa(per), x); });
+      });
+    if (!nele) return;
+    var ja = rasc.ajustes.filter(function (a) { return a.acao === 'tirar' && a.cpf === cpf && noLocal(a, posto, nomeFuncao); }).map(faixa);
+    menos([x], ja).forEach(function (f) {
+      var pr = periodo(f);
+      rasc.ajustes.push({ acao: 'tirar', cpf: cpf, nome_funcao: nomeFuncao, viatura_id: vidPosto(posto), instalacao_id: iidPosto(posto), hi: pr.hi, hf: pr.hf });
+    });
   }
 
   /* o dia gravado (a leitura, ou o que o banco devolve ao gravar) vira a base */
@@ -306,14 +343,22 @@
     if (rasc.remarcar_mudanca.length) {
       r.remarcar_mudanca = rasc.remarcar_mudanca.map(function (x) { return { id: x.id, para: x.para, onde: x.onde }; });
     }
-    if (rasc.automatico) r.automatico = true;
+    /* a caixa Automático do dia; desmarcada, as funções de que o dia parte e o Calcular automático */
+    if (rasc.dia_automatico !== null) r.dia_automatico = rasc.dia_automatico;
+    if (automatico()) {
+      if (rasc.automatico) r.automatico = true;
+    } else {
+      if (rasc.linhas) r.linhas = rasc.linhas;
+      if (rasc.calcular) r.calcular = true;
+      if (rasc.calculado) r.calculado = true;
+    }
     if (rasc.postos.length) r.postos = copiar(rasc.postos);
     return r;
   }
   /* o rascunho só muda as viaturas (e abre os lugares da viatura nova)? Aí o Dia vai só com elas, sem o resto e sem o
      "antes": o banco grava só as viaturas */
   function soPostos() {
-    return !!rasc && !!base && rasc.postos.length > 0 && !rasc.automatico && mesmosAjustes(base.ajustes, rasc.ajustes)
+    return !!rasc && !!base && rasc.postos.length > 0 && !mexeNoAutomatico() && mesmosAjustes(base.ajustes, rasc.ajustes)
       && difPontuais() === 0 && difOnde() === 0 && !comMudancaDeDia() && !rasc.folgas.length
       && !rasc.folgas_cancelar.length && !rasc.folgas_horario.length && !rasc.remanejar.length && !rasc.devolver.length
       && !rasc.estornar.length && !rasc.observacoes.adicionar.length && !rasc.observacoes.remover.length;
@@ -327,7 +372,6 @@
     r.estornar = rasc.estornar;
     r.folgas_cancelar = rasc.folgas_cancelar;
     r.observacoes = rasc.observacoes;
-    if (rasc.automatico) r.automatico = true;
     return r;
   }
 
@@ -445,27 +489,11 @@
     rasc.ajustes = novos;
   }
 
-  /* o Adicionar mais um na função de um lugar só: quem já está nela pelo sistema numa das janelas fica fixado também, nas
-     horas dele (senão o sistema o tira dali para dar o lugar a quem entra). cpf = quem entra; na função de vários
-     lugares, nada */
-  function fixarQuemEsta(posto, nomeFuncao, cpf, janelas, dados) {
-    if (pecas().variosLugares(nomeFuncao)) return;
-    pessoasDaFuncao(posto, nomeFuncao, dados).forEach(function (m) {
-      if (m.cpf === cpf || m.estagio) return;
-      var ja = rasc.ajustes.filter(function (a) { return a.acao === 'colocar' && a.cpf === m.cpf && noLocal(a, posto, nomeFuncao); }).map(faixa);
-      (m.periodos || []).forEach(function (per) {
-        var dele = faixa(per);
-        if (!janelas.some(function (w) { return !!cruza(w, dele); })) return;
-        menos([dele], ja).forEach(function (f) { rasc.ajustes.push(colocacao({ cpf: m.cpf, posto: posto, funcao: nomeFuncao }, f, null)); });
-      });
-    });
-  }
-
   /* põe o militar numa função nos horários escolhidos (formulário). Com a pessoa da linha (sai = o cpf dela, ou de quem
-     ele substitui), só ela sai; sem ela, na função de um lugar, quem estava lá fica sem função naquele trecho (o
-     automático é substituído só naquela parte; a colocação manual é cortada) e, na de vários lugares, ele entra junto com
-     quem já está. No lugar aberto (aberta, o Adicionar mais um), ninguém sai da função de um lugar só: quem já está nela
-     fica fixado também (fixarQuemEsta); e o lugar deixa de ser aberto.
+     ele substitui), só ela sai; sem ela, na função de um lugar, com a caixa Automático do dia marcada, quem estava lá sai
+     dela naquele trecho (o automático é substituído só naquela parte; a colocação manual é cortada); com ela desmarcada, e
+     na de vários lugares, ele entra junto com quem já está. No lugar aberto (aberta, o Adicionar mais um), ninguém sai, e o
+     lugar deixa de ser aberto.
      c = { cpf, posto, funcao, periodos, sistema, refazer (o sistema refaz o dia do zero; o fixado fica), sai, aberta,
      pontual: { contabilizar, manter (o pontual gravado e contabilizado que muda as horas: o banco de horas fica como
      estava), periodos (o serviço a mais só nessas horas, as livres, quando ele já trabalha no resto) } | null, dados (a
@@ -485,9 +513,8 @@
     var janelas = c.periodos.map(faixa);
     var varios = pecas().variosLugares(c.funcao);
     var saem = c.aberta ? [] : pessoasDaFuncao(c.posto, c.funcao, c.dados).filter(function (m) {
-      return c.sai ? m.cpf === c.sai : !varios;
+      return c.sai ? m.cpf === c.sai : !varios && automatico(c.dados);
     });
-    if (c.aberta) fixarQuemEsta(c.posto, c.funcao, c.cpf, janelas, c.dados);
     janelas.forEach(function (w) {
       var resto = [w];
       saem.forEach(function (m) {
@@ -497,6 +524,7 @@
           if (!x) return;
           if (m.fixado) {
             aparar(m.cpf, function (a) { return noLocal(a, c.posto, c.funcao); }, x);
+            sairDoLugar(m.cpf, c.posto, c.funcao, x, c.dados);
             rasc.ajustes.push(colocacao(c, x, m.substitui && m.substitui !== m.cpf ? m.substitui : null));
           } else {
             rasc.ajustes.push(colocacao(c, x, m.cpf));
@@ -513,7 +541,11 @@
   function deixarFuncao(cpf, posto, nomeFuncao, per) {
     var x = faixa(per);
     var m = pessoasDaFuncao(posto, nomeFuncao).filter(function (o) { return o.cpf === cpf; })[0];
-    if (m && m.fixado) { aparar(cpf, function (a) { return noLocal(a, posto, nomeFuncao); }, x); return; }
+    if (m && m.fixado) {
+      aparar(cpf, function (a) { return noLocal(a, posto, nomeFuncao); }, x);
+      if (!m.estagio) sairDoLugar(cpf, posto, nomeFuncao, x);
+      return;
+    }
     var pr = periodo(x);
     rasc.ajustes.push({ acao: 'tirar', cpf: cpf, nome_funcao: nomeFuncao, viatura_id: vidPosto(posto), instalacao_id: iidPosto(posto), hi: pr.hi, hf: pr.hf });
   }
@@ -547,6 +579,9 @@
           substitui: l.subst || null, hi: l.hi, hf: l.hf, acumula: l.acumula !== false });
       });
       var cobertas = depois.map(function (l) { return faixa(l); });
+      antes.filter(function (l) { return l.manual; }).forEach(function (l) {
+        menos([faixa(l)], cobertas).forEach(function (f) { sairDoLugar(cpf, ref.posto, ref.funcao, f); });
+      });
       antes.filter(function (l) { return !l.manual; }).forEach(function (l) {
         menos([faixa(l)], cobertas).forEach(function (f) {
           var pr = periodo(f);
@@ -794,6 +829,7 @@
     acenderLista();
     var menu = document.querySelector('.painel-lateral .escala-edicao-menu > .botao');
     if (menu) menu.disabled = true;
+    pintarAutomatico();
     ctx.corpo.textContent = '';
     var no = RosterWork.painel.criarCarregando();
     if (no) ctx.corpo.appendChild(no);
@@ -815,6 +851,7 @@
     ctx.carregando = true;
     var menu = document.querySelector('.painel-lateral .escala-edicao-menu > .botao');
     if (menu) menu.disabled = true;
+    pintarAutomatico();
     if (listaApagada) return;
     var corpo = ctx.corpo, caixa = RosterWork.tpl('tpl-painel-etapa');
     corpo.classList.add('painel-corpo--refazendo');
@@ -1003,13 +1040,17 @@
     acenderLista();
     var menu = document.querySelector('.painel-lateral .escala-edicao-menu > .botao');
     if (menu) menu.disabled = !!ctx.salvando;
+    pintarAutomatico();
   }
+  /* a linha do Automático, se está na tela, segue o dia (escalas-painel-automatico.js) */
+  function pintarAutomatico() { if (RosterWork.escalasPainelAutomatico) RosterWork.escalasPainelAutomatico.pintar(); }
 
   /* desenha o dia (o gravado ou a prévia); a prévia fica guardada com o rascunho (a lista do rodapé largo), e o atalho
      da linha que acabou de mudar vale só para a prévia que veio dela. daCaixa: a prévia da resposta aberta na caixa da
      célula; ela não recebe o dia, e a lista fica marcada para não se refazer quando a caixa fechar (desenhar) */
   function exibir(dados, daCaixa) {
     pronta();
+    guardarCalculado(dados);
     var antes = ctx.dados, sugestao = ctx.sugestao || null;
     ctx.sugestao = null;
     ctx.atalho = antes && antes !== dados ? sugestao : null;
@@ -1196,8 +1237,8 @@
     if (ctx.emSub || (!editar && !imprimir && !como && !solicitar)) { sub.classList.add('oculto'); return; }
     /* o menu Editar, só com o que é do dia todo (o mesmo molde da caixa do pelotão na grade): os Adicionar e o Trazer de
        outra unidade abrem as perguntas ao lado do menu, as mesmas da caixa 2 do pelotão na grade (naCaixaDoDia; desde
-       05/12/2026); Registrar troca de serviço abre o formulário da troca ali mesmo; Voltar o dia ao automático (só
-       com ajuste manual) confirma. O que é de um militar fica no lápis dele, na parte do dia */
+       05/12/2026); Registrar troca de serviço abre o formulário da troca ali mesmo. O que é de um militar fica no lápis
+       dele, na parte do dia */
     var menu = editar ? RosterWork.tpl('tpl-escala-edicao-acoes') : null;
     if (menu) {
       var botaoMenu = menu.querySelector('.botao'), lista = menu.querySelector('.escala-edicao-menu-itens');
@@ -1217,7 +1258,6 @@
         afastamento: naCaixaDoDia('afastamento'),
         viagem: naCaixaDoDia('viagem'),
         'registrar-troca': function () { abrirTroca(true); },
-        automatico: voltarAoAutomatico,
         'viatura-dia': function (b) { if (RosterWork.escalasPainelViaturaPerguntas) RosterWork.escalasPainelViaturaPerguntas.abrir('adicionar-dia', null, null, b); },
         'viatura-distribuicao': function () { abrirNaDistribuicao('nova', null); }
       };
@@ -1234,6 +1274,8 @@
     }
     if (como) sub.appendChild(como);
     if (imprimir) sub.appendChild(imprimir);
+    /* a linha do Automático, embaixo, só na aba Funções de quem edita o dia */
+    if (editar && !ctx.comparar && ctx.visao !== 'estagiarios' && RosterWork.escalasPainelAutomatico) RosterWork.escalasPainelAutomatico.montar(sub);
     sub.classList.remove('oculto');
   }
 
@@ -1442,6 +1484,7 @@
       var foraDisp = !m.saiAoSalvar && (m.periodos || []).some(function (per) { return foraDaDisponibilidade(per, m); });
       var nivelLinha = (foraDisp || sobrepostos[m.cpf]) ? 'erro' : p.nivelMilitar(m);
       if (linha && nivelLinha) linha.classList.add('escala-edicao-linha--' + nivelLinha);
+      marcarMudou(linha, m, posto, rotulos.concat([f.nome, m.funcaoDoLugar]));
       por(linha);
     });
     /* riscados: na comparação, quem saiu */
@@ -1748,6 +1791,7 @@
     sem.forEach(function (m) {
       var l = menuNaLinha(linhaMilitar(m, {}),
         { tipo: 'sem', rotulo: msg().semFuncaoRotulo, militar: m, periodos: m.periodos || [] });
+      marcarMudou(l, m, null, []);
       if (l) grupo.linhas.appendChild(l);
     });
     caixa.appendChild(grupo.el);
@@ -1899,7 +1943,7 @@
     corpo.appendChild(botao);
   }
 
-  /* os ajustes manuais que caem nos postos desta unidade (o Voltar o dia ao automático tira só esses) */
+  /* os ajustes manuais que caem nos postos desta unidade (o Soltar fixados tira só esses) */
   function ajustesDaUnidade(lista) {
     var postos = (ctx.dados && ctx.dados.postos) || [];
     return lista.filter(function (a) {
@@ -1910,8 +1954,7 @@
   /* o menu do dia (o molde tpl-escala-edicao-acoes): o Editar do painel (onde 'painel') e a caixa do pelotão na célula
      da grade (onde 'celula'), com os mesmos itens, na mesma ordem. soEstagiarios: a aba Estagiários do painel ou a
      página Estágios (só o Editar os estagiários e, na grade, o Abrir o painel do dia). Só na grade, o Abrir o painel do
-     dia; só no painel, o Voltar o dia ao automático (as funções só aparecem no painel). O Editar a extra do dia: no
-     painel, para o administrador da companhia, com a aba Extrajornada; na grade, o escalas-celula-extra.js ›
+     dia. O Editar a extra do dia: no painel, para o administrador da companhia, com a aba Extrajornada; na grade, o escalas-celula-extra.js ›
      prepararItem decide. O item de cada lista diz Adicionar no dia sem ninguém nela. O traço fica só entre partes à
      vista */
   function prepararMenuDoDia(lista, onde, soEstagiarios) {
@@ -1926,7 +1969,6 @@
       afastamento: afastamentos,
       viagem: afastamentos,
       'registrar-troca': true,
-      automatico: !celula && podeVoltarAoAutomatico(),
       'viatura-dia': !celula && !!RosterWork.escalasPainelViatura,
       'viatura-distribuicao': !celula,
       painel: celula
@@ -1965,21 +2007,80 @@
     }
   }
 
-  /* Voltar o dia ao automático (o item do Editar o dia, só com ajuste manual da unidade no dia): confirma, tira os
-     ajustes manuais da unidade e o sistema distribui tudo de novo */
-  function podeVoltarAoAutomatico() { return editavel() && !!base && !!ctx.dados && ajustesDaUnidade(base.ajustes).length > 0; }
-  function voltarAoAutomatico() {
-    if (!ctx || ctx.salvando || !podeVoltarAoAutomatico()) return;
-    var L = msg().linha;
-    RosterWork.confirmar({ tipo: 'aviso', mensagem: L.automaticoConfirmar(ctx.iso.split('-').reverse().slice(0, 2).join('/')),
-      textoConfirmar: L.automaticoBotao,
-      aoConfirmar: function () {
-        mudar(function () {
-          var daqui = ajustesDaUnidade(rasc.ajustes);
-          rasc.ajustes = rasc.ajustes.filter(function (a) { return daqui.indexOf(a) < 0; });
-          rasc.automatico = true;
-        });
-      } });
+  /* ---------- as ações da linha do Automático (escalas-painel-automatico.js) ---------- */
+
+  /* o que vale agora: livre (dá para clicar), fixados (há o que soltar) e mudaria (calcular mudaria alguém: o dia da tela
+     está diferente da conta do sistema, o banco diz; com a caixa marcada, nunca) */
+  function situacaoDoAutomatico() {
+    var livre = !!ctx && !!base && !!rasc && editavel() && !ctx.emSub && !ctx.salvando && !ctx.carregando && !!ctx.dados;
+    return { livre: livre, marcado: automatico(), fixados: livre && ajustesDaUnidade(rasc.ajustes).length > 0,
+      mudaria: livre && !automatico() && !!ctx.dados.calcular_muda };
+  }
+  /* a caixa Automático: desmarcada, o dia parte das funções que a tela mostra; marcada, o sistema arruma já */
+  function trocarAutomatico() {
+    if (!situacaoDoAutomatico().livre) return;
+    mudar(function () {
+      var marcar = !automatico();
+      rasc.dia_automatico = marcar === (base.dados.dia_automatico !== false) ? null : marcar;
+      rasc.linhas = marcar ? null : RosterWork.escalasPainelAutomatico.linhasDe(ctx.dados);
+      rasc.calcular = rasc.calculado = false;
+    });
+  }
+  /* o Calcular automático: o sistema arruma os outros em volta dos fixados esta vez, e a caixa continua desmarcada */
+  function calcularAutomatico() {
+    if (!situacaoDoAutomatico().mudaria) return;
+    mudar(function () {
+      rasc.calcular = true;
+      rasc.linhas = null;
+    });
+  }
+  /* o dia calculado chegou: as funções dele viram as de que o dia parte, e o que mudar depois não calcula de novo */
+  function guardarCalculado(dados) {
+    if (!rasc || !rasc.calcular || !base || dados === base.dados || dados.erro_simulacao) return;
+    rasc.calcular = false;
+    rasc.calculado = true;
+    rasc.linhas = RosterWork.escalasPainelAutomatico.linhasDe(dados);
+  }
+  /* o Soltar fixados: os ajustes manuais da unidade saem; com a caixa marcada, o sistema distribui tudo de novo; sem ela,
+     cada um fica onde a tela mostra, só sem o cadeado (solto, na linha dele: foi o administrador que o pôs ali) */
+  function soltarFixados() {
+    if (!situacaoDoAutomatico().fixados) return;
+    mudar(function () {
+      var daqui = ajustesDaUnidade(rasc.ajustes);
+      rasc.ajustes = rasc.ajustes.filter(function (a) { return daqui.indexOf(a) < 0; });
+      if (automatico()) { rasc.automatico = true; return; }
+      var soltos = {};
+      daqui.concat((rasc.linhas || []).filter(function (l) { return l.solto; })).forEach(function (x) { soltos[x.cpf] = true; });
+      rasc.linhas = RosterWork.escalasPainelAutomatico.linhasDe(ctx.dados);
+      rasc.linhas.forEach(function (l) { if (soltos[l.cpf]) l.solto = true; });
+    });
+  }
+
+  /* quem o administrador mexeu neste rascunho: os outros que mudam de lugar são do sistema (o selo Mudou) */
+  function mexidosNoRascunho() {
+    var r = {}, salvos = contagem(base.ajustes), a = mapaPontuais(base.pontuais), b = mapaPontuais(rasc.pontuais);
+    rasc.ajustes.forEach(function (x) { if (!salvos[chave(x)]) r[x.cpf] = true; });
+    Object.keys(a).concat(Object.keys(b)).forEach(function (cpf) { if (a[cpf] !== b[cpf]) r[cpf] = true; });
+    Object.keys(ondeMudou()).concat(rasc.devolver).forEach(function (cpf) { r[cpf] = true; });
+    [rasc.folgas, rasc.folgas_horario, rasc.remanejar, rasc.mudar_dia, (rasc.linhas || []).filter(function (l) { return l.solto; })].forEach(function (lista) {
+      lista.forEach(function (x) { r[x.cpf] = true; });
+    });
+    return r;
+  }
+  /* quem o sistema mudou de lugar, do dia gravado ao que a tela mostra (quem entra agora no dia não mudou) */
+  function compararMudou(dados) {
+    var A = RosterWork.escalasPainelAutomatico, mudou = [];
+    if (!A) return;
+    if (editavel() && base && rasc && dados !== base.dados) {
+      var mexidos = mexidosNoRascunho(), sem = {};
+      (base.dados.sem_funcao || []).forEach(function (m) { sem[m.cpf] = true; });
+      mudou = diferenca(base.dados, dados).filter(function (x) { return !mexidos[x.cpf] && (x.antes.length > 0 || sem[x.cpf]); });
+    }
+    A.comparar(mudou);
+  }
+  function marcarMudou(linha, m, posto, funcoes) {
+    var A = RosterWork.escalasPainelAutomatico;
+    if (linha && A && editavel()) A.marcarMudou(linha, m, posto, funcoes);
   }
 
   function renderLista(dados) {
@@ -1989,6 +2090,8 @@
     corpo.textContent = '';
     p.anexarProblemas(dados);   // CNH, regra, exclusivo e grau de cada militar (do banco)
     marcarSaiAoSalvar(dados);   // sem serviço só pelo afastamento do rascunho: sem o vermelho na linha
+    compararMudou(dados);       // quem o sistema mudou de lugar: o selo Mudou
+    pintarAutomatico();
     if (ctx.antigo) notaAntigo(corpo);
     if (editavel()) atalhoDaTroca(corpo);
     /* a aba Estagiários: o mesmo dia, só os estagiários, por pessoa (escalas-painel-militares.js) */
@@ -2276,10 +2379,11 @@
   /* a sub-tela ou o lápis com pergunta pela metade ou conflito: o Salvar do rodapé fica desligado */
   function travado() { return !!(vivo && vivo.travado); }
   /* gravar este rascunho muda quem está de serviço no dia, e o banco refaz a distribuição? (pontual, folga, remanejamento,
-     mudança de dia e o Voltar ao automático; trocar quem está numa função e escrever uma observação, não) */
+     mudança de dia, a caixa Automático, o Soltar fixados e o Calcular automático; trocar quem está numa função e escrever
+     uma observação, não) */
   function refazDistribuicao() {
     if (!rasc || !base) return false;
-    return !!rasc.automatico || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0 || rasc.folgas_cancelar.length > 0
+    return mexeNoAutomatico() || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0 || rasc.folgas_cancelar.length > 0
       || rasc.folgas_horario.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0 || comMudancaDeDia()
       || rasc.postos.length > 0;
   }
@@ -2313,7 +2417,7 @@
     return r;
   }
   /* o dia como a tela leu (o banco confere se mudou e, no Salvar de vários dias, junta a camada manual sobre ele) */
-  function antesDoDia() { return { ajustes: base.ajustes, pontuais: base.pontuais }; }
+  function antesDoDia() { return { ajustes: base.ajustes, pontuais: base.pontuais, dia_automatico: base.dados.dia_automatico !== false }; }
   /* gravou: o dia gravado vira a base, e o rascunho e o desfazer recomeçam (o que foi gravado está no resumo) */
   function aposGravar(r) {
     fecharLinha('largar');
@@ -2366,6 +2470,8 @@
     antesDoDia: antesDoDia,
     /* o rascunho só muda as viaturas (o Dia vai sem o "antes") */
     soPostos: soPostos,
+    /* a linha do Automático (escalas-painel-automatico.js) */
+    automatico: { situacao: situacaoDoAutomatico, trocar: trocarAutomatico, calcular: calcularAutomatico, soltar: soltarFixados },
     /* uma lista aberta numa sub-tela (o Desfazer do rodapé espera ela fechar) */
     emSub: function () { return !!ctx && !!ctx.emSub; },
     /* fn (paraGravar, previaDia, outrosDias, antesDoDia...) com o rascunho de um item da gaveta: o de agora ou um guardado */
@@ -2422,7 +2528,7 @@
       /* o Tentar de novo da caixa da célula: o dia (ou a prévia) é pedido de novo; a leitura ainda em curso é a mesma */
       lerDeNovo: function () { if (ctx) desenhar(); },
       trechosComOutros: trechosComOutros,
-      fixarQuemEsta: fixarQuemEsta,
+      automatico: automatico,
       /* o lugar aberto da função no posto sai do rascunho (quem entrou nele pela mudança de dia, no Quem cobre) */
       tirarAberta: function (posto, nomeFuncao) {
         tirarAberta({ viatura_id: vidPosto(posto), instalacao_id: iidPosto(posto), nome_funcao: nomeFuncao });

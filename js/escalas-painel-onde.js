@@ -8,7 +8,8 @@
      fora o Chefe de Socorro e o Oficial de Área; a primeira vem
      marcada, com o selo Recomendado, até a pessoa escolher outra;
    - O sistema distribui: o sistema refaz o dia com ele (quem está
-     fixado fica);
+     fixado fica); com a caixa Automático do dia desmarcada, a opção é
+     Sem função;
    - Escolher a função: o posto e a função (escalas-painel-quem.js),
      cada função com a situação dela no horário; quem está nela sai
      daquele horário (na função de vários lugares, o Efetivo e o Rádio
@@ -72,8 +73,8 @@
       var nomes = ocupantes(posto, nf).map(function (o) { return nomeDe(o.m); });
       nomes = nomes.filter(function (n, i) { return nomes.indexOf(n) === i; });
       if (nomes.length) return msg().itemSai(nomes);
-      /* na função de vários lugares com gente, ninguém sai: sem situação */
-      var comGente = RosterWork.escalasPainel.pecas.variosLugares(nf) && (posto.funcoes || []).some(function (f) {
+      /* na função de vários lugares (ou com a caixa Automático do dia desmarcada) com gente, ninguém sai: sem situação */
+      var comGente = (RosterWork.escalasPainel.pecas.variosLugares(nf) || !api.automatico(cfg.dados())) && (posto.funcoes || []).some(function (f) {
         return f.nome === nf && (f.militares || []).length > 0;
       });
       return comGente ? '' : msg().itemVazia;
@@ -201,6 +202,9 @@
 
     /* redesenha com a escolha de agora (a caixa em si aparece ou some por quem a usa) */
     function atualizar() {
+      var arruma = api.automatico(cfg.dados());
+      mostra(q('.escala-onde-fica-sistema'), arruma);
+      mostra(q('.escala-onde-fica-sem'), !arruma);
       desenharVagas();
       marcarOnde(est.onde);
       mostra(el.funcao, est.onde === 'funcao');

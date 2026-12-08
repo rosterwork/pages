@@ -24,6 +24,36 @@
   margin-left: 0;
 }
 
+/* a linha do Automático (escalas-painel-automatico.js), embaixo dos botões e separada deles por um traço: a caixa de
+   marcar à esquerda e os dois botões, baixos, à direita. Com ela, a barra quebra a linha; a peça vazia do começo guarda
+   a altura da primeira */
+.painel-subcabecalho:has(> .escala-automatico) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.painel-subcabecalho:has(> .escala-automatico)::before {
+  content: "";
+  min-height: 46px;
+  margin-right: -8px;
+}
+
+.escala-automatico {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 0 calc(100% + 24px);
+  min-height: 36px;
+  margin: 0 -12px;
+  padding: 0 12px;
+  border-top: 1px solid var(--borda);
+}
+
+.escala-automatico-caixa {
+  min-height: 26px;
+  margin: 0 auto 0 -8px;
+}
+
 /* Como a escala foi feita: a sub-tela (a nota e as caixas, no espaço do corpo do painel) e a caixa da função */
 .escala-como {
   display: flex;
@@ -984,6 +1014,35 @@
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
    ============================================================ */
 @media (max-width: 767px) {
+  /* a linha do Automático: os botões dividem a largura e o que não cabe desce de linha, como na barra de cima */
+  html[data-celular] .painel-subcabecalho:has(> .escala-automatico) {
+    row-gap: 8px;
+  }
+
+  html[data-celular] .painel-subcabecalho:has(> .escala-automatico)::before {
+    content: none;
+  }
+
+  html[data-celular] .escala-automatico {
+    flex-wrap: wrap;
+    padding: 8px 12px 0;
+  }
+
+  html[data-celular] .escala-automatico-caixa {
+    margin-right: 0;
+    min-height: var(--botao-altura);
+  }
+
+  html[data-celular] .escala-automatico > .botao {
+    flex: 1 1 auto;
+    min-height: var(--botao-altura);
+    font-size: var(--botao-fonte);
+  }
+
+  html[data-celular] .escala-automatico-calcular {
+    flex-basis: 100%;
+  }
+
   /* o menu da linha: a linha na altura do dedo (ela inteira abre o menu) e o lápis com a área de toque */
   html[data-celular] .escala-edicao-linha--menu {
     min-height: var(--toque-altura-celular);

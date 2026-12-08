@@ -1294,7 +1294,7 @@
       /* a lista Quem da vaga: quem é o mais antigo (assume o papel sozinho) e o motivo de quem não pode */
       seletorAssume: { chefe_socorro: 'Vai assumir o Chefe de Socorro', oficial_area: 'Vai assumir o Oficial de Área' },
       /* a edição da linha (o lápis e o menu dela), o campo de militar, o Adicionar militar e o Remover do dia, a nota O
-         que mudou e o Voltar o dia ao automático */
+         que mudou e o automático do dia */
       linha: {
         /* o rótulo do lápis para o leitor de tela (a linha do militar e a vaga) */
         editar: function (militar) { return 'Editar ' + militar; },
@@ -1406,11 +1406,12 @@
         mudouHorario: function (militar, periodos) { return 'O ' + militar + ' continua nas mesmas funções, agora ' + (periodos || 'o dia todo') + '.'; },
         mudouDeixou: function (militar, deixou) { return 'O ' + militar + ' deixou ' + lista('o', deixou) + '.'; },
         mudouGanhou: function (militar, ganhou) { return 'O ' + militar + ' passou a fazer também ' + lista('o', ganhou) + '.'; },
-        /* Voltar o dia ao automático */
-        automaticoConfirmar: function (data) {
-          return 'Voltar o dia ' + data + ' ao automático? Os ajustes manuais desta unidade no dia saem e o sistema distribui de novo.';
-        },
+        /* a dica do cadeado fechado do Editar onde fica */
         automaticoBotao: 'Voltar ao automático',
+        /* a dica do selo Mudou: o lugar de antes (horas = "das 08h às 20h", quando só o horário mudou) */
+        mudouDica: function (lugares, horas) {
+          return 'Antes: ' + (lugares.length ? juntarComE(lugares) + (horas ? ', ' + horas : '') : 'sem função');
+        },
         /* Adicionar militar na guarnição do dia, a partir dele (letra = a guarnição do dia; sem ela, a companhia ainda não
            tem o dia da guarnição A) */
         guarnicaoEntrar: function (letra, data) {

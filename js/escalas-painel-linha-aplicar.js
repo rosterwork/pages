@@ -32,11 +32,11 @@
   }
 
   /* quem sai da função quando outro entra nesses horários (fora quem não conta): [{ m, x: [início, fim] }]. Na função
-     de vários lugares, ninguém (quem entra fica junto; só sai a pessoa que a ação diz). dados = a leitura do dia de
-     outra unidade (o Remanejar); sem ela, a do painel */
+     de vários lugares e com a caixa Automático do dia desmarcada, ninguém (quem entra fica junto; só sai a pessoa que a
+     ação diz). dados = a leitura do dia de outra unidade (o Remanejar); sem ela, a do painel */
   function ocupantes(posto, nomeFuncao, periodos, fora, dados) {
     var api = ed(), H = api.horas, r = [], f = api.acharFuncao(posto, nomeFuncao, dados);
-    if (RosterWork.escalasPainel.pecas.variosLugares(nomeFuncao)) return r;
+    if (RosterWork.escalasPainel.pecas.variosLugares(nomeFuncao) || !api.automatico(dados)) return r;
     ((f && f.militares) || []).forEach(function (o) {
       if (fora && o.cpf === fora) return;
       (o.periodos || []).forEach(function (per) {

@@ -3625,6 +3625,12 @@
     <span class="escala-oficial"><span class="escala-oficial-grad"></span><span class="escala-oficial-nome"></span><span class="escala-oficial-hora oculto"></span></span>
   </template>
 
+  <!-- o sinal do dia com a caixa Automático do painel desmarcada, embaixo do gráfico da célula, só para o administrador
+       (escalas-painel-automatico.js) -->
+  <template id="tpl-escala-sem-automatico">
+    <span class="escala-sem-automatico" data-dica="O Automático deste dia está desmarcado: o sistema não põe nem tira ninguém de função"><svg class="icone" width="13" height="13" aria-hidden="true"><use href="icones/todos.svg#icone-ajustar"/></svg><span class="escala-sem-automatico-texto">Sem automático</span></span>
+  </template>
+
   <template id="tpl-escala-mes-grafico">
     <div class="escala-mes-grafico">
       <canvas class="escala-mes-grafico-canvas" aria-hidden="true"></canvas>
@@ -3856,8 +3862,7 @@
        guarnição, Editar os estagiários e Editar a extra do dia; sem ninguém nela, o item diz Adicionar), o Trazer de outra
        unidade (escalas-painel-remanejar.js) e o
        afastamento (as perguntas da página Afastamentos, afastamentos-celula.js), com a setinha: na grade, na caixa 2;
-       no painel, desde 05/12/2026, ao lado do Editar, com o mesmo código (escalas-painel-ao-lado-caixa.js › fazerNoDia); o dia todo (Registrar troca de serviço, o formulário da troca, escalas-painel-troca.js;
-       Voltar o dia ao automático, só no painel e com ajuste manual nas funções do dia), a viatura (só no painel: Adicionar
+       no painel, desde 05/12/2026, ao lado do Editar, com o mesmo código (escalas-painel-ao-lado-caixa.js › fazerNoDia); o dia todo (Registrar troca de serviço, o formulário da troca, escalas-painel-troca.js), a viatura (só no painel: Adicionar
        viatura neste dia, com a setinha, as perguntas ao lado, escalas-painel-viatura-perguntas.js; Adicionar viatura na Distribuição,
        que abre a Distribuição) e o Abrir o painel do dia (só na grade). Sem títulos: cada item já diz o que faz. O que é de um militar fica no lápis dele -->
   <template id="tpl-escala-edicao-acoes">
@@ -3883,7 +3888,6 @@
         <div class="dropdown-divisor escala-edicao-menu-traco"></div>
         <div class="escala-edicao-menu-parte" data-parte="dia">
           <button type="button" class="dropdown-item" data-acao="registrar-troca"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-troca"/></svg><span>Registrar troca de serviço</span><span class="escala-edicao-opcoes-painel" data-dica="Abre no painel do dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-painel-lateral"/></svg></span></button>
-          <button type="button" class="dropdown-item" data-acao="automatico"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-restaurar"/></svg><span>Voltar o dia ao automático</span></button>
         </div>
         <div class="dropdown-divisor escala-edicao-menu-traco"></div>
         <div class="escala-edicao-menu-parte" data-parte="viatura">
@@ -3895,6 +3899,16 @@
           <button type="button" class="dropdown-item" data-acao="painel"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-escalas"/></svg><span>Abrir o painel do dia</span></button>
         </div>
       </div>
+    </div>
+  </template>
+
+  <!-- a linha do Automático, embaixo do Editar, só na aba Funções de quem edita o dia (escalas-painel-automatico.js): a
+       caixa de marcar e os dois botões, baixos -->
+  <template id="tpl-escala-automatico">
+    <div class="escala-automatico">
+      <button type="button" class="geral-opcao escala-automatico-caixa" role="checkbox" aria-checked="false"><span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span><span>Automático</span></button>
+      <button type="button" class="botao botao--pequeno escala-automatico-soltar">Soltar fixados</button>
+      <button type="button" class="botao botao--pequeno escala-automatico-calcular">Calcular automático</button>
     </div>
   </template>
 
@@ -4422,7 +4436,7 @@
       <span class="subtela-ajuda escala-onde-fica-quem oculto"></span>
       <div class="escala-onde-fica-opcoes">
         <div class="escala-onde-fica-vagas"></div>
-        <label class="geral-opcao"><input type="radio" value="sistema" /><span>O sistema distribui</span></label>
+        <label class="geral-opcao"><input type="radio" value="sistema" /><span class="escala-onde-fica-sistema">O sistema distribui</span><span class="escala-onde-fica-sem oculto">Sem função</span></label>
         <label class="geral-opcao"><input type="radio" value="funcao" /><span>Escolher a função</span></label>
         <label class="geral-opcao"><input type="radio" value="lugar" /><span>No lugar de outro militar</span></label>
       </div>
@@ -6304,6 +6318,12 @@
   <!-- selo do que ainda não foi salvo: a edição do Dia e a prévia do painel de decisão (some depois de salvar) -->
   <template id="tpl-escala-edicao-novo">
     <span class="selo">Novo</span>
+  </template>
+
+  <!-- o selo de quem o sistema mudou de lugar e ainda não foi salvo (escalas-painel-automatico.js); a dica, do JS, diz o
+       lugar de antes -->
+  <template id="tpl-escala-edicao-mudou">
+    <span class="selo">Mudou</span>
   </template>
 
   <!-- lista do Dia (aba Dia do painel da Escala e da Extrajornada, e o "Como fica a escala" do painel de decisão;

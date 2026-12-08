@@ -419,6 +419,8 @@
     /* os erros da hora na dica do gráfico (escalas-celula-erros.js): a Extrajornada entrega a lista (opcoes.erros); na
        Escala, eles vêm do banco */
     if (RosterWork.escalasCelulaErros) RosterWork.escalasCelulaErros.decorar(celula, opcoes ? opcoes.erros : undefined);
+    /* o sinal do dia com a caixa Automático desmarcada (só na Escala, para o administrador; escalas-painel-automatico.js) */
+    if (RosterWork.escalasPainelAutomatico) RosterWork.escalasPainelAutomatico.sinal(celula);
     var D =RosterWork.escalasCelulaDica && RosterWork.escalasCelulaDica.ligada() ? RosterWork.escalasCelulaDica : null;
     /* quem está no dia, nos grupos da Escala (escalas-celula-grupos.js); embaixo, o sobreaviso da companhia, no lugar em
        que ele aparece (escalas-celula-sobreaviso.js), a Operação Verão, também no lugar dela (op-verao-celula.js), e o
