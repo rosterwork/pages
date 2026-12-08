@@ -101,9 +101,9 @@
     celula.insertBefore(campo, celula.querySelector(':scope > .escala-grupo[data-grupo="op-verao"], :scope > .escala-grupo[data-grupo="fora"], :scope > .escala-grupo[data-grupo="afastamento"]'));
   }
 
-  /* o rascunho mudou (militares: a lista de agora; null: sem mudança, volta o gravado). gravou: a lista foi gravada e vira
-     o gravado até a leitura nova. Refaz o campo nas células do dia com essa chave; a caixa aberta acha o nome de novo */
-  function rascunho(chave, iso, militares, gravou) {
+  /* o rascunho mudou (militares: a lista de agora; null: sem mudança, volta o gravado, antes). gravou: a lista foi gravada
+     e vira o gravado até a leitura nova. Refaz o campo nas células do dia com essa chave; a caixa aberta acha o nome de novo */
+  function rascunho(chave, iso, militares, gravou, antes) {
     Object.keys(guardado).forEach(function (k) {
       var s = guardado[k];
       if (gravou && k.split('|')[1] === iso && chaveDe(s, iso) === chave) {
@@ -121,7 +121,7 @@
       preencher(cel, d.curto, d.D);
     });
     /* a aba Militares da página Sobreaviso (escalas-militares-sobreaviso.js) mostra o mesmo */
-    if (RW.escalasMilitaresSobreaviso) RW.escalasMilitaresSobreaviso.rascunho(chave, iso, militares);
+    if (RW.escalasMilitaresSobreaviso) RW.escalasMilitaresSobreaviso.rascunho(chave, iso, militares || antes);
     if (RW.escalasCelulaEditar && RW.escalasCelulaEditar.acharDeNovo) RW.escalasCelulaEditar.acharDeNovo();
   }
 

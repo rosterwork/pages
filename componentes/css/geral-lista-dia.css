@@ -1,0 +1,157 @@
+/* ============================================================
+   COMPONENTE — a lista de quem está no dia (geral-lista-dia.js)
+   O conteúdo da caixa 2 (geral-caixa-flutuante) que edita uma lista
+   de pessoas do dia (o serviço, a guarnição, os estagiários, o
+   sobreaviso, o Oficial de Área, o Oficial de Praia e a
+   extrajornada): o título na linha do alto, o campo de adicionar e,
+   embaixo do traço, uma linha por pessoa, em grupos quando há: o
+   nome, o horário, que abre os campos embaixo dela, e a lixeira ou um
+   botão escrito.
+   ============================================================ */
+
+.lista-dia {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lista-dia-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 4px 4px;
+}
+
+.lista-dia-campo .campo-combo {
+  width: 100%;
+}
+
+.lista-dia-linhas {
+  display: flex;
+  flex-direction: column;
+}
+
+/* o título de cada grupo, em cima do primeiro nome dele */
+.lista-dia-grupo {
+  padding: 8px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.lista-dia-item + .lista-dia-grupo {
+  margin-top: 4px;
+}
+
+.lista-dia-linha {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  border-radius: var(--raio-pequeno);
+}
+
+/* a pessoa com o horário aberto fica cinza, como o item escolhido */
+.lista-dia-linha:has(.lista-dia-hora[aria-expanded="true"]) {
+  background-color: var(--fundo-medio);
+}
+
+.lista-dia-nome {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  padding-left: 8px;
+  font-size: var(--fonte-padrao);
+  color: var(--texto);
+  white-space: nowrap;
+}
+
+.lista-dia-grad {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.lista-dia-guerra {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lista-dia-nome .selo {
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
+/* quem sai e ainda espera a resposta da pergunta embaixo dele: o nome riscado */
+.lista-dia-item--sai .lista-dia-grad,
+.lista-dia-item--sai .lista-dia-guerra {
+  color: var(--texto-fraco);
+  text-decoration: line-through;
+}
+
+/* o horário (um embaixo do outro, quando a pessoa tem mais de um) e a lixeira: a altura e os cantos da linha */
+.lista-dia-hora {
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: flex-end;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: var(--raio-pequeno);
+}
+
+.lista-dia-tirar {
+  flex-shrink: 0;
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: var(--raio-pequeno);
+}
+
+/* a ponta da linha: a lixeira ou o botão escrito (o Dar folga e o Cancelar); na lista com o botão, uma largura só, para os
+   horários ficarem em coluna */
+.lista-dia-fim {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+}
+
+.lista-dia--com-acao .lista-dia-fim {
+  min-width: 84px;
+}
+
+.lista-dia--com-acao .lista-dia-acao {
+  flex: 1;
+  justify-content: center;
+}
+
+/* o que abre embaixo da pessoa: os campos do horário e a pergunta dela */
+.lista-dia-abaixo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 8px 8px;
+}
+
+/* ============================================================
+   CELULAR (até 767px; liga só com a marca data-celular no <html>)
+   Na folha, a linha, o horário e a lixeira na altura do dedo; o
+   título sai (a folha tem o dela).
+   ============================================================ */
+@media (max-width: 767px) {
+  html[data-celular] .caixa-flutuante--folha .lista-dia-titulo {
+    display: none;
+  }
+
+  html[data-celular] .lista-dia-linha,
+  html[data-celular] .lista-dia-hora,
+  html[data-celular] .lista-dia-tirar {
+    min-height: var(--toque-altura-celular);
+  }
+
+  html[data-celular] .lista-dia-tirar {
+    width: var(--toque-altura-celular);
+  }
+}

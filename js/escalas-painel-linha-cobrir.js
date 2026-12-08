@@ -380,8 +380,8 @@
     }
 
     /* põe a resposta no rascunho (dentro do ao vivo do cartão), nas horas do Horário, com o código de cada caminho. No
-       lugar aberto (o Adicionar mais um ou o da viatura nova, linha.aberta), quem entra fica a mais: ninguém sai da função, e o lugar deixa de
-       ser aberto */
+       lugar aberto (o Adicionar mais um ou o da viatura nova, linha.aberta), ninguém sai da função: quem já está nela
+       fica fixado também (fixarQuemEsta), e o lugar deixa de ser aberto */
     function aplicar() {
       var cpf = est.item.cpf, horas = cfg.periodos().map(copiar);
       var naFuncao = { tipo: 'funcao', nome_funcao: linha.funcao, viatura_id: linha.posto.tipo === 'viatura' ? linha.posto.id : null,
@@ -392,7 +392,7 @@
         var d = infoDoDia(est.dia) || {}, j = H.faixa({ hi: d.hi || '08:00', hf: d.hf || '08:00' }), v = H.uniao(horas.map(H.faixa));
         if (!(v.length === 1 && v[0][0] === j[0] && v[0][1] === j[1])) naFuncao.periodos = horas;
         if (linha.aberta) {
-          naFuncao.a_mais = true;
+          api.fixarQuemEsta(linha.posto, linha.funcao, cpf, horas.map(H.faixa));
           api.tirarAberta(linha.posto, linha.funcao);
         }
         api.mudarDia({ cpf: cpf, de: est.dia, para: dia, periodos: [], onde: naFuncao });

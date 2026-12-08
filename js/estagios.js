@@ -13,8 +13,8 @@
      (escalas-militares.js);
    - as unidades: só as com estágio (a sessão, estagioUnidades, lida de
      novo no banco cada vez que a página abre); sem nenhuma, o vazio;
-   - o pelotão marcado na célula traz o Adicionar estagiário, só com
-     quem participa de um estágio (escalas-celula-editar-acoes.js);
+   - o pelotão marcado na célula traz o Editar os estagiários, só com
+     quem participa de um estágio (escalas-celula-estagiario-caixa.js);
    - o Imprimir sai com o título Estágios.
    RosterWork.paginas.estagios
    ============================================================ */

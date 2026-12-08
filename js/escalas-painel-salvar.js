@@ -283,6 +283,14 @@
     atualizar();
   }
 
+  /* o horário da extra aberto numa caixa do painel: ela fecha antes, e o que mudou nela já é um passo */
+  function fecharHorarioDaExtra() {
+    if (!RW.extrajornadaGrade || !RW.extrajornadaGrade.naCaixa()) return;
+    if (RW.escalasPainelAoLado) RW.escalasPainelAoLado.fechar();
+    if (RW.fecharDropdowns) RW.fecharDropdowns();
+    RW.extrajornadaCelula.fechar();
+  }
+
   /* o rodapé largo da página (o primeiro da página aberta); os botões ligam uma vez só */
   function rodapePagina() {
     var el = document.querySelector('.conteudo .escala-rodape-salvar');
@@ -728,7 +736,7 @@
     var naCelula = !noPainel && !!((celula() && celula().contexto()) || (X() && X().naCelula()));
     /* sem o painel e sem a célula, só com o rodapé à vista (há o que salvar ou refazer) */
     if (!noPainel && !naCelula && rod.classList.contains('oculto')) return;
-    if ((RW.escalasPainelLinha && RW.escalasPainelLinha.aberta()) || (S() && S().aberta())) return;
+    if (RW.escalasPainelLinha && RW.escalasPainelLinha.aberta()) return;
     var alvo = e.target;
     if (alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable)) return;
     if (document.querySelector('.modal-veu--aberto')) return;
@@ -737,6 +745,7 @@
     if (!desfazer && !refazer) return;
     e.preventDefault();
     if (naCelula) celula().fechar();
+    else fecharHorarioDaExtra();
     voltar(desfazer);
   });
 

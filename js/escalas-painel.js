@@ -1716,7 +1716,6 @@
       agruparObservacoes: agruparObservacoes,
       /* o menu no nome do título das caixas (o posto, o Sobreaviso, as Observações, a Extrajornada e os Estagiários) */
       menuNoTitulo: menuNoTitulo,
-      itemNoTitulo: itemNoTitulo,
       itemInativo: itemInativo
     }
   };

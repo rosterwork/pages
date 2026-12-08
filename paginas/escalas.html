@@ -717,35 +717,15 @@
   </div>
 </template>
 
-<!-- a caixa 2 do Adicionar estagiário (o pelotão, na Escala e na página Estágios): o Estágio (as bolinhas do
-     tpl-escala-onde-fica-vaga ou, com um só, o nome; escalas-estagio-posto.js › estagio), o Militar (quem participa do
-     estágio escolhido) e, escolhido ele, o Horário (os campos do Adicionar neste dia, no cartão tpl-escala-celula-cartao)
-     e o Posto (molde tpl-escala-estagio-posto) -->
+<!-- embaixo do nome na lista dos estagiários (escalas-celula-estagiario-caixa.js): o Horário (o cartão
+     tpl-escala-celula-cartao) e o Posto (molde tpl-escala-estagio-posto) -->
 <template id="tpl-escala-celula-estagiario">
-  <div class="escala-celula-perguntas escala-celula-estagiario">
-    <div class="campo escala-celula-estagiario-estagio">
-      <span class="campo-rotulo">Estágio</span>
-      <span class="escala-estagio-escrito oculto"></span>
-      <div class="escala-marcar-lista escala-estagio-lista"></div>
+  <div class="escala-celula-estagiario">
+    <div class="campo escala-celula-estagiario-horario">
+      <span class="campo-rotulo">Horário</span>
+      <div class="escala-celula-estagiario-horario-lugar"></div>
     </div>
     <div class="campo">
-      <span class="campo-rotulo">Militar</span>
-      <div class="dropdown campo-combo escala-celula-adicionar">
-        <input class="campo-entrada campo-entrada--pequeno" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Militar" />
-        <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
-        <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Estagiários"></div>
-      </div>
-    </div>
-    <!-- quem tem autorização de viagem no dia (não impede: o dia fica com o erro vermelho) -->
-    <div class="nota nota--erro escala-celula-adicionar-viagem oculto">
-      <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-      <span class="nota-texto"></span>
-    </div>
-    <div class="campo escala-celula-estagiario-horario oculto">
-      <span class="campo-rotulo">Horário</span>
-      <div class="escala-celula-adicionar-entrada"></div>
-    </div>
-    <div class="campo escala-celula-estagiario-posto oculto">
       <span class="campo-rotulo">Posto</span>
       <div class="escala-celula-estagiario-posto-lugar"></div>
     </div>
@@ -831,11 +811,17 @@
   </div>
 </template>
 
-<!-- a caixa 1 do sobreaviso (escalas-celula-sobreaviso-caixa.js): no nome, Pôr outro no lugar dele e Mudar o horário (com
-     a setinha da caixa 2), Remover do sobreaviso e o Abrir o painel do dia -->
+<!-- a caixa 1 do sobreaviso (escalas-celula-sobreaviso-caixa.js): no nome, ele no alto (do JS; no celular, o título da
+     folha já o tem), Editar o sobreaviso e Mudar o horário (com a setinha da caixa 2), Remover do sobreaviso e o Abrir o
+     painel do dia -->
 <template id="tpl-escala-celula-sobreaviso">
   <div class="escala-celula-sobreaviso">
-    <button type="button" class="dropdown-item" data-acao="por-outro"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg><span>Pôr outro no lugar dele</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <div class="dropdown-cabecalho escala-edicao-opcoes-cabecalho">
+      <span class="dropdown-cabecalho-nome"></span>
+      <span class="dropdown-cabecalho-detalhe">Sobreaviso</span>
+    </div>
+    <div class="dropdown-divisor escala-edicao-opcoes-traco-cabecalho"></div>
+    <button type="button" class="dropdown-item" data-acao="editar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Editar o sobreaviso</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <button type="button" class="dropdown-item" data-acao="horario"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <button type="button" class="dropdown-item dropdown-item--perigo" data-acao="remover"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remover-usuario"/></svg><span>Remover do sobreaviso</span></button>
     <div class="dropdown-divisor"></div>
@@ -843,33 +829,35 @@
   </div>
 </template>
 
-<!-- no dia (fora dos nomes, na página Sobreaviso, e na linha do que falta): Adicionar ao sobreaviso e o Abrir o painel -->
+<!-- no dia (fora dos nomes, na página Sobreaviso, e na linha do que falta): Editar o sobreaviso (no dia sem ninguém,
+     Adicionar ao sobreaviso) e o Abrir o painel -->
 <template id="tpl-escala-celula-sobreaviso-dia">
   <div class="escala-celula-sobreaviso">
-    <button type="button" class="dropdown-item" data-acao="adicionar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar ao sobreaviso</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <button type="button" class="dropdown-item oculto" data-acao="editar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Editar o sobreaviso</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <button type="button" class="dropdown-item oculto" data-acao="adicionar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar ao sobreaviso</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <div class="dropdown-divisor"></div>
     <button type="button" class="dropdown-item" data-acao="painel"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-escalas"/></svg><span>Abrir o painel do dia</span></button>
   </div>
 </template>
 
-<!-- a caixa 2 do Pôr outro no lugar dele e do Adicionar ao sobreaviso (componente geral-combo-militar): os mais
-     antigos, os mais modernos e quem não pode, apagado e com o motivo -->
+<!-- o campo do alto da caixa 2 do sobreaviso (componentes geral-lista-dia e geral-combo-militar): os mais antigos, os mais
+     modernos e quem não pode, apagado e com o motivo -->
 <template id="tpl-escala-celula-sobreaviso-campo">
   <div class="dropdown campo-combo escala-celula-adicionar">
-    <input class="campo-entrada campo-entrada--pequeno" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Quem fica de sobreaviso" />
+    <input class="campo-entrada campo-entrada--pequeno" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Adicionar ao sobreaviso" />
     <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
     <div class="dropdown-menu combo-militar-menu combo-militar-menu--divisoes" role="listbox" aria-label="Quem pode ficar de sobreaviso"></div>
   </div>
 </template>
 
-<!-- a caixa 1 do Oficial de Área no título do dia (escalas-celula-oficial.js): o Mudar o horário do serviço (o mesmo da
-     célula, de quem tem um horário só no dia); com o Oficial pontual, Pôr outro no lugar dele e Remover deste dia; com o que
-     veio de um pelotão, Pôr outro no lugar dele e o Devolver (o texto vem do JS); sem Oficial (o dia todo ou a linha
-     vermelha de um pedaço do dia), Adicionar o Oficial de Área; e sempre o Abrir o painel do dia da companhia -->
+<!-- a caixa 1 do Oficial de Área no título do dia (escalas-celula-oficial.js): com Oficial, Editar o Oficial de Área (a
+     lista de quem está no dia), o Mudar o horário do serviço (o mesmo da célula, de quem tem um horário só no dia) e, o
+     pontual, Remover deste dia, ou, o que veio de um pelotão, o Devolver (o texto vem do JS); sem Oficial (o dia todo ou a
+     linha vermelha de um pedaço do dia), Adicionar o Oficial de Área; e sempre o Abrir o painel do dia da companhia -->
 <template id="tpl-escala-celula-oficial">
   <div class="escala-celula-oficial">
+    <button type="button" class="dropdown-item oculto" data-acao="editar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Editar o Oficial de Área</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <button type="button" class="dropdown-item oculto" data-acao="horario-dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário do serviço</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
-    <button type="button" class="dropdown-item oculto" data-acao="outro"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg><span>Pôr outro no lugar dele</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <button type="button" class="dropdown-item dropdown-item--perigo oculto" data-acao="remover-dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-sair"/></svg><span>Remover deste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <button type="button" class="dropdown-item oculto" data-acao="devolver"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-restaurar"/></svg><span class="escala-celula-oficial-devolver"></span></button>
     <button type="button" class="dropdown-item oculto" data-acao="adicionar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar o Oficial de Área</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
@@ -878,76 +866,43 @@
   </div>
 </template>
 
-<!-- a caixa 2 do Adicionar o Oficial de Área e do Pôr outro no lugar dele (componente geral-combo-militar): a busca e os
-     subtenentes e oficiais da companhia, livres ou de serviço, por unidade; escolhido quem está de serviço num pelotão, a
-     pergunta se ele sai de lá neste dia ou fica nas duas unidades; no Pôr outro, a pergunta do banco de horas de quem
-     sai, quando vale (os textos e a ordem vêm do JS) -->
-<template id="tpl-escala-celula-oficial-campo">
-  <div class="escala-celula-oficial-campo">
-    <div class="dropdown campo-combo escala-celula-adicionar">
-      <input class="campo-entrada campo-entrada--pequeno" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Oficial de Área" />
-      <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
-      <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Militares"></div>
-    </div>
-    <div class="escala-celula-pergunta escala-celula-oficial-origem oculto">
-      <span class="escala-celula-pergunta-texto"></span>
-      <label class="geral-opcao"><input type="radio" value="nao" /><span class="escala-celula-pergunta-nao"></span></label>
-      <label class="geral-opcao"><input type="radio" value="sim" /><span class="escala-celula-pergunta-sim"></span></label>
-    </div>
-    <div class="escala-celula-pergunta escala-celula-oficial-banco oculto">
-      <span class="escala-celula-pergunta-texto"></span>
-      <label class="geral-opcao"><input type="radio" value="nao" /><span class="escala-celula-pergunta-nao"></span></label>
-      <label class="geral-opcao"><input type="radio" value="sim" /><span class="escala-celula-pergunta-sim"></span></label>
-    </div>
+<!-- o campo de adicionar das listas de quem está no dia (componentes geral-lista-dia e geral-combo-militar): o serviço, a
+     guarnição, os estagiários e o Oficial de Área -->
+<template id="tpl-escala-celula-campo">
+  <div class="dropdown campo-combo">
+    <input class="campo-entrada campo-entrada--pequeno" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Adicionar militar" />
+    <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+    <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Militares"></div>
   </div>
 </template>
 
-<!-- a caixa 2 do Adicionar extra neste dia (escalas-celula-extra.js): o campo de militar da Extrajornada (os grupos do
-     painel do dia dela) e, escolhido o nome, a lista de horários embaixo -->
-<template id="tpl-escala-celula-extra">
-  <div class="escala-celula-extra">
-    <div class="escala-celula-extra-campo"></div>
-    <div class="escala-celula-extra-horario"></div>
+<!-- a pergunta embaixo de um nome dessas listas: quem sai, se as horas saem do banco, quando vale; no Oficial de Área, quem
+     vem de um pelotão, se sai de lá neste dia ou fica nas duas unidades (os textos e a ordem vêm do JS) -->
+<template id="tpl-escala-celula-pergunta">
+  <div class="escala-celula-pergunta">
+    <span class="escala-celula-pergunta-texto"></span>
+    <label class="geral-opcao"><input type="radio" value="nao" /><span class="escala-celula-pergunta-nao"></span></label>
+    <label class="geral-opcao"><input type="radio" value="sim" /><span class="escala-celula-pergunta-sim"></span></label>
   </div>
 </template>
 
-<!-- a caixa 2 do Adicionar neste dia (componente geral-combo-militar): a busca e quem tem horas livres no dia, por pelotão;
-     escolhido o nome, embaixo, o horário e o banco de horas (o cartão do horário, escalas-celula-editar-acoes.js) -->
-<template id="tpl-escala-celula-adicionar">
-  <div class="escala-celula-adicionar-caixa">
-    <div class="dropdown campo-combo escala-celula-adicionar">
-      <input class="campo-entrada campo-entrada--pequeno" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Adicionar neste dia" />
-      <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
-      <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Militares"></div>
-    </div>
-    <!-- quem tem autorização de viagem no dia (não impede: o dia fica com o erro vermelho) -->
-    <div class="nota nota--erro escala-celula-adicionar-viagem oculto">
-      <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-      <span class="nota-texto"></span>
-    </div>
-    <div class="escala-celula-adicionar-entrada oculto"></div>
-  </div>
-</template>
-
-<!-- a caixa 2 do Adicionar à guarnição (a peça do Adicionar militar do painel, escalas-painel-adicionar.js): o campo de quem
-     está fora da escala e a frase de quando ele entra (quem já está numa guarnição muda pelo Mudar de guarnição) -->
-<template id="tpl-escala-celula-guarnicao">
+<!-- embaixo do nome na lista da guarnição (escalas-celula-guarnicao-caixa.js): de quem entra, a autorização de viagem no dia
+     (não impede: o dia fica com o erro vermelho) e quando ele entra; de quem sai, a pergunta Último serviço (molde
+     tpl-escala-remover-guarnicao) -->
+<template id="tpl-escala-celula-guarnicao-entra">
   <div class="escala-celula-guarnicao">
-    <div class="dropdown campo-combo escala-celula-adicionar">
-      <input class="campo-entrada campo-entrada--pequeno" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Adicionar à guarnição" />
-      <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
-      <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Militares"></div>
-    </div>
-    <!-- quem tem autorização de viagem no dia (não impede: o dia fica com o erro vermelho) -->
     <div class="nota nota--erro escala-celula-guarnicao-viagem oculto">
       <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
       <span class="nota-texto"></span>
     </div>
-    <div class="nota escala-celula-guarnicao-info oculto">
+    <div class="nota escala-celula-guarnicao-info">
       <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-historico"/></svg>
       <span class="nota-texto"></span>
     </div>
   </div>
+</template>
+<template id="tpl-escala-celula-guarnicao-sai">
+  <div class="escala-celula-pergunta"></div>
 </template>
 
 <!-- a nota de quem está de serviço e de extra no mesmo horário, com o X que esconde (escalas-extra-servico.js) -->
@@ -974,16 +929,10 @@
 <template id="tpl-op-verao-sem-oficial">
   <span class="escala-oficial escala-oficial--sem op-verao-oficial"><span class="escala-oficial-nome">Sem Oficial de Praia</span></span>
 </template>
-<!-- a caixa 1 do clique no dia e no título: o título e os turnos (os itens vêm dos Ajustes) -->
+<!-- a caixa 1 do clique no dia: o título e os turnos (os itens vêm dos Ajustes) -->
 <template id="tpl-op-verao-caixa-dia">
   <div class="op-verao-caixa">
     <div class="dropdown-titulo">Adicionar no dia</div>
-    <div class="op-verao-caixa-itens"></div>
-  </div>
-</template>
-<template id="tpl-op-verao-caixa-titulo">
-  <div class="op-verao-caixa">
-    <div class="dropdown-titulo">Adicionar Oficial de Praia</div>
     <div class="op-verao-caixa-itens"></div>
   </div>
 </template>
@@ -994,7 +943,7 @@
 <template id="tpl-op-verao-item-personalizado">
   <button type="button" class="dropdown-item" data-turno="personalizado"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Horário personalizado</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
 </template>
-<!-- a caixa 1 do clique no nome: do guarda-vidas e do Oficial de Praia -->
+<!-- a caixa 1 do clique no nome: do guarda-vidas e do Oficial de Praia; e a do "Sem Oficial de Praia" -->
 <template id="tpl-op-verao-caixa-nome">
   <div class="op-verao-caixa">
     <button type="button" class="dropdown-item" data-acao="posto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mapa-pin"/></svg><span>Pôr num posto</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
@@ -1004,13 +953,26 @@
 </template>
 <template id="tpl-op-verao-caixa-oficial">
   <div class="op-verao-caixa">
-    <button type="button" class="dropdown-item" data-acao="outro"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg><span>Pôr outro no lugar dele</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <button type="button" class="dropdown-item" data-acao="editar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Editar o Oficial de Praia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <button type="button" class="dropdown-item" data-acao="horario"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
-    <button type="button" class="dropdown-item" data-acao="mais"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar outro Oficial de Praia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <button type="button" class="dropdown-item dropdown-item--perigo" data-acao="remover"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remover-usuario"/></svg><span>Remover do dia</span></button>
   </div>
 </template>
-<!-- a caixa 2 em lista: os postos (o Sem posto por último) ou os turnos -->
+<template id="tpl-op-verao-caixa-titulo">
+  <div class="op-verao-caixa">
+    <button type="button" class="dropdown-item" data-acao="adicionar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar Oficial de Praia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+  </div>
+</template>
+<!-- o campo da lista do Oficial de Praia (componentes geral-lista-dia e geral-combo-militar): os oficiais da companhia -->
+<template id="tpl-op-verao-oficial-campo">
+  <div class="dropdown campo-combo">
+    <input class="campo-entrada campo-entrada--pequeno" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Adicionar militar" />
+    <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+    <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Oficiais da companhia"></div>
+  </div>
+</template>
+<!-- a caixa 2 em lista: os postos (o Sem posto por último) ou os turnos (também embaixo do nome, na lista do Oficial de
+     Praia) -->
 <template id="tpl-op-verao-lista">
   <div class="op-verao-caixa op-verao-caixa-itens"></div>
 </template>
@@ -1030,7 +992,7 @@
       <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
       <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Quem pode trabalhar"></div>
     </div>
-    <button type="button" class="botao-discreto op-verao-cadastrar oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar guarda-vidas civil</span></button>
+    <button type="button" class="botao-discreto op-verao-cadastrar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar guarda-vidas civil</span></button>
   </div>
 </template>
 <!-- a caixa 2 do Horário personalizado do Mudar o horário: o horário do site -->

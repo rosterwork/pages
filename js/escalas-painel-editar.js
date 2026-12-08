@@ -7,8 +7,8 @@
    desfazer: trocar de uma para a outra só refaz a
    lista (opcoes.visao). O admin edita a partir dela: o menu Editar
    (só o que é do dia todo, o mesmo molde da caixa do pelotão na
-   grade, prepararMenuDoDia: Adicionar neste dia, Adicionar à
-   guarnição, Adicionar estagiário, Adicionar extra neste dia, Trazer
+   grade, prepararMenuDoDia: Editar o serviço do dia, Editar a
+   guarnição, Editar os estagiários, Editar a extra do dia, Trazer
    de outra unidade, Adicionar afastamento, Adicionar autorização de
    viagem, Registrar troca de serviço, Voltar o dia ao automático e,
    só no painel, Adicionar viatura neste dia e Adicionar viatura na
@@ -415,23 +415,13 @@
 
   /* ---------- operações (chamadas pela lista e pelas sub-telas) ---------- */
 
-  /* a colocação; aMais = quem entrou a mais (o Adicionar mais um): não tira ninguém do lugar nem leva o acúmulo de ninguém */
-  function colocacao(c, f, substitui, aMais) {
+  function colocacao(c, f, substitui) {
     var pr = periodo(f);
-    var a = { acao: 'colocar', cpf: c.cpf, nome_funcao: c.funcao, viatura_id: vidPosto(c.posto), instalacao_id: iidPosto(c.posto),
+    return { acao: 'colocar', cpf: c.cpf, nome_funcao: c.funcao, viatura_id: vidPosto(c.posto), instalacao_id: iidPosto(c.posto),
       substitui: substitui || null, hi: pr.hi, hf: pr.hf, acumula: true };
-    if (aMais) a.a_mais = true;
-    return a;
   }
 
-  /* o militar está a mais na função do posto no trecho x (a colocação dele ali tem a marca) */
-  function estaAMais(cpf, posto, nomeFuncao, x) {
-    return rasc.ajustes.some(function (a) {
-      return a.acao === 'colocar' && a.cpf === cpf && a.a_mais && noLocal(a, posto, nomeFuncao) && !!cruza(faixa(a), x);
-    });
-  }
-
-  /* os trechos da janela w em que a função do posto já tem outra pessoa (quem entra nesses trechos fica a mais) */
+  /* os trechos da janela w em que a função do posto já tem outra pessoa */
   function trechosComOutros(posto, nomeFuncao, cpf, w, dados) {
     var xs = [];
     pessoasDaFuncao(posto, nomeFuncao, dados).forEach(function (m) {
@@ -455,12 +445,27 @@
     rasc.ajustes = novos;
   }
 
+  /* o Adicionar mais um na função de um lugar só: quem já está nela pelo sistema numa das janelas fica fixado também, nas
+     horas dele (senão o sistema o tira dali para dar o lugar a quem entra). cpf = quem entra; na função de vários
+     lugares, nada */
+  function fixarQuemEsta(posto, nomeFuncao, cpf, janelas, dados) {
+    if (pecas().variosLugares(nomeFuncao)) return;
+    pessoasDaFuncao(posto, nomeFuncao, dados).forEach(function (m) {
+      if (m.cpf === cpf || m.estagio) return;
+      var ja = rasc.ajustes.filter(function (a) { return a.acao === 'colocar' && a.cpf === m.cpf && noLocal(a, posto, nomeFuncao); }).map(faixa);
+      (m.periodos || []).forEach(function (per) {
+        var dele = faixa(per);
+        if (!janelas.some(function (w) { return !!cruza(w, dele); })) return;
+        menos([dele], ja).forEach(function (f) { rasc.ajustes.push(colocacao({ cpf: m.cpf, posto: posto, funcao: nomeFuncao }, f, null)); });
+      });
+    });
+  }
+
   /* põe o militar numa função nos horários escolhidos (formulário). Com a pessoa da linha (sai = o cpf dela, ou de quem
      ele substitui), só ela sai; sem ela, na função de um lugar, quem estava lá fica sem função naquele trecho (o
      automático é substituído só naquela parte; a colocação manual é cortada) e, na de vários lugares, ele entra junto com
-     quem já está. Quem entra no lugar de quem estava a mais também fica a mais. No lugar aberto (aberta, o Adicionar
-     mais um), ninguém sai: onde a função já tem alguém, ele fica a mais; no horário vazio, ocupa a vaga; e o lugar
-     deixa de ser aberto.
+     quem já está. No lugar aberto (aberta, o Adicionar mais um), ninguém sai da função de um lugar só: quem já está nela
+     fica fixado também (fixarQuemEsta); e o lugar deixa de ser aberto.
      c = { cpf, posto, funcao, periodos, sistema, refazer (o sistema refaz o dia do zero; o fixado fica), sai, aberta,
      pontual: { contabilizar, manter (o pontual gravado e contabilizado que muda as horas: o banco de horas fica como
      estava), periodos (o serviço a mais só nessas horas, as livres, quando ele já trabalha no resto) } | null, dados (a
@@ -482,9 +487,7 @@
     var saem = c.aberta ? [] : pessoasDaFuncao(c.posto, c.funcao, c.dados).filter(function (m) {
       return c.sai ? m.cpf === c.sai : !varios;
     });
-    var fazOutra = c.aberta && funcoesDoMilitar(c.cpf, c.dados).some(function (e) {
-      return !(e.posto.id === c.posto.id && e.funcao === c.funcao);
-    });
+    if (c.aberta) fixarQuemEsta(c.posto, c.funcao, c.cpf, janelas, c.dados);
     janelas.forEach(function (w) {
       var resto = [w];
       saem.forEach(function (m) {
@@ -493,23 +496,15 @@
           var x = cruza(w, faixa(per));
           if (!x) return;
           if (m.fixado) {
-            var aMais = estaAMais(m.cpf, c.posto, c.funcao, x);
             aparar(m.cpf, function (a) { return noLocal(a, c.posto, c.funcao); }, x);
-            rasc.ajustes.push(colocacao(c, x, m.substitui && m.substitui !== m.cpf ? m.substitui : null, aMais));
+            rasc.ajustes.push(colocacao(c, x, m.substitui && m.substitui !== m.cpf ? m.substitui : null));
           } else {
             rasc.ajustes.push(colocacao(c, x, m.cpf));
           }
           resto = menos(resto, [x]);
         });
       });
-      var juntos = c.aberta ? trechosComOutros(c.posto, c.funcao, c.cpf, w, c.dados) : [];
-      menos(resto, juntos).forEach(function (x) { rasc.ajustes.push(colocacao(c, x, null)); });
-      juntos.forEach(function (x) {
-        var a = colocacao(c, x, null, true);
-        /* quem não faz mais nada no dia (de folga, de outra unidade) fica só a mais: fora da equipe do plano */
-        if (!fazOutra) a.acumula = false;
-        rasc.ajustes.push(a);
-      });
+      resto.forEach(function (x) { rasc.ajustes.push(colocacao(c, x, null)); });
     });
   }
 
@@ -524,13 +519,13 @@
   }
 
   /* grava no rascunho o que mudou no militar no dia. abertura e linhas =
-     [{ posto, funcao, hi, hf, manual, subst, acumula, intacta, aMais (a mais) }]; só mexe nas funções que mudaram */
+     [{ posto, funcao, hi, hf, manual, subst, acumula, intacta }]; só mexe nas funções que mudaram */
   function aplicarMilitar(cpf, abertura, linhas) {
     function chaveDe(l) { return l.posto.tipo + ':' + l.posto.id + '|' + l.funcao; }
     function cobertura(ls) { return JSON.stringify(uniao(ls.map(function (l) { return faixa(l); }))); }
     function manuais(ls) {
       return ls.filter(function (l) { return l.manual; })
-        .map(function (l) { return l.hi + '-' + l.hf + '-' + (l.subst || '') + (l.aMais ? '-a-mais' : ''); }).sort().join(',');
+        .map(function (l) { return l.hi + '-' + l.hf + '-' + (l.subst || ''); }).sort().join(',');
     }
     var refs = {};
     abertura.concat(linhas).forEach(function (l) { refs[chaveDe(l)] = l; });
@@ -548,10 +543,8 @@
         /* o automático intacto fica como está, a não ser que um trecho mexido passe por cima dele */
         var tocada = mexidas.some(function (x) { return x !== l && cruza(faixa(x), faixa(l)); });
         if (!l.manual && l.intacta && !tocada) return;
-        var a = { acao: 'colocar', cpf: cpf, nome_funcao: ref.funcao, viatura_id: vidPosto(ref.posto), instalacao_id: iidPosto(ref.posto),
-          substitui: l.subst || null, hi: l.hi, hf: l.hf, acumula: l.acumula !== false };
-        if (l.aMais) a.a_mais = true;
-        rasc.ajustes.push(a);
+        rasc.ajustes.push({ acao: 'colocar', cpf: cpf, nome_funcao: ref.funcao, viatura_id: vidPosto(ref.posto), instalacao_id: iidPosto(ref.posto),
+          substitui: l.subst || null, hi: l.hi, hf: l.hf, acumula: l.acumula !== false });
       });
       var cobertas = depois.map(function (l) { return faixa(l); });
       antes.filter(function (l) { return !l.manual; }).forEach(function (l) {
@@ -1600,8 +1593,8 @@
 
   /* o Adicionar mais um (o item do menu do nome do posto e o clique no nome da função): o Pôr um militar aqui de um lugar
      novo da função no posto, ao lado de quem pediu (item; fora de um menu, a caixa entra depois do bloco da função),
-     sem a linha "Vazio" e sem refazer a lista: o lugar só entra no rascunho com quem entra nele (a mais, ninguém sai:
-     escalas-painel-linha.js, aberta), sem limite (o máximo fica amarelo e os dois no mesmo horário, vermelhos); fechar
+     sem a linha "Vazio" e sem refazer a lista: o lugar só entra no rascunho com quem entra nele (escalas-painel-linha.js,
+     aberta; na função de um lugar só, quem já está nela fica também), sem limite (o máximo fica amarelo e os dois no mesmo horário, vermelhos); fechar
      sem escolher não muda nada. O clique de novo fecha. No Estagiário, o estagiário entra no posto dele nesta viatura */
   function maisUm(posto, nomeFuncao, item, depois) {
     var AL = RosterWork.escalasPainelAoLado;
@@ -1639,19 +1632,21 @@
     return caixa;
   }
 
-  /* os Adicionar e o Trazer de outra unidade do Editar e dos títulos: as perguntas ao lado do menu, as da caixa 2 do
+  /* as listas do dia e o Trazer de outra unidade do Editar e dos títulos: ao lado do menu, as da caixa 2 do
      pelotão na grade (escalas-painel-ao-lado-caixa.js › fazerNoDia). Devolve o que o clique no item faz */
   function naCaixaDoDia(acao) {
     return function (item) { if (RosterWork.escalasPainelAoLadoCaixa) RosterWork.escalasPainelAoLadoCaixa.fazerNoDia(acao, item); };
   }
-  /* o item do menu do título que abre ao lado (o menu fica aberto, como no Editar) */
+  /* o item do menu do título que abre ao lado (o menu fica aberto, como no Editar; também o do Sobreaviso,
+     escalas-painel-sobreaviso.js) */
   function itemAoLado(menu, molde, acao) {
     var item = menu ? RosterWork.tpl(molde) : null, fazer = naCaixaDoDia(acao);
-    if (!item) return;
+    if (!item) return null;
     item.addEventListener('click', function () { if (ctx && !ctx.salvando && !ctx.carregando) fazer(item); });
     menu.appendChild(item);
+    return item;
   }
-  /* o nome do título da Extrajornada, para quem administra a companhia (a extra é dela): o Adicionar extra neste dia, o
+  /* o nome do título da Extrajornada, para quem administra a companhia (a extra é dela): o Editar a extra do dia, o
      mesmo do Editar. Devolve a caixa */
   function menuDaExtra(caixa) {
     if (caixa && editavel() && RosterWork.escalasPainel.temAba('extra') && RosterWork.sessao.podeAdministrar('companhia', ctx.unidadeId)) {
@@ -1659,7 +1654,7 @@
     }
     return caixa;
   }
-  /* o nome do título dos Estagiários, para quem edita o dia da unidade com estágio: o Adicionar estagiário, o mesmo do
+  /* o nome do título dos Estagiários, para quem edita o dia da unidade com estágio: o Editar os estagiários, o mesmo do
      Editar. Devolve a caixa */
   function menuDosEstagiarios(caixa, dados) {
     if (caixa && editavel() && ((dados && dados.estagios_unidade) || []).length) {
@@ -1914,10 +1909,11 @@
 
   /* o menu do dia (o molde tpl-escala-edicao-acoes): o Editar do painel (onde 'painel') e a caixa do pelotão na célula
      da grade (onde 'celula'), com os mesmos itens, na mesma ordem. soEstagiarios: a aba Estagiários do painel ou a
-     página Estágios (só o Adicionar estagiário e, na grade, o Abrir o painel do dia). Só na grade, o Abrir o painel do
-     dia; só no painel, o Voltar o dia ao automático (as funções só aparecem no painel). O Adicionar extra neste dia: no
+     página Estágios (só o Editar os estagiários e, na grade, o Abrir o painel do dia). Só na grade, o Abrir o painel do
+     dia; só no painel, o Voltar o dia ao automático (as funções só aparecem no painel). O Editar a extra do dia: no
      painel, para o administrador da companhia, com a aba Extrajornada; na grade, o escalas-celula-extra.js ›
-     prepararItem decide. O traço fica só entre partes à vista */
+     prepararItem decide. O item de cada lista diz Adicionar no dia sem ninguém nela. O traço fica só entre partes à
+     vista */
   function prepararMenuDoDia(lista, onde, soEstagiarios) {
     var d = ctx.dados || {}, celula = onde === 'celula', R = RosterWork.escalasPainelRemanejar;
     var estagio = (d.estagios_unidade || []).length > 0, afastamentos = !!RosterWork.afastamentosCelula;
@@ -1938,6 +1934,15 @@
     var letra = d.guarnicao || null;
     lista.querySelector('.escala-celula-letra').textContent = letra || '';
     lista.querySelector('.escala-celula-sem-letra').classList.toggle('oculto', !!letra);
+    var alguem = {
+      'neste-dia': RosterWork.escalasCelulaServicoCaixa.temAlguem(),
+      guarnicao: Object.keys(d.servicos_vizinhos || {}).length > 0,
+      estagiario: RosterWork.escalasCelulaEstagiarioCaixa.temAlguem(),
+      extra: RosterWork.escalasCelulaExtra.temAlguem(ctx.unidadeId, ctx.iso, d)
+    };
+    Object.keys(alguem).forEach(function (acao) {
+      RosterWork.listaDia.nomearItem(lista.querySelector('[data-acao="' + acao + '"]'), alguem[acao]);
+    });
     var antes = false;
     [].forEach.call(lista.children, function (filho) {
       if (!filho.classList.contains('escala-edicao-menu-parte')) return;
@@ -2417,6 +2422,7 @@
       /* o Tentar de novo da caixa da célula: o dia (ou a prévia) é pedido de novo; a leitura ainda em curso é a mesma */
       lerDeNovo: function () { if (ctx) desenhar(); },
       trechosComOutros: trechosComOutros,
+      fixarQuemEsta: fixarQuemEsta,
       /* o lugar aberto da função no posto sai do rascunho (quem entrou nele pela mudança de dia, no Quem cobre) */
       tirarAberta: function (posto, nomeFuncao) {
         tirarAberta({ viatura_id: vidPosto(posto), instalacao_id: iidPosto(posto), nome_funcao: nomeFuncao });
@@ -2495,8 +2501,9 @@
       marcaDaPrevia: marcaDaPrevia,
       noLocal: noLocal,
       verMilitar: verMilitar,
-      /* as peças da lista, para a aba Estagiários e a caixa Saiu da guarnição (escalas-painel-militares.js) */
-      lista: { linhaMilitar: linhaMilitar, novoGrupo: novoGrupo, menuNaLinha: menuNaLinha, editavel: function () { return !!ctx && editavel(); } },
+      /* as peças da lista, para a aba Estagiários e a caixa Saiu da guarnição (escalas-painel-militares.js) e o bloco
+         Sobreaviso */
+      lista: { linhaMilitar: linhaMilitar, novoGrupo: novoGrupo, menuNaLinha: menuNaLinha, itemAoLado: itemAoLado, editavel: function () { return !!ctx && editavel(); } },
       horas: { emMin: emMin, faixa: faixa, hhmm: hhmm, periodo: periodo, curta: curta, cruza: cruza, menos: menos,
         uniao: uniao, regua: regua, opcoesHoras: opcoesHoras, horasTexto: horasTexto, textoPeriodos: textoPeriodos }
     }

@@ -813,11 +813,12 @@
   </div>
 </template>
 
-<!-- passos 3 e 4, a caixa do pelotão (o clique no bloco, fora dos nomes; extrajornada-celula.js): Adicionar neste dia, que
-     abre o campo de militar na caixa 2, e Abrir o painel do dia -->
+<!-- passos 3 e 4, a caixa do pelotão (o clique no bloco, fora dos nomes; extrajornada-celula.js): Editar a extra do
+     dia (sem ninguém de extra, Adicionar neste dia), que abre na caixa 2 a lista de quem está de extra, e Abrir o painel do
+     dia -->
 <template id="tpl-extrajornada-caixa-pelotao">
   <div class="extrajornada-caixa-menu">
-    <button type="button" class="dropdown-item" data-acao="adicionar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <button type="button" class="dropdown-item" data-acao="adicionar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span class="lista-dia-menu-adicionar">Adicionar neste dia</span><span class="lista-dia-menu-editar oculto">Editar a extra do dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <div class="dropdown-divisor"></div>
     <button type="button" class="dropdown-item" data-acao="painel"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-escalas"/></svg><span>Abrir o painel do dia</span></button>
   </div>

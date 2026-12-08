@@ -499,7 +499,6 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
   padding: 4px 0;
 }
 
-.extrajornada-caixa-horario > .extrajornada-caixa-horario-titulo,
 .extrajornada-caixa-horario > .extrajornada-horarios,
 .extrajornada-caixa-horario-notas { padding: 0 8px; }
 
@@ -525,8 +524,6 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
   flex-direction: column;
 }
 
-.extrajornada-caixa-horario-titulo + .extrajornada-horarios { margin-top: 4px; }
-
 .extrajornada-horarios-hora {
   display: inline-flex;
   align-items: center;
@@ -543,7 +540,21 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
 /* sem o Personalizado marcado, os campos repetem, em cinza, o horário da opção marcada */
 .extrajornada-horarios-opcao:has(> input:not(:checked)) .horario .dropdown-numeros-btn { color: var(--texto-fraco); }
 
-/* o campo de militar (o Adicionar neste dia e o Pôr outro no lugar dele): a lista mais larga que a caixa */
+/* embaixo do nome, na lista do dia (extrajornada-lista-dia.js): o recuo é o dela */
+.lista-dia-horario > .extrajornada-caixa-horario,
+.lista-dia-horario .extrajornada-horarios,
+.lista-dia-horario .extrajornada-caixa-horario-notas { padding: 0; }
+
+/* o horário que falta escolher (o clique fora): a borda e o fundo de erro da pergunta que falta
+   (.escala-celula-pergunta--falta) */
+.lista-dia-horario .extrajornada-horarios--falta {
+  padding: 8px;
+  background-color: var(--erro-fundo);
+  border: 1px solid var(--erro);
+  border-radius: var(--raio-medio);
+}
+
+/* o campo de militar da lista do dia: a lista de nomes mais larga que a caixa */
 .extrajornada-adicionar .combo-militar-menu { width: 280px; }
 
 .extrajornada-adicionar .combo-militar-nome > .extrajornada-painel-ponto {
@@ -575,13 +586,14 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
 
   html[data-celular] .extrajornada-outro-linha { font-size: var(--fonte-padrao-celular); }
 
-  /* o menu do militar na folha: o nome já está no título dela; ficam as cotas (sem elas, o cabeçalho sai) */
+  /* o menu do militar na folha: o nome já está no título dela; ficam as cotas ou, na grade da Escala, de onde ele veio
+     (sem nenhuma das duas, o cabeçalho sai) */
   html[data-celular] .extrajornada-caixa-quem .dropdown-cabecalho-nome,
-  html[data-celular] .extrajornada-caixa-quem:has(> .dropdown-cabecalho > .extrajornada-caixa-cotas.oculto) {
+  html[data-celular] .extrajornada-caixa-quem:not(:has(> .dropdown-cabecalho > .dropdown-cabecalho-detalhe:not(.oculto))) {
     display: none;
   }
 
-  html[data-celular] .extrajornada-caixa-cotas { font-size: var(--fonte-padrao-celular); }
+  html[data-celular] .extrajornada-caixa-quem .dropdown-cabecalho-detalhe { font-size: var(--fonte-padrao-celular); }
 
   /* a lista de horários, na altura do dedo e na letra do celular */
   html[data-celular] .extrajornada-horarios-opcao {

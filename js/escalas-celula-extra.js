@@ -4,16 +4,17 @@
    fechado, no mês lançado, de hoje − 7 em diante: a mesma caixa da
    Extrajornada (extrajornada-celula.js, aqui a tela 'escala').
    - O clique na linha da extra abre a caixa dela: Mudar o horário da
-     extrajornada, Pôr outro no lugar dele, Remover da extrajornada
-     neste dia, Abrir na Extrajornada (os Ajustes do mês, com o painel
-     daquele dia aberto) e Abrir o painel do dia (na aba Extrajornada).
+     extrajornada, Editar a extra do dia (a lista de quem está de extra,
+     extrajornada-lista-dia.js), Mudar a extrajornada de unidade, Remover
+     da extrajornada neste dia, Abrir na Extrajornada (os Ajustes do mês,
+     com o painel daquele dia aberto) e Abrir o painel do dia (na aba
+     Extrajornada).
    - O Editar a extrajornada do menu de quem está de extra no dia, na
      célula e no painel (escalas-painel-linha-menu.js): os quatro
      primeiros itens dessa caixa, ao lado do menu dele.
-   - A caixa do pelotão (escalas-celula-editar-acoes.js) ganha o
-     Adicionar extra neste dia: na caixa 2, o campo de militar (os
-     grupos do painel do dia da Extrajornada) e, escolhido o nome, a
-     lista de horários embaixo; a escolha do horário põe a extra.
+   - A caixa do pelotão (escalas-celula-editar-acoes.js) ganha o Editar
+     a extra do dia (sem ninguém de extra, Adicionar extra neste dia):
+     na caixa 2, a mesma lista.
    O mês é lido no clique, só da cópia guardada (no pelotão, junto com
    o dia; escalas-painel-extra.js › carregar, que lê de novo quando um
    dia dele fica pronto): a caixa do pelotão espera por ele só na
@@ -28,15 +29,15 @@
   'use strict';
 
   var RW = window.RosterWork = window.RosterWork || {};
-  /* o horário aberto na caixa 2 do menu do nome ou do Adicionar extra neste dia: { c (o contexto da caixa), a (a caixa),
-     lugar (o do horário), horario ({ el, refazer }) e, no Adicionar, uid, k e escolhido }. Os passos do Desfazer de quando
-     a caixa 2 abriu ficam na caixa (a.passoExtra) */
+  /* a caixa 2 do menu do nome ou do Editar a extra do dia: { c (o contexto da caixa), a (a caixa), dentro (o horário ou
+     a lista do dia: { el, refazer, podeFechar (só a lista) }) }. O que muda nela é um passo só do Desfazer, quando ela
+     termina (a.passoExtra: ela começou) */
   var nova = null;
 
   function X() { return RW.escalasPainelExtra; }
   function C() { return RW.extrajornadaCelula; }
   /* o texto à vista do item (o título da folha do celular) */
-  function textoDo(botao) { var s = botao.querySelector('span'); return s ? s.textContent.trim() : ''; }
+  function textoDo(botao) { var s = botao.querySelector('span'); return s ? (s.innerText || s.textContent).trim() : ''; }
 
   /* a célula do dia na grade da tela, e o dia dela */
   function celula(uid, k) {
@@ -52,6 +53,7 @@
 
   /* a tela da Escala na caixa da extra: a linha da extra na célula e o pelotão dela */
   C().tela('escala', {
+    semCotas: true,
     peca: function (uid, k, cpf) {
       var cel = celula(uid, k);
       return cel ? cel.querySelector('.linha-escalado[data-situacao="extra"][data-cpf="' + cpf + '"]') : null;
@@ -81,7 +83,7 @@
     });
   }
 
-  /* a caixa do pelotão desta página tem o Adicionar extra neste dia? (a da página Estágios não tem;
+  /* a caixa do pelotão desta página tem o Editar a extra do dia? (a da página Estágios não tem;
      escalas-celula-editar-acoes.js) */
   function temItem() {
     var A = RW.escalasCelulaAcoes;
@@ -115,7 +117,7 @@
   function itens(d, cpf) {
     var r = {};
     if (!d || !seMexe(d)) return r;
-    var vale = X().lido(d.iso) ? C().vale(d.unidadeId, d.iso, cpf) : { horario: true, outro: true, unidade: true, remover: true };
+    var vale = X().lido(d.iso) ? C().vale(d.unidadeId, d.iso, cpf) : { horario: true, editar: true, unidade: true, remover: true };
     Object.keys(vale).forEach(function (qual) { r['extra-' + qual] = vale[qual]; });
     return r;
   }
@@ -124,33 +126,48 @@
      caixa 2; o Remover sai na hora */
   function fazer(qual, botao, c) {
     comMes(botao, c, function () {
-      var a = c.a, uid = +a.unidadeId, k = a.iso, cpf = a.cpf, el = null;
+      var a = c.a, uid = +a.unidadeId, k = a.iso, cpf = a.cpf;
       if (!C().vale(uid, k, cpf)[qual]) { c.fecharTudo(); return; }
       if (qual === 'remover') { c.fecharTudo(); C().tirar(uid, k, cpf); return; }
-      if (qual === 'outro') el = C().campo(uid, k, function (x) { c.fecharTudo(); C().trocarPor(uid, k, cpf, x.cpf); });
-      else if (qual === 'unidade') el = C().caixaUnidade(uid, function (outra) { c.fecharTudo(); C().levarPara(outra, k, cpf); });
-      else {
-        var h = C().montarHorario(cpf, uid, k);
-        if (!h) return;
-        el = h.el;
-        nova = { c: c, a: a, lugar: el, horario: h };
-        a.passoExtra = RW.extrajornadaGrade.passos();
-      }
-      a.caixa.segunda(botao, el, textoDo(botao));
+      if (qual === 'unidade') {
+        a.caixa.segunda(botao, C().caixaUnidade(uid, function (outra) { c.fecharTudo(); C().levarPara(outra, k, cpf); }), textoDo(botao));
+      } else comecar(botao, c, qual === 'editar' ? RW.extrajornadaListaDia.criar(uid, k) : C().montarHorario(cpf, uid, k));
     });
   }
 
-  /* a caixa 2 da extra mudou o rascunho? E ela termina; desistida (o X e o Esc), sai o que
-     mudou nela */
-  function mudou(a) { return a.passoExtra != null && RW.extrajornadaGrade.passos() > a.passoExtra; }
+  /* a caixa 2 do horário ou da lista do dia começa (dentro: o que ela mostra); ela mudou o rascunho? E ela termina: o que
+     mudou fica, como um passo só do Desfazer; desistida (o X e o Esc), sai o que mudou nela */
+  function comecar(botao, c, dentro) {
+    var a = c.a;
+    if (!dentro) return;
+    nova = { c: c, a: a, dentro: dentro };
+    RW.extrajornadaGrade.comecarCaixa(function () { return c.a === a && !!a.passoExtra && a.caixa.aberta(); });
+    a.passoExtra = true;
+    a.caixa.segunda(botao, dentro.el, textoDo(botao));
+  }
+  function mudou(a) { return !!a.passoExtra && RW.extrajornadaGrade.caixaMudou(); }
   function terminar(a, desistir) {
-    var passo = a.passoExtra;
-    a.passoExtra = null;
+    var comecou = a.passoExtra;
+    a.passoExtra = false;
     nova = null;
-    if (desistir) RW.extrajornadaGrade.voltarAoPasso(passo);
+    if (!comecou) return;
+    RW.extrajornadaGrade.terminarCaixa(desistir);
+    ligarDoNome(a, false);
+  }
+  /* o clique fora espera o horário de quem foi escolhido na lista do dia */
+  function podeFechar(a, alvo) { return !nova || nova.a !== a || !nova.dentro.podeFechar || nova.dentro.podeFechar(alvo); }
+
+  /* no menu do nome, os itens da extra dele: desligados enquanto ele está fora do dia com a lista aberta (tirado nela) */
+  function ligarDoNome(a, naLista) {
+    if (!a.cpf || !a.botao) return;
+    var tem = !naLista || C().vale(a.unidadeId, a.iso, a.cpf).horario;
+    ['extra-horario', 'extra-unidade', 'extra-remover'].forEach(function (acao) {
+      var item = a.botao.parentNode && a.botao.parentNode.querySelector('[data-acao="' + acao + '"]');
+      if (item) item.disabled = !tem;
+    });
   }
 
-  /* o item Adicionar extra neste dia da caixa do pelotão: já vem certo, pelo que se sabe do mês (na 1ª vez no mês, a
+  /* o item Editar a extra do dia da caixa do pelotão: já vem certo, pelo que se sabe do mês (na 1ª vez no mês, a
      caixa espera a leitura dele, escalas-celula-editar.js). Quando o mês chega, o dia fica para o rodapé, e o item só
      muda se o mês mudou entre uma leitura e outra */
   function prepararItem(item, d) {
@@ -158,6 +175,14 @@
     item.classList.toggle('oculto', !seMexe(d));
     if (!d || !daCompanhia(d.unidadeId)) return;
     preparar(d).then(function (pode) { item.classList.toggle('oculto', !pode); });
+  }
+
+  /* alguém de extra no dia? Pelo rascunho do mês lido; sem ele, pela leitura do dia (dados) */
+  function temAlguem(uid, iso, dados) {
+    if (X().lido(iso)) return RW.extrajornadaListaDia.temAlguem(uid, iso);
+    return ((dados || {}).picker || []).some(function (u) {
+      return (u.militares || []).some(function (m) { return (m.disp || []).some(function (j) { return j.origem === 'extra'; }); });
+    });
   }
 
   /* o item que precisa do mês: ele ainda vindo, passando de 0,2 s a caixa 2 abre com as faixas até o conteúdo chegar (elas
@@ -188,37 +213,23 @@
     });
   }
 
-  /* Adicionar extra neste dia */
-  function adicionar(botao, c) { comMes(botao, c, function () { abrirCampo(botao, c); }); }
-
-  /* na caixa 2 da caixa do pelotão, o campo de militar e, escolhido o nome, a lista de horários dele */
-  function abrirCampo(botao, c) {
-    var a = c.a, el = RW.tpl('tpl-escala-celula-extra');
-    if (!el) return;
-    var n = { c: c, a: a, uid: +a.unidadeId, k: a.iso, escolhido: null, lugar: el.querySelector('.escala-celula-extra-horario'),
-      horario: null };
-    nova = n;
-    a.passoExtra = RW.extrajornadaGrade.passos();
-    el.querySelector('.escala-celula-extra-campo').appendChild(C().campo(n.uid, n.k,
-      function (x) { n.escolhido = x; n.horario = null; desenharNova(); },
-      function () { return n.escolhido; }));
-    a.caixa.segunda(botao, el, textoDo(botao));
+  /* Editar a extra do dia: a lista de quem está de extra, com o campo de adicionar */
+  function adicionar(botao, c) {
+    comMes(botao, c, function () { comecar(botao, c, RW.extrajornadaListaDia.criar(c.a.unidadeId, c.a.iso)); });
   }
 
-  /* o horário, que se acerta a cada mudança do rascunho (enquanto a caixa 2 dele está aberta) */
+  /* a caixa 2 se acerta a cada mudança do rascunho (enquanto ela está aberta) */
   function desenharNova() {
     var n = nova;
     if (!n) return;
-    if (n.c.a !== n.a || n.a.acao !== 'extra' || !n.lugar.isConnected) { nova = null; return; }
-    if (n.horario) { n.horario.refazer(); return; }
-    n.lugar.textContent = '';
-    n.horario = n.escolhido ? C().montarHorario(n.escolhido.cpf, n.uid, n.k, { titulo: true }) : null;
-    if (n.horario) n.lugar.appendChild(n.horario.el);
+    if (n.c.a !== n.a || n.a.acao !== 'extra' || !n.dentro.el.isConnected) { nova = null; return; }
+    n.dentro.refazer();
+    ligarDoNome(n.a, !!n.dentro.podeFechar);
   }
   C().aoRedesenhar(desenharNova);
 
-  RW.escalasCelulaExtra = { clique: clique, prepararItem: prepararItem, adicionar: adicionar, adiantar: adiantar, falta: falta,
-    itens: itens, fazer: fazer, mudou: mudou, terminar: terminar,
+  RW.escalasCelulaExtra = { clique: clique, prepararItem: prepararItem, temAlguem: temAlguem, adicionar: adicionar, adiantar: adiantar, falta: falta,
+    itens: itens, fazer: fazer, mudou: mudou, terminar: terminar, podeFechar: podeFechar,
     /* o mês do dia ainda não foi lido, e a extra dele talvez se mexa (o menu da linha do painel lê e se refaz) */
     semMes: function (d) { return !!d && temItem() && daCompanhia(d.unidadeId) && !X().lido(d.iso) && seMexe(d) !== false; } };
 })();

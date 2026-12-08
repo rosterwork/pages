@@ -22,9 +22,9 @@
    Para quem administra o dia, o nome em vermelho ou em amarelo, ou com
    a entrada marcada (a linha leva a data dela, data-entra), abre a
    caixa dele (escalas-celula-editar.js): Adicionar neste dia e
-   Adicionar à guarnição do dia, os do pelotão já com ele
-   (escalas-celula-editar-acoes.js › nesteDia e naGuarnicao: vão para o
-   rascunho e o Salvar do rodapé grava), o Cancelar a saída da
+   Adicionar à guarnição do dia, as listas do pelotão já com ele
+   (escalas-celula-servico-caixa.js e escalas-celula-guarnicao-caixa.js:
+   vão para o rascunho e o Salvar do rodapé grava), o Cancelar a saída da
    guarnição de quem saiu à mão nos últimos 7 dias (a linha leva a data
    da saída, data-saida; o mesmo do menu da linha,
    escalas-painel-linha-menu.js › cancelarSaida, na hora, com o
@@ -119,16 +119,16 @@
     return el;
   }
 
-  /* um item: o mesmo de novo não faz nada; outro termina o de antes. O Adicionar neste dia e o Adicionar à guarnição são
-     os do pelotão, já com ele escolhido (escalas-celula-editar-acoes.js) */
+  /* um item: o mesmo de novo não faz nada; outro termina o de antes. O Adicionar neste dia e o Adicionar à guarnição abrem
+     as listas do pelotão, já com ele (escalas-celula-servico-caixa.js e escalas-celula-guarnicao-caixa.js) */
   function fazer(acao, botao, c) {
     var a = c.a, A = RW.escalasCelulaAcoes;
     if (!a || !a.caixa || !api().livre()) return;
     if (a.botao === botao && a.acao) return;
     A.encerrar(c);
     if (acao === 'painel') { c.fecharTudo('guardar'); c.abrirPainel(null); }
-    else if (acao === 'neste-dia') A.nesteDia(botao, c, null, a.cpf);
-    else if (acao === 'guarnicao') A.naGuarnicao(botao, c, a.cpf);
+    else if (acao === 'neste-dia') RW.escalasCelulaServicoCaixa.abrir(botao, c, a.cpf);
+    else if (acao === 'guarnicao') RW.escalasCelulaGuarnicaoCaixa.abrir(botao, c, a.cpf);
     else if (acao === 'mudar-entrada') A.mudarEntrada(botao, c, a.cpf);
     else if (acao === 'afastamento' || acao === 'viagem') A.adicionarAfastamento(botao, c, acao, a.cpf);
     else if (acao === 'cancelar-entrada') {

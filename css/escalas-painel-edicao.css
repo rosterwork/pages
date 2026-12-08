@@ -496,46 +496,8 @@
   flex: 1 1 100%;
 }
 
-/* ---------- a edição da linha do Sobreaviso: a moldura no lugar da linha, na coluna dela (a função continua à
-   esquerda). O cartão da linha do Dia usa as mesmas peças, na caixa 2 ao lado do menu da linha, sem a moldura
-   (escalas-celula-editar.css) ---------- */
-.escala-linha {
-  margin: 4px 0 8px;
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--raio-medio);
-  background-color: var(--fundo-superficie);
-  box-shadow: var(--sombra-bloco);
-}
-
-/* o topo é a própria linha da lista (o militar e o horário), no fundo da linha aberta, com o X no lugar do lápis */
-.escala-linha-topo {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  column-gap: 4px;
-  min-height: 32px;
-  padding: 0 4px 0 8px;
-  border-radius: var(--raio-medio) var(--raio-medio) 0 0;
-  background-color: var(--fundo-medio);
-}
-
-/* o topo sem nada embaixo (o Adicionar ao sobreaviso: a linha nova é o próprio campo) */
-.escala-linha-topo:last-child {
-  padding-top: 4px;
-  padding-bottom: 4px;
-  border-radius: var(--raio-medio);
-}
-
-.escala-linha-pessoa {
-  display: flex;
-  min-width: 0;
-}
-
-.escala-linha-fechar {
-  justify-self: end;
-}
-
-/* as perguntas do cartão, sem caixa (a moldura já é a caixa; na caixa 2, separadas pelo traço do menu): o número vem do
+/* ---------- o cartão da linha do Dia (na caixa 2 ao lado do menu da linha; o resto em escalas-celula-editar.css) ---------- */
+/* as perguntas do cartão, sem caixa (a caixa 2 já é a caixa; elas se separam pelo traço do menu): o número vem do
    contador das sub-telas, que recomeça em cada cartão e só conta as perguntas à vista; com uma pergunta só, sem número */
 .escala-linha-corpo {
   display: flex;
@@ -1020,18 +982,8 @@
 
 /* ============================================================
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
-   O topo e o X da edição da linha ficam com a altura do dedo
    ============================================================ */
 @media (max-width: 767px) {
-  html[data-celular] .escala-linha-topo {
-    min-height: var(--toque-altura-celular);
-  }
-
-  html[data-celular] .escala-linha-fechar {
-    min-width: var(--toque-altura-celular);
-    min-height: var(--toque-altura-celular);
-  }
-
   /* o menu da linha: a linha na altura do dedo (ela inteira abre o menu) e o lápis com a área de toque */
   html[data-celular] .escala-edicao-linha--menu {
     min-height: var(--toque-altura-celular);

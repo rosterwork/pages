@@ -3,8 +3,9 @@
    O que as caixas da grade mudam (op-verao-caixa.js) entra aqui, dia
    por dia (a lista inteira do dia da companhia, com os Oficiais de
    Praia), e a grade mostra na hora (op-verao-celula.js). Cada mudança
-   é um passo (as do Horário personalizado aberto na caixa, um só,
-   quando ele termina; o X e o Esc desistem): o Desfazer e o Refazer do rodapé (também Ctrl+Z e
+   é um passo (as da lista do Oficial de Praia e do Horário
+   personalizado abertos na caixa, um só, quando ela termina; o X e o
+   Esc desistem): o Desfazer e o Refazer do rodapé (também Ctrl+Z e
    Ctrl+Y) andam por eles. O rodapé largo (.op-verao-rodape, no
    escalas.html) aparece com mudança não salva e enquanto há o que
    refazer: a frase com quantas, o Cancelar (pergunta antes de
@@ -22,7 +23,7 @@
 
   var feitos = [];      // os passos: { cia, iso, antes (null: o gravado), depois }
   var desfeitos = [];   // os passos desfeitos, que o Refazer refaz
-  var horario = null;   // o Horário personalizado aberto na caixa: { cia, iso, antes (null: o gravado) }
+  var naCaixa = null;   // a lista do Oficial de Praia ou o Horário personalizado aberto: { cia, iso, antes (null: o gravado) }
   var seq = 0;          // a chave das linhas novas
   var salvando = false;
   var raiz = null;      // a página aberta (o rodapé dela)
@@ -72,9 +73,9 @@
     atualizar();
   }
 
-  /* uma mudança da caixa: a lista nova do dia inteiro (no Horário personalizado, o passo entra quando ele termina) */
+  /* uma mudança da caixa: a lista nova do dia inteiro (com o comecar, o passo entra quando a caixa termina) */
   function mudar(cia, iso, linhas) {
-    if (!horario) guardarPasso(cia, iso, antesDe(cia, iso), linhas);
+    if (!naCaixa) guardarPasso(cia, iso, antesDe(cia, iso), linhas);
     aplicar(cia, iso, linhas);
   }
   function antesDe(cia, iso) { return C().temRascunho(cia, iso) ? copia(C().linhasDoDia(cia, iso)) : null; }
@@ -83,15 +84,15 @@
     desfeitos = [];
   }
 
-  /* o Horário personalizado abriu na caixa e terminou: o que mudou fica, como um passo só (com a caixa aberta, o Desfazer
+  /* a lista do Oficial de Praia ou o Horário personalizado abriu na caixa e terminou: o que mudou fica, como um passo só (com a caixa aberta, o Desfazer
      não liga por causa dela); desistir (o X e o Esc), o dia volta a como estava */
   function comecar(cia, iso) {
     terminar(false);
-    horario = { cia: cia, iso: iso, antes: antesDe(cia, iso) };
+    naCaixa = { cia: cia, iso: iso, antes: antesDe(cia, iso) };
   }
   function terminar(desistir) {
-    var h = horario;
-    horario = null;
+    var h = naCaixa;
+    naCaixa = null;
     if (!h) return;
     var linhas = C().linhasDoDia(h.cia, h.iso);
     if (iguais(linhas, h.antes || C().gravadas(h.cia, h.iso))) return;
@@ -198,7 +199,7 @@
     raiz = pagina;
     feitos = [];
     desfeitos = [];
-    horario = null;
+    naCaixa = null;
     salvando = false;
     C().limpar();
     var el = rodape() || (pagina && pagina.querySelector('.op-verao-rodape'));

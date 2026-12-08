@@ -215,7 +215,7 @@
   }
 
   /* as listas da caixa 2 do pelotão, lidas quando a caixa 1 aparece (escalas-celula-editar-acoes.js): quais =
-     { disponiveis (o Adicionar neste dia e o Adicionar estagiário), guarnicao (o Adicionar à guarnição) } */
+     { disponiveis (o serviço do dia e os estagiários), guarnicao (a guarnição) } */
   function adiantarListas(unidadeId, iso, quais) {
     if (!guardavel()) return;
     if (quais.disponiveis) disponiveis(unidadeId, iso, unidadeId, null, false, true);
@@ -682,11 +682,9 @@
     });
   }
 
-  /* quem pode ficar de sobreaviso no dia (RPC sobreaviso_candidatos): { metade, grupos: [{ grupo, militares }] }, cada
-     militar com a troca de dia, quando dá ({ dia, sobreaviso }, o outro dia como está gravado); cpf = quem sai (o Pôr outro
-     no lugar dele; sem ele, o Adicionar). null em falha */
-  function sobreavisoCandidatos(unidadeId, iso, cpf) {
-    var corpo = { p_unidade_id: Number(unidadeId), p_data: iso, p_cpf: cpf || null };
+  /* quem pode ficar de sobreaviso no dia (RPC sobreaviso_candidatos): { grupos: [{ grupo, militares }] }. null em falha */
+  function sobreavisoCandidatos(unidadeId, iso) {
+    var corpo = { p_unidade_id: Number(unidadeId), p_data: iso, p_cpf: null };
     return comRascunho('sobreaviso_candidatos', corpo, iso, function () {
       return RosterWork.apiFetch('/rest/v1/rpc/sobreaviso_candidatos', { metodo: 'POST', corpo: corpo })
         .then(function (r) { return r.ok ? r.json() : null; })

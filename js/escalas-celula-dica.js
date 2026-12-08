@@ -22,10 +22,12 @@
    linha na cor do pior deles (vermelho ou amarelo) e entram no fim
    da dica, com os textos do painel do dia.
    O ícone de origem da linha do painel do dia usa o mesmo porquê
-   (icone), pela mesma leitura dos motivos.
+   (icone), pela mesma leitura dos motivos, e o alto do menu da linha,
+   uma frase só, sem os detalhes (alto, escalas-celula-alto.js).
    Não cria HTML nem escreve estilo: só o data-dica (geral-dica) e as
    classes da cor (linha-escalado--erro e --alerta).
-   RosterWork.escalasCelulaDica.{ ligada, marcar, celula, erros, icone }.
+   RosterWork.escalasCelulaDica.{ ligada, marcar, celula, erros, icone,
+   alto }.
    ============================================================ */
 (function () {
   'use strict';
@@ -109,6 +111,28 @@
     return frases.join('\n');
   }
 
+  /* de onde ele veio, numa frase só: o porquê da dica sem os detalhes (a Parte e o RW da troca, o motivo da folga, os
+     destinos da viagem); o remanejado, na unidade para onde foi, de onde veio */
+  function origem(p, dia, unidadeId) {
+    var t = msg(), d = t.dica, m = (dia && dia.militares && dia.militares[p.cpf]) || {};
+    if (p.remanejado && (!p.grupo || p.grupo === 'remanejado')) return parte(p) ? d.veioParte(m.de, parte(p)) : d.veio(m.de);
+    if (p.origem === 'troca' || p.origem === 'troca_saida') {
+      var com = (m.trocas || []).map(function (x) { return x.com; }).filter(Boolean);
+      return p.origem === 'troca' ? d.trocaCom(com) : d.saiuPorTroca(com);
+    }
+    if (p.origem === 'folga') return d.folga();
+    if (p.origem === 'pontual' && p.estagio) return t.grupoCelula.estagio;
+    return texto(p, dia, unidadeId).split('\n')[0];
+  }
+
+  /* o alto do menu da linha da grade (escalas-celula-alto.js): o posto e o nome por extenso e de onde ele veio; null: não
+     é uma linha lida da grade */
+  function alto(linha) {
+    var p = linha ? pessoas.get(linha) : null, cel = p ? linha.closest('.escala-mes-celula') : null;
+    if (!cel) return null;
+    return { nome: ((p.grad || '') + ' ' + (p.nome || '')).trim(), origem: origem(p, motivos[cel.dataset.iso], cel.dataset.unidadeId) };
+  }
+
   /* a linha de serviço (a cor dos erros não vai no Fora da escala, no afastado fora da guarnição, na viagem nem no
      sobreaviso) */
   function deServico(p) {
@@ -183,6 +207,7 @@
         var n = icones.get(el);
         if (n && e.dias[n.iso] && e.unidades[n.uid]) escreverIcone(el);
       });
+      if (RW.escalasCelulaEditar) RW.escalasCelulaEditar.acertarAlto();   // o alto do menu aberto
     });
   }
 
@@ -230,5 +255,5 @@
     [].forEach.call(document.querySelectorAll('.escala-mes-celula[data-unidade-id="' + uid + '"][data-iso="' + iso + '"] .linha-escalado'), escrever);
   }
 
-  RW.escalasCelulaDica = { ligada: ligada, marcar: marcar, celula: celula, erros: erros, icone: icone };
+  RW.escalasCelulaDica = { ligada: ligada, marcar: marcar, celula: celula, erros: erros, icone: icone, alto: alto };
 })();

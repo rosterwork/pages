@@ -10,7 +10,7 @@
    Também cuida da grade que fica na tela enquanto o mesmo período é
    lido de novo (o Salvar do Ciclo, a prévia da Extrajornada): cada
    modo pergunta mesmaGrade antes de ler e chama desenhou depois.
-   Quem entra pelo Adicionar neste dia da célula aparece na hora, no
+   Quem entra pela lista do serviço do dia aparece na hora, no
    grupo dos pontuais (porNova), até a leitura do dia chegar com ele; o
    Oficial de Área que muda pela caixa do título aparece na hora no
    título (porOficial) e, saindo do pelotão, riscado lá (riscar).
@@ -89,7 +89,7 @@
     celula.addEventListener('animationend', function () { celula.classList.remove('escala-mes-celula--pronta'); }, { once: true });
   }
 
-  /* ---------- quem acabou de entrar (o Adicionar neste dia da célula) ---------- */
+  /* ---------- quem acabou de entrar (a lista do serviço do dia) ---------- */
 
   /* os grupos da célula que vêm depois do dos pontuais (a ordem do banco, escalas-celula-grupos.js) */
   var DEPOIS_DO_PONTUAL = ['remanejado', 'extra', 'estagio', 'sobreaviso', 'fora', 'afastamento'];

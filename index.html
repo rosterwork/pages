@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="componentes/css/geral-flutuante.css" />
   <link rel="stylesheet" href="componentes/css/geral-dropdown.css" />
   <link rel="stylesheet" href="componentes/css/geral-caixa-flutuante.css" />
+  <link rel="stylesheet" href="componentes/css/geral-lista-dia.css" />
   <link rel="stylesheet" href="componentes/css/geral-dropdown-numeros.css" />
   <link rel="stylesheet" href="componentes/css/geral-guia.css" />
   <link rel="stylesheet" href="componentes/css/geral-treino.css" />
@@ -1379,6 +1380,44 @@
       </div>
       <p class="caixa-flutuante-forma-frase oculto"></p>
       <button type="button" class="botao caixa-flutuante-forma-fechar oculto">Fechar</button>
+    </div>
+  </template>
+
+  <!-- MOLDES: a lista de quem está no dia (componente geral-lista-dia; a caixa 2 do serviço, da guarnição, dos estagiários,
+       do sobreaviso, do Oficial de Área, do Oficial de Praia e da extrajornada): o título, que vai para a linha do alto da
+       caixa, o campo de adicionar (da página) e, embaixo do traço, quem está no dia -->
+  <template id="tpl-lista-dia">
+    <div class="lista-dia">
+      <div class="dropdown-titulo caixa-flutuante-cabecalho lista-dia-titulo"></div>
+      <div class="lista-dia-campo"></div>
+      <div class="lista-dia-quem">
+        <div class="dropdown-divisor"></div>
+        <div class="lista-dia-linhas"></div>
+      </div>
+    </div>
+  </template>
+
+  <!-- o título de um grupo da lista (o texto vem do JS) -->
+  <template id="tpl-lista-dia-grupo">
+    <div class="lista-dia-grupo"></div>
+  </template>
+
+  <!-- uma pessoa da lista: o nome, o horário, que abre os campos embaixo, e a lixeira ou o botão escrito (os textos e as
+       dicas vêm do JS); embaixo, os campos do horário e a pergunta dela, quando há -->
+  <template id="tpl-lista-dia-linha">
+    <div class="lista-dia-item">
+      <div class="lista-dia-linha">
+        <span class="lista-dia-nome"><span class="lista-dia-grad"></span><span class="lista-dia-guerra"></span></span>
+        <button type="button" class="botao-discreto lista-dia-hora" aria-expanded="false"></button>
+        <span class="lista-dia-fim">
+          <button type="button" class="botao botao--pequeno lista-dia-acao oculto"></button>
+          <button type="button" class="botao-discreto lista-dia-tirar">
+            <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lixeira"/></svg>
+          </button>
+        </span>
+      </div>
+      <div class="lista-dia-abaixo lista-dia-horario oculto"></div>
+      <div class="lista-dia-abaixo lista-dia-pergunta oculto"></div>
     </div>
   </template>
 
@@ -3813,8 +3852,9 @@
        barras), e a caixa do pelotão na célula da grade (o clique fora dos nomes: só a lista, na caixa flutuante, com a
        setinha dos itens que abrem a caixa 2 e o ícone do painel). Os itens que valem em cada lugar e o traço só entre
        partes à vista vêm do escalas-painel-editar.js › prepararMenuDoDia; a letra da guarnição do dia também (sem ela, "do
-       dia"). Partes: o que traz alguém para o dia (Adicionar neste dia e Adicionar à guarnição, escalas-painel-adicionar.js;
-       Adicionar estagiário; Adicionar extra neste dia; Trazer de outra unidade, escalas-painel-remanejar.js) e o
+       dia"). Partes: as listas de quem está no dia, cada uma com o campo de adicionar (Editar o serviço do dia, Editar a
+       guarnição, Editar os estagiários e Editar a extra do dia; sem ninguém nela, o item diz Adicionar), o Trazer de outra
+       unidade (escalas-painel-remanejar.js) e o
        afastamento (as perguntas da página Afastamentos, afastamentos-celula.js), com a setinha: na grade, na caixa 2;
        no painel, desde 05/12/2026, ao lado do Editar, com o mesmo código (escalas-painel-ao-lado-caixa.js › fazerNoDia); o dia todo (Registrar troca de serviço, o formulário da troca, escalas-painel-troca.js;
        Voltar o dia ao automático, só no painel e com ajuste manual nas funções do dia), a viatura (só no painel: Adicionar
@@ -3829,10 +3869,10 @@
       </button>
       <div class="dropdown-menu escala-edicao-menu-itens">
         <div class="escala-edicao-menu-parte" data-parte="trazer">
-          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="neste-dia" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar militar neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
-          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="guarnicao" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span>Adicionar militar à guarnição <span class="escala-celula-letra"></span><span class="escala-celula-sem-letra oculto">do dia</span></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
-          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="estagiario" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-estagio"/></svg><span>Adicionar estagiário</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
-          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="extra" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-extrajornada"/></svg><span>Adicionar extra neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="neste-dia" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span><span class="lista-dia-menu-adicionar">Adicionar militar neste dia</span><span class="lista-dia-menu-editar oculto">Editar o serviço do dia</span></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="guarnicao" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span><span class="lista-dia-menu-adicionar">Adicionar militar à guarnição</span><span class="lista-dia-menu-editar oculto">Editar a guarnição</span> <span class="escala-celula-letra"></span><span class="escala-celula-sem-letra oculto">do dia</span></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="estagiario" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-estagio"/></svg><span><span class="lista-dia-menu-adicionar">Adicionar estagiário</span><span class="lista-dia-menu-editar oculto">Editar os estagiários</span></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="extra" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-extrajornada"/></svg><span><span class="lista-dia-menu-adicionar">Adicionar extra neste dia</span><span class="lista-dia-menu-editar oculto">Editar a extra do dia</span></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="trazer" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remanejado"/></svg><span>Trazer de outra unidade</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
         </div>
         <div class="dropdown-divisor escala-edicao-menu-traco"></div>
@@ -3962,7 +4002,7 @@
         <div class="escala-edicao-opcoes-parte" data-parte="extra">
           <div class="dropdown-titulo">Editar a extrajornada</div>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="extra-horario" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário da extrajornada</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
-          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="extra-outro" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg><span>Pôr outro no lugar dele</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="extra-editar" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Editar a extra do dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="extra-unidade" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remanejado"/></svg><span>Mudar a extrajornada de unidade</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--perigo" data-acao="extra-remover"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-sair"/></svg><span>Remover da extrajornada neste dia</span></button>
         </div>
@@ -5033,18 +5073,20 @@
 
   <!-- a caixa da extra na célula do calendário (extrajornada-celula.js; a caixa flutuante): o menu do militar. Os textos
        e os itens com data-tela valem só numa tela (extrajornada ou escala); o JS esconde os da outra. No alto, o nome dele
-       e as cotas do mês (usou de recebeu; aparecem quando o JS põe o número), com o traço embaixo -->
+       e as cotas do mês (usou de recebeu; aparecem quando o JS põe o número) ou, na grade da Escala, de onde ele veio, com
+       o traço embaixo -->
   <template id="tpl-extrajornada-caixa-menu">
     <div class="extrajornada-caixa-menu">
       <div class="extrajornada-caixa-quem">
         <div class="dropdown-cabecalho">
           <span class="dropdown-cabecalho-nome"></span>
           <span class="dropdown-cabecalho-detalhe extrajornada-caixa-cotas oculto">Cotas no mês: <span class="extrajornada-caixa-cotas-valor"></span></span>
+          <span class="dropdown-cabecalho-detalhe extrajornada-caixa-origem oculto">Extrajornada</span>
         </div>
         <div class="dropdown-divisor"></div>
       </div>
       <button type="button" class="dropdown-item" data-acao="horario"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span data-tela="extrajornada">Mudar o horário</span><span data-tela="escala">Mudar o horário da extrajornada</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
-      <button type="button" class="dropdown-item" data-acao="outro"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg><span>Pôr outro no lugar dele</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+      <button type="button" class="dropdown-item" data-acao="editar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Editar a extra do dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
       <button type="button" class="dropdown-item" data-acao="unidade"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remanejado"/></svg><span data-tela="extrajornada">Mudar de unidade</span><span data-tela="escala">Mudar a extrajornada de unidade</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
       <button type="button" class="dropdown-item dropdown-item--perigo" data-acao="remover"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-sair"/></svg><span data-tela="extrajornada">Remover deste dia</span><span data-tela="escala">Remover da extrajornada neste dia</span></button>
       <div class="dropdown-divisor"></div>
@@ -5053,9 +5095,8 @@
     </div>
   </template>
 
-  <!-- a caixa do horário da extra (extrajornada-celula.js): o dia e o pelotão, que sobem para a linha do alto da caixa (no
-       Adicionar extra neste dia da Escala, o título no lugar deles; o JS tira o que não vale), a lista de horários
-       (#tpl-extrajornada-horarios), as notas (já em outro pelotão, a autorização de viagem e quem passou da cota) e, na
+  <!-- a caixa do horário da extra (extrajornada-celula.js): o dia e o pelotão, que sobem para a linha do alto da caixa (na
+       lista do dia, o JS tira), a lista de horários (#tpl-extrajornada-horarios), as notas (já em outro pelotão, a autorização de viagem e quem passou da cota) e, na
        página Extrajornada, os outros dias dele (#tpl-extrajornada-caixa-outros) -->
   <template id="tpl-extrajornada-caixa-horario">
     <div class="extrajornada-caixa-horario">
@@ -5063,7 +5104,6 @@
         <span class="dropdown-cabecalho-nome"></span>
         <span class="dropdown-cabecalho-detalhe"></span>
       </div>
-      <span class="rotulo-secao extrajornada-caixa-horario-titulo">Horário da extrajornada</span>
       <div class="extrajornada-caixa-horario-notas"></div>
     </div>
   </template>
@@ -5092,8 +5132,8 @@
     </div>
   </template>
 
-  <!-- o campo de militar da caixa 2 (o Adicionar neste dia e o Pôr outro no lugar dele; componente geral-combo-militar):
-       a busca e a lista nos grupos do painel do dia -->
+  <!-- o campo de militar da lista do dia (extrajornada-lista-dia.js; componente geral-combo-militar): a busca e a lista nos
+       grupos do painel do dia -->
   <template id="tpl-extrajornada-adicionar">
     <div class="dropdown campo-combo extrajornada-adicionar">
       <input id="extrajornada-adicionar-campo" class="campo-entrada campo-entrada--pequeno" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Escolher o militar" />
@@ -6289,7 +6329,7 @@
   </template>
 
   <!-- o bloco Sobreaviso do painel do dia, depois dos postos (escalas-painel-sobreaviso.js): as linhas no molde da linha
-       do Dia; para quem edita o sobreaviso do dia, o nome do título abre o Adicionar ao sobreaviso (#tpl-escala-titulo-sobreaviso) -->
+       do Dia; para quem edita o sobreaviso do dia, o nome do título tem o Editar o sobreaviso (#tpl-escala-titulo-sobreaviso) -->
   <template id="tpl-escala-sobreaviso-bloco">
     <div class="grupo-caixa escala-sobreaviso-bloco">
       <span class="rotulo-secao">Sobreaviso</span>
@@ -6297,49 +6337,33 @@
     </div>
   </template>
 
-  <!-- o lápis de quem está de sobreaviso: o menu dele (o título, do JS: "Editar o sobreaviso de 2ºSgt. Carvalho") -->
+  <!-- o alto dos menus da grade da Escala que não têm o cabeçalho no molde deles (escalas-celula-alto.js): o nome e de onde
+       ele veio ou, no menu do dia, a data e a unidade, com o traço embaixo -->
+  <template id="tpl-escala-celula-alto">
+    <div class="escala-celula-alto">
+      <div class="dropdown-cabecalho escala-edicao-opcoes-cabecalho">
+        <span class="dropdown-cabecalho-nome"></span>
+        <span class="dropdown-cabecalho-detalhe"></span>
+      </div>
+      <div class="dropdown-divisor escala-edicao-opcoes-traco-cabecalho"></div>
+    </div>
+  </template>
+
+  <!-- o lápis de quem está de sobreaviso: o menu dele, com o nome no alto (do JS); o Mudar o horário abre ao lado a caixa 2
+       da célula (escalas-painel-ao-lado-caixa.js) -->
   <template id="tpl-escala-sobreaviso-opcoes">
     <div class="dropdown escala-edicao-opcoes">
       <button type="button" class="botao-discreto escala-edicao-lapis" aria-label="Editar o sobreaviso deste militar">
         <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg>
       </button>
       <div class="dropdown-menu escala-edicao-opcoes-menu">
-        <div class="dropdown-titulo escala-edicao-opcoes-titulo"></div>
-        <button type="button" class="dropdown-item" data-acao="por-outro"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-substituir"/></svg><span>Pôr outro no lugar dele</span></button>
-        <button type="button" class="dropdown-item" data-acao="horario"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário</span></button>
+        <div class="dropdown-cabecalho escala-edicao-opcoes-cabecalho">
+          <span class="dropdown-cabecalho-nome"></span>
+          <span class="dropdown-cabecalho-detalhe">Sobreaviso</span>
+        </div>
+        <div class="dropdown-divisor escala-edicao-opcoes-traco-cabecalho"></div>
+        <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="horario" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
         <button type="button" class="dropdown-item dropdown-item--perigo" data-acao="remover"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remover-usuario"/></svg><span>Remover do sobreaviso</span></button>
-      </div>
-    </div>
-  </template>
-
-  <!-- a linha aberta do sobreaviso (o lápis ou o Adicionar), na moldura .escala-linha, no lugar da linha: no lápis, o topo
-       é a própria linha (o militar e o horário, do JS) e embaixo a pergunta, o Militar (com a lista de quem pode) ou o
-       Horário; no Adicionar, o campo do Militar vai para o topo, no lugar do nome. A escolha entra no rascunho na hora; o
-       X fecha -->
-  <template id="tpl-escala-sobreaviso-editar">
-    <div class="escala-linha escala-sobreaviso-editar">
-      <div class="escala-linha-topo">
-        <span class="escala-linha-pessoa"></span>
-        <span class="escala-linha-horas"></span>
-        <button type="button" class="botao-discreto escala-linha-fechar" aria-label="Fechar a edição" data-dica="Fechar">
-          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
-        </button>
-      </div>
-      <div class="escala-linha-corpo">
-        <div class="grupo-caixa subtela-pergunta escala-sobreaviso-editar-militar">
-          <span class="rotulo-secao">Militar</span>
-          <div class="campo">
-            <div class="dropdown campo-combo">
-              <input class="campo-entrada" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Militar" />
-              <svg class="icone seletor-seta campo-combo-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
-              <div class="dropdown-menu combo-militar-menu combo-militar-menu--divisoes" role="listbox" aria-label="Quem pode ficar de sobreaviso"></div>
-            </div>
-          </div>
-        </div>
-        <div class="grupo-caixa subtela-pergunta escala-sobreaviso-editar-horario">
-          <span class="rotulo-secao">Horário</span>
-          <div class="escala-sobreaviso-editar-periodo"></div>
-        </div>
       </div>
     </div>
   </template>
@@ -6443,21 +6467,21 @@
     <div class="escala-titulo-linha"></div>
   </template>
 
-  <!-- os itens fixos dos menus de título (escalas-painel.js › itemNoTitulo): o do Sobreaviso abre a linha nova na ordem
-       da fila (escalas-painel-sobreaviso.js) e o das Observações abre o campo embaixo; com o que ele abriu ainda aberto,
-       fica inativo. O da Extrajornada e o dos Estagiários (05/12/2026), com a setinha, abrem ao lado do menu as mesmas
-       perguntas do item do Editar (escalas-painel-ao-lado-caixa.js › fazerNoDia) -->
+  <!-- os itens fixos dos menus de título (escalas-painel.js › itemNoTitulo): o das Observações abre o campo embaixo e, com
+       ele ainda aberto, fica inativo. O do Sobreaviso (sem ninguém de sobreaviso, Adicionar), o da Extrajornada e o dos
+       Estagiários, com a setinha, abrem ao lado do menu a lista de quem está no dia, a mesma da grade
+       (escalas-painel-ao-lado-caixa.js › fazerNoDia) -->
   <template id="tpl-escala-titulo-sobreaviso">
-    <button type="button" class="dropdown-item"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar ao sobreaviso</span></button>
+    <button type="button" class="dropdown-item dropdown-item--ao-lado" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span><span class="lista-dia-menu-adicionar">Adicionar ao sobreaviso</span><span class="lista-dia-menu-editar oculto">Editar o sobreaviso</span></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
   </template>
   <template id="tpl-escala-titulo-observacao">
     <button type="button" class="dropdown-item"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-anotacao"/></svg><span>Adicionar observação</span></button>
   </template>
   <template id="tpl-escala-titulo-extra">
-    <button type="button" class="dropdown-item dropdown-item--ao-lado" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-extrajornada"/></svg><span>Adicionar extra neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <button type="button" class="dropdown-item dropdown-item--ao-lado" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-extrajornada"/></svg><span>Editar a extra do dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
   </template>
   <template id="tpl-escala-titulo-estagiario">
-    <button type="button" class="dropdown-item dropdown-item--ao-lado" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-estagio"/></svg><span>Adicionar estagiário</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <button type="button" class="dropdown-item dropdown-item--ao-lado" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-estagio"/></svg><span>Editar os estagiários</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
   </template>
 
   <!-- o Adicionar mais um de uma função (o nome dela entra pelo JS), no menu do nome do posto: com a setinha, abre ao lado

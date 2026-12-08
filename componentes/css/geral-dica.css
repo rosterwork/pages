@@ -42,9 +42,12 @@
   visibility: hidden;
   transition: none;
 }
-/* o botão com o menu dele aberto (e o item com a caixa ao lado aberta) não mostra a dica: ela cobriria o que abriu */
+/* o botão com o menu dele aberto, o item com a caixa ao lado aberta e o nome com a caixa flutuante aberta (com os ícones
+   dele) não mostram a dica: ela cobriria o que abriu */
 .dropdown--aberto > [data-dica]::after,
-[data-dica][aria-expanded="true"]::after {
+[data-dica][aria-expanded="true"]::after,
+.caixa-flutuante-escolhida[data-dica]::after,
+.caixa-flutuante-escolhida[data-dica] [data-dica]::after {
   opacity: 0;
   visibility: hidden;
   transition: none;

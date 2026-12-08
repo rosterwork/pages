@@ -89,7 +89,7 @@
     corpo.parentNode.insertBefore(n, corpo);
   }
 
-  /* os passos novos entram na ordem dos da Escala, e os que saíram (a caixa desistida, o rascunho vazio) saem dela */
+  /* os passos novos entram na ordem dos da Escala, e os que saíram (o rascunho vazio) saem dela */
   function acertarOrdem() {
     var D = RW.escalasRascunhoDias, n = G().passos();
     if (D) {
@@ -121,6 +121,11 @@
     if (RW.extrajornadaCelula) RW.extrajornadaCelula.redesenhar();
     window.dispatchEvent(new CustomEvent('rosterwork_escala_rascunho'));
   }
+  /* o que mudou na caixa do horário virou um passo do Desfazer: só a ordem e o rodapé se acertam */
+  function aoPassar() {
+    acertarOrdem();
+    window.dispatchEvent(new CustomEvent('rosterwork_escala_rascunho'));
+  }
 
   /* o que a leitura do mês pede: só a cópia guardada, como a grade e a página Extrajornada (o dia que mudou há pouco vem
      da versão de antes). O modo treino não pede a cópia (escalas-dados.js › carregar) */
@@ -137,7 +142,7 @@
     sabidos[r.competencia] = { lancada: lancada(), admin: r.admin !== false,
       unidades: (r.unidades || []).map(function (un) { return un.id; }) };
     RW.extrajornadaUtil.usar(r);
-    G().iniciar(r, 'ajustes', aoMudar);
+    G().iniciar(r, 'ajustes', aoMudar, aoPassar);
     G().limpar();
     acertarOrdem();
     G().escalaDoMes();

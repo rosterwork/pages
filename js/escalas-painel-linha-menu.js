@@ -81,7 +81,7 @@
    do Mudar de guarnição.
    A parte da extrajornada, de quem está de extra no dia e para quem
    mexe nela (o administrador da companhia, no mês lançado): Mudar o
-   horário da extrajornada, Pôr outro no lugar dele, Mudar a
+   horário da extrajornada, Editar a extra do dia, Mudar a
    extrajornada de unidade e Remover da extrajornada neste dia, os
    mesmos da caixa da extra na célula (escalas-celula-extra.js); quem
    está só de extra não tem o Mudar de unidade neste dia.
@@ -406,8 +406,12 @@
      por cima da folga (o banco diz as horas na chave extra de cada linha dela), o Cancelar a folga confirma antes, com o
      texto da página Folgas: cancelada, ele fica de serviço e de extra no mesmo horário */
   function cancelarFolga(cfg) {
-    var f = cfg.folga, R = RosterWork;
-    function cancelar() { ed().mudar(function () { ed().cancelarFolga(f.lancamento_id); }); }
+    confirmarCancelarFolga(cfg.folga, function () { ed().mudar(function () { ed().cancelarFolga(cfg.folga.lancamento_id); }); });
+  }
+  /* o cancelar() da folga f, com a confirmação quando vale (também o Cancelar da lista do serviço,
+     escalas-celula-servico-caixa.js) */
+  function confirmarCancelarFolga(f, cancelar) {
+    var R = RosterWork;
     var linhas = ((ed().dados() || {}).folgas || []).filter(function (x) { return !!f.lancamento_id && x.lancamento_id === f.lancamento_id; });
     var faixas = [];
     (linhas.length ? linhas : [f]).forEach(function (l) {
@@ -503,7 +507,7 @@
   var NA_CAIXA = { 'horario-dia': true, 'mudar-dia': true, 'mudar-unidade': true, 'oficial-area': true, 'remover-dia': true,
     'folga-dia': true, 'remover-guarnicao': true, 'mudar-guarnicao': true, 'mudar-saida': true, 'mudar-entrada': true,
     'horario-folga': true, 'mudar-mudanca': true, 'folga-mudanca': true, devolver: true, afastamento: true, viagem: true,
-    'afastamento-folga': true, 'extra-horario': true, 'extra-outro': true, 'extra-unidade': true, 'extra-remover': true };
+    'afastamento-folga': true, 'extra-horario': true, 'extra-editar': true, 'extra-unidade': true, 'extra-remover': true };
 
   /* um item da linha (o clique no menu, ou por código; opcoes: { trocaId } no Remover deste dia pedido pelo Cancelar a
      troca da célula; { botao } no item clicado) */
@@ -622,6 +626,6 @@
   }
 
   window.RosterWork.escalasPainelLinhaMenu = { na: na, fazer: fazer, abrir: abrir, menuDaCelula: menuDaCelula, naSubtela: naSubtela,
-    largarMudanca: largarMudanca, cancelarFolga: cancelarFolga, desfazerMudanca: desfazerMudanca,
+    largarMudanca: largarMudanca, cancelarFolga: cancelarFolga, confirmarCancelarFolga: confirmarCancelarFolga, desfazerMudanca: desfazerMudanca,
     cancelarSaida: cancelarSaida, mudarSaida: mudarSaida, dica: dicaDaAcao };
 })();

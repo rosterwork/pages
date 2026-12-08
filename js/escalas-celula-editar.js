@@ -14,8 +14,10 @@
    (afastamentos-celula.js › abrirNaEscala, no rascunho dos afastamentos,
    com o Abrir o painel do dia no fim), e a da
    extra, para o administrador da companhia, a caixa da extra
-   (escalas-celula-extra.js). O pelotão abre Adicionar neste dia,
-   Adicionar à guarnição (a letra do dia), Adicionar afastamento,
+   (escalas-celula-extra.js). O pelotão abre Editar o serviço do dia,
+   Editar a guarnição (a letra do dia), Editar os estagiários, Editar a
+   extra do dia (cada um, sem ninguém na lista dele, diz Adicionar),
+   Trazer de outra unidade, Adicionar afastamento,
    Adicionar autorização de viagem, Registrar troca de serviço e Abrir o
    painel do dia; o
    sobreaviso, a caixa dele (escalas-celula-sobreaviso-caixa.js); o nome
@@ -189,7 +191,8 @@
     return [].map.call(menu.querySelectorAll('[data-acao]'), function (b) {
       if (b.classList.contains('oculto') || b.closest('.oculto')) return '';
       var seta = b.querySelector('.escala-edicao-opcoes-seta');
-      return b.getAttribute('data-acao') + (seta && seta.classList.contains('oculto') ? '-' : '') + ':' + b.textContent;
+      var textos = [].map.call(b.querySelectorAll('span'), function (s) { return s.classList.contains('oculto') ? '' : s.textContent; });
+      return b.getAttribute('data-acao') + (seta && seta.classList.contains('oculto') ? '-' : '') + ':' + textos.join('/');
     }).join('|');
   }
 
@@ -202,7 +205,7 @@
     return false;
   }
 
-  /* o mês da Extrajornada (o Adicionar extra neste dia do pelotão e o Editar a extrajornada do nome de quem está de extra),
+  /* o mês da Extrajornada (o Editar a extra do dia do pelotão e o Editar a extrajornada do nome de quem está de extra),
      pedido já no clique, junto com o dia: a caixa espera por ele só na 1ª vez no mês (depois, o que se sabe dele fica,
      mesmo com o Salvar); se a leitura falha, o menu vem sem os itens */
   function extraPronta(a) {
@@ -246,12 +249,16 @@
     /* o dia que não tem o sobreaviso que foi clicado (a leitura mudou): o painel do dia */
     if (!menu && a.tipo === 'sobreaviso') { fecharTudo('guardar'); abrirPainel(null); return; }
     if (!menu) return;
-    var chave = chaveDo(menu);
-    if (chave !== a.chave) {
-      a.chave = chave;
-      a.menu = menu;
-      a.caixa.conteudo(menu);
-    }
+    var chave = chaveDo(menu), novo = chave !== a.chave;
+    if (novo) { a.chave = chave; a.menu = menu; }
+    acertarAlto();
+    if (novo) a.caixa.conteudo(menu);
+  }
+
+  /* o alto do menu aberto (escalas-celula-alto.js), pela linha de agora */
+  function acertarAlto() {
+    var a = aberto;
+    if (a && a.caixa && a.menu) RW.escalasCelulaAlto.por(a, dia);
   }
 
   /* o que o menu precisa saber da pessoa no dia, pelo tipo da linha clicada (a mesma montagem das linhas do painel) */
@@ -360,7 +367,7 @@
     var d = diaDe(cel), a = aberto;
     if (a && a.tipo === 'pelotao' && mesmo(a, d.unidadeId, d.iso) && a.caixa && a.caixa.aberta()) return;
     fecharTudo();
-    /* o mês da Extrajornada (o Adicionar extra neste dia) começa a ser lido junto com o dia */
+    /* o mês da Extrajornada (o Editar a extra do dia) começa a ser lido junto com o dia */
     if (RW.escalasCelulaExtra) RW.escalasCelulaExtra.adiantar(d);
     irPara(d, function () {
       abrirCaixa({ tipo: 'pelotao', unidadeId: d.unidadeId, iso: d.iso }, pecaDoPelotao(cel), L().noDia(d.unidadeNome, diaMes(d.iso)));
@@ -465,6 +472,16 @@
     return corpo ? corpo.querySelector('.escala-mes-celula[data-unidade-id="' + a.unidadeId + '"][data-iso="' + a.iso + '"]') : null;
   }
 
+  /* a peça da caixa do sobreaviso: o nome clicado; com a lista do dia aberta (escalas-celula-sobreaviso-caixa.js), sem ele
+     (tirado nela), a linha do que falta, outro nome do sobreaviso ou o pelotão. A caixa do dia, na linha do que falta ou no
+     pelotão */
+  function pecaDoSobreaviso(a, cel) {
+    var nome = a.cpf ? cel.querySelector('.linha-escalado--sobreaviso[data-cpf="' + a.cpf + '"]') : null;
+    if (nome || (a.cpf && a.acao !== 'sobreaviso')) return nome;
+    var falta = a.cpf || a.falta ? cel.querySelector('.linha-escalado--sobreaviso-falta') : null;
+    return falta || (a.cpf && cel.querySelector('.linha-escalado--sobreaviso')) || pecaDoPelotao(cel);
+  }
+
   /* a peça de agora (a grade refaz a célula a cada mudança): a caixa segue a linha nova; o militar que acabou de entrar
      ganha a caixa quando a linha dele aparece */
   function acharPeca() {
@@ -475,14 +492,14 @@
     var peca = a.tipo === 'oficial' ? RW.escalasCelulaOficial.peca(a)
       : a.fixa ? (a.fixa.isConnected ? a.fixa : null)
       : !cel ? null : a.tipo === 'pelotao' ? pecaDoPelotao(cel)
-      : a.tipo === 'sobreaviso' ? (a.cpf ? cel.querySelector('.linha-escalado--sobreaviso[data-cpf="' + a.cpf + '"]')
-        : (a.falta && cel.querySelector('.linha-escalado--sobreaviso-falta')) || pecaDoPelotao(cel))
+      : a.tipo === 'sobreaviso' ? pecaDoSobreaviso(a, cel)
       : linhaDe(cel, a.cpf, a.linha, a.lancamento);
     /* o nome e a linha do que falta levam o pelotão junto (sem a linha do que falta, a caixa fica no pelotão) */
     var junto = cel && !a.fixa && peca !== pecaDoPelotao(cel) && (a.tipo === 'nome' || a.tipo === 'sobreaviso') ? [pecaDoPelotao(cel)] : [];
     if (!a.caixa) return;
     if (!peca) { fecharTudo(); return; }
     a.caixa.trocarPeca(peca, junto);
+    acertarAlto();
   }
 
   function acharDeNovo() {
@@ -513,7 +530,7 @@
     var d = diaDe(cel);
     if (!mesmo(a, d.unidadeId, d.iso)) return;
     acharDeNovo();
-    /* quem está entrando pelo Adicionar neste dia: a linha dele volta com o horário do rascunho */
+    /* quem está entrando pela lista do serviço: a linha dele volta com o horário do rascunho */
     if (A() && A().reporNova) A().reporNova(contexto());
   }
 
@@ -567,6 +584,8 @@
       RW.escalasPainel.confirmarDescarte(function () { largar(); seguir(); });
     },
     largar: largar,
+    /* a leitura dos motivos chegou (escalas-celula-dica.js): o alto do menu aberto */
+    acertarAlto: acertarAlto,
     /* com o painel aberto, ele vai para o dia clicado (a caixa da extra, escalas-celula-extra.js, também) */
     painelNoDia: painelNoDia,
     /* o Oficial de Área do título (escalas-celula-oficial.js): a caixa, a peça nova com a grade refeita e o hoje − 7; a

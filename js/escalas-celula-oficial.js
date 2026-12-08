@@ -6,25 +6,16 @@
    escalas-celula-editar.js: a mesma prévia e o mesmo Salvar do rodapé
    largo). Cada linha do título (um Oficial, com o horário quando não
    é o dia todo, ou a linha vermelha de um pedaço sem ninguém) abre a
-   sua caixa. Quem tem um horário só no dia: Mudar o horário do
-   serviço (o da célula). Com o Oficial pontual: Pôr outro no lugar
-   dele (o campo dos subtenentes e oficiais da companhia, livres ou de
-   serviço num pelotão; escolhido o nome, quem sai responde, quando
-   vale, se as horas saem do banco) e Remover deste dia; com o que
-   veio de um pelotão: Pôr outro no lugar dele e o Devolver; sem
-   Oficial: Adicionar o Oficial de Área (na linha vermelha, naquele
-   horário); pelo ciclo ou por troca, só o Abrir o painel do dia da
-   companhia, que fica em todos. Quem está de folga entra nas horas
-   livres (no lugar de quem tem horário, só nele), com o banco em
-   Contabilizar; quem está de serviço num pelotão vem pelo
-   remanejamento, só neste dia (o motivo já dito), e responde antes se
-   sai de lá (o próximo mais antigo vira o Chefe de Socorro) ou fica
-   nas duas unidades (Na unidade de origem, as frases do painel); com o
-   horário já sabido (a linha vermelha ou o de quem sai), só essa parte
-   do serviço dele vem, sem a pergunta, e ele sai do pelotão nela. O
-   sistema faz dele o Oficial (o mais antigo de serviço na companhia,
-   de Sub.Ten. para cima, em cada hora). Feita a mudança, o título já
-   mostra quem entrou ou saiu, até a prévia chegar (tituloNaHora). O
+   sua caixa: com Oficial, Editar o Oficial de Área (a lista de quem
+   está no dia, com o campo de adicionar, o horário e a lixeira de cada
+   um, escalas-celula-oficial-caixa.js); quem tem um horário só no dia,
+   Mudar o horário do serviço (o da célula); o pontual, Remover deste
+   dia; o que veio de um pelotão, o Devolver; sem Oficial, Adicionar o
+   Oficial de Área (a mesma lista; na linha vermelha, quem entra fica
+   naquele horário); e, em todos, o Abrir o painel do dia da companhia.
+   O sistema faz Oficial o mais antigo de serviço na companhia, de
+   Sub.Ten. para cima, em cada hora. Feita a mudança, o título já mostra
+   quem entrou ou saiu, até a prévia chegar (porTitulo). O
    menu do dia de quem é Sub.Ten. ou mais antigo, num pelotão, tem o
    Pôr como Oficial de Área, com a mesma pergunta e o mesmo
    remanejamento (podeSer, perguntarComo na caixa 2 da célula e do
@@ -110,10 +101,16 @@
 
   /* ---------- a caixa 1 ---------- */
 
-  /* quem é o Oficial no dia da companhia (o rascunho): o do título, quando está na função; null sem ninguém */
-  function oficialDoDia(cpfTitulo) {
+  /* quem está na função de Oficial no dia da companhia (o rascunho) */
+  function naFuncao() {
     var p = api().papeis(api().dados()), cpfs = [];
     Object.keys(p).forEach(function (k) { if (OFICIAL.test(p[k].funcao)) cpfs = cpfs.concat(Object.keys(p[k].por)); });
+    return cpfs;
+  }
+
+  /* o Oficial da linha clicada: o do título, quando está na função; null sem ninguém */
+  function oficialDoDia(cpfTitulo) {
+    var cpfs = naFuncao();
     return !cpfs.length ? null : cpfs.indexOf(cpfTitulo) >= 0 ? cpfTitulo : cpfs[0];
   }
 
@@ -144,8 +141,8 @@
     a.lacuna = p && p.dataset.inicio ? { inicio: p.dataset.inicio, fim: p.dataset.fim } : null;
     a.cpf = a.lacuna ? null : oficialDoDia(a.titulo);
     var t = tipoDo(a.cpf, c.dia.unidadeId), k = t && t.tipo, H = RW.escalasPainelHorarioDia;
-    var mostra = { 'horario-dia': !!a.cpf && !!H && H.pode(a.cpf), outro: k === 'pontual' || k === 'pelotao', 'remover-dia': k === 'pontual',
-      devolver: k === 'pelotao', adicionar: !a.cpf };
+    var mostra = { editar: !!a.cpf, 'horario-dia': !!a.cpf && !!H && H.pode(a.cpf), 'remover-dia': k === 'pontual', devolver: k === 'pelotao',
+      adicionar: !a.cpf };
     Object.keys(mostra).forEach(function (x) { el.querySelector('[data-acao="' + x + '"]').classList.toggle('oculto', !mostra[x]); });
     el.querySelector('.dropdown-divisor').classList.toggle('oculto', !Object.keys(mostra).some(function (x) { return mostra[x]; }));
     el.querySelector('.escala-celula-oficial-devolver').textContent = k === 'pelotao' ? L().devolverA(t.de) : '';
@@ -172,12 +169,7 @@
     A().encerrar(c);
     if (acao === 'painel') { c.fecharTudo('guardar'); c.abrirPainel(null); }
     else if (acao === 'devolver') devolver(a.cpf, c);
-    else if (acao === 'adicionar') campo(botao, c, 'oficial-adicionar', null);
-    else if (acao === 'outro') {
-      var t = tipoDo(a.cpf, c.dia.unidadeId);
-      if (!t || t.tipo === 'outro') { c.fecharTudo('guardar'); c.abrirPainel(a.cpf); return; }
-      campo(botao, c, 'oficial-outro', t);
-    }
+    else RW.escalasCelulaOficialCaixa.abrir(botao, c);
   }
 
   /* o Devolver: ele volta ao pelotão dele (lá, o sistema decide a função; o mais antigo é o Chefe de Socorro) */
@@ -186,80 +178,7 @@
     api().mudar(function () { api().devolverRemanejado(cpf); });
   }
 
-  /* ---------- a caixa 2: quem entra ---------- */
-
-  /* o campo dos subtenentes e oficiais da companhia, livres ou de serviço num pelotão (o do Adicionar neste dia, com a
-     lista do Oficial); sai = o Oficial de agora, no Pôr outro */
-  function campo(botao, c, acao, sai) {
-    var el = RW.tpl('tpl-escala-celula-oficial-campo');
-    if (!el) return;
-    A().nesteDia(botao, c, { el: el, acao: acao, aoEscolher: function (item) { escolheu(item, c, el, sai); } });
-  }
-
-  /* escolhido o nome: ele entra e, no Pôr outro, o de antes sai, ao vivo (um passo do desfazer). Quem vem de um pelotão
-     responde antes se sai de lá ou fica nas duas (até a resposta, nada muda e o Salvar fica desligado); quem sai com as
-     horas no banco responde se elas saem dele (até a resposta, o Salvar fica desligado). A caixa fechada com pergunta sem
-     resposta desfaz tudo; tudo respondido, ou sem nada a perguntar, a caixa fecha e o título já mostra quem entrou */
-  function escolheu(item, c, el, sai) {
-    var a = c.a, s = item.m.servico_em, cia = c.dia.unidadeId;
-    a.escolhido = item;
-    a.remocao = sai && sai.r ? sai.r : null;
-    a.fica = false;
-    a.faixa = faixaDe(a, sai);
-    /* vindo de um pelotão com um horário já sabido, só essa parte do serviço dele vai (ele sai de lá nesse horário, sem a
-       pergunta) */
-    a.parte = s ? parteDe(item, a.faixa) : null;
-    a.origemFalta = !!s && !a.parte;
-    A().vivo(a);
-    aplicar(a, cia, sai);
-    var r = a.remocao, banco = !!r && r.tipo === 'pontual';
-    function fim() {
-      if (a.origemFalta || (banco && !a.escolha)) return;
-      c.fecharTudo();
-      naHora(c, item, sai, s, a.fica);
-    }
-    var origem = el.querySelector('.escala-celula-oficial-origem');
-    origem.classList.toggle('oculto', !s || !!a.parte);
-    if (s && !a.parte) {
-      perguntarOrigem(origem, nomeDe(item), s.unidade || '', c.dia.unidadeNome, function (fica) {
-        a.fica = fica;
-        a.origemFalta = false;
-        aplicar(a, cia, sai);
-        fim();
-      });
-    }
-    var caixa = el.querySelector('.escala-celula-oficial-banco');
-    if (banco && caixa.classList.contains('oculto')) {
-      A().pergunta(caixa, { texto: r.texto, sim: r.sim, nao: r.nao, naoPrimeiro: false, escolha: a.escolha }, function (v) {
-        a.escolha = v;
-        aplicar(a, cia, sai);
-        fim();
-      });
-    }
-    if ((!s || a.parte) && !banco) fim();
-  }
-
-  /* a parte do serviço dele que vai para a companhia: o horário já sabido (a linha vermelha escolhida ou o de quem sai)
-     dentro do serviço dele pela guarnição ou por troca, num horário só; null, o dia inteiro (sem horário sabido, ou o
-     horário é o serviço todo) */
-  function parteDe(item, faixa) {
-    if (!faixa) return null;
-    var H = RW.horario, js = ((item.m && item.m.ocupado) || []).filter(function (o) { return o.tipo === 'servico' || o.tipo === 'troca'; });
-    var serv = H.uniao(js.map(H.faixa));
-    if (serv.length !== 1) return null;
-    var dentro = H.cruza(H.faixa({ hi: faixa.inicio, hf: faixa.fim }), serv[0]);
-    if (!dentro || (dentro[0] === serv[0][0] && dentro[1] === serv[0][1])) return null;
-    return H.periodo(dentro);
-  }
-
-  /* o horário em que quem entra fica: o da linha vermelha escolhida, ou o de quem sai, quando ele não é o dia todo */
-  function faixaDe(a, sai) {
-    if (a.lacuna) return a.lacuna;
-    var E = RW.escalasCelula, H = RW.horario;
-    if (!sai || !E) return null;
-    var l = E.linhasDoOficial(E.oficialLido(a.iso)).filter(function (x) { return x.pessoa && x.pessoa.cpf === sai.cpf; })[0];
-    return l && l.hora ? { inicio: H.hhmm(l.de), fim: H.hhmm(l.ate) } : null;
-  }
+  /* ---------- a pergunta de quem vem de um pelotão ---------- */
 
   /* Na unidade de origem (as frases do painel): ele sai do pelotão neste dia (lá, o próximo mais antigo vira o Chefe de
      Socorro) ou fica nas duas unidades; nenhuma marcada. aoResponder(fica) */
@@ -268,41 +187,14 @@
       naoPrimeiro: false, escolha: null }, function (v) { aoResponder(v === 'nao'); });
   }
 
-  /* o rascunho do Dia volta à foto e recebe a saída do Oficial de antes (o Devolver; o pontual, com a resposta ou sem
-     pergunta) e a entrada do escolhido; pela metade, o Salvar fica desligado (sem a resposta da origem, nada entra) */
-  function aplicar(a, cia, sai) {
-    var r = a.remocao, faltaBanco = !!r && r.tipo === 'pontual' && !a.escolha;
-    if (a.origemFalta) { api().aoVivo(function () {}, true); return; }
-    api().aoVivo(function () {
-      if (sai && sai.tipo === 'pelotao') api().devolverRemanejado(sai.cpf);
-      else if (r && !faltaBanco) r.aplicar(a.escolha);
-      entrar(a.escolhido, cia, a.fica, a.faixa, a.parte);
-    }, faltaBanco);
-  }
-
-  /* quem entra: de folga, como pontual, nas horas livres (com faixa, só dentro dela, quando ele cabe), com o banco em
-     Contabilizar; de serviço num pelotão, o remanejamento para a companhia, só neste dia (fica = continua também no
-     pelotão; o dia dele vai inteiro, ou só a parte, e o sistema faz Oficial o mais antigo de cada hora) */
-  function entrar(item, cia, fica, faixa, parte) {
-    var s = item.m.servico_em;
-    if (s) { api().remanejar([remanejamento(item.cpf, s.unidade_id, cia, fica, parte)]); return; }
-    var e = A().entrada(item), H = RW.horario;
-    if (faixa) {
-      var f = H.faixa({ hi: faixa.inicio, hf: faixa.fim });
-      var dentro = e.periodos.map(function (p) { return H.cruza(H.faixa(p), f); }).filter(Boolean).map(H.periodo);
-      if (dentro.length) e.periodos = dentro;
-    }
-    api().aplicarColocacao(e);
-  }
-
   /* ---------- o título na hora ---------- */
 
   /* o título do dia como vai ficar, até a leitura chegar (escalas-dia-na-grade.js › porOficial): nas linhas da última
      leitura (escalas-celula.js › linhasDoOficial), a que passa no teste fica com quem entra (nulo: o pedaço fica sem
      ninguém); o mesmo Oficial em horários seguidos vira uma linha só */
   function tituloNaHora(iso, troca, entra) {
-    var E = RW.escalasCelula, G = RW.escalasDiaNaGrade, H = RW.horario;
-    if (!E || !G || !G.porOficial || E.oficialLido(iso) === undefined) return;
+    var E = RW.escalasCelula, H = RW.horario;
+    if (!E || E.oficialLido(iso) === undefined) return;
     var todos = [];
     E.linhasDoOficial(E.oficialLido(iso)).forEach(function (l) {
       var p = troca(l) ? entra : l.pessoa, ultimo = todos[todos.length - 1];
@@ -310,20 +202,14 @@
       if (ultimo && ultimo.cpf === p.cpf && ultimo.fim === H.hhmm(l.de)) { ultimo.fim = H.hhmm(l.ate); return; }
       todos.push({ cpf: p.cpf, grad: p.grad || '', nome: p.nome || '', inicio: H.hhmm(l.de), fim: H.hhmm(l.ate) });
     });
-    G.porOficial(iso, todos.length ? Object.assign({}, todos[0], { todos: todos }) : null);
+    porTitulo(iso, todos);
   }
 
-  /* o Pôr outro e o Adicionar na hora: quem entra no título (no lugar de quem saiu, na linha vermelha escolhida ou, sem
-     ninguém, no dia todo); vindo de um pelotão, a espera na célula de lá e, saindo de lá, o nome riscado */
-  function naHora(c, item, sai, s, fica) {
-    var iso = c.dia.iso, lacuna = c.a.lacuna, G = RW.escalasDiaNaGrade;
-    tituloNaHora(iso, function (l) {
-      if (sai) return !!l.pessoa && l.pessoa.cpf === sai.cpf;
-      return !l.pessoa && (!lacuna || RW.horario.hhmm(l.de) === lacuna.inicio);
-    }, { cpf: item.cpf, grad: item.grad, nome: item.nome });
-    if (!s || !G) return;
-    G.refazendo(s.unidade_id, iso);
-    if (!fica && !c.a.parte) G.riscar(s.unidade_id, iso, item.cpf);
+  /* o título do dia com estes Oficiais ([{ cpf, grad, nome, inicio, fim }]; nenhum: sem Oficial), até a leitura chegar */
+  function porTitulo(iso, todos) {
+    var E = RW.escalasCelula, G = RW.escalasDiaNaGrade;
+    if (!E || !G || E.oficialLido(iso) === undefined) return;
+    G.porOficial(iso, todos.length ? Object.assign({}, todos[0], { todos: todos }) : null);
   }
 
   /* o serviço do dia dele de um pelotão para a companhia (inteiro, ficando também no pelotão, ou só a parte), com o motivo
@@ -345,6 +231,7 @@
     }).catch(function () { graus = null; });
   }
   function podeSerOficial(grad) { return !!graus && graus[grad] != null && graus['Sub.Ten.'] != null && graus[grad] <= graus['Sub.Ten.']; }
+  function maisAntigo(grad, queOutro) { return !!graus && graus[grad] != null && graus[queOutro] != null && graus[grad] < graus[queOutro]; }
 
   /* ele vira o Oficial do dia (ou de um pedaço dele)? as linhas do título do dia na grade: uma sem Oficial, ou uma com um de
      posto mais moderno que o dele (o sistema põe o mais antigo de cada hora; com um mais antigo o dia todo, ele iria para a
@@ -443,5 +330,8 @@
     C().acharDeNovo();
   }
 
-  RW.escalasCelulaOficial = { clique: clique, menu: menu, peca: peca, decorar: decorar, podeSer: podeSer, perguntarComo: perguntarComo };
+  RW.escalasCelulaOficial = { clique: clique, menu: menu, peca: peca, decorar: decorar, podeSer: podeSer, perguntarComo: perguntarComo,
+    /* o que a lista do Oficial usa (escalas-celula-oficial-caixa.js) */
+    naCaixa: { naFuncao: naFuncao, tipoDo: tipoDo, perguntarOrigem: perguntarOrigem, remanejamento: remanejamento,
+      podeSerOficial: podeSerOficial, maisAntigo: maisAntigo, porTitulo: porTitulo } };
 })();

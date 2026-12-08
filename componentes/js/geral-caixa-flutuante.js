@@ -50,6 +50,8 @@
    painel do dia (o painel só abre por ele). A caixa 2 solta: solta(el)
    devolve a caixa 2 com o conteúdo, para a página pôr ao lado do menu
    dela (o menu da linha do painel do dia), e trocarConteudo(caixa, el).
+   quandoParada(el, fn): fn roda com a caixa de el já parada no lugar (o
+   campo dela que abre a lista sozinho).
    API: RosterWork.caixaFlutuante.abrir(opcoes) -> caixa
         opcoes = { peca, junto (o que é marcado com ela), topo (o bloco: o topo da caixa, em px, abaixo do topo dele;
                    sem ele, o primeiro item no meio da peça), titulo (o da folha), conteudo, esperar (sem o conteúdo no
@@ -522,5 +524,17 @@
     return c2;
   }
 
-  RW.caixaFlutuante = { abrir: abrir, aviso: aviso, aberta: function () { return !!atual; }, solta: solta, trocarConteudo: porConteudo };
+  /* o menu do campo é fixo na tela: aberto enquanto a caixa 2 ainda entra (a animação mexe no transform dela), ele ficaria
+     fora do lugar até ela parar; e aberto dentro do clique do item, o próprio clique o fecharia (geral-dropdown.js). fn roda
+     no quadro seguinte, ou no primeiro em que ela já parou (no máximo uns 30 quadros) */
+  function quandoParada(el, fn) {
+    var caixa = el.closest('.caixa-flutuante'), quadros = 0;
+    requestAnimationFrame(function ver() {
+      if (!caixa || !caixa.isConnected || getComputedStyle(caixa).transform === 'none' || ++quadros > 30) { fn(); return; }
+      requestAnimationFrame(ver);
+    });
+  }
+
+  RW.caixaFlutuante = { abrir: abrir, aviso: aviso, aberta: function () { return !!atual; }, solta: solta, trocarConteudo: porConteudo,
+    quandoParada: quandoParada };
 })();

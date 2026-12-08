@@ -51,6 +51,8 @@
       return document.querySelector('#p3-esq .extrajornada-outro[data-cpf="' + cpf + '"][data-dia="' + k + '"] > .extrajornada-outro-linha');
     },
     junto: function () { return []; },
+    reserva: function () { return document.querySelector('#p3-esq .extrajornada-esq-aberto'); },
+    muda: true,   // quem fica sem cota ou a completa troca de grupo
     painel: function (uid, k) { RW.extrajornadaDia.abrir(uid, k); }
   });
 
@@ -82,7 +84,11 @@
          balão do passo a passo, não); clicar de novo no nome e o Esc também */
       document.addEventListener('click', function (ev) {
         if (!foco || !naPagina()) return;
-        if (ev.target.closest('.extrajornada-esq-item, .extrajornada-esq-aberto, .extrajornada-foco, .caixa-flutuante, .modal-veu, .guia-balao')) return;
+        /* pelo caminho do clique: a lixeira da lista do dia já saiu da página aqui */
+        var dele = ev.composedPath().some(function (e) {
+          return e.matches && e.matches('.extrajornada-esq-item, .extrajornada-esq-aberto, .extrajornada-foco, .caixa-flutuante, .modal-veu, .guia-balao');
+        });
+        if (dele) return;
         sairDoFoco();
       });
     }

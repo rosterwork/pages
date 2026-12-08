@@ -68,7 +68,7 @@
   }
 
   /* o rascunho do sobreaviso mudou (escalas-celula-sobreaviso.js › rascunho; chave: a companhia ou o pelotão, com o dia;
-     militares: a lista de agora, null: volta o gravado): o telefone muda nas linhas daquele sobreaviso */
+     militares: a lista de agora; sem ela, a grade é lida de novo): o telefone muda nas linhas daquele sobreaviso */
   function rascunho(chave, iso, militares) {
     var g = grade();
     if (!g) return;

@@ -74,10 +74,11 @@
      { cpf, nome, pontual, servico (o horário do serviço, para o texto), est: { periodo (o escolhido), livres (onde ele
      pode ficar; no pontual, também as horas livres, lidas), banco: 'sim' | 'nao', motivo (o Motivo da folga, pelo
      ciclo) }, opcoes() (as horas dos campos),
-     dentro(), calcular(), aplicar(c), lerLivres(aoLer) }.
+     dentro(), calcular(), resposta(c), aplicar(c), lerLivres(aoLer) }.
      calcular() devolve { ok, mudou, f, saem (as horas que viram folga), texto (a nota da sub-tela), pergunta (o banco de
-     horas aparece), sim e nao (os textos das duas respostas), folga ({ periodos, horas } ou null) }; aplicar(c) põe a
-     resposta no rascunho ao vivo (o horário fora de onde ele pode ficar trava o Salvar).
+     horas aparece), sim e nao (os textos das duas respostas), folga ({ periodos, horas } ou null) }; resposta(c) devolve a
+     mudança { fn (muda o rascunho; null: nada muda), travado } e aplicar(c) a põe no rascunho ao vivo (o horário fora de
+     onde ele pode ficar trava o Salvar).
      Pelo ciclo, o banco começa no Não descontar (ou na escolha da folga dele já no rascunho). No pontual (bancoPontual):
      'novo' (ainda não gravado) começa na escolha do Adicionar, e mudar só a resposta já muda o rascunho; 'corrigir'
      (gravado e contabilizado) começa no Corrigir (ou no Manter já no rascunho); null, sem pergunta.
@@ -133,16 +134,15 @@
       return { ok: ok, mudou: mudou, f: f, saem: saem, texto: texto, pergunta: pergunta, sim: sim, nao: nao, folga: folga };
     }
 
-    function aplicar(c) {
+    function resposta(c) {
       c = c || calcular();
-      if (!c.ok) { api.aoVivo(null, true); return; }
-      if (!c.mudou) { api.aoVivo(null, false); return; }
-      if (c.pergunta && !est.banco) { api.aoVivo(null, true); return; }
+      if (!c.ok || (c.mudou && c.pergunta && !est.banco)) return { fn: null, travado: true };
+      if (!c.mudou) return { fn: null, travado: false };
       var contabilizar = est.banco === 'sim', novo = { hi: est.periodo.hi, hf: est.periodo.hf }, f = c.f, saem = c.saem;
       /* o gravado e contabilizado: o Manter deixa o banco de horas como estava; sem a pergunta, ele acompanha as horas */
       var manter = bancoPontual === 'corrigir' && c.pergunta && est.banco === 'nao';
       if (bancoPontual === 'corrigir') contabilizar = true;
-      api.aoVivo(pontual
+      return { travado: false, fn: pontual
         ? function () {
           api.aplicarColocacao({ cpf: cpf, periodos: [novo], sistema: true, pontual: { contabilizar: contabilizar, manter: manter } });
           api.cortarAjustes(cpf, H.menos([H.faixa(s.periodo)], [f]));
@@ -151,7 +151,11 @@
           var r = api.rascunho();
           r.folgas = r.folgas.filter(function (x) { return x.cpf !== cpf; });
           if (saem.length) api.darFolga(cpf, contabilizar, saem.map(H.periodo), est.motivo);
-        }, false);
+        } };
+    }
+    function aplicar(c) {
+      var r = resposta(c);
+      api.aoVivo(r.fn, r.travado);
     }
 
     /* no pontual, as horas livres dele no dia (a leitura do Adicionar militar) somam onde o horário pode ficar */
@@ -168,7 +172,7 @@
 
     return { cpf: cpf, nome: nome, origem: s.origem, pontual: pontual, servico: pontual ? s.periodo : H.periodo(base[0]), est: est,
       opcoes: function () { return H.opcoesHoras(est.livres.map(H.periodo)); },
-      dentro: dentro, calcular: calcular, aplicar: aplicar, lerLivres: lerLivres };
+      dentro: dentro, calcular: calcular, resposta: resposta, aplicar: aplicar, lerLivres: lerLivres };
   }
 
   /* ---------- a sub-tela ---------- */

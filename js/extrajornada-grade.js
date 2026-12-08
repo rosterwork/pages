@@ -13,7 +13,9 @@
    e ficou sem horário sai de vez. O rascunho e o Salvar aceitam passar da
    cota: quem passou aparece em passaram, em vermelho até acertar, e a
    distribuição não encerra assim (extrajornada-acoes.js). Cada mudança é
-   um passo do Desfazer e do Refazer (o Preencher pela sugestão, um só).
+   um passo do Desfazer e do Refazer (o Preencher pela sugestão, um só, e
+   o que muda na caixa do horário ou da lista do dia, um só quando ela
+   fecha).
    Cada mudança leva o "antes" (a extra salva quando a pessoa mexeu): com
    o mês lido de novo, o rascunho fica por cima, e a mudança da extra que
    outra pessoa ou o sistema mudou no meio sai (reaplicar).
@@ -31,13 +33,14 @@
   var d = null;
   var modo = 'distribuicao';   // 'distribuicao' (passo 3) ou 'ajustes' (passo 4 e a aba da Escala)
   var aoMudar = null;      // quem abriu redesenha: aoMudar(dia que mudou)
+  var aoPassar = null;     // quem abriu acerta o Desfazer: a caixa do horário fechou, e o que mudou nela virou um passo
   var mud = {};            // rascunho: 'cpf|data' -> { cpf, data, unidade, blocos, origem, porque, inicio } (blocos [] = sai ao salvar)
   var escala = null;       // a escala do mês, a mesma da Escala: { comp, cobertura, erro, militares }
   var picos = {};          // a régua das barras de cada unidade no mês (antes e depois)
   var passos = [];         // o Desfazer: o rascunho de antes de cada passo { mud, marca } ('sugestao' no Preencher)
   var refeitos = [];       // o Refazer: os passos desfeitos, o último por cima
   var LIMITE_PASSOS = 100; // os passos guardados (os mais velhos saem)
-  var juntando = false;    // mudanças que viram um passo só do Desfazer (o Pôr outro no lugar dele)
+  var caixa = null;        // a caixa do horário ou da lista do dia, aberta: { mud (o rascunho de antes dela), aberta() }
 
   function msg() { return RW.mensagens.extrajornada.org; }
   function u() { return RW.extrajornadaUtil; }
@@ -331,6 +334,7 @@
     var dado = inicio !== undefined;
     if (!dado) inicio = bs.length === 2 ? desde(m, k) : null;
     if (inicio && !(dado ? comecoCabe(bs, inicio) : inicioCabe(m, k, bs))) inicio = null;
+    var naDoHorario = naCaixa();
     var c = chave(m.cpf, k), era = JSON.stringify(mud[c] || null), foto = copia(mud);
     var novo = { cpf: m.cpf, data: k, unidade: +unidade, blocos: bs, origem: 'admin', porque: null, inicio: inicio || null,
       antes: c in mud ? mud[c].antes : retrato(antes) };
@@ -338,26 +342,9 @@
         && (antes.inicio || null) === novo.inicio) delete mud[c];
     else if (!antes && !bs.length) delete mud[c];
     else mud[c] = novo;
-    /* o passo do Desfazer (o clique que não muda nada não conta) */
-    if (juntando) return;
-    if (JSON.stringify(mud[c] || null) !== era) guardarPasso(null, foto);
-    if (aoMudar) aoMudar(k);
-  }
-
-  /* Pôr outro no lugar dele (a caixa da célula): o novo fica com os horários e o começo do outro no dia, e o outro sai;
-     um passo só do Desfazer */
-  function porNoLugar(de, para, k, unidade) {
-    var v = vagaDe(de.cpf, k);
-    if (!v || soLeitura() || antigo(k)) return;
-    var foto = copia(mud), bs = blocos(v), inicio = v.inicio || undefined;
-    juntando = true;
-    try {
-      mudar(de, k, [], unidade);
-      mudar(para, k, bs, unidade, inicio);
-    } finally {
-      juntando = false;
-    }
-    if (JSON.stringify(foto) !== JSON.stringify(mud)) guardarPasso(null, foto);
+    /* o passo do Desfazer (o clique que não muda nada não conta; na caixa do horário e na lista do dia, o passo é um só,
+       quando elas fecham) */
+    if (!naDoHorario && JSON.stringify(mud[c] || null) !== era) guardarPasso(null, foto);
     if (aoMudar) aoMudar(k);
   }
 
@@ -373,7 +360,7 @@
   /* as mudanças destas extras ({ cpf, data }) saem do rascunho e dos passos do Desfazer e do Refazer */
   function tirar(lista) {
     var chaves = lista.map(function (x) { return chave(x.cpf, x.data); });
-    [{ mud: mud }].concat(passos, refeitos).forEach(function (p) { chaves.forEach(function (c) { delete p.mud[c]; }); });
+    [{ mud: mud }].concat(passos, refeitos, caixa || []).forEach(function (p) { chaves.forEach(function (c) { delete p.mud[c]; }); });
   }
   /* o mês lido de novo com o rascunho na tela: cada mudança fica por cima do mês novo. A que o mês novo já tem igual
      sai; a da extra que mudou depois que a pessoa mexeu (outra pessoa ou o sistema) sai também e volta na lista */
@@ -407,19 +394,30 @@
     return { dias: dias, marca: p.marca };
   }
 
-  /* a caixa do horário desistida (o X e o Esc): o rascunho volta a como estava com n passos, e o que ela fez não fica nem
-     no Refazer */
-  function voltarAoPasso(n) {
-    if (n == null || passos.length <= n) return;
-    /* os dias de cada passo que sai, também o do que mudou e voltou sozinho (o Desfazer do rodapé se acerta) */
-    var fotos = passos.slice(n).map(function (p) { return p.mud; }).concat([mud]), dias = [];
-    for (var i = 1; i < fotos.length; i++) {
-      diasEntre(fotos[i - 1], fotos[i]).forEach(function (k) { if (dias.indexOf(k) < 0) dias.push(k); });
+  /* a caixa do horário ou da lista do dia abriu: o que mudar até ela terminar fica fora do Desfazer (aberta(): se ela ainda está na tela) */
+  function comecarCaixa(aberta) {
+    terminarCaixa(false);
+    caixa = { mud: copia(mud), aberta: aberta };
+  }
+  /* ela terminou: o que mudou fica, como um passo só; desistir (o X, o Esc e o Voltar da folha), o rascunho volta a como
+     estava antes dela */
+  function terminarCaixa(desistir) {
+    var antes = caixa;
+    caixa = null;
+    var dias = antes ? diasEntre(antes.mud, mud) : [];
+    if (!dias.length) return;
+    if (desistir) {
+      mud = antes.mud;
+      if (aoMudar) dias.forEach(function (k) { aoMudar(k); });
+      return;
     }
-    mud = fotos[0];
-    passos.length = n;
-    refeitos = [];
-    if (aoMudar) dias.forEach(function (k) { aoMudar(k); });
+    guardarPasso(null, antes.mud);
+    if (aoPassar) aoPassar();
+  }
+  /* a caixa do horário está aberta? (a que saiu da tela termina, guardando) */
+  function naCaixa() {
+    if (caixa && !caixa.aberta()) terminarCaixa(false);
+    return caixa !== null;
   }
 
   /* a extra do militar que começa no fim do expediente deixa falta que, começando na bolinha, ela cobriria: { cor
@@ -451,26 +449,35 @@
   /* o que o calendário, a lista, o painel do dia e quem abriu leem e mudam */
   RW.extrajornadaGrade = {
     INI: INI, SEM_CURTA: SEM_CURTA,
-    /* quem abre entrega o mês, o modo ('distribuicao' ou 'ajustes') e o que fazer quando o rascunho muda */
-    iniciar: function (dados, modoNovo, quandoMudar) { d = dados; modo = modoNovo || 'distribuicao'; aoMudar = quandoMudar || null; lerErros(); },
+    /* quem abre entrega o mês, o modo ('distribuicao' ou 'ajustes'), o que fazer quando o rascunho muda e quando a caixa
+       do horário vira um passo do Desfazer */
+    iniciar: function (dados, modoNovo, quandoMudar, quandoPassar) {
+      d = dados; modo = modoNovo || 'distribuicao'; aoMudar = quandoMudar || null; aoPassar = quandoPassar || null; lerErros();
+    },
     dados: function () { return d; },
     modo: function () { return modo; },
     rascunho: function () { return mud; },
-    /* o rascunho vazio e sem passos (o Cancelar, o Salvar, o mês lido de novo) */
-    limpar: function () { mud = {}; passos = []; refeitos = []; },
+    /* o rascunho vazio e sem passos (o Cancelar, o Salvar, o mês lido de novo; a caixa do horário ainda na tela recomeça) */
+    limpar: function () {
+      mud = {}; passos = []; refeitos = [];
+      caixa = caixa && caixa.aberta() ? { mud: {}, aberta: caixa.aberta } : null;
+    },
     /* o mês lido de novo: o rascunho por cima (as mudanças da extra que mudou saem e voltam na lista); e o Salvar
        recusado porque a extra mudou: as mudanças dela saem */
     reaplicar: reaplicar, tirar: tirar, retrato: retrato,
-    /* o Desfazer e o Refazer: quem chama redesenha os dias que mudaram (a marca 'sugestao' é o Preencher inteiro) */
+    /* o Desfazer e o Refazer (a caixa do horário termina antes, guardando): quem chama redesenha os dias que mudaram (a
+       marca 'sugestao' é o Preencher inteiro) */
     guardarPasso: guardarPasso,
-    desfazer: function () { return trocarPasso(passos, refeitos); },
-    refazer: function () { return trocarPasso(refeitos, passos); },
+    desfazer: function () { terminarCaixa(false); return trocarPasso(passos, refeitos); },
+    refazer: function () { terminarCaixa(false); return trocarPasso(refeitos, passos); },
     podeDesfazer: function () { return passos.length > 0; },
     podeRefazer: function () { return refeitos.length > 0; },
     limparRefazer: function () { refeitos = []; },
-    /* quantos passos há, e a volta a eles (a caixa do horário desistida) */
+    /* quantos passos há */
     passos: function () { return passos.length; },
-    voltarAoPasso: voltarAoPasso,
+    /* a caixa do horário: o que muda nela é um passo só, e quem desiste volta ao rascunho de antes dela */
+    comecarCaixa: comecarCaixa, terminarCaixa: terminarCaixa, naCaixa: naCaixa,
+    caixaMudou: function () { return !!caixa && diasEntre(caixa.mud, mud).length > 0; },
     chave: chave, base: base, alteracoes: alteracoes, passaram: passaram, passouNoRascunho: passouNoRascunho, aMenosVermelho: aMenosVermelho, fraseDasCotas: fraseDasCotas, lancada: lancada, encerrada: encerrada, mesmosBlocos: mesmosBlocos,
     vagas: vagas, vagaDe: vagaDe, efetivas: efetivas, alocDe: alocDe, sai: sai, doBloco: doBloco, usadas: usadas, voluntarios: voluntarios, blocos: blocos, naoSalvos: naoSalvos,
     conduz: conduz, impedimento: impedimento, viagemDe: viagemDe,
@@ -486,7 +493,7 @@
     /* quem está de serviço no dia, na escala (sem as extras já lançadas, que aparecem nas vagas) */
     deServico: function (uid, k) { return ((escala.militares[uid] || {})[k] || []).filter(function (p) { return p.origem !== 'extra'; }); },
     pelotoes: pelotoes, diasDoMes: diasDoMes, ultimoDia: ultimoDia, dataDe: dataDe, dataLonga: dataLonga, nomeDoMes: nomeDoMes, somaDia: somaDia,
-    mudar: mudar, porNoLugar: porNoLugar, diasComFalta: diasComFalta, desde: desde, inicioCabe: inicioCabe, faltaDoInicio: faltaDoInicio,
+    mudar: mudar, diasComFalta: diasComFalta, desde: desde, inicioCabe: inicioCabe, faltaDoInicio: faltaDoInicio,
     horasServico: horasServico, foraDoServico: foraDoServico
   };
 })();

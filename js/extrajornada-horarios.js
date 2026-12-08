@@ -190,6 +190,11 @@
       var f = faixaDe(v);
       return f ? { ini: H().curta(relogio(f.ini)), fim: H().curta(relogio(f.fim)) } : null;
     },
+    /* o horário da extra em horas do relógio: { hi: '20:00', hf: '08:00' }, ou null */
+    faixa: function (v) {
+      var f = faixaDe(v);
+      return f ? { hi: relogio(f.ini), hf: relogio(f.fim) } : null;
+    },
     textoServico: textoServico
   };
 })();

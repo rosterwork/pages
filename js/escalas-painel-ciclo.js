@@ -328,21 +328,29 @@
     avisar();
   }
 
-  /* o Remover da guarnição de quem está no dia (m): a pergunta Último serviço na caixa 2 (opcoes.dentro: a da célula da
-     grade e a do menu da linha do painel, escalas-celula-editar-acoes.js), sem nada marcado, com três dias (a chave servicos_vizinhos da leitura do dia): o serviço anterior
-     (ele não trabalha mais a partir deste dia: a saída neste dia), este dia e o próximo (a saída no dia seguinte a ele).
-     Sem o anterior (ele entrou na guarnição neste dia) ou sem o próximo, a opção dele não aparece. A resposta põe a
-     saída no rascunho das guarnições e mostra embaixo o que acontece com as trocas, folgas e extras dele; o X e o Esc
-     da caixa voltam ao que era (fecharPergunta('desistir')). Ela fica aberta até a próxima ação */
-  function perguntarSaida(m, opcoes) {
-    opcoes = opcoes || {};
-    fecharPergunta('guardar');
+  /* a pergunta Último serviço de quem sai da guarnição (o Remover da guarnição e a lista da guarnição da caixa 2,
+     escalas-celula-guarnicao-caixa.js), no dia aberto: sem nada marcado, com três dias (vizinhos, o dele na chave
+     servicos_vizinhos da leitura do dia): o serviço anterior (ele não trabalha mais a partir deste dia: a saída neste dia),
+     este dia e o próximo (a saída no dia seguinte a ele). Sem o anterior (ele entrou na guarnição neste dia) ou sem o
+     próximo, a opção dele não aparece. Cada resposta chama aoResponder(mudanca) e mostra embaixo o que acontece com as
+     trocas, folgas e extras dele; vale(): a pergunta ainda está aberta; atual: a saída dele que já está no rascunho, com o
+     dia dela marcado. Devolve a pergunta */
+  function ultimoServico(cpf, vizinhos, aoResponder, vale, atual) {
     var el = RosterWork.tpl('tpl-escala-remover-guarnicao');
-    if (!el || !opcoes.dentro) return;
-    var api = ed(), uid = api.unidadeId(), iso = api.iso(), cpf = m.cpf, antes = marcado(uid, iso, cpf);
-    var vizinhos = ((api.dados() || {}).servicos_vizinhos || {})[cpf] || {};
-    var p = { el: el, pedido: 0, unidadeId: uid, iso: iso, cpf: cpf, antes: antes }, ver = null;
+    if (!el) return null;
+    var uid = ed().unidadeId(), iso = ed().iso(), pedido = 0, ver = null;
     var marcador = el.querySelector('.escala-remover-guarnicao-efeito'), nome = 'escala-remover-guarnicao-' + (++conta);
+    vizinhos = vizinhos || {};
+    function efeitoDe(mudanca) {
+      var meu = ++pedido;
+      ver.esconder();
+      analisar(uid, cpf, mudanca.data, RosterWork.mensagens.saida.escalaTirar).then(function (aviso) {
+        if (!vale() || meu !== pedido) return;
+        if (aviso.erro) { RosterWork.avisar({ tipo: 'erro', mensagem: aviso.erro }); return; }
+        ver.mostrar(aviso);
+        mudanca.itens = aviso.itens || [];
+      });
+    }
     [vizinhos.antes, iso, vizinhos.depois].filter(Boolean).forEach(function (dia) {
       var op = RosterWork.tpl('tpl-escala-mudar-saida-opcao');
       if (!op) return;
@@ -350,23 +358,34 @@
       r.name = nome;
       r.value = dia;
       op.querySelector('.escala-mudar-saida-data').textContent = diaMes(dia);
+      var data = dia < iso ? iso : diaSeguinte(dia);
+      r.checked = !!atual && atual.data === data;
       r.addEventListener('change', function () {
         if (!r.checked) return;
-        var data = dia < iso ? iso : diaSeguinte(dia), meu = ++p.pedido;
-        ver.esconder();
-        responder(p, { cpf: cpf, acao: 'tirar', tipo: 'sair', data: data, itens: [] });
-        analisar(uid, cpf, data, RosterWork.mensagens.saida.escalaTirar).then(function (aviso) {
-          if (pergunta !== p || meu !== p.pedido) return;
-          if (aviso.erro) { RosterWork.avisar({ tipo: 'erro', mensagem: aviso.erro }); return; }
-          ver.mostrar(aviso);
-          var atual = marcado(uid, iso, cpf);
-          if (atual && atual.acao === 'tirar' && atual.data === data) atual.itens = aviso.itens || [];
-        });
+        var mudanca = { cpf: cpf, acao: 'tirar', tipo: 'sair', data: data, itens: [] };
+        aoResponder(mudanca);
+        efeitoDe(mudanca);
       });
       el.insertBefore(op, marcador);
     });
     ver = efeito(marcador);
-    opcoes.dentro.appendChild(el);
+    if (atual) efeitoDe(atual);
+    return el;
+  }
+
+  /* o Remover da guarnição de quem está no dia (m): a pergunta Último serviço na caixa 2 (opcoes.dentro: a da célula da
+     grade e a do menu da linha do painel, escalas-celula-editar-acoes.js). A resposta põe a saída no rascunho das
+     guarnições; o X e o Esc da caixa voltam ao que era (fecharPergunta('desistir')). Ela fica aberta até a próxima ação */
+  function perguntarSaida(m, opcoes) {
+    opcoes = opcoes || {};
+    fecharPergunta('guardar');
+    if (!opcoes.dentro) return;
+    var api = ed(), uid = api.unidadeId(), iso = api.iso(), cpf = m.cpf;
+    var p = { pedido: 0, unidadeId: uid, iso: iso, cpf: cpf, antes: marcado(uid, iso, cpf) };
+    p.el = ultimoServico(cpf, ((api.dados() || {}).servicos_vizinhos || {})[cpf],
+      function (mudanca) { responder(p, mudanca); }, function () { return pergunta === p; });
+    if (!p.el) return;
+    opcoes.dentro.appendChild(p.el);
     pergunta = p;
   }
 
@@ -438,7 +457,7 @@
     analisar: analisar, analisarSair: analisarSair, analisarMudar: analisarMudar, efeito: efeito,
     entrar: entrar, marcarSair: marcarSair,
     /* a aba Funções (o menu da linha): o Remover da guarnição, o Mudar a saída e o Cancelar a saída */
-    podeSair: podeSair, perguntarSaida: perguntarSaida, cancelarSaida: cancelarSaida, fecharPergunta: fecharPergunta,
+    podeSair: podeSair, perguntarSaida: perguntarSaida, ultimoServico: ultimoServico, cancelarSaida: cancelarSaida, fecharPergunta: fecharPergunta,
     saidaMarcada: saidaMarcada, perguntarMudarSaida: perguntarMudarSaida,
     /* a pergunta do Mudar de guarnição (escalas-painel-mudar-guarnicao.js) */
     abrirPergunta: abrirPergunta, perguntaAberta: perguntaAberta, responder: responder, voltarDa: voltarDa,

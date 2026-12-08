@@ -138,6 +138,7 @@
   function voltar(desfazer) {
     if (!d || RW.extrajornadaOtimizador.calculando()) return;
     var ativo = RW.extrajornadaCelula ? RW.extrajornadaCelula.ativo() : null;
+    if (RW.extrajornadaCelula) RW.extrajornadaCelula.fechar();
     var r = desfazer ? G().desfazer() : G().refazer();
     if (!r) return;
     if (r.marca === 'sugestao') trocarSugestao();
@@ -212,8 +213,7 @@
     [['#p3-salvar-dist', lancada], ['#p3-salvar-ajuste', !lancada]].forEach(function (t) { var s = q(t[0]); if (s) s.classList.toggle('oculto', t[1]); });
     q('#p3-salvar').disabled = !n;
     q('#p3-cancelar').disabled = !Object.keys(G().rascunho()).length;
-    q('#p3-desfazer').disabled = !G().podeDesfazer();
-    q('#p3-refazer').disabled = !G().podeRefazer();
+    pintarPassos();
     var aberto = q('#p3-aberto');
     aberto.classList.toggle('oculto', !travado);
     aberto.querySelector('.nota-texto').textContent = travado ? msg().pedidoAberto(u().br(d.mes.fecha)) : '';
@@ -288,6 +288,13 @@
     RW.extrajornadaFiltros.aplicar();
   }
 
+  /* o Desfazer e o Refazer do rodapé, ligados enquanto há o que desfazer ou refazer */
+  function pintarPassos() {
+    if (!naPagina()) return;
+    q('#p3-desfazer').disabled = !G().podeDesfazer();
+    q('#p3-refazer').disabled = !G().podeRefazer();
+  }
+
   /* o rascunho mudou no calendário, na lista ou no painel do dia */
   function aoMudar(k) {
     if (G().escalaPronta()) {
@@ -319,7 +326,7 @@
      nova chega sem ela, com o rascunho zerado e os botões a ligar */
   function mostrar(dados, conteudo, recarregar, modoNovo) {
     d = dados; el = conteudo; aoSalvar = recarregar;
-    G().iniciar(dados, modoNovo || 'distribuicao', aoMudar);
+    G().iniciar(dados, modoNovo || 'distribuicao', aoMudar, pintarPassos);
     var botaoSugerir = q('#p3-sugerir');
     if (!botaoSugerir.dataset.ligado) {
       botaoSugerir.dataset.ligado = '1';

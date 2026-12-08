@@ -356,7 +356,7 @@
       deQuem: function (quem, texto) { return quem + ': ' + texto; },
       itemTroca: function (dia, com) { return 'Cobre o serviço ' + (com ? 'de ' + com + ' ' : '') + 'em ' + dia + '.'; },
       itemExtra: function (dia, unidade) { return 'Em ' + dia + (unidade ? ', n' + artigo(unidade) + ' ' + unidade : '') + '.'; },
-      itemContinuaFora: function (data) { return 'Continua fora da escala desde ' + data + '. A volta é pelo Adicionar militar do painel do dia, na Escala.'; },
+      itemContinuaFora: function (data) { return 'Continua fora da escala desde ' + data + '. A volta é pelo Editar a guarnição do dia, na Escala.'; },
       /* sai da guarnição: a saída da escala, antes das trocas e folgas que ela cancela */
       itemSaiDaEscala: function (data) { return 'Sai da escala em ' + data + '. As extras dele continuam, e a Escala avisa a volta 5 dias antes, para escolher a guarnição.'; },
       notaConfirmar: 'Se você continuar, a troca e a extra não são desfeitas: o serviço fica em amarelo na escala.',
@@ -841,6 +841,8 @@
         prefDia: { quer: 'Quer este dia', nao: 'Não quer este dia', sem: 'Sem preferência' },
         /* o campo do Adicionar militar na célula: a lista sem ninguém para pôr */
         ninguemParaPor: 'Ninguém mais pode neste dia',
+        /* o título da lista do Editar a extra do dia (extrajornada-lista-dia.js) */
+        noDia: 'De extrajornada',
         aindaPodem: function (q, s) {
           var partes = [];
           if (q) partes.push(q + (q === 1 ? ' que quer o dia' : ' que querem o dia'));
@@ -992,6 +994,26 @@
          cada Oficial (e de cada pedaço sem ninguém) quando não é o dia todo, como o do Oficial de Praia ("08h às 20h") */
       semOficial: 'Sem Oficial de Área',
       oficialHoras: function (inicio, fim) { return inicio + ' às ' + fim; },
+      /* o título da lista do Editar o Oficial de Área (escalas-celula-oficial-caixa.js) e, no alto do menu dele, embaixo do
+         nome (escalas-celula-alto.js) */
+      oficialNoDia: 'Oficial de Área',
+      /* as listas do menu do dia (escalas-celula-servico-caixa.js, -guarnicao-caixa.js e -estagiario-caixa.js): os títulos,
+         os grupos do serviço, o Dar folga e o Cancelar dela (o nome vai para quem ouve a tela) */
+      listasDoDia: {
+        servico: function (data) { return 'Serviço do dia ' + data; },
+        guarnicao: function (letra, data) { return 'Guarnição ' + (letra || 'do dia') + ', de ' + data + ' em diante'; },
+        estagiarios: 'Estagiários',
+        grupoGuarnicao: function (letra) { return letra ? 'Guarnição ' + letra : 'Guarnição'; },
+        grupoTroca: 'Por troca',
+        grupoDia: 'Só neste dia',
+        darFolga: 'Dar folga',
+        darFolgaDe: function (nome) { return 'Dar folga a ' + nome; },
+        deFolga: 'De folga',
+        mudarFolga: 'Mudar a folga',
+        cancelar: 'Cancelar',
+        cancelarFolga: 'Cancelar a folga',
+        cancelarFolgaDe: function (nome) { return 'Cancelar a folga de ' + nome; }
+      },
       /* Minha escala: o mês sem serviço (o botão leva à aba Mês) */
       minhaSemServico: function (mes) { return 'Você não tem serviço em ' + mes + '. A escala de todos fica na aba Mês.'; },
       /* Minha escala: a guarnição dele hoje, em cima do mês (afastado, a data da volta: "Volta na guarnição B em 03/12") */
@@ -1576,7 +1598,7 @@
         ninguem: 'Ninguém de serviço pela guarnição ou por troca neste dia',
         /* quem não muda por aqui e o caminho certo */
         naoExtra: 'Está de extra. Mude pela Extrajornada.',
-        naoPontual: 'É pontual. Tire pelo Remover deste dia e ponha no outro dia pelo Adicionar militar.',
+        naoPontual: 'É pontual. Tire pelo Remover deste dia e ponha no outro dia pelo Editar o serviço do dia.',
         naoRemanejado: 'Está remanejado neste dia. Devolva antes, pelo Remover deste dia.',
         naoMudou: function (de) { return 'Veio de ' + de + '. Para mudar de novo, use o lápis dele.'; },
         naoOutraUnidade: 'É de outra unidade neste dia.',
@@ -1702,6 +1724,8 @@
          lista do Militar (os grupos e o que vai à direita de cada nome) e o título da linha aberta */
       sobreaviso: {
         dica: 'Sobreaviso',
+        /* o título da caixa com quem está no dia */
+        noDia: 'De sobreaviso',
         /* a página Sobreaviso sem nenhuma unidade com sobreaviso na tela; o Imprimir dela: o título do alto da folha e o
            começo do nome do arquivo */
         paginaVazia: 'As unidades escolhidas não têm sobreaviso.',
@@ -1715,8 +1739,6 @@
           missao: 'Sobreaviso, mas em missão neste dia',
           viagem: 'Sobreaviso, mas em viagem neste dia'
         },
-        /* o título do menu do lápis, no padrão do menu da linha ("Editar o dia de ...") */
-        menuTitulo: function (nome) { return 'Editar o sobreaviso de ' + nome; },
         /* a dica do cadeado de quem o administrador pôs ou mudou (o sobreaviso não guarda quem foi) */
         fixado: 'Fixado pelo adm',
         /* os grupos da lista do Militar (podem: a companhia que não divide o sobreaviso entre antigos e modernos) */
@@ -1821,6 +1843,9 @@
         troca: function (com, parte, rw) {
           return 'Troca de serviço' + (com ? ' com ' + com : '') + (parte ? ', Parte nº ' + parte : '') + (rw ? ', RW nº ' + rw : '');
         },
+        /* no alto do menu do nome (escalas-celula-alto.js): a troca numa frase só, de quem entrou e de quem saiu */
+        trocaCom: function (com) { return com.length ? 'Troca com ' + juntarComE(com) : 'Troca de serviço'; },
+        saiuPorTroca: function (com) { return 'Saiu por troca' + (com.length ? ' com ' + juntarComE(com) : ''); },
         folga: function (motivo) { return 'Folga' + (motivo ? ', motivo: ' + motivo : ''); },
         pontual: 'Adicionado somente nesse dia',
         /* o estagiário (Ajustes › Estágios) */
@@ -2412,7 +2437,7 @@
       promocaoTipoInvalida: 'Essa mudança de tipo rebaixaria o militar, não é uma promoção.',
       postoAtualDesconhecido: 'Não foi possível identificar o posto atual deste militar.',
       falhaPromocao: 'Não foi possível promover. Tente de novo.',
-      confirmarReadmissao: 'Readmitir {pessoa} ao efetivo? Ele volta como ativo, fora da escala automática (você o põe numa guarnição pelo Adicionar militar do painel do dia, na Escala).',
+      confirmarReadmissao: 'Readmitir {pessoa} ao efetivo? Ele volta como ativo, fora da escala automática (você o põe numa guarnição pelo Editar a guarnição do dia, na Escala).',
       falhaReadmissao: 'Não foi possível readmitir. Tente de novo.',
       falhaAdministracao: 'Não foi possível salvar a administração. Tente de novo.',
       /* selo único do card na lista (a situação do militar e, para o administrador, a da conta) */
@@ -3357,6 +3382,13 @@
       camposCorrigir: 'Há campos a corrigir. Revise os destacados em vermelho.',
       /* o campo de digitar e escolher (geral-combo-militar.js), vazio: o mesmo texto em todas as telas */
       digiteOuSelecione: 'Digite ou selecione',
+      /* a lista de quem está no dia (geral-lista-dia.js): o campo do alto e as dicas do horário e da lixeira */
+      listaDia: {
+        adicionar: 'Adicionar militar',
+        horario: 'Mudar o horário',
+        horarioDe: function (nome) { return 'Mudar o horário de ' + nome; },
+        remover: function (nome) { return 'Remover ' + nome; }
+      },
       /* o selo dos dias do período em datas (início e fim) */
       dias: function (n) { return n === 1 ? '1 dia' : n + ' dias'; },
       erroConexao: 'Erro de conexão. Tente novamente.',

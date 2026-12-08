@@ -1,6 +1,6 @@
 /* ============================================================
    ESCALAS — o Adicionar estagiário do dia vazio da grade dos
-   estagiários (só admin) e as peças da caixa 2 dos Adicionar
+   estagiários (só admin) e a nota da autorização de viagem
    - abrir({ cpf, estagiario: true }): o dia vazio da grade dos
      estagiários (escalas-painel-editar.js › abrirMenuPedido) abre
      esta sub-tela do painel do dia, já com ele, no estágio dele.
@@ -16,11 +16,8 @@
      (escalas-painel-editar.js › aoVivo), e o horário em conflito
      deixa o Salvar desligado. Nada grava até o Salvar do rodapé
      largo (escalas-painel-salvar.js).
-   - lerGuarnicao e desenharGuarnicao: o Adicionar à guarnição da
-     caixa 2 (escalas-celula-editar-acoes.js › naGuarnicao), na grade
-     e no painel do dia.
-   - notaViagem: a nota vermelha da autorização de viagem nos
-     Adicionar da caixa 2.
+   - notaViagem: a nota vermelha da autorização de viagem (aqui e na
+     lista da guarnição, escalas-celula-guarnicao-caixa.js).
    Os outros Adicionar abrem na caixa 2 da grade e, no painel do dia,
    ao lado do menu (escalas-painel-ao-lado-caixa.js). As listas de
    quem entra ficam em escalas-painel-adicionar-listas.js.
@@ -47,25 +44,6 @@
      fica com o erro vermelho). A mesma em todos os Adicionar da Escala */
   function notaViagem(caixa, m) {
     if (caixa) nota(caixa, m && m.viagem ? msg().viagemNoDia(m.viagem.destinos) : '');
-  }
-
-  /* ---------- na guarnição do dia (a caixa 2 da grade e a do painel do dia usam a mesma peça) ---------- */
-
-  /* quem pode entrar na guarnição do dia (quem está fora da escala); null: a leitura falhou */
-  function lerGuarnicao(uid, iso, letra) {
-    return RosterWork.escalasDados.continuosListar(uid, iso).then(function (d) {
-      return d && d.ok ? listas().guarnicao(d.militares) : null;
-    });
-  }
-
-  /* m escolhido para a guarnição do dia (quem está fora da escala): entra nela a partir do dia, com a nota de quando, no
-     rascunho das guarnições, ao vivo. g = { uid, iso, letra, info (a nota), viagem (a nota da autorização de viagem) } */
-  function desenharGuarnicao(m, g) {
-    var api = ed(), C = RosterWork.escalasPainelCiclo;
-    notaViagem(g.viagem, m);
-    nota(g.info, m.serve_hoje ? '' : L().guarnicaoEntrar(g.letra, RosterWork.data.diaMesExtenso(g.iso)));
-    if (m.serve_hoje) { api.aoVivo(null, true); return; }
-    api.aoVivo(function () { C.entrar(g.uid, g.iso, m, g.letra); });
   }
 
   /* o Adicionar estagiário já com ele (o dia vazio da grade dos estagiários): opcoes.cpf = quem vem escolhido, no estágio
@@ -243,6 +221,5 @@
     api.abrir(montar);
   }
 
-  window.RosterWork.escalasPainelAdicionar = { abrir: abrir, lerGuarnicao: lerGuarnicao, desenharGuarnicao: desenharGuarnicao,
-    notaViagem: notaViagem };
+  window.RosterWork.escalasPainelAdicionar = { abrir: abrir, notaViagem: notaViagem };
 })();

@@ -1,8 +1,8 @@
 /* ============================================================
    ESCALAS — as perguntas do estagiário: o Estágio e o Posto, no
-   Adicionar estagiário (a caixa 2 do pelotão na célula,
-   escalas-celula-editar-acoes.js, e a sub-tela do painel do dia,
-   escalas-painel-adicionar.js) e no Mudar onde fica (a caixa 2 do
+   Adicionar estagiário do painel do dia (escalas-painel-adicionar.js),
+   e o Posto na lista dos estagiários do menu do dia
+   (escalas-celula-estagiario-caixa.js) e no Mudar onde fica (a caixa 2 do
    nome na célula e, no painel, o menu ao lado do menu da linha,
    aqui), com o mesmo código.
    - Estágio: uma bolinha por estágio da unidade no dia (o primeiro

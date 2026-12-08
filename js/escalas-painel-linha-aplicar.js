@@ -74,13 +74,11 @@
   }
 
   /* trocar: c = quem entra (da lista do banco, já de serviço no dia, com as funções como o painel mostra:
-     escalasPainelQuem.comoNaTela), no lugar da pessoa da linha (na vaga, a mais; no lugar aberto, ele deixa de ser
+     escalasPainelQuem.comoNaTela), no lugar da pessoa da linha (na vaga, sem tirar ninguém; o lugar aberto deixa de ser
      aberto). ficam = as chaves (escalasPainelQuem.chaveLugar) dos lugares do Onde ele já está em que ele continua: neles,
      ele fica fixado também nas horas desta função (as funções dele nas horas da vaga, desta unidade, fora a função especial, que vai junto com ele, e o que ele já tem fixado lá). Em todos, nada mais
      muda. Com algum desmarcado (ou sem a pergunta), ele deixa as outras funções do horário: o automático deixa de valer
-     ali (acumula = false) e o que ele tinha fixado nos desmarcados sai. Quem entra a mais e continua com o Chefe de
-     Socorro ou o Oficial de Área não fica sem acúmulo (seria só a mais: o plano do dia o tiraria da equipe e o dia todo
-     mudaria em volta): nesses trechos, o automático dos lugares desmarcados sai pelo "tirar" */
+     ali (acumula = false) e o que ele tinha fixado nos desmarcados sai */
   function trocar(cfg, c, periodos, ficam) {
     var api = ed(), H = api.horas, r = api.rascunho(), Q = RosterWork.escalasPainelQuem;
     api.aplicarColocacao({ cpf: c.cpf, posto: cfg.posto, funcao: cfg.funcao, periodos: periodos, sistema: false, pontual: null,
@@ -99,23 +97,17 @@
       fixarEm(c.cpf, posto, f.funcao, [{ hi: f.hi, hf: f.hf }], periodos);
     });
     if (outros && mantidos === outros) return;
-    var papel = c.funcoes.some(function (f) { return PAPEL.test(f.funcao); });
-    var comPapel = [];   // os trechos em que ele está a mais e continua com o papel
     r.ajustes.forEach(function (a) {
-      if (a.acao !== 'colocar' || a.cpf !== c.cpf || !api.noLocal(a, cfg.posto, cfg.funcao)) return;
-      if (papel && a.a_mais) { a.acumula = true; comPapel.push(H.faixa(a)); return; }
-      a.acumula = false;
+      if (a.acao === 'colocar' && a.cpf === c.cpf && api.noLocal(a, cfg.posto, cfg.funcao)) a.acumula = false;
     });
     /* o lugar fixado que não estava na pergunta (posto nesta edição, ainda não salvo) fica: ele sai só dos desmarcados */
     api.funcoesDoMilitar(c.cpf).forEach(function (e) {
-      if (mesmoLugar(e, cfg.posto, cfg.funcao) || fica(e.posto, e.funcao) || (!e.fixado && (!comPapel.length || PAPEL.test(e.funcao)))) return;
-      if (e.fixado && perguntados.indexOf(Q.chaveLugar(e.posto.tipo, e.posto.id, e.funcao)) < 0) return;
+      if (!e.fixado || mesmoLugar(e, cfg.posto, cfg.funcao) || fica(e.posto, e.funcao)) return;
+      if (perguntados.indexOf(Q.chaveLugar(e.posto.tipo, e.posto.id, e.funcao)) < 0) return;
       e.periodos.forEach(function (per) {
         periodos.forEach(function (w) {
           var x = H.cruza(H.faixa(w), H.faixa(per));
-          if (!x) return;
-          if (e.fixado) { api.deixarFuncao(c.cpf, e.posto, e.funcao, H.periodo(x)); return; }
-          comPapel.forEach(function (y) { var z = H.cruza(x, y); if (z) api.deixarFuncao(c.cpf, e.posto, e.funcao, H.periodo(z)); });
+          if (x) api.deixarFuncao(c.cpf, e.posto, e.funcao, H.periodo(x));
         });
       });
     });
@@ -220,10 +212,9 @@
      lugar sem mudança), levada (o lugar que ele deixa porque foi para outra viatura) }]; papel = ele tem o Chefe de
      Socorro ou o Oficial de Área (vai com ele); soltos = [{ posto, funcao }], os lugares de que o cadeado foi aberto.
      A desmarcada, ele deixa (o Remover desta função, também a fixada); a de horário mudado, o Mudar o horário nesta
-     função, e as horas que ele deixa ficam vazias; a adicionada, ele entra nas horas dela sem tirar ninguém (onde já há gente, a mais; só a mais, fora da
-     equipe do plano, quando não fica com mais nada no dia). Nas horas que ele deixa e nas da função nova, as outras
-     marcadas dele ficam fixadas: o automático não o tira delas (o Rancheiro que vem do Efetivo do ABTR, por exemplo,
-     fica com ele) */
+     função; a adicionada, ele entra nas horas dela, fixado, como no Adicionar mais um (aplicarColocacao, aberta). Nas horas
+     que ele deixa e nas da função nova, as outras marcadas dele ficam fixadas: o automático não o tira delas (o
+     Rancheiro que vem do Efetivo do ABTR, por exemplo, fica com ele) */
   function aplicarFuncoes(cpf, linhas, papel, soltos) {
     var api = ed(), H = api.horas, faixas = faixasDe, janelas = [];
     function cfgDe(l) { return { tipo: 'funcao', posto: l.posto, funcao: l.funcao, militar: l.m, periodos: l.original }; }
@@ -247,10 +238,7 @@
     linhas.forEach(function (l) {
       if (l.m || !l.marcada) return;
       voltar(cpf, l);
-      var antes = api.rascunho().ajustes.slice();
-      var outra = papel || linhas.some(function (x) { return x !== l && x.marcada; });
       api.aplicarColocacao({ cpf: cpf, posto: l.posto, funcao: l.funcao, periodos: l.periodos, sistema: false, pontual: null, aberta: true });
-      api.rascunho().ajustes.forEach(function (a) { if (antes.indexOf(a) < 0 && a.a_mais) a.acumula = outra; });
       janelas = janelas.concat(faixas(l.periodos));
     });
     linhas.forEach(function (l) {
@@ -283,16 +271,15 @@
     });
   }
 
-  /* o horário do militar na função mudou: o que saiu deixa de ser dele, e a mudança mexe só nele: no horário novo em que
-     a função já tem outra pessoa, ele fica a mais (o amarelo dos dois no mesmo horário), sem tirar ninguém; quem já
-     estava a mais continua a mais. O Condutor da viatura que deixa horas em que não fica com nenhuma outra função vai,
-     nelas, para o Efetivo dela, a mais (o Condutor fica com o "Sem ninguém" dessas horas) */
+  /* o horário do militar na função mudou: o que saiu deixa de ser dele, e ele fica fixado no horário novo (o sistema
+     arruma o resto em volta). O Condutor da viatura que deixa horas em que não fica com nenhuma outra função vai, nelas,
+     para o Efetivo dela */
   function mudarHorario(cfg, periodos) {
     var api = ed(), H = api.horas, r = api.rascunho(), m = cfg.militar;
     var abertura = r.ajustes.filter(function (a) { return a.acao === 'colocar' && a.cpf === m.cpf && api.noLocal(a, cfg.posto, cfg.funcao); })
       .map(function (a) {
         return { posto: cfg.posto, funcao: cfg.funcao, hi: a.hi, hf: a.hf, manual: true, subst: a.substitui || null, acumula: a.acumula !== false,
-          intacta: true, aMais: !!a.a_mais };
+          intacta: true };
       });
     if (!m.fixado) (m.periodos || []).forEach(function (per) {
       abertura.push({ posto: cfg.posto, funcao: cfg.funcao, hi: per.hi, hf: per.hf, manual: false, subst: m.cpf, acumula: true, intacta: true });
@@ -301,24 +288,11 @@
     var outras = abertura.filter(function (l) { return l.manual && !cruzaAlgum(l, m.periodos || []); });
     var daLinha = abertura.filter(function (l) { return outras.indexOf(l) < 0; });
     var subst = daLinha.length && daLinha[0].manual ? daLinha[0].subst : m.cpf;
-    var jaAMais = daLinha.some(function (l) { return l.aMais; });
-    /* quem está só a mais (sem acúmulo: não faz mais nada no dia) continua assim no horário novo */
-    var soAMais = daLinha.some(function (l) { return l.aMais && l.acumula === false; });
-    var linhas = [];
-    function linha(x, aMais) {
-      var pr = H.periodo(x);
-      linhas.push({ posto: cfg.posto, funcao: cfg.funcao, hi: pr.hi, hf: pr.hf, manual: true, subst: subst, acumula: !(aMais && soAMais),
-        intacta: false, aMais: aMais });
-    }
-    /* só as horas novas (as que não eram dele nesta função) ficam a mais onde já há outra pessoa */
-    var dele = (m.periodos || []).map(H.faixa);
-    periodos.forEach(function (p) {
-      var w = H.faixa(p), juntos = [];
-      H.menos([w], dele.length ? H.uniao(dele) : []).forEach(function (x) {
-        juntos = juntos.concat(api.trechosComOutros(cfg.posto, cfg.funcao, m.cpf, x));
-      });
-      H.menos([w], juntos).forEach(function (x) { linha(x, jaAMais); });
-      juntos.forEach(function (x) { linha(x, true); });
+    /* quem só faz esta função (sem acúmulo) continua assim no horário novo */
+    var acumula = !daLinha.some(function (l) { return l.acumula === false; });
+    var linhas = periodos.map(function (p) {
+      var pr = H.periodo(H.faixa(p));
+      return { posto: cfg.posto, funcao: cfg.funcao, hi: pr.hi, hf: pr.hf, manual: true, subst: subst, acumula: acumula, intacta: false };
     });
     var tirarDeAntes = r.ajustes.slice();
     api.aplicarMilitar(m.cpf, abertura, linhas.concat(outras));
@@ -326,7 +300,7 @@
   }
 
   /* as horas que o Condutor deixou (o "tirar" que a mudança acabou de pôr) sem nenhuma outra função: nelas, ele vai para
-     o Efetivo da mesma viatura, a mais (não tira ninguém); quem não pode no Efetivo dela neste dia, não vai */
+     o Efetivo da mesma viatura; quem não pode no Efetivo dela neste dia, não vai */
   function horasParaOEfetivo(cfg, m, antes) {
     var api = ed(), H = api.horas, r = api.rascunho();
     if (faixasNo('impedir', m.cpf, cfg.posto, 'Efetivo').length) return;
@@ -338,7 +312,7 @@
       H.menos([H.faixa(t)], outras.length ? H.uniao(outras) : []).forEach(function (x) {
         var pr = H.periodo(x);
         r.ajustes.push({ acao: 'colocar', cpf: m.cpf, nome_funcao: 'Efetivo', viatura_id: cfg.posto.id, instalacao_id: null,
-          substitui: null, hi: pr.hi, hf: pr.hf, acumula: true, a_mais: true });
+          substitui: null, hi: pr.hi, hf: pr.hf, acumula: true });
       });
     });
   }

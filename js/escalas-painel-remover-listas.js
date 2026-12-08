@@ -150,11 +150,7 @@
   }
 
   /* o pontual como está gravado (o banco diz se as horas dele foram contadas) */
-  function pontualSalvo(cpf) {
-    var api = ed();
-    if (!api.pontualSalvo(cpf)) return null;
-    return ((api.dados() || {}).pontuais || []).filter(function (x) { return x.cpf === cpf; })[0] || null;
-  }
+  function pontualSalvo(cpf) { return ed().pontualSalvo(cpf) ? ed().pontualGravado(cpf) : null; }
 
   /* o pontual que sai (a sub-tela e o Remover do dia): todo sai (com as horas que ele somou, se o admin quis), ou só os
      horários dados (manter: o contabilizado fica com as horas que tinha no banco; sem ele, o banco acompanha as que

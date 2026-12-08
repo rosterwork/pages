@@ -26,14 +26,12 @@
    { chave, unidadeId, iso, estado }. Os de fora dos dias dão só pode,
    andar e limparRefazer (o passo de outra parte zera o Refazer deles),
    e o passo deles é passou('afastamentos', null), passou('trocas',
-   null) ou passou('extra', null). O passo que muda mais de um dia da
-   mesma parte (a troca de dia do sobreaviso) diz os outros (junto, as
-   chaves): o Desfazer e o Refazer andam todos de uma vez.
+   null) ou passou('extra', null).
    API: RosterWork.escalasRascunhoDias.{ guardar(parte, item),
    tirar(parte, chave), porDia() ([{ unidadeId, iso, dia, ciclo,
    sobreaviso }], os itens com mudança), contar(), datas() (quantos
    dias diferentes), descartar(gravou), soltar(parte, chave, gravou),
-   passou(parte, chave, junto), andou(parte, chave, desfazer),
+   passou(parte, chave), andou(parte, chave, desfazer),
    largou(parte, chave, n), podeDesfazer(), podeRefazer(), desfazer(),
    refazer() }
    ============================================================ */
@@ -45,7 +43,7 @@
   var PARTES = ['dia', 'ciclo', 'sobreaviso'];
   var FORA = ['afastamentos', 'trocas', 'extra'];   // as partes de fora dos dias: só os passos delas entram aqui
   var guardados = { dia: {}, ciclo: {}, sobreaviso: {} };   // chave -> o item guardado
-  var ordem = [];      // os passos dados, do mais antigo ao último: { parte, chave, junto }
+  var ordem = [];      // os passos dados, do mais antigo ao último: { parte, chave }
   var refeitos = [];   // os passos desfeitos (o Refazer volta o último)
 
   function deFora(nome) { return FORA.indexOf(nome) >= 0; }
@@ -135,8 +133,8 @@
     return itens(nome).filter(function (i) { return i.chave === chave; })[0] || null;
   }
   /* um passo novo: o Refazer de todos os dias zera, e o dos de fora dos dias com o passo de outra parte */
-  function passou(nome, chave, junto) {
-    ordem.push({ parte: nome, chave: chave, junto: junto || [] });
+  function passou(nome, chave) {
+    ordem.push({ parte: nome, chave: chave });
     refeitos = [];
     PARTES.forEach(function (n) {
       var p = parte(n);
@@ -158,7 +156,7 @@
     if (i >= 0) de.splice(i, 1);
     (desfazer ? refeitos : ordem).push({ parte: nome, chave: chave });
   }
-  /* a parte largou os n últimos passos dela (a caixa da extra que desistiu): eles saem da ordem */
+  /* a parte largou os n últimos passos dela (o rascunho da extra que se esvaziou): eles saem da ordem */
   function largou(nome, chave, n) {
     for (var k = 0; k < n; k++) {
       var i = ultimoDa(ordem, nome, chave);
@@ -184,14 +182,9 @@
     de.length = i;
     var item = achar(x.parte, x.chave);
     if (!parte(x.parte).andar(item, desfazer)) return false;
-    var junto = x.junto || [];   // os outros dias do mesmo passo
-    junto.forEach(function (chave) {
-      var outro = achar(x.parte, chave);
-      if (outro) parte(x.parte).andar(outro, desfazer, true);
-    });
     /* o lápis aberto guarda a mudança dele antes (um passo novo, que zera o Refazer): a pilha é lida de novo */
     (desfazer ? refeitos : ordem).push(x);
-    if (!item.vivo || junto.length) avisar();   // o carregado avisa sozinho
+    if (!item.vivo) avisar();   // o carregado avisa sozinho
     return true;
   }
 

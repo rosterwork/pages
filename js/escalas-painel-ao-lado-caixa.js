@@ -18,14 +18,16 @@
      painel, já com ele (escalas-painel-linha-menu.js › naSubtela).
    A resposta vai ao rascunho do Dia ao vivo, sem refazer a lista (ela
    se refaz ao fechar com mudança).
-   Desde 05/12/2026, também os itens do pelotão (a caixa 2 da caixa do
-   pelotão da grade): os Adicionar e o Trazer de outra unidade do menu
-   Editar do painel e os Adicionar dos menus dos títulos da lista (o
-   da Extrajornada e o dos Estagiários), ao lado do menu.
+   Também os itens do pelotão (a caixa 2 da caixa do pelotão da grade):
+   as listas do dia e o Trazer de outra unidade do menu Editar do painel
+   e as listas dos menus dos títulos (o Sobreaviso, a Extrajornada e os
+   Estagiários), ao lado do menu; e o Mudar o horário do lápis do
+   Sobreaviso (a caixa 2 do nome do sobreaviso da grade).
    API: RosterWork.escalasPainelAoLadoCaixa
      fazer(cfg, acao, item): o item do menu da linha (o clique de novo
        no mesmo item fecha)
      fazerNoDia(acao, item): o item do Editar e dos títulos (o mesmo)
+     fazerNoSobreaviso(cpf, item): o Mudar o horário do lápis dele (o mesmo)
    ============================================================ */
 (function () {
   'use strict';
@@ -36,10 +38,11 @@
   function A() { return RW.escalasCelulaAcoes; }
   function AL() { return RW.escalasPainelAoLado; }
 
-  /* a caixa mudou um rascunho que não é o do Dia: o da extra, o dos afastamentos ou o das guarnições (o clique fora só
-     fecha) */
+  /* a caixa mudou um rascunho que não é o do Dia: o da extra, o do sobreaviso, o dos afastamentos ou o das guarnições (o
+     clique fora só fecha) */
   function mudou(a) {
     if (a.acao === 'extra') return !!RW.escalasCelulaExtra && RW.escalasCelulaExtra.mudou(a);
+    if (a.acao === 'sobreaviso') return RW.escalasPainelSobreaviso.naCaixa.mudou();
     if (a.acao === 'afastamento') return !!RW.afastamentosRascunho && RW.afastamentosRascunho.caixaMudou();
     return !!RW.escalasPainelCiclo && RW.escalasPainelCiclo.perguntaMudou();
   }
@@ -115,7 +118,7 @@
     A().fazer(acao, item, contexto({ tipo: 'nome', unidadeId: api.unidadeId(), iso: api.iso(), cpf: m.cpf, cfg: cfg }, cfg));
   }
 
-  /* o item do menu Editar do painel e dos menus dos títulos da lista (os Adicionar e o Trazer de outra unidade): a caixa
+  /* o item do menu Editar do painel e dos menus dos títulos da lista (as listas do dia e o Trazer de outra unidade): a caixa
      2 do pelotão da grade, ao lado do menu (escalas-celula-editar-acoes.js › fazerNoPelotao) */
   function fazerNoDia(acao, item) {
     var api = ed();
@@ -123,5 +126,12 @@
     A().fazerNoPelotao(acao, item, contexto({ tipo: 'pelotao', unidadeId: api.unidadeId(), iso: api.iso() }, null));
   }
 
-  RW.escalasPainelAoLadoCaixa = { fazer: fazer, fazerNoDia: fazerNoDia };
+  /* o Mudar o horário do lápis de quem está de sobreaviso (escalas-celula-sobreaviso-caixa.js) */
+  function fazerNoSobreaviso(cpf, item) {
+    var api = ed();
+    if (!comecar(item)) return;
+    RW.escalasCelulaSobreavisoCaixa.horario(item, contexto({ tipo: 'sobreaviso', unidadeId: api.unidadeId(), iso: api.iso(), cpf: cpf }, null));
+  }
+
+  RW.escalasPainelAoLadoCaixa = { fazer: fazer, fazerNoDia: fazerNoDia, fazerNoSobreaviso: fazerNoSobreaviso };
 })();

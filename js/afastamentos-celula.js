@@ -371,6 +371,7 @@
     var p = pecaDe(a);
     if (!p) { fechar(); return; }
     a.caixa.trocarPeca(p.peca, p.junto);
+    altoNaEscala(a);
     if (a.campos) a.campos.pintar();
   }
 
@@ -391,10 +392,16 @@
   }
   /* o pelotão: o bloco do calendário (com o nome dele) ou a célula */
   function pecaDoPelotao(cel) { return cel.closest('.escala-calendario-unidade') || cel; }
-  /* a linha do afastado (ou da autorização de viagem) do militar na célula */
+  /* a linha do afastado (ou da autorização de viagem) do militar na célula. A clicada foi a riscada na guarnição: ela; se
+     a mudança a tirou dali, a do Fora da escala, se o filtro a mostra */
   function linhaDaEscala(cel, a) {
     if (!a.cpf) return null;
-    return cel.querySelector('.linha-escalado[data-cpf="' + a.cpf + '"].' + (a.viagem ? 'linha-escalado--viagem' : 'linha-escalado--afastamento'));
+    var dele = '.linha-escalado[data-cpf="' + a.cpf + '"]';
+    if (a.naGuarnicao) {
+      return cel.querySelector(dele + '.linha-escalado--afastado-guarnicao')
+        || cel.querySelector(dele + '.linha-escalado--afastamento:not(.oculto)');
+    }
+    return cel.querySelector(dele + (a.viagem ? '.linha-escalado--viagem' : '.linha-escalado--afastamento'));
   }
 
   /* a Escala aberta: o rascunho dos afastamentos passa a ser o dela (uma vez por entrada na página; o que foi lido em outra
@@ -421,13 +428,14 @@
   function abrirNaEscala(cel, linha, aoPainel) {
     entrarNaEscala();
     var cpf = linha.getAttribute('data-cpf'), viagem = linha.classList.contains('linha-escalado--viagem');
+    var naGuarnicao = linha.classList.contains('linha-escalado--afastado-guarnicao');
     var b = aberto, iso = cel.getAttribute('data-iso'), unidadeId = cel.getAttribute('data-unidade-id');
     if (b && b.tipo === 'escala' && b.cpf === cpf && b.dia === iso && b.unidadeId === unidadeId && b.viagem === viagem
-      && b.caixa && b.caixa.aberta()) return;
+      && b.naGuarnicao === naGuarnicao && b.caixa && b.caixa.aberta()) return;
     fechar();
     var g = linha.querySelector('.linha-escalado-grad'), n = linha.querySelector('.linha-escalado-nome');
     var a = { tipo: 'escala', cpf: cpf, dia: iso, unidadeId: unidadeId, unidadeNome: cel.getAttribute('data-unidade-nome') || '',
-      chave: null, viagem: viagem, aoPainel: aoPainel, texto: linha.textContent || '',
+      chave: null, viagem: viagem, naGuarnicao: naGuarnicao, aoPainel: aoPainel, texto: linha.textContent || '',
       pessoa: { usuario_id: cpf, grau_abreviacao: g ? g.textContent.trim() : '', nome_de_guerra: n ? n.textContent.trim() : '' } };
     marcarNaEscala(a);
     a.campos = null;
@@ -477,8 +485,15 @@
     var doMilitar = menu.querySelector('[data-acao="painel"]'), doDiaItem = menu.querySelector('[data-acao="painel-dia"]');
     if (doMilitar) doMilitar.classList.add('oculto');
     if (doDiaItem) doDiaItem.classList.remove('oculto');
+    a.menu = menu;
+    altoNaEscala(a);
     a.caixa.conteudo(menu);
     ligarMenu(a, menu);
+  }
+
+  /* no alto do menu, na Escala, o nome e até quando ("Férias até 15/12"), pela linha de agora (escalas-celula-alto.js) */
+  function altoNaEscala(a) {
+    if (a.tipo === 'escala' && a.menu) RW.escalasCelulaAlto.naLinha(a.menu, a.caixa.peca());
   }
 
   /* o efetivo de uma unidade, por antiguidade (a ordem do buscar_efetivo), lido uma vez na visita; null: falhou */
