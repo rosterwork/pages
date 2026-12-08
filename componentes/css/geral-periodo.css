@@ -30,6 +30,14 @@
   user-select: none;
 }
 
+/* na barra da página o nome é grande: é ele que diz em que mês a pessoa está */
+.pagina-subcabecalho .geral-periodo-nome {
+  min-width: var(--periodo-nome-largura-barra);
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* "Hoje": o botão branco de sempre, um pouco afastado da seta */
 .geral-periodo-hoje {
   margin-left: 4px;
@@ -46,6 +54,7 @@
     padding: 0;
     white-space: nowrap;
     font-size: var(--fonte-padrao);
+    font-weight: 600;
   }
 
   html[data-celular] button.geral-periodo-nome {

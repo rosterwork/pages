@@ -144,9 +144,9 @@
     if (anterior && anterior.classList.contains('escala-posto-menu-traco')) anterior.remove();
   }
 
-  /* as partes da viatura no menu do nome (o molde #tpl-escala-posto-menu, já com os Adicionar mais um no Neste dia): só os
-     itens que valem para ela, com os cliques. posto = o da leitura ({ id, nome, no_lugar_de, funcoes }); naCaixaFora = a
-     caixa fechada da que está fora da escala */
+  /* as partes da viatura no menu do nome (o molde #tpl-escala-posto-menu): o Editar os militares e só os itens que valem
+     para ela, com os cliques. posto = o da leitura ({ id, nome, no_lugar_de, funcoes }); naCaixaFora = a caixa fechada da
+     que está fora da escala */
   function partes(molde, posto, naCaixaFora) {
     var id = posto.id, iso = ed().iso(), g = gravada(id) || {};
     var so = !naCaixaFora && (!!(naTela(id) || {}).so_neste_dia || !!soDia(id));
@@ -159,7 +159,7 @@
     [].forEach.call(molde.querySelectorAll('[data-acao]'), function (b) {
       if (valem.indexOf(b.getAttribute('data-acao')) < 0) b.remove();
     });
-    /* a que está fora da escala não tem o Neste dia (ninguém nela) */
+    /* a que está fora da escala não tem o Editar os militares (ninguém nela) */
     if (naCaixaFora) [].forEach.call(molde.querySelectorAll('[data-parte="dia"] .dropdown-item'), function (b) { b.remove(); });
     limpar(molde);
     function item(acao) { return molde.querySelector('[data-acao="' + acao + '"]'); }

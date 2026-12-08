@@ -153,10 +153,10 @@
       return msg().funcaoNaLista(f.posto, f.funcao, horas);
     });
   }
-  /* as do militar no dia, pelo painel (a prévia) */
-  function frasesDoDia(cpf) {
+  /* as do militar no dia, pelo painel (a prévia) ou pela leitura dada */
+  function frasesDoDia(cpf, dados) {
     var api = ed(), r = [];
-    api.funcoesDoMilitar(cpf).forEach(function (f) {
+    api.funcoesDoMilitar(cpf, dados).forEach(function (f) {
       var nome = RosterWork.escalasPainel.pecas.rotuloDaFuncao(f.posto, f.funcao, cpf);
       (f.periodos.length ? f.periodos : [{ hi: '08:00', hf: '08:00' }]).forEach(function (p) {
         r.push({ posto: f.posto.nome, funcao: nome, hi: p.hi, hf: p.hf });
@@ -178,7 +178,7 @@
   }
 
   function deServicoAqui(c) { return c.grupo !== 'folga' && c.grupo !== 'outro_pelotao'; }
-  function naTela(c) {
+  function naTela(c, dados) {
     var api = ed();
     if (!api.dados()) {
       var doBanco = c.grupo === 'sem_funcao' ? null : frasesDoBanco(c.funcoes);
@@ -186,7 +186,7 @@
     }
     var mil = api.militarDoDia(c.cpf);
     if (!mil || !mil.janelas.length) return null;
-    var frases = frasesDoDia(c.cpf);
+    var frases = frasesDoDia(c.cpf, dados);
     return { mil: mil, frases: frases, info: frases.length ? frases.join('\n') : L().infoSemFuncao };
   }
 
@@ -196,9 +196,10 @@
      segue o painel. Quem o banco tem de serviço aqui e está de serviço nesta unidade no painel fica com as funções que o
      painel mostra nas horas da vaga; quem o banco tem aqui e o rascunho tirou do dia sai da lista. Quem o banco manda de
      folga ou de outro pelotão fica como veio (a hora livre ou a folga lançada nas horas da vaga, ou o serviço só lá).
-     Sem o dia no painel, a lista do banco. vaga = a do pedido ({ viatura_id, instalacao_id, periodos }) */
-  function comoNaTela(resp, vaga) {
-    var d = ed().dados();
+     Sem o dia no painel, a lista do banco. vaga = a do pedido ({ viatura_id, instalacao_id, periodos }); dados = a prévia
+     mais nova que a do painel (o Editar os militares aberto); sem ela, a do painel */
+  function comoNaTela(resp, vaga, dados) {
+    var d = dados || ed().dados();
     if (!d || !vaga) return resp || [];
     var aqui = {}, lista = [];
     (((d.picker || []).filter(function (u) { return u.editando; })[0] || {}).militares || []).forEach(function (m) {
@@ -206,7 +207,7 @@
     });
     (resp || []).forEach(function (c) {
       if (aqui[c.cpf] && deServicoAqui(c)) {
-        var fs = funcoesNaVaga(c.cpf, vaga);
+        var fs = funcoesNaVaga(c.cpf, vaga, dados);
         var noPosto = fs.some(function (f) { return f.viatura_id === vaga.viatura_id && f.instalacao_id === vaga.instalacao_id; });
         lista.push(Object.assign({}, c, { grupo: !fs.length ? 'sem_funcao' : noPosto ? 'posto' : 'outro_posto', funcoes: fs }));
         return;
@@ -218,9 +219,9 @@
   }
   /* as funções dele no dia, como o painel mostra, cortadas nas horas da vaga, no formato das que o banco manda:
      [{ funcao, viatura_id, instalacao_id, posto, hi, hf }] */
-  function funcoesNaVaga(cpf, vaga) {
+  function funcoesNaVaga(cpf, vaga, dados) {
     var api = ed(), H = api.horas, janelas = (vaga.periodos || []).map(H.faixa), r = [];
-    api.funcoesDoMilitar(cpf).forEach(function (f) {
+    api.funcoesDoMilitar(cpf, dados).forEach(function (f) {
       var po = f.posto;
       (f.periodos.length ? f.periodos : [{ hi: '08:00', hf: '08:00' }]).forEach(function (p) {
         janelas.forEach(function (w) {
@@ -305,21 +306,25 @@
      nas outras, vem por remanejamento), os de folga (fechado, aberto só sem ninguém de serviço) e quem não pode
      (fechado, com o motivo à vista). Só o nome: o resto vai em item.dica. item.situacao =
      'folga' | 'dia' | 'outra' (o cartão faz cada um de um jeito; o treino acha o exemplo por ele). opcoes.todas = de
-     qualquer unidade (o Estagiário do lugar aberto, escalas-painel-linha-estagiario.js: a lista já vem só com os dele) */
+     qualquer unidade (o Estagiário, escalas-painel-linha-estagiario.js: a lista já vem só com os dele); opcoes.separar = de
+     qualquer unidade, com quem está de serviço em outra num grupo próprio e, à direita do nome de quem é de fora, a unidade
+     (o Editar os militares); opcoes.dados = a do comoNaTela */
   function itensCobrir(resp, unidadeId, uid, unidadeNome, opcoes) {
-    var folga = [], servico = [], nao = [], aqui = String(unidadeId) === String(uid), todas = !!(opcoes && opcoes.todas);
+    var folga = [], servico = [], nao = [], outra = [], aqui = String(unidadeId) === String(uid), op = opcoes || {};
     (resp || []).forEach(function (c) {
-      if (!todas && unidadeDe(c, uid) !== String(unidadeId)) return;
-      var daqui = deServicoAqui(c), tela = daqui ? naTela(c) : null;
+      var deFora = unidadeDe(c, uid) !== String(unidadeId);
+      if (!op.todas && !op.separar && deFora) return;
+      var daqui = deServicoAqui(c), tela = daqui ? naTela(c, op.dados) : null;
       if (daqui && !tela) return;
       var item = { cpf: c.cpf, grad: c.grad, nome: c.nome, c: c };
       if (!c.pode) { item.inativo = true; item.info = motivoTexto(c); nao.push(item); return; }
+      if (op.separar && deFora) { item.info = nomeDaUnidadeDe(c); item.deFora = true; }
       if (c.grupo === 'folga') { item.situacao = 'folga'; item.dica = dicaFolgaDia(c); folga.push(item); return; }
       if (c.grupo === 'outro_pelotao') {
         /* quem não cobre a vaga lá entra como quem já está de serviço neste dia: fica onde está e acumula */
         item.situacao = c.acumula ? 'dia' : 'outra';
         item.dica = dicaOnde(frasesDoBanco(c.funcoes), c);
-        servico.push(item);
+        (op.separar ? outra : servico).push(item);
         return;
       }
       item.situacao = 'dia'; item.icone = tela.mil ? iconeDe(tela.mil.janelas) : null;
@@ -329,7 +334,9 @@
     var lista = [];
     function grupo(titulo, itens, aberto) { if (itens.length) lista = lista.concat([{ titulo: titulo, aberto: aberto }], regraPorUltimo(itens, true)); }
     grupo(aqui ? L().grupoNesteDia : L().grupoAqui(unidadeNome), servico, true);
-    grupo(L().grupoFolga, folga, !servico.length);
+    /* os de folga da unidade antes dos de fora */
+    grupo(L().grupoFolga, folga.filter(function (x) { return !x.deFora; }).concat(folga.filter(function (x) { return x.deFora; })), !servico.length);
+    grupo(L().grupoOutra, outra, false);
     grupo(L().grupoNaoPodem, nao, false);
     return lista;
   }
@@ -453,5 +460,5 @@
 
   window.RosterWork.escalasPainelQuem = { itensDaVaga: itensDaVaga, itensCobrir: itensCobrir, unidadesCobrir: unidadesCobrir,
     itemServico: itemServico, iconeDe: iconeDe, lugares: lugares, lugaresItens: lugaresItens, chaveLugar: chaveLugar, onde: onde,
-    marcar: marcar, nomeDe: nomeDe, comoNaTela: comoNaTela, acumulando: acumulando };
+    marcar: marcar, nomeDe: nomeDe, comoNaTela: comoNaTela, acumulando: acumulando, unidadeDe: unidadeDe };
 })();

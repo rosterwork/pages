@@ -38,7 +38,12 @@
 }
 
 .pagina-titulos h1 {
-  font-size: 18px;
+  font-size: var(--titulo-pagina-fonte);
+}
+
+/* com abas à vista, o título desce um pouco, para perto delas (a linha continua com 48px) */
+.pagina-cabecalho:has(> .abas:not(.oculto), > [data-abas-grupo]:not(.oculto)) > .pagina-titulos {
+  padding-top: 4px;
 }
 
 /* contagem ao lado do título (ex.: "61 militares"); o JS preenche */
@@ -66,7 +71,35 @@
   background-color: var(--fundo-superficie);
 }
 
-/* um texto na barra, no lugar da escolha que tem uma opção só (ex.: a companhia nos Ajustes): como o mês da barra */
+/* variante: a barra quebra em duas linhas quando não cabe (o painel aberto tira 480px), para nada ficar atrás do painel */
+.pagina-subcabecalho--quebra {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+/* o lado direito dela (Filtros, busca e ferramentas), no lugar do espaçador: desce inteiro, à direita. A busca é a
+   primeira a ceder: encolhe até 120px antes de a barra quebrar */
+.pagina-subcabecalho-direita {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pagina-subcabecalho-direita > .busca {
+  flex: 1 1 auto;
+  width: 120px;
+  max-width: var(--busca-largura);
+}
+
+.pagina-subcabecalho-direita > .busca .busca-entrada {
+  text-overflow: ellipsis;
+}
+
+/* um texto na barra, no lugar da escolha que tem uma opção só (ex.: a companhia nos Ajustes) */
 .pagina-subcabecalho-texto {
   font-size: 12px;
   font-weight: 600;
@@ -228,6 +261,30 @@
     margin-top: 8px;
   }
 
+  /* a barra que quebra no computador: aqui, as mesmas três linhas, com o lado direito em peças soltas */
+  html[data-celular] .pagina-subcabecalho--quebra {
+    padding-top: 0;
+  }
+
+  html[data-celular] .pagina-subcabecalho-direita {
+    display: contents;
+  }
+
+  html[data-celular] .pagina-subcabecalho-direita > * {
+    order: 4;
+    margin-top: 8px;
+  }
+
+  html[data-celular] .pagina-subcabecalho-direita > .busca:not(.busca--aberta) {
+    flex: none;
+  }
+
+  html[data-celular] .pagina-subcabecalho-direita > .busca--aberta,
+  html[data-celular] .pagina-subcabecalho-direita > :has(> .busca--aberta) {
+    order: 5;
+    flex-basis: 100%;
+  }
+
   /* linha do meio: o período e o seletor (o seletor, o menu dele ou o grupo que os contém, ex.: Colunas e Equipe) */
   html[data-celular] .pagina-subcabecalho > .geral-periodo,
   html[data-celular] .pagina-subcabecalho > .abas--seletor,
@@ -293,6 +350,7 @@
      contagem: é ela que sai quando o topo recolhe (geral-recolher-topo). Sem abas, nada muda */
   html[data-celular] .pagina-cabecalho:has(> .abas:not(.oculto), > [data-abas-grupo]:not(.oculto)) > .pagina-titulos {
     flex-basis: 100%;
+    padding-top: 0;
   }
 
   html[data-celular] .pagina-cabecalho:has(> .abas:not(.oculto), > [data-abas-grupo]:not(.oculto)) > .pagina-ajuda {

@@ -2,7 +2,7 @@
    COMO A ESCALA FOI FEITA — o botão do painel do dia (à esquerda do
    Imprimir, só na Escala, para todos) e o clique no nome da função,
    para quem só vê o dia (para quem edita, o clique no nome abre o
-   lugar vazio da função, escalas-painel-editar.js › nomeQueAdiciona).
+   Editar os militares, escalas-painel-editar.js › nomeQueEdita).
    O botão abre o texto numa sub-tela, no lugar da lista do dia, com o
    Voltar ao dia (como o Imprimir); o nome da função abre a caixa
    flutuante (RosterWork.caixaFlutuante; no celular, a folha) com quem

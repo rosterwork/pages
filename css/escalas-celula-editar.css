@@ -239,6 +239,16 @@
   align-items: flex-start;
 }
 
+/* o cartão da linha embaixo do nome, no Editar os militares (escalas-painel-posto-militares.js): o recuo é o da lista; com o
+   Horário sozinho, sem o título */
+.caixa-flutuante .lista-dia-horario > .escala-linha > .escala-linha-corpo {
+  padding: 0;
+}
+
+.lista-dia-horario > .escala-linha > .escala-linha-corpo:not(:has(> .subtela-pergunta:not(.oculto) ~ .subtela-pergunta:not(.oculto))) > .escala-linha-horario > .rotulo-secao {
+  display: none;
+}
+
 /* ============================================================
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
    Na folha, as respostas na altura do dedo (os campos, pelo componente).

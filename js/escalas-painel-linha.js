@@ -6,16 +6,16 @@
    (escalas-painel-ao-lado.js: o clique fora guarda, o X e o Esc da
    caixa desistem; um aberto por vez), com as perguntas sem caixa,
    separadas pelo traço do menu (REGRAS §4 › Ações e perguntas), pelo
-   item do menu da linha (escalas-painel-linha-menu.js). O Adicionar
-   mais um (o menu do nome do posto) e o clique no nome da função abrem
-   o mesmo cartão do Pôr um militar aqui, de um lugar novo da função,
-   sem a linha (escalas-painel-editar.js › maisUm):
+   item do menu da linha (escalas-painel-linha-menu.js). O Editar os
+   militares (o menu do nome do posto e o clique no nome da função,
+   escalas-painel-posto-militares.js) usa o mesmo cartão embaixo do
+   nome de quem entra, já escolhido, e de quem muda o horário (criar):
    - quem (Pôr um militar aqui, na vaga sem ninguém): o Quem cobre
      (escalas-painel-linha-cobrir.js): a Unidade e o Militar, sem
      título, o Horário sempre à vista (dentro das horas que valem para
      quem cobre) e as perguntas de quem não está de serviço neste dia;
-     quem já está segue como sempre. No lugar novo do Estagiário, o
-     do estagiário (escalas-painel-linha-estagiario.js), com a mesma
+     quem já está segue como sempre. No lugar do Estagiário, o do
+     estagiário (escalas-painel-linha-estagiario.js), com a mesma
      API: só os estagiários dos estágios da viatura, e o de serviço
      neste dia sem o Horário e sem o aviso do mínimo;
    - horario (Mudar o horário nesta função, o do estagiário): só o
@@ -31,13 +31,25 @@
    selo Sai, é de onde ele sai (o lugar fica vazio), com o aviso do
    posto que fica abaixo do mínimo sem ele. O que cada mudança faz no
    rascunho fica em escalas-painel-linha-aplicar.js.
+   API: RosterWork.escalasPainelLinha
+     abrir(cfg), fechar(modo), aberta()
+     criar(cfg, op) -> o cartão, sem a caixa: { el, montar(), desenhar()
+       (de novo, sem avisar), falta() (a pergunta que falta, ou null),
+       resposta() -> { fn (o que vai ao rascunho; null, nada), travado
+       (falta responder) }, periodos() (o Horário de agora) }.
+       op = { aoMudar() (a resposta mudou), sair() (de folga, entra pela
+       Extrajornada), escolhido ({ item, lista }: quem entra já vem
+       escolhido, sem os campos; lista = a do banco como a tela mostra),
+       naTela() (o cartão já escolhido ainda vale), deixou(funcao) (o
+       lugar dele que já não conta no Onde ele já está) }
+     marcarFalta(a, pergunta), limparFalta(a): a = { marcadas, nota }
    ============================================================ */
 (function () {
   'use strict';
 
   window.RosterWork = window.RosterWork || {};
 
-  var aberto = null;   // { el, falta, marcadas, nota, aoLado }: o cartão aberto
+  var aberto = null;   // { el, marcadas, nota, aoLado }: o cartão aberto ao lado
   var conta = 0;       // nome único para o campo de cada cartão
 
   /* Chefe de Socorro e Oficial de Área: a função especial vai junto com quem a tem */
@@ -75,10 +87,9 @@
     if (api.terminarVivo() && modo !== 'guardar') api.redesenhar();
   }
 
-  /* cfg = { linha (a do painel; sem ela no Adicionar mais um), modo: 'quem' | 'horario', tipo: 'funcao' | 'vaga' | 'sem',
-     posto, funcao, rotulo, militar, periodos, aberta (o lugar novo do Adicionar mais um ou o aberto da viatura nova: quem
-     entra fica a mais, ninguém sai), estagiario (o lugar é o do Estagiário), item (o item do menu, ou o nome da função: o
-     cartão abre ao lado dele, na caixa 2), depois (fora de um menu: a caixa entra depois dele) } */
+  /* o cartão ao lado do item do menu da linha (cfg.item): na caixa 2 da célula da grade (geral-caixa-flutuante.js › solta),
+     pelo menu ao lado (escalas-painel-ao-lado.js): o clique fora guarda (com a resposta pela metade, espera e marca a
+     pergunta que falta), o X e o Esc desistem */
   function abrir(cfg) {
     var AL = RosterWork.escalasPainelAoLado;
     if (!cfg.item || !AL) return;
@@ -86,9 +97,47 @@
     AL.trocar();
     fechar();
     if (cfg.linha && !cfg.linha.isConnected) return;
+    var api = ed(), meu = null;
+    var cartao = criar(cfg, {
+      /* a escolha de agora vai ao rascunho; a marca da pergunta que faltava sai (o clique fora confere de novo) */
+      aoMudar: function () {
+        if (!meu || aberto !== meu) return;
+        limparFalta(meu);
+        var r = cartao.resposta();
+        api.aoVivo(r.fn, r.travado);
+      },
+      /* de folga, entra pela Extrajornada (pediu o dia): o que este cartão já tinha posto sai, ele fecha e a aba
+         Extrajornada do painel abre */
+      sair: function () {
+        if (meu && aberto === meu) api.aoVivo(null, false);
+        fechar();
+        RosterWork.escalasPainel.abrirAba('extra');
+      }
+    });
+    var caixa = cartao && RosterWork.caixaFlutuante.solta(cartao.el);
+    if (!caixa) return;
+    meu = { el: cartao.el, marcadas: [], nota: null, aoLado: cfg.item };
+    AL.abrir(cfg.item, caixa, {
+      vivoProprio: true,
+      alinhar: caixa.querySelector('.caixa-flutuante-corpo'),
+      montar: function () { aberto = meu; api.comecarVivo(); cartao.montar(); },
+      aoFechar: function (modo) { if (aberto === meu) terminar(modo); },
+      podeFechar: function (alvo) {
+        if (aberto !== meu || (alvo && alvo.closest && alvo.closest('.escala-painel-cancelar'))) return true;
+        var f = cartao.falta();
+        if (f) marcarFalta(meu, f);
+        return !f;
+      }
+    });
+  }
+
+  /* cfg = { linha (a do painel), modo: 'quem' | 'horario', tipo: 'funcao' | 'vaga' | 'sem', posto, funcao, rotulo, militar,
+     periodos, aberta (o lugar do Editar os militares ou o aberto da viatura nova: quem entra fica a mais, ninguém sai),
+     estagiario (o lugar é o do Estagiário), item (o do menu: o cartão abre ao lado dele) }; op = a do alto */
+  function criar(cfg, op) {
     var api = ed(), H = api.horas, modo = cfg.modo || 'quem';
     var el = RosterWork.tpl('tpl-escala-linha');
-    if (!el) return;
+    if (!el) return null;
     var eu = cfg.militar;   // o militar da linha (na vaga, ninguém)
     var unidadeNome = ((api.dados().picker || []).filter(function (u) { return u.editando; })[0] || {}).unidade_nome || '';
     /* alvo = a função que recebe, a desta linha: { cfg, m (quem está nela), original (os horários) } */
@@ -99,10 +148,15 @@
     var est = { item: eu ? { cpf: eu.cpf, grad: eu.grad, nome: eu.nome } : null, c: null,
       periodos: (cfg.periodos || []).map(copiar), ficam: null };
     var cobrir = null;   // o Quem cobre da vaga sem ninguém
-    var estagiario = !!cfg.estagiario && cfg.tipo === 'vaga';   // o lugar novo do Estagiário
+    var estagiario = !!cfg.estagiario && cfg.tipo === 'vaga';   // o lugar do Estagiário
     var q = function (s) { return el.querySelector(s); };
 
-    mostra(q('.escala-linha-militar'), modo === 'quem');
+    /* quem entra já escolhido: sem os campos */
+    mostra(q('.escala-linha-militar'), modo === 'quem' && !op.escolhido);
+    if (op.escolhido) {
+      mostra(q('.escala-linha-militar-titulo'), false);
+      mostra(q('.campo-unidade-militar'), false);
+    }
 
     /* as caixas de marcar do Onde ele já está (desenharDeixa): voltam todas marcadas quando muda quem entra. deixaFeita =
        os lugares das caixas à vista (só são refeitas quando eles mudam) */
@@ -130,7 +184,7 @@
       var quem = estagiario ? RosterWork.escalasPainelLinhaEstagiario : RosterWork.escalasPainelLinhaCobrir;
       cobrir = quem.criar({ q: q, cfg: cfg, original: alvo.original, unidadeNome: unidadeNome,
         periodos: function () { return est.periodos; }, aoDoDia: escolher, aoQuem: horarioDeQuemCobre, aoMudar: atualizar,
-        sair: sairParaExtra });
+        sair: op.sair, escolhido: op.escolhido || null, naTela: op.naTela || null });
     }
 
     /* quem entra (já de serviço neste dia): o horário fica nas horas de serviço dele dentro do horário desta linha */
@@ -158,14 +212,6 @@
       est.periodos = (cobrir.inicio ? cobrir.inicio() : cobrir.janelas()).map(copiar);
       montarHora();
       atualizar();
-    }
-
-    /* de folga, entra pela Extrajornada (pediu o dia): o que este cartão já tinha posto sai, ele fecha e a aba Extrajornada
-       do painel abre */
-    function sairParaExtra() {
-      if (aberto && aberto.el === el) api.aoVivo(null, false);
-      fechar();
-      RosterWork.escalasPainel.abrirAba('extra');
     }
 
     /* ---------- o horário nesta função ---------- */
@@ -248,10 +294,20 @@
     function atualizar() {
       /* as listas abertas dos campos fecham (ao lado, o menu da linha, que tem o cartão dentro, fica) */
       if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns(el);
+      desenhar();
+      op.aoMudar();
+    }
+    function desenhar() {
       if (cobrir) cobrir.desenhar();
+      /* já escolhido: do lugar dos campos, só a frase da leitura do dia da outra unidade */
+      if (op.escolhido) mostra(q('.escala-linha-militar'), !q('.escala-linha-cobre-carregando').classList.contains('oculto'));
       desenharDeixa();
       desenharEfeito();
-      aplicarAoVivo();
+    }
+    /* quem entra, sem os lugares que ele já deixou (op.deixou) */
+    function quemEntra() {
+      if (!op.deixou) return est.c;
+      return Object.assign({}, est.c, { funcoes: (est.c.funcoes || []).filter(function (f) { return !op.deixou(f); }) });
     }
 
     /* Onde ele já está: os lugares que quem entra já tem no horário (fora a função especial, que vai junto com ele, e a
@@ -260,7 +316,7 @@
     function lugaresDeQuemEntra() {
       if (peloCobrir() || !mudouQuem() || !est.c) return [];
       var Q = RosterWork.escalasPainelQuem, fa = alvo.cfg;
-      var deixa = (est.c.funcoes || []).filter(function (f) { return !PAPEL.test(f.funcao); });
+      var deixa = (quemEntra().funcoes || []).filter(function (f) { return !PAPEL.test(f.funcao); });
       var esta = fa.posto ? Q.chaveLugar(fa.posto.tipo, fa.posto.id, fa.funcao) : '';
       return Q.lugaresItens(deixa, est.c.cpf).filter(function (i) { return i.chave !== esta; });
     }
@@ -367,10 +423,8 @@
       nota(q('.escala-linha-assume'), c && c.assume ? (c.assume === 'chefe_socorro' ? msg().assumeChefe : msg().assumeOficial)(nomeDe(c), '') : '');
     }
 
-    /* ---------- ao vivo ---------- */
+    /* ---------- a resposta ---------- */
 
-    /* a escolha de agora vai ao rascunho (quem entra fica na vaga; o horário muda só o dele); horários que se cruzam não
-       entram, e o Salvar espera */
     /* o que falta para a mudança entrar: a caixa da pergunta que falta (o Quem cobre pela metade, horários que se cruzam
        ou o Acúmulo sem resposta), ou null (pronta, ou nada escolhido). Com ela, nada muda, o Salvar espera e o clique fora
        também */
@@ -394,61 +448,39 @@
       })[0] || null;
     }
 
-    function aplicarAoVivo() {
-      if (!aberto || aberto.el !== el) return;
-      limparFalta(aberto);   // a resposta mudou: a marca da pergunta que faltava sai (o clique fora confere de novo)
+    /* a escolha de agora, para o rascunho (quem entra fica na vaga; o horário muda só o dele): { fn, travado }; horários que
+       se cruzam não entram, e o Salvar espera */
+    function resposta() {
       var periodos = est.periodos.map(copiar);
-      if (falta()) { api.aoVivo(null, true); return; }
+      function pronta(fn) { return { fn: fn, travado: false }; }
+      if (falta()) return { fn: null, travado: true };
       /* o Quem cobre: ninguém escolhido não muda nada */
-      if (peloCobrir()) {
-        if (!cobrir.jeito()) api.aoVivo(null, false);
-        else api.aoVivo(function () { cobrir.aplicar(); });
-        return;
-      }
-      if (!alvo || !est.item) { api.aoVivo(null, false); return; }
+      if (peloCobrir()) return pronta(cobrir.jeito() ? function () { cobrir.aplicar(); } : null);
+      if (!alvo || !est.item) return pronta(null);
       if (mudouQuem() && est.c) {
-        var c = est.c, fa = alvo.cfg;
+        var c = quemEntra(), fa = alvo.cfg;
         var itens = lugaresDeQuemEntra(), acs = acumuladasDaCadeira();
         /* ficam = as chaves dos lugares onde ele continua (sem a pergunta, nenhum: como hoje, sai das outras) */
         var ficam = itens.length ? (est.ficam || []).slice() : [], vazia = acs.length > 0 && est.acumula === 'vazio';
         /* o estagiário de serviço: esta viatura no posto dele, com os lugares marcados */
-        if (estagiario) { api.aoVivo(function () { RosterWork.escalasPainelLinhaEstagiario.colocar(fa, c, ficam); }); return; }
-        api.aoVivo(function () {
+        if (estagiario) return pronta(function () { RosterWork.escalasPainelLinhaEstagiario.colocar(fa, c, ficam); });
+        return pronta(function () {
           A().trocar(fa, c, periodos, ficam);
           if (vazia) A().deixarVazia(acs);
         });
-        return;
       }
-      if (mudouHora()) { api.aoVivo(function () { A().mudarHorario(alvo.cfg, periodos); }); return; }
-      api.aoVivo(null, false);
+      return pronta(mudouHora() ? function () { A().mudarHorario(alvo.cfg, periodos); } : null);
     }
 
     function montar() {
-      api.comecarVivo();
       if (modo === 'quem') montarQuem();
+      if (cobrir && op.escolhido) { cobrir.escolher(op.escolhido.item); return; }
       montarHora();
       atualizar();
     }
 
-    /* ao lado do menu da linha (o clique no item): na caixa 2 da célula da grade (geral-caixa-flutuante.js › solta), pelo
-       menu ao lado (escalas-painel-ao-lado.js): o clique fora guarda (com a resposta pela metade, espera e marca a
-       pergunta que falta), o X e o Esc desistem */
-    var caixa = RosterWork.caixaFlutuante.solta(el);
-    if (!caixa) return;
-    var meu = { el: el, falta: falta, marcadas: [], nota: null, aoLado: cfg.item };
-    AL.abrir(cfg.item, caixa, {
-      vivoProprio: true,
-      depois: cfg.depois || null,
-      alinhar: caixa.querySelector('.caixa-flutuante-corpo'),
-      montar: function () { aberto = meu; montar(); },
-      aoFechar: function (modo2) { if (aberto === meu) terminar(modo2); },
-      podeFechar: function (alvo) {
-        if (aberto !== meu || (alvo && alvo.closest && alvo.closest('.escala-painel-cancelar'))) return true;
-        var f = falta();
-        if (f) marcarFalta(meu, f);
-        return !f;
-      }
-    });
+    return { el: el, montar: montar, desenhar: desenhar, falta: falta, resposta: resposta,
+      periodos: function () { return est.periodos.map(copiar); } };
   }
 
   /* ---------- o clique fora com a resposta pela metade (podeFechar, acima) ---------- */
@@ -475,5 +507,6 @@
     if (a.nota) { a.nota.remove(); a.nota = null; }
   }
 
-  window.RosterWork.escalasPainelLinha = { abrir: abrir, fechar: fechar, aberta: function () { return !!aberto; } };
+  window.RosterWork.escalasPainelLinha = { abrir: abrir, fechar: fechar, aberta: function () { return !!aberto; }, criar: criar,
+    marcarFalta: marcarFalta, limparFalta: limparFalta };
 })();

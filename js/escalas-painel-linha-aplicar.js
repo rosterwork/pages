@@ -212,7 +212,7 @@
      lugar sem mudança), levada (o lugar que ele deixa porque foi para outra viatura) }]; papel = ele tem o Chefe de
      Socorro ou o Oficial de Área (vai com ele); soltos = [{ posto, funcao }], os lugares de que o cadeado foi aberto.
      A desmarcada, ele deixa (o Remover desta função, também a fixada); a de horário mudado, o Mudar o horário nesta
-     função; a adicionada, ele entra nas horas dela, fixado, como no Adicionar mais um (aplicarColocacao, aberta). Nas horas
+     função; a adicionada, ele entra nas horas dela, fixado, como no Editar os militares (aplicarColocacao, aberta). Nas horas
      que ele deixa e nas da função nova, as outras marcadas dele ficam fixadas: o automático não o tira delas (o
      Rancheiro que vem do Efetivo do ABTR, por exemplo, fica com ele) */
   function aplicarFuncoes(cpf, linhas, papel, soltos) {
@@ -400,6 +400,6 @@
   window.RosterWork.escalasPainelLinhaAplicar = {
     ocupantes: ocupantes, abaixoDoMinimo: abaixoDoMinimo, trocar: trocar, aplicarFuncoes: aplicarFuncoes, doLugar: doLugar,
     tirarDaFuncao: tirarDaFuncao, mudarHorario: mudarHorario, acumuladas: acumuladas, textosAcumulo: textosAcumulo,
-    deixarVazia: deixarVazia, liberar: liberar, podeLiberar: podeLiberar
+    deixarVazia: deixarVazia, liberar: liberar, podeLiberar: podeLiberar, voltar: voltar
   };
 })();

@@ -6,10 +6,10 @@
    um militar aqui e do horário do estagiário (escalas-painel-linha.js)
    abrem, no clique do item do menu da linha
    (escalas-painel-linha-menu.js), ao lado dele, que fica aberto; o
-   mesmo nos menus do nome do posto e do Editar (o Pôr um militar aqui
-   do Adicionar mais um e as perguntas da viatura,
+   mesmo nos menus do nome do posto e do Editar (o Editar os militares,
+   escalas-painel-posto-militares.js, e as perguntas da viatura,
    escalas-painel-viatura-perguntas.js). Fora de um menu (o clique no
-   nome da função, escalas-painel-editar.js › maisUm), a caixa abre
+   nome da função, o Editar os militares só com ela), a caixa abre
    sozinha, ao lado do nome (à esquerda dele, fora do painel); no
    celular, embaixo do bloco da função. Aqui mora o abrir e o fechar
    de todos, com o mesmo código:

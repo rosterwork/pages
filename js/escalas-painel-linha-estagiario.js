@@ -1,9 +1,9 @@
 /* ============================================================
-   ESCALAS — o Estagiário no lugar novo da viatura (o Adicionar
-   mais um Estagiário, do menu da viatura e do nome da função; só
-   admin), dentro do cartão ao lado do item (escalas-painel-linha.js),
-   no lugar do Quem cobre (escalas-painel-linha-cobrir.js) e com a
-   mesma API:
+   ESCALAS — o Estagiário no lugar da viatura (o grupo dele no Editar
+   os militares, escalas-painel-posto-militares.js, e o lugar vazio da
+   viatura nova; só admin), dentro do cartão da linha
+   (escalas-painel-linha.js), no lugar do Quem cobre
+   (escalas-painel-linha-cobrir.js) e com a mesma API:
    - o Militar, sem a Unidade: só os estagiários dos estágios desta
      viatura (as Funções e postos do estágio no dia), os de serviço
      neste dia primeiro e os de folga depois (escalas-painel-quem.js ›
@@ -17,8 +17,11 @@
      marcados, e ele deixa os desmarcados.
    API: RosterWork.escalasPainelLinhaEstagiario
      linhasNaViatura(posto) -> [{ estagio, funcao }] (as linhas das Funções e postos dos estágios do dia nesta viatura)
-     criar(cfg) -> { jeito(), candidato(), janelas(), desenhar(), pronto(), aplicar(), efeito() } (cfg = a do Quem cobre)
+     criar(cfg) -> { jeito(), candidato(), janelas(), desenhar(), pronto(), aplicar(), efeito(), escolher(item) } (cfg = a do
+       Quem cobre)
+     ler(linha, periodos), lista(linha, periodos, resp, dados) (as do Quem cobre, só com os estagiários da viatura)
      colocar(fa, c, ficam) (o de serviço neste dia, dentro do ao vivo do cartão)
+     podeTirar(posto, cpf), tirar(posto, cpf) (a lixeira do Editar os militares: só o posto que o administrador escolheu)
    ============================================================ */
 (function () {
   'use strict';
@@ -66,43 +69,57 @@
       .filter(function (i) { return i >= 0; });
   }
 
-  function criar(cfg) {
-    var api = ed(), q = cfg.q, linha = cfg.cfg;
-    var uid = String(api.unidadeId()), dia = api.iso();
-    var naViatura = linhasNaViatura(linha.posto), ids = naViatura.map(function (l) { return l.estagio; });
-    /* item/c = o estagiário escolhido; jeito = 'folga' | 'dia' (de serviço neste dia: o cartão segue) */
-    var est = { item: null, c: null, jeito: null };
-
-    var inp = q('.escala-linha-combo input');
-    inp.id = 'escala-linha-estagiario-campo-' + (++conta);
-    var combo = RosterWork.comboMilitar.criar(inp, q('.escala-linha-combo .dropdown-menu'), {
-      atual: function () { return est.item; },
-      aoEscolher: escolher,
-      textos: { semNinguem: L().ninguemPode, filtroVazio: msg().ninguemEncontrado }
-    });
-    combo.habilitar(false);
-    combo.definir(L().carregando, true);
-
-    /* só os estagiários dos estágios desta viatura: o de folga, pelo estágio dele; o de serviço, pelo da leitura do dia
-       (quem já está nesta viatura e quem serve em outro pelotão ficam de fora) */
+  /* quem pode entrar, do banco (como no Quem cobre) */
+  function vagaDaLinha(linha, periodos) {
+    return { viatura_id: linha.posto.id, instalacao_id: null, funcao: (linhasNaViatura(linha.posto)[0] || {}).funcao || null,
+      periodos: (periodos || []).map(copiar), cpf: null };
+  }
+  function ler(linha, periodos) {
+    var api = ed();
+    return RosterWork.escalasDados.disponiveis(api.unidadeId(), api.iso(), api.unidadeId(), vagaDaLinha(linha, periodos));
+  }
+  /* essa lista como a tela mostra o dia (dados: escalasPainelQuem.comoNaTela), só com os estagiários dos estágios desta
+     viatura */
+  function lista(linha, periodos, resp, dados) {
+    var ids = linhasNaViatura(linha.posto).map(function (l) { return l.estagio; });
+    /* o de folga, pelo estágio dele; o de serviço, pelo da leitura do dia (quem já está nesta viatura e quem serve em outro
+       pelotão ficam de fora) */
     function doEstagio(c) {
       if (c.grupo === 'folga') return !!c.estagio && ids.indexOf(String(c.estagio_id)) >= 0;
       if (c.grupo === 'posto' || c.grupo === 'outro_pelotao') return false;
-      return ids.indexOf(String(((api.dados() || {}).estagio_de || {})[c.cpf])) >= 0;
+      return ids.indexOf(String(((ed().dados() || {}).estagio_de || {})[c.cpf])) >= 0;
     }
     /* o de serviço fica nesta viatura nas horas do serviço dele: o serviço fora das horas da vaga não o impede */
     function noServicoDele(c) {
       return c.grupo !== 'folga' && c.motivo && c.motivo.codigo === 'horario' ? Object.assign({}, c, { pode: true, motivo: null }) : c;
     }
+    return Q().comoNaTela(resp, vagaDaLinha(linha, periodos), dados).filter(doEstagio).map(noServicoDele);
+  }
 
-    var vaga = { viatura_id: linha.posto.id, instalacao_id: null, funcao: (naViatura[0] || {}).funcao || null,
-      periodos: cfg.original.map(copiar), cpf: null };
-    RosterWork.escalasDados.disponiveis(uid, dia, uid, vaga).then(function (resp) {
-      if (!inp.isConnected) return;
-      if (!resp) { combo.definir(msg().falhaCarregar, true); RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) }); return; }
-      var lista = Q().comoNaTela(resp, vaga).filter(doEstagio).map(noServicoDele);   // quem está aqui e onde, como o painel mostra o dia
-      combo.preencher(Q().itensCobrir(lista, uid, uid, cfg.unidadeNome, { todas: true }));
-    });
+  function criar(cfg) {
+    var api = ed(), q = cfg.q, linha = cfg.cfg;
+    var uid = String(api.unidadeId());
+    /* item/c = o estagiário escolhido; jeito = 'folga' | 'dia' (de serviço neste dia: o cartão segue) */
+    var est = { item: null, c: null, jeito: null };
+
+    /* o campo do Militar (o já escolhido, cfg.escolhido, entra sem ele) */
+    function montarCampo() {
+      var inp = q('.escala-linha-combo input');
+      inp.id = 'escala-linha-estagiario-campo-' + (++conta);
+      var combo = RosterWork.comboMilitar.criar(inp, q('.escala-linha-combo .dropdown-menu'), {
+        atual: function () { return est.item; },
+        aoEscolher: escolher,
+        textos: { semNinguem: L().ninguemPode, filtroVazio: msg().ninguemEncontrado }
+      });
+      combo.habilitar(false);
+      combo.definir(L().carregando, true);
+      ler(linha, cfg.original).then(function (resp) {
+        if (!inp.isConnected) return;
+        if (!resp) { combo.definir(msg().falhaCarregar, true); RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) }); return; }
+        combo.preencher(Q().itensCobrir(lista(linha, cfg.original, resp), uid, uid, cfg.unidadeNome, { todas: true }));
+      });
+    }
+    if (!cfg.escolhido) montarCampo();
 
     /* o de serviço neste dia segue o cartão; o de folga, o Horário daqui. O escolhido aparece na grade, mesmo com o filtro
        escondendo os estagiários (como no Adicionar estagiário) */
@@ -129,6 +146,7 @@
     }
 
     return {
+      escolher: escolher,
       jeito: function () { return est.jeito; },
       candidato: function () { return est.c; },
       janelas: janelas,
@@ -153,5 +171,21 @@
     api.tirarAberta(fa.posto, fa.funcao);
   }
 
-  window.RosterWork.escalasPainelLinhaEstagiario = { linhasNaViatura: linhasNaViatura, criar: criar, colocar: colocar };
+  /* a lixeira do Editar os militares: só de quem o administrador pôs nesta viatura (quem está nela pelo rodízio muda de
+     posto pelo Mudar onde fica). Ele fica nos outros postos escolhidos para ele; sem outro, volta ao rodízio, e quem entrou
+     no dia de folga e ainda não foi salvo sai do dia */
+  function podeTirar(posto, cpf) {
+    var onde = (ed().rascunho().estagio_onde || {})[cpf] || [];
+    return onde.some(function (o) { return String(o.posto) === String(posto.id); });
+  }
+  function tirar(posto, cpf) {
+    var dados = ed().dados() || {}, linhas = linhasDe(cpf, dados), lista = P().postos(linhas, dados);
+    var ficam = (P().inicial(cpf, linhas, dados) || []).filter(function (i) { return !mesmoPosto(lista[i].posto, posto); });
+    P().aplicar(cpf, ficam, linhas, dados);
+    var api = ed(), entrou = api.rascunho().pontuais.some(function (x) { return x.cpf === cpf; });
+    if (!ficam.length && entrou && !api.pontualSalvo(cpf)) api.tirarPontual(cpf);
+  }
+
+  window.RosterWork.escalasPainelLinhaEstagiario = { linhasNaViatura: linhasNaViatura, criar: criar, ler: ler, lista: lista,
+    colocar: colocar, podeTirar: podeTirar, tirar: tirar };
 })();

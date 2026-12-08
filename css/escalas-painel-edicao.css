@@ -251,8 +251,9 @@
   padding-left: 8px;
 }
 
-/* entre as funções: a linha para no recuo de 8px da caixa, antes da borda */
-.escala-edicao-grupo + .escala-edicao-grupo {
+/* entre as funções: a linha para no recuo de 8px da caixa, antes da borda (~: a caixa do Editar os militares, aberta pelo
+   nome da função, fica no meio das duas) */
+.escala-edicao-grupo ~ .escala-edicao-grupo {
   padding-top: 4px;
   border-top: 1px solid var(--borda);
 }
@@ -478,12 +479,6 @@
 .escala-posto-vazio {
   font-size: 11px;
   color: var(--texto-suave);
-}
-
-/* o menu do posto com uma parte só (o Neste dia da instalação e da viatura só deste dia): sem o título, que não tem o
-   que separar */
-.dropdown-menu:not(:has(> .escala-posto-menu-parte ~ .escala-posto-menu-parte)) > .escala-posto-menu-parte > .dropdown-titulo {
-  display: none;
 }
 
 /* ---------- a viatura no painel do dia (escalas-painel-viatura.js e -perguntas.js) ---------- */
@@ -827,14 +822,25 @@
 }
 
 /* a caixa 2 ao lado de um menu do painel do dia (no menu da linha, as perguntas da grade, escalas-painel-ao-lado-caixa.js,
-   e o cartão da linha; nos menus do nome do posto e do Editar, o Pôr um militar aqui do Adicionar mais um e as perguntas
-   da viatura): ela mora dentro do menu, que não quebra o texto e fica na linha clicável; dentro dela, o texto quebra e o
-   cursor é o comum */
+   e o cartão da linha; nos menus do nome do posto e do Editar, o Editar os militares e as perguntas da viatura): ela mora
+   dentro do menu, que não quebra o texto e fica na linha clicável; dentro dela, o texto quebra e o cursor é o comum */
 .escala-edicao-opcoes-menu .caixa-flutuante,
 .escala-funcao-menu .caixa-flutuante,
 .painel-lateral .escala-edicao-menu-itens .caixa-flutuante {
   white-space: normal;
   cursor: default;
+}
+
+/* o Editar os militares (escalas-painel-posto-militares.js): uma lista por função, com o traço entre elas e os nomes logo
+   embaixo do campo */
+.escala-posto-militares > .lista-dia + .lista-dia {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--borda);
+}
+
+.escala-posto-militares .lista-dia-quem > .dropdown-divisor {
+  display: none;
 }
 
 /* o menu da linha rola só para baixo: a dica escondida do ícone do painel passa da borda direita e criaria a barra para
@@ -1098,6 +1104,12 @@
     box-shadow: none;
     opacity: 1;
     transform: none;
+  }
+
+  /* o Editar os militares enche a largura do menu, que não muda com o cartão embaixo do nome */
+  html[data-celular] .escala-funcao-menu .escala-posto-militares {
+    width: 480px;
+    max-width: 100%;
   }
 
   /* no celular, eles abrem embaixo do item: sem a setinha e sem o X (o menu fecha pelo toque fora) */

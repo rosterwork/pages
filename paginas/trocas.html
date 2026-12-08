@@ -27,7 +27,7 @@
        militar; o grupo Administração, só admin); à direita a ferramenta Imprimir (o painel Imprimir trocas). Na aba
        Calendário (data-aba-painel="calendario"), também o Filtros, a busca, o traço e a Legenda (trocas-calendario.js);
        em Todas e Saldos, a busca delas e o traço (data-aba-painel com as abas separadas por espaço) -->
-  <div class="pagina-subcabecalho">
+  <div class="pagina-subcabecalho pagina-subcabecalho--quebra">
     <!-- Todas, Minhas e Calendário: o mês (as setas andam um mês, o nome abre a escolha do mês e o Hoje aparece fora do
          mês de hoje) -->
     <div class="geral-periodo oculto" data-aba-painel="todas minhas calendario">
@@ -59,38 +59,40 @@
         </button>
       </div>
     </div>
-    <span class="espacador-flex"></span>
-    <!-- Calendário: o botão Filtros (componente geral-filtros: a Situação; quem mostra e esconde é o trocas-calendario.js,
-         junto com a linha "Filtros:"), a busca de militar (marcar ou filtrar), o traço e a Legenda (molde geral #tpl-legenda) -->
-    <div class="filtros oculto" id="trocas-cal-filtros">
-      <div data-filtro="situacao" data-filtro-nome="Situação" data-filtro-titulo="Situação"></div>
+    <!-- o lado direito da barra: se ela quebrar, desce inteiro -->
+    <div class="pagina-subcabecalho-direita">
+      <!-- Calendário: o botão Filtros (componente geral-filtros: a Situação; quem mostra e esconde é o trocas-calendario.js,
+           junto com a linha "Filtros:"), a busca de militar (marcar ou filtrar), o traço e a Legenda (molde geral #tpl-legenda) -->
+      <div class="filtros oculto" id="trocas-cal-filtros">
+        <div data-filtro="situacao" data-filtro-nome="Situação" data-filtro-titulo="Situação"></div>
+      </div>
+      <div class="busca oculto" id="trocas-cal-busca" data-aba-painel="calendario">
+        <button type="button" class="busca-modo" aria-label="Alternar entre marcar e filtrar" data-dica="Marcar">
+          <svg class="icone busca-modo-marcar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-pesquisar"/></svg>
+          <svg class="icone busca-modo-filtrar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-filtrar"/></svg>
+        </button>
+        <input type="text" class="busca-entrada" maxlength="100" enterkeyhint="search" placeholder="Pesquisar militar" aria-label="Pesquisar militar" />
+        <button type="button" class="busca-limpar" aria-label="Limpar pesquisa">
+          <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
+        </button>
+      </div>
+      <!-- Todas e Saldos: a busca de militar (marcar ou filtrar, pelos nomes de cada troca e de cada saldo; trocas.js) -->
+      <div class="busca oculto" id="trocas-busca" data-aba-painel="todas saldos">
+        <button type="button" class="busca-modo" aria-label="Alternar entre marcar e filtrar" data-dica="Marcar">
+          <svg class="icone busca-modo-marcar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-pesquisar"/></svg>
+          <svg class="icone busca-modo-filtrar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-filtrar"/></svg>
+        </button>
+        <input type="text" class="busca-entrada" maxlength="100" enterkeyhint="search" placeholder="Pesquisar militar" aria-label="Pesquisar militar" />
+        <button type="button" class="busca-limpar" aria-label="Limpar pesquisa">
+          <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
+        </button>
+      </div>
+      <span class="pagina-subcabecalho-divisor oculto" aria-hidden="true" data-aba-painel="calendario todas saldos"></span>
+      <div class="oculto" id="trocas-cal-legenda"></div>
+      <button type="button" class="botao botao--quadrado" id="btn-imprimir-trocas" aria-label="Imprimir trocas" data-dica="Imprimir">
+        <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-imprimir"/></svg>
+      </button>
     </div>
-    <div class="busca oculto" id="trocas-cal-busca" data-aba-painel="calendario">
-      <button type="button" class="busca-modo" aria-label="Alternar entre marcar e filtrar" data-dica="Marcar">
-        <svg class="icone busca-modo-marcar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-pesquisar"/></svg>
-        <svg class="icone busca-modo-filtrar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-filtrar"/></svg>
-      </button>
-      <input type="text" class="busca-entrada" maxlength="100" enterkeyhint="search" placeholder="Pesquisar militar" aria-label="Pesquisar militar" />
-      <button type="button" class="busca-limpar" aria-label="Limpar pesquisa">
-        <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
-      </button>
-    </div>
-    <!-- Todas e Saldos: a busca de militar (marcar ou filtrar, pelos nomes de cada troca e de cada saldo; trocas.js) -->
-    <div class="busca oculto" id="trocas-busca" data-aba-painel="todas saldos">
-      <button type="button" class="busca-modo" aria-label="Alternar entre marcar e filtrar" data-dica="Marcar">
-        <svg class="icone busca-modo-marcar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-pesquisar"/></svg>
-        <svg class="icone busca-modo-filtrar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-filtrar"/></svg>
-      </button>
-      <input type="text" class="busca-entrada" maxlength="100" enterkeyhint="search" placeholder="Pesquisar militar" aria-label="Pesquisar militar" />
-      <button type="button" class="busca-limpar" aria-label="Limpar pesquisa">
-        <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
-      </button>
-    </div>
-    <span class="pagina-subcabecalho-divisor oculto" aria-hidden="true" data-aba-painel="calendario todas saldos"></span>
-    <div class="oculto" id="trocas-cal-legenda"></div>
-    <button type="button" class="botao botao--quadrado" id="btn-imprimir-trocas" aria-label="Imprimir trocas" data-dica="Imprimir">
-      <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-imprimir"/></svg>
-    </button>
   </div>
 
   <!-- Todas: árvore de unidades (as trocas ficam na unidade de quem solicitou) -->

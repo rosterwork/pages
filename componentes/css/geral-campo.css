@@ -134,7 +134,7 @@ textarea.campo-entrada {
 }
 
 /* Unidade e Militar (as Trocas, a exceção do mínimo da Extrajornada e o cartão da linha da Escala, no Pôr um militar
-   aqui e no Adicionar mais um): na mesma linha, a unidade estreita (104px: cabe o "Selecione") e o militar no resto (na
+   aqui): na mesma linha, a unidade estreita (104px: cabe o "Selecione") e o militar no resto (na
    caixa ao lado de 320px, cabem o "Digite ou selecione" e o nome escolhido); no celular, um embaixo do outro, na
    largura toda; com a unidade escondida, o militar ocupa a linha toda */
 .campo-unidade-militar {

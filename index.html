@@ -6458,9 +6458,9 @@
     <span class="selo escala-viatura-selo">Só neste dia</span>
   </template>
 
-  <!-- o nome da função na lista do painel do dia, para quem edita o dia (escalas-painel-editar.js › nomeQueAdiciona): o
-       nome vai para dentro do botão, e o clique abre o lugar vazio da função (a linha "Vazio" e o cartão dela) ou, com ele
-       aberto, fecha; a dica diz qual dos dois (o JS) -->
+  <!-- o nome da função na lista do painel do dia, para quem edita o dia (escalas-painel-editar.js › nomeQueEdita): o nome
+       vai para dentro do botão, e o clique abre ao lado o Editar os militares só com ela ou, na viatura nova, tira o lugar
+       vazio da função; a dica diz qual dos dois (o JS) -->
   <template id="tpl-escala-funcao-botao">
     <button type="button" class="botao-discreto escala-funcao-botao" aria-haspopup="true" aria-expanded="false"></button>
   </template>
@@ -6498,17 +6498,16 @@
     <button type="button" class="dropdown-item dropdown-item--ao-lado" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-estagio"/></svg><span>Editar os estagiários</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
   </template>
 
-  <!-- o Adicionar mais um de uma função (o nome dela entra pelo JS), no menu do nome do posto: com a setinha, abre ao lado
-       o Pôr um militar aqui de um lugar novo da função (escalas-painel-editar.js › maisUm); com um lugar aberto vazio da
-       função no posto (a viatura nova) ou a vaga vermelha sem ninguém, fica inativo até alguém entrar nele -->
-  <template id="tpl-escala-mais-um">
-    <button type="button" class="dropdown-item dropdown-item--ao-lado escala-mais-um" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lista"/></svg><span>Adicionar mais um <span class="escala-mais-um-funcao"></span></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+  <!-- o Editar os militares (escalas-painel-posto-militares.js), na caixa 2: uma lista de quem está no dia (#tpl-lista-dia)
+       por função, uma embaixo da outra -->
+  <template id="tpl-escala-posto-militares">
+    <div class="escala-posto-militares"></div>
   </template>
 
-  <!-- as partes do menu do nome do posto (escalas-painel-editar.js › montarTituloPosto e escalas-painel-viatura.js), cada
-       uma com o título de quanto tempo vale e só com os itens que valem para o posto (o JS tira os outros): Neste dia, com
-       um Adicionar mais um para cada função (#tpl-escala-mais-um, postos pelo JS antes dos itens daqui) e, na viatura só
-       deste dia, o Mudar o prefixo e o Remover deste dia; Temporariamente, só na viatura (na da unidade, o Substituir
+  <!-- as partes do menu do nome do posto (escalas-painel-editar.js › montarTituloPosto e escalas-painel-viatura.js), só com
+       os itens que valem para o posto (o JS tira os outros): a do dia, sem título, com o Editar os militares, que abre ao
+       lado quem está em cada função, e, na viatura só deste dia, o Mudar o prefixo e o Remover deste dia; e as que levam o
+       título de quanto tempo valem: Temporariamente, só na viatura (na da unidade, o Substituir
        temporariamente e o Tirar da escala temporariamente; na temporária, o Mudar o período, o Mudar a viatura temporária e o Voltar à
        viatura de sempre; na que está fora da escala, o Mudar o período e o Voltar à escala); e, só na viatura da unidade
        (a temporária, a só deste dia e a instalação não têm), o Para sempre, que abre a Distribuição (Ajustes) nela: o
@@ -6519,7 +6518,7 @@
   <template id="tpl-escala-posto-menu">
     <div class="escala-posto-menu">
       <div class="escala-posto-menu-parte" data-parte="dia">
-        <div class="dropdown-titulo">Neste dia</div>
+        <button type="button" class="dropdown-item dropdown-item--ao-lado escala-posto-menu-militares" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lista"/></svg><span>Editar os militares</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
         <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="prefixo-dia" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Mudar o prefixo</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
         <button type="button" class="dropdown-item dropdown-item--perigo" data-acao="remover-dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lixeira"/></svg><span class="escala-posto-menu-texto"><span>Remover deste dia</span><span class="escala-posto-menu-motivo oculto"></span></span></button>
       </div>

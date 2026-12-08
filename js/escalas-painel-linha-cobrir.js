@@ -33,12 +33,15 @@
    API: RosterWork.escalasPainelLinhaCobrir.criar(cfg) devolve { jeito(),
    candidato(), janelas(), inicio() (onde o Horário começa),
    horarioErrado() (a folga lançada ficaria em duas partes), desenhar(),
-   pronto(), aplicar(), efeito() };
+   pronto(), aplicar(), efeito(), escolher(item) };
    cfg = { q (o seletor do cartão), cfg (o da linha: posto, funcao), original
    (os horários da vaga), periodos() (o Horário escolhido), unidadeNome,
    aoDoDia(item) (quem está de serviço neste dia: o cartão segue), aoQuem()
    (mudou quem cobre: o Horário volta às janelas), aoMudar() (redesenha o
-   cartão), sair() (a Extrajornada: o cartão fecha e a aba abre) };
+   cartão), sair() (a Extrajornada: o cartão fecha e a aba abre), escolhido e
+   naTela (quem cobre já vem escolhido, sem os campos: escalas-painel-linha.js) };
+   .ler(linha, periodos) lê a lista do banco de uma vaga e .lista(linha,
+   periodos, resp, dados) a devolve como a tela mostra o dia;
    .adiantar(linha) começa a ler a lista quando o menu da linha vazia abre.
    ============================================================ */
 (function () {
@@ -71,6 +74,14 @@
       instalacao_id: linha.posto.tipo === 'instalacao' ? linha.posto.id : null, funcao: linha.funcao,
       periodos: (periodos || []).map(function (p) { return { hi: p.hi, hf: p.hf }; }), cpf: null };
   }
+  /* quem pode cobrir a vaga, do banco; no dia que o rascunho toca, vem do ensaio com ele (a mesma que o menu da linha começou
+     a ler: adiantar) */
+  function ler(linha, periodos) {
+    var api = ed();
+    return RosterWork.escalasDados.disponiveis(api.unidadeId(), api.iso(), api.unidadeId(), vagaDaLinha(linha, periodos));
+  }
+  /* essa lista com quem está aqui e onde, como a tela mostra o dia (dados: escalasPainelQuem.comoNaTela) */
+  function lista(linha, periodos, resp, dados) { return Q().comoNaTela(resp, vagaDaLinha(linha, periodos), dados); }
   /* o menu da linha vazia abriu: no dia que o rascunho toca, a lista do Pôr um militar aqui começa a ser lida (do ensaio
      com o rascunho, escalas-dados.js › comRascunho), para chegar junto com o clique; nos outros dias, o cartão lê ao abrir */
   function adiantar(linha) {
@@ -112,21 +123,34 @@
     var est = { resp: null, unidades: [], unidade: uid, item: null, c: null, jeito: null, folga: null, dia: null, banco: null,
       origem: null, outra: null, servicoOutra: null, lendoOutra: false, mes: inicioDoMes(dataDeIso(dia)), carregandoMes: false };
     var meses = {}, pedido = 0, pedidoMes = 0, combo = null;
+    /* o cartão ainda está na tela (o já escolhido, pelo naTela de quem o pôs: fechado embaixo do nome, ele continua valendo) */
+    function naTela() { return cfg.naTela ? cfg.naTela() : el.titulo.isConnected; }
 
     /* ---------- a Unidade e o Militar (sem título: os rótulos dos campos já dizem) ---------- */
 
-    mostra(el.titulo, false);
-    mostra(el.unidadeCampo, true);
-    mostra(el.rotulo, true);
-    var inp = q('.escala-linha-combo input');
-    inp.id = 'escala-linha-cobrir-campo-' + (++conta);
-    combo = RosterWork.comboMilitar.criar(inp, q('.escala-linha-combo .dropdown-menu'), {
-      atual: function () { return est.item; },
-      aoEscolher: escolher,
-      textos: { semNinguem: L().ninguemPode, filtroVazio: msg().ninguemEncontrado }
-    });
-    combo.habilitar(false);
-    combo.definir(L().carregando, true);
+    function montarCampos() {
+      mostra(el.titulo, false);
+      mostra(el.unidadeCampo, true);
+      mostra(el.rotulo, true);
+      var inp = q('.escala-linha-combo input');
+      inp.id = 'escala-linha-cobrir-campo-' + (++conta);
+      combo = RosterWork.comboMilitar.criar(inp, q('.escala-linha-combo .dropdown-menu'), {
+        atual: function () { return est.item; },
+        aoEscolher: escolher,
+        textos: { semNinguem: L().ninguemPode, filtroVazio: msg().ninguemEncontrado }
+      });
+      combo.habilitar(false);
+      combo.definir(L().carregando, true);
+      ler(linha, cfg.original).then(function (resp) {
+        if (!naTela()) return;
+        if (!resp) { combo.definir(msg().falhaCarregar, true); RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) }); return; }
+        est.resp = lista(linha, cfg.original, resp);   // quem está aqui e onde, como o painel mostra o dia
+        est.unidades = Q().unidadesCobrir(est.resp, uid, cfg.unidadeNome);
+        if (!est.unidades.some(function (u) { return u.id === est.unidade; }) && est.unidades.length) est.unidade = est.unidades[0].id;
+        montarUnidades();
+        preencherLista();
+      });
+    }
 
     function nomeDaUnidade(id) { return ((est.unidades.filter(function (u) { return u.id === String(id); })[0]) || {}).nome || ''; }
 
@@ -157,17 +181,12 @@
       combo.preencher(Q().itensCobrir(est.resp, est.unidade, uid, nomeDaUnidade(est.unidade)));
     }
 
-    /* no dia que o rascunho toca, a lista vem do ensaio com ele (a mesma que o menu da linha começou a ler: adiantar) */
-    var vaga = vagaDaLinha(linha, cfg.original);
-    RosterWork.escalasDados.disponiveis(uid, dia, uid, vaga).then(function (resp) {
-      if (!inp.isConnected) return;
-      if (!resp) { combo.definir(msg().falhaCarregar, true); RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) }); return; }
-      est.resp = Q().comoNaTela(resp, vaga);   // quem está aqui e onde, como o painel mostra o dia
+    /* já escolhido: sem os campos, com a unidade dele */
+    if (cfg.escolhido) {
+      est.resp = cfg.escolhido.lista;
       est.unidades = Q().unidadesCobrir(est.resp, uid, cfg.unidadeNome);
-      if (!est.unidades.some(function (u) { return u.id === est.unidade; }) && est.unidades.length) est.unidade = est.unidades[0].id;
-      montarUnidades();
-      preencherLista();
-    });
+      est.unidade = Q().unidadeDe(cfg.escolhido.item.c, uid);
+    } else montarCampos();
 
     /* ---------- a escolha e as perguntas ---------- */
 
@@ -206,7 +225,7 @@
       var meu = ++pedido, cpf = est.item.cpf;
       est.lendoOutra = true;
       RosterWork.escalasDados.lerDiaComRascunho(est.unidade, dia).then(function (d) {
-        if (meu !== pedido || !inp.isConnected || !est.item || est.item.cpf !== cpf) return;
+        if (meu !== pedido || !naTela() || !est.item || est.item.cpf !== cpf) return;
         est.lendoOutra = false;
         if (!d) { RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) }); cfg.aoMudar(); return; }
         est.outra = d;
@@ -239,7 +258,7 @@
       est.carregandoMes = true;
       desenharCalendario();
       RosterWork.escalasDados.diaDaFolgaDias(uid, est.item.cpf, dia, iso(faixa.inicio), iso(faixa.fim)).then(function (r) {
-        if (meu !== pedidoMes || !inp.isConnected) return;
+        if (meu !== pedidoMes || !naTela()) return;
         est.carregandoMes = false;
         if (!r || r.erro) { RosterWork.avisar({ tipo: 'erro', mensagem: (r && r.erro) || RosterWork.falha.frase(msg().falhaCarregar) }); desenharCalendario(); return; }
         meses[chave] = r;
@@ -380,8 +399,8 @@
     }
 
     /* põe a resposta no rascunho (dentro do ao vivo do cartão), nas horas do Horário, com o código de cada caminho. No
-       lugar aberto (o Adicionar mais um ou o da viatura nova, linha.aberta), ele entra sem tirar ninguém, e o lugar deixa
-       de ser aberto */
+       lugar aberto (o do Editar os militares ou o da viatura nova, linha.aberta), ele entra sem tirar ninguém, e o lugar
+       deixa de ser aberto */
     function aplicar() {
       var cpf = est.item.cpf, horas = cfg.periodos().map(copiar);
       var naFuncao = { tipo: 'funcao', nome_funcao: linha.funcao, viatura_id: linha.posto.tipo === 'viatura' ? linha.posto.id : null,
@@ -450,6 +469,7 @@
     }
 
     return {
+      escolher: escolher,
       jeito: function () { return est.jeito; },
       candidato: function () { return est.c; },
       janelas: janelas,
@@ -462,5 +482,5 @@
     };
   }
 
-  window.RosterWork.escalasPainelLinhaCobrir = { criar: criar, adiantar: adiantar };
+  window.RosterWork.escalasPainelLinhaCobrir = { criar: criar, ler: ler, lista: lista, adiantar: adiantar };
 })();

@@ -166,7 +166,9 @@
   --treino-barra-altura:     40px;   /* barra azul do modo treino, acima do cabeçalho */
   --busca-largura:          240px;   /* campo de busca */
   --seletor-largura:        218px;   /* seletor de unidades */
+  --titulo-pagina-fonte:     22px;   /* letra do título da página */
   --periodo-nome-largura:   113px;   /* largura mínima do nome do período: o mês mais comprido ("novembro 2026") cabe e as setas não andam ao trocar de mês */
+  --periodo-nome-largura-barra: 164px;   /* a mesma, na barra da página, onde a letra é maior */
 
   /* valores no celular (até 767px): o bloco do celular, no fim deste
      arquivo, troca cada papel pelo seu valor aqui. O Guia visual lê
@@ -185,6 +187,7 @@
   --modal-largura-pequeno-celular:   100%;
   --busca-largura-celular:           100%;
   --seletor-largura-celular:         100%;
+  --titulo-pagina-fonte-celular:     18px;
   --periodo-nome-largura-celular:   124px;   /* o mês mais comprido ("novembro 2026") na letra do celular */
   --seletor-unidade-largura-celular: 120px;  /* o seletor de unidade da Agenda: a sigla mais comprida ("2ºCIBM") e a seta */
   --menu-altura-celular:             64px;   /* barra de baixo (o menu no celular) */
@@ -301,6 +304,8 @@ html[data-tema="escuro"] {
     --modal-largura-pequeno:  var(--modal-largura-pequeno-celular);
     --busca-largura:          var(--busca-largura-celular);
     --seletor-largura:        var(--seletor-largura-celular);
+    --titulo-pagina-fonte:    var(--titulo-pagina-fonte-celular);
     --periodo-nome-largura:   var(--periodo-nome-largura-celular);
+    --periodo-nome-largura-barra: var(--periodo-nome-largura-celular);
   }
 }

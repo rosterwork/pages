@@ -32,7 +32,7 @@
     </div>
   </div>
 
-  <div class="pagina-subcabecalho escala-barra">
+  <div class="pagina-subcabecalho pagina-subcabecalho--quebra escala-barra">
     <div class="geral-periodo">
       <button type="button" class="botao botao--icone" id="escala-periodo-anterior" aria-label="Período anterior">
         <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-esquerda"/></svg>
@@ -68,39 +68,38 @@
       <div class="abas abas--seletor" id="escala-unidades-abas" data-abas-multi></div>
     </div>
 
-    <span class="espacador-flex"></span>
+    <!-- o lado direito da barra: se ela quebrar, desce inteiro -->
+    <div class="pagina-subcabecalho-direita">
+      <!-- botão Filtros (componente geral-filtros: um lugar por filtro, que vira uma coluna do menu; aqui só a Situação)
+           nos modos Mês, Semana, Colunas e Militares; a linha "Filtros:" entra abaixo da barra. As opções vêm do escalas-filtros.js;
+           Afastamentos fica fora do "Todos" e é acréscimo (começa desmarcado) -->
+      <div class="filtros oculto" id="escala-filtros">
+        <div data-filtro="situacao" data-filtro-nome="Situação" data-filtro-titulo="Situação"></div>
+      </div>
 
-    <!-- botão Filtros (componente geral-filtros: um lugar por filtro, que vira uma coluna do menu; aqui só a Situação)
-         nos modos Mês, Semana, Colunas e Militares; a linha "Filtros:" entra abaixo da barra. As opções vêm do escalas-filtros.js;
-         Afastamentos fica fora do "Todos" e é acréscimo (começa desmarcado) -->
-    <div class="filtros oculto" id="escala-filtros">
-      <div data-filtro="situacao" data-filtro-nome="Situação" data-filtro-titulo="Situação"></div>
-    </div>
-
-    <!-- busca de militar (nome/CPF/RG) nos modos de grade (Mês/Semana/Colunas/Dia); o modo Militares tem a sua própria -->
-    <div class="busca oculto" id="escala-busca-geral">
-      <button type="button" class="busca-modo" aria-label="Alternar entre marcar e filtrar" data-dica="Marcar">
-        <svg class="icone busca-modo-marcar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-pesquisar"/></svg>
-        <svg class="icone busca-modo-filtrar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-filtrar"/></svg>
-      </button>
-      <input type="text" name="busca-militar" class="busca-entrada" maxlength="100" enterkeyhint="search" placeholder="Pesquisar militar" aria-label="Pesquisar militar" />
-      <button type="button" class="busca-limpar" aria-label="Limpar pesquisa">
-        <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
-      </button>
-    </div>
-
-    <div class="escala-sub-militares oculto" id="escala-sub-militares">
-      <div class="busca" id="escala-busca-militares">
-        <svg class="icone escala-busca-lupa" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-pesquisar"/></svg>
-        <input type="text" class="busca-entrada" maxlength="100" enterkeyhint="search" placeholder="Pesquisar militar" aria-label="Pesquisar militar" />
+      <!-- busca de militar (nome/CPF/RG) nos modos de grade (Mês/Semana/Colunas/Dia); o modo Militares tem a sua própria -->
+      <div class="busca oculto" id="escala-busca-geral">
+        <button type="button" class="busca-modo" aria-label="Alternar entre marcar e filtrar" data-dica="Marcar">
+          <svg class="icone busca-modo-marcar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-pesquisar"/></svg>
+          <svg class="icone busca-modo-filtrar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-filtrar"/></svg>
+        </button>
+        <input type="text" name="busca-militar" class="busca-entrada" maxlength="100" enterkeyhint="search" placeholder="Pesquisar militar" aria-label="Pesquisar militar" />
         <button type="button" class="busca-limpar" aria-label="Limpar pesquisa">
           <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
         </button>
       </div>
-    </div>
 
-    <!-- ferramentas, depois do traço, em todos os modos: Legenda e Imprimir; se a barra quebrar, descem juntas -->
-    <div class="escala-barra-ferramentas">
+      <div class="escala-sub-militares oculto" id="escala-sub-militares">
+        <div class="busca" id="escala-busca-militares">
+          <svg class="icone escala-busca-lupa" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-pesquisar"/></svg>
+          <input type="text" class="busca-entrada" maxlength="100" enterkeyhint="search" placeholder="Pesquisar militar" aria-label="Pesquisar militar" />
+          <button type="button" class="busca-limpar" aria-label="Limpar pesquisa">
+            <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ferramentas, depois do traço, em todos os modos: Legenda e Imprimir -->
       <span class="pagina-subcabecalho-divisor" aria-hidden="true"></span>
 
       <!-- as unidades nos calendários (Mês › Calendário e Colunas › Dias, só no computador): lado a lado ou uma embaixo da

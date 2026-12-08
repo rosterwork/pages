@@ -1050,7 +1050,7 @@
         semServico:          { texto: 'Militar sem serviço no dia',        icone: 'icone-alerta', nivel: 'erro' },
         /* o afastamento ainda no rascunho: ele continua na função até o Salvar refazer a escala (neutro, não é erro) */
         saiAoSalvar:         { texto: '{militar} sai da função ao salvar ({afastamento})', icone: 'icone-afastamentos', nivel: 'neutro' },
-        /* dois militares no mesmo horário numa função de um lugar (o Adicionar mais um), sem o estagiário: vermelho; a
+        /* dois militares no mesmo horário numa função de um lugar (o Editar os militares), sem o estagiário: vermelho; a
            linha do alto diz a função, o posto e quem (doisNaFuncao) */
         sobreposicao:        { texto: 'Dois militares no mesmo horário',    icone: 'icone-alerta', nivel: 'erro' },
         faltaModelo:         { texto: 'Falta modelo de distribuição',       icone: 'icone-alerta', nivel: 'erro' },
@@ -1817,11 +1817,15 @@
         extra: 'Editar a extrajornada',
         estagiarios: 'Editar os estagiários'
       },
-      /* o nome da função no painel do dia, para quem edita (escalas-painel-editar.js › nomeQueAdiciona): a dica diz o que
-         o clique faz (abrir o lugar vazio da função ou, com ele aberto, fechar) */
+      /* o nome da função no painel do dia, para quem edita (escalas-painel-editar.js › nomeQueEdita): a dica diz o que o
+         clique faz (abrir o Editar os militares ou, na viatura nova, tirar o lugar vazio da função) */
       nomeFuncao: {
-        maisUm: function (funcao) { return 'Adicionar mais um ' + funcao; },
+        editar: function (funcao) { return 'Editar o ' + funcao; },
         fecharVazio: function (funcao) { return 'Remover o lugar vazio do ' + funcao; }
+      },
+      /* o Editar os militares (escalas-painel-posto-militares.js): o campo de cada função */
+      postoMilitares: {
+        adicionar: function (funcao) { return 'Adicionar ' + funcao.toLowerCase(); }
       },
       /* linha da cadeira vazia (sem ninguém), no lugar do nome do militar */
       /* a cadeira vazia; 'aberta' = a função que o administrador abriu sem ninguém (em cinza, não é erro) */
