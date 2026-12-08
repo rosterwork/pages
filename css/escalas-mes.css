@@ -563,29 +563,6 @@
   height: 13px;
 }
 
-/* o sinal do dia com a caixa Automático desmarcada, embaixo do gráfico, só para o administrador
-   (escalas-painel-automatico.js) */
-.escala-sem-automatico {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 16px;
-  min-width: 0;
-  padding: 2px 4px;
-  color: var(--texto-suave);
-}
-
-.escala-sem-automatico .icone {
-  flex-shrink: 0;
-}
-
-.escala-sem-automatico-texto {
-  font-size: 11px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .linha-escalado-grad {
   font-size: 11px;
   color: var(--texto-suave);

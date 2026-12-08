@@ -69,8 +69,6 @@
     if (RosterWork.opVeraoCelula) RosterWork.opVeraoCelula.guardar(grade);
     /* os estagiários que não são efetivo de cada hora: a dica da faixa os mostra embaixo dos militares (escalas-celula.js) */
     if (RosterWork.escalasCelula) RosterWork.escalasCelula.guardarEstagiarios(grade);
-    /* os dias com a caixa Automático desmarcada: o sinal na célula (escalas-painel-automatico.js) */
-    if (RosterWork.escalasPainelAutomatico) RosterWork.escalasPainelAutomatico.guardar(grade);
     Object.keys(grade).forEach(function (uid) {
       militares[uid] = {}; fora[uid] = {}; cobertura[uid] = {}; erro[uid] = {};
       var dias = grade[uid] || {};

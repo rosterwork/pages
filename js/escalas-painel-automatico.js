@@ -15,14 +15,11 @@
      mudaria ninguém (o banco diz: o "calcular_muda" da leitura do dia).
    Quem o sistema mudou de lugar leva o selo Mudou até o Salvar, com o
    lugar de antes na dica.
-   Nas grades da Escala, o dia com a caixa desmarcada leva o sinal Sem
-   automático, embaixo do gráfico (o "sem_automatico" da leitura do mês).
    O rascunho e as ações são do escalas-painel-editar.js (.automatico).
    API: RosterWork.escalasPainelAutomatico.{ montar(sub) (a linha no subcabeçalho), pintar() (o que vale agora),
    linhasDe(dados) (as funções da leitura, no formato do banco),
    comparar(lista) (quem mudou de lugar), marcarMudou(linha, m, posto,
-   funcoes) (o selo na linha dele), guardar(grade) (os dias desmarcados de
-   cada leitura do mês), sinal(celula) (o sinal na célula) }
+   funcoes) (o selo na linha dele) }
    Não cria HTML (clona moldes) nem escreve estilo (só classList).
    ============================================================ */
 (function () {
@@ -30,9 +27,8 @@
 
   var RW = window.RosterWork = window.RosterWork || {};
 
-  var linha = null;     // a linha na tela
-  var desmarcados = {}; // os dias com a caixa desmarcada, da leitura do mês: 'unidade|dia' -> true
-  var mudados = {};     // quem mudou de lugar: cpf -> { antes, depois (posto|função -> o lugar e as horas), novos (as chaves) }
+  var linha = null; // a linha na tela
+  var mudados = {}; // quem mudou de lugar: cpf -> { antes, depois (posto|função -> o lugar e as horas), novos (as chaves) }
   /* as funções que são sempre do sistema */
   var ESPECIAIS = /^(chefe de socorro|oficial de área)$/i;
 
@@ -138,28 +134,5 @@
     el.querySelector('.escala-edicao-pessoa').appendChild(selo);
   }
 
-  /* ---------- o sinal na grade ---------- */
-
-  /* a leitura do mês, { unidade: { dia: { ..., sem_automatico } } } (escalas-dados.js › reorganizar) */
-  function guardar(grade) {
-    Object.keys(grade || {}).forEach(function (uid) {
-      var dias = grade[uid] || {};
-      Object.keys(dias).forEach(function (iso) {
-        if (dias[iso] && dias[iso].sem_automatico) desmarcados[uid + '|' + iso] = true;
-        else delete desmarcados[uid + '|' + iso];
-      });
-    });
-  }
-
-  /* a célula acabou de ser feita (escalas-celula.js › preencherCelula): só na Escala e para quem edita a unidade */
-  function sinal(celula) {
-    var uid = celula.dataset.unidadeId;
-    if (!desmarcados[uid + '|' + celula.dataset.iso] || !RW.escalasCelulaGrupos.naEscala(celula) || RW.paginaFiltrada()
-      || !RW.sessao.podeAdministrar('pelotao', uid)) return;
-    var no = RW.tpl('tpl-escala-sem-automatico');
-    if (no) celula.appendChild(no);
-  }
-
-  RW.escalasPainelAutomatico = { montar: montar, pintar: pintar, linhasDe: linhasDe, comparar: comparar, marcarMudou: marcarMudou, guardar: guardar,
-    sinal: sinal };
+  RW.escalasPainelAutomatico = { montar: montar, pintar: pintar, linhasDe: linhasDe, comparar: comparar, marcarMudou: marcarMudou };
 })();
