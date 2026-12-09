@@ -1,5 +1,5 @@
 /* ============================================================
-   ESCALAS — o Editar as unidades neste dia (só admin)
+   ESCALAS — o Editar em quais unidades fica (só admin)
    O item do menu do nome, na célula da grade e na linha do painel do
    dia, abre na caixa 2 (escalas-celula-editar-acoes.js; no painel, ao
    lado do menu da linha, escalas-painel-ao-lado-caixa.js) em quais

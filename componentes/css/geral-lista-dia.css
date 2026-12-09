@@ -6,7 +6,8 @@
    extrajornada): o título na linha do alto, o campo de adicionar e,
    embaixo do traço, uma linha por pessoa, em grupos quando há: o
    nome, o horário, que abre os campos embaixo dela, e a lixeira ou um
-   botão escrito.
+   botão escrito. Só as linhas, no painel do dia da Escala
+   (escalas-painel-militares-dia.js).
    ============================================================ */
 
 .lista-dia {
@@ -24,6 +25,27 @@
 
 .lista-dia-campo .campo-combo {
   width: 100%;
+}
+
+/* o Adicionar, ainda sem ninguém escolhido: a busca e, embaixo dela, os nomes à vista na própria caixa */
+.lista-dia--escolher .campo-combo {
+  flex-direction: column;
+}
+
+.lista-dia--escolher .campo-combo-seta,
+.lista-dia--escolher .campo-entrada:disabled ~ .combo-militar-menu {
+  display: none;
+}
+
+.lista-dia--escolher .combo-militar-menu {
+  position: static;
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  padding: 4px 0 0;
+  background: none;
+  border: none;
+  box-shadow: none;
 }
 
 .lista-dia-linhas {
@@ -51,8 +73,8 @@
   border-radius: var(--raio-pequeno);
 }
 
-/* a pessoa com o horário aberto fica cinza, como o item escolhido */
-.lista-dia-linha:has(.lista-dia-hora[aria-expanded="true"]) {
+/* a pessoa com o horário (ou a caixa de um botão dela) aberto fica cinza, como o item escolhido */
+.lista-dia-linha:has([aria-expanded="true"]) {
   background-color: var(--fundo-medio);
 }
 
@@ -83,6 +105,22 @@
 .lista-dia-nome .selo {
   flex-shrink: 0;
   margin-left: 4px;
+}
+
+/* o detalhe embaixo do nome ("no lugar do Sd. Borges"), em cinza; comprido, quebra (não alarga a caixa) */
+.lista-dia-nome:has(> .lista-dia-detalhe:not(.oculto)) {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.lista-dia-detalhe {
+  flex-basis: 100%;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--texto-suave);
+  white-space: normal;
 }
 
 /* quem sai e ainda espera a resposta da pergunta embaixo dele: o nome riscado */

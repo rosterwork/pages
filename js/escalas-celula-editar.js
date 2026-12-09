@@ -4,8 +4,8 @@
    fechado, na caixa flutuante (geral-caixa-flutuante) e no rascunho
    do Dia (escalas-painel-editar.js sem a lista: a mesma prévia e o
    mesmo Salvar do rodapé largo). O nome abre ao lado o menu dele no
-   dia (o Editar onde fica e a parte do dia do lápis da aba Funções, escalas-painel-linha-menu.js ›
-   menuDaCelula, com o Abrir o painel do dia; quem entrou por troca
+   dia (a parte do dia do lápis da aba Funções, sem o Editar onde fica: as funções só se editam no painel;
+   escalas-painel-linha-menu.js › menuDaCelula, com o Abrir o painel do dia; quem entrou por troca
    também com o Cancelar a troca); as linhas riscadas têm
    o menu delas (a de quem saiu numa troca: Cancelar a troca, na caixa
    2 dele (escalas-celula-cancelar-troca.js), e Remover da guarnição,
@@ -174,7 +174,7 @@
       aoFechar: function (como) { if (aberto === a) fecharTudo(como === 'x' || como === 'esc' ? 'desistir' : undefined); },
       /* a resposta pela metade: o clique fora (e o rodapé largo, fora o Cancelar) espera, com a pergunta que falta marcada */
       aoClicarFora: function (alvo) { return aberto !== a || A().podeFechar(contexto(), alvo); },
-      /* o Esc com o menu do horário do Editar onde fica aberto fecha só ele */
+      /* o Esc com o menu do horário do Editar em quais unidades fica aberto fecha só ele */
       aoTentarFechar: function (alvo) { return !(aberto === a && !alvo && A().escDentro(contexto())); },
       /* no celular, a folha volta ao menu; a seta Voltar desiste do item, como o X */
       aoVoltar: function (tocou) { if (aberto === a) A().encerrar(contexto(), true, tocou ? 'desistir' : undefined); },
@@ -196,7 +196,7 @@
     }).join('|');
   }
 
-  /* as unidades da companhia (o Editar as unidades e o Trazer de outra unidade dependem delas): uma leitura por sessão, que
+  /* as unidades da companhia (o Editar em quais unidades fica e o Trazer de outra unidade dependem delas): uma leitura por sessão, que
      a caixa espera para o menu chegar completo; se ela falha, o menu vem sem esses itens */
   function unidadesProntas(a) {
     var R = RW.escalasPainelRemanejar;

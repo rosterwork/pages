@@ -62,28 +62,6 @@
   color: var(--texto-fraco);
 }
 
-/* a caixa 2 do Editar onde fica (o menu do painel, escalas-painel-funcoes.js): ele mesmo, sem a moldura do menu ao lado e
-   sem o X dele (o X da caixa 2 fecha, e fica por cima, na linha do título); o menu do horário ao lado fica com o X dele */
-.caixa-flutuante .escala-funcoes {
-  z-index: auto;
-  width: auto;
-  padding: 0;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background-color: transparent;
-  box-shadow: none;
-}
-
-.caixa-flutuante .escala-funcoes > .escala-ao-lado-cabeca .escala-ao-lado-fechar {
-  display: none;
-}
-
-/* o título dele na altura do X da caixa 2, sem passar por baixo do X */
-.caixa-flutuante--segunda .escala-funcoes > .escala-ao-lado-cabeca .dropdown-titulo {
-  padding: 4px 24px 4px 8px;
-}
-
 /* a caixa 2 do horário e do Remover do dia: os campos e, embaixo, a pergunta */
 .escala-celula-cartao {
   display: flex;
@@ -278,12 +256,5 @@
 
   html[data-celular] .escala-celula-pergunta-texto {
     font-size: var(--campo-rotulo-fonte-celular);
-  }
-
-  /* o Editar onde fica na folha: sem o recuo e o traço de quando ele abre embaixo do item do painel */
-  html[data-celular] .caixa-flutuante .escala-funcoes {
-    margin-left: 0;
-    padding: 0;
-    border-left: 0;
   }
 }

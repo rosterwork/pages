@@ -11,12 +11,17 @@
    serviço). A lista não guarda nada: cada clique avisa a página, que
    muda o rascunho dela e chama o refazer. A linha de cada um fica a
    mesma enquanto ele está no dia, então os campos abertos continuam
-   abertos.
+   abertos. No painel do dia da Escala (escalas-painel-militares-dia),
+   a lista é só as linhas, e o horário, a lixeira e o botão abrem a
+   caixa embaixo deles.
    Clona os moldes do index.html (#tpl-lista-dia, -grupo, -linha).
    API: RosterWork.listaDia.criar(opcoes) -> lista
         opcoes = { titulo, campo (a peça do alto; sem ela, só a lista), linhas(), aoRemover(chave), aoHorario(chave, lugar)
-                   (os campos do horário dele, no lugar), aoAcao(chave) (o botão escrito) }
-        linhas() -> [{ chave, grad, nome, novo, horas: [{ hi, hf }], horarioFixo (o horário só para ler), semTirar (sem a
+                   (os campos do horário dele, no lugar), aoAcao(chave) (o botão escrito), soLinhas (só as linhas, sem o
+                   título, o campo e o traço), aoAbrirHorario(chave, botao) (o horário abre fora da lista, no lugar do
+                   aoHorario), umPorVez (o Adicionar: sem ninguém na lista, a busca e os nomes à vista na caixa; com
+                   alguém, sem o campo) }. O aoRemover e o aoAcao recebem também o botão clicado
+        linhas() -> [{ chave, grad, nome, novo, detalhe (embaixo do nome, em cinza: "no lugar do Sd. Borges"), horas: [{ hi, hf }], horarioFixo (o horário só para ler), semTirar (sem a
                    lixeira), sai (o nome riscado, sem o horário e sem a lixeira), grupo (o título em cima do primeiro de cada
                    grupo; as linhas vêm juntas por ele), acao ({ texto, nome (para quem ouve a tela), dica }: o botão escrito
                    no lugar da lixeira), situacao ({ texto, dica (sem ela, só para ler) }: no lugar do horário, e abre os
@@ -40,8 +45,17 @@
     var grupos = {};      // o título de cada grupo, pelo texto
     var aberta = null;    // a chave de quem está com o horário aberto
     el.querySelector('.lista-dia-titulo').textContent = opcoes.titulo || '';
-    if (opcoes.campo) el.querySelector('.lista-dia-campo').appendChild(opcoes.campo);
-    else el.querySelector('.lista-dia-campo').classList.add('oculto');
+    var lugarDoCampo = el.querySelector('.lista-dia-campo');
+    if (opcoes.campo) lugarDoCampo.appendChild(opcoes.campo);
+    else lugarDoCampo.classList.add('oculto');
+    if (opcoes.soLinhas) {
+      el.querySelector('.lista-dia-titulo').remove();
+      el.querySelector('.lista-dia-quem > .dropdown-divisor').remove();
+    }
+    /* com os nomes à vista na caixa, o clique neles não tira o cursor da busca (o que foi digitado continua) */
+    if (opcoes.umPorVez) {
+      lugarDoCampo.addEventListener('mousedown', function (e) { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+    }
 
     /* ---------- o horário embaixo da linha ---------- */
 
@@ -69,11 +83,14 @@
 
     function novaLinha(chave) {
       var it = RW.tpl('tpl-lista-dia-linha');
-      it.querySelector('.lista-dia-hora').addEventListener('click', function () {
-        if (aberta === chave) fechar(); else abrir(chave);
+      var hora = it.querySelector('.lista-dia-hora'), tirar = it.querySelector('.lista-dia-tirar'), acao = it.querySelector('.lista-dia-acao');
+      hora.addEventListener('click', function () {
+        if (opcoes.aoAbrirHorario) opcoes.aoAbrirHorario(chave, hora);
+        else if (aberta === chave) fechar();
+        else abrir(chave);
       });
-      it.querySelector('.lista-dia-tirar').addEventListener('click', function () { opcoes.aoRemover(chave); });
-      it.querySelector('.lista-dia-acao').addEventListener('click', function () { opcoes.aoAcao(chave); });
+      tirar.addEventListener('click', function () { opcoes.aoRemover(chave, tirar); });
+      acao.addEventListener('click', function () { opcoes.aoAcao(chave, acao); });
       return it;
     }
 
@@ -83,10 +100,13 @@
       it.querySelector('.lista-dia-guerra').textContent = x.nome || '';
       it.classList.toggle('lista-dia-item--sai', !!x.sai);
       var lugarDoNome = it.querySelector('.lista-dia-nome'), selo = lugarDoNome.querySelector('.selo');
-      if (x.novo && !selo) { selo = RW.tpl('tpl-escala-edicao-novo'); if (selo) lugarDoNome.appendChild(selo); }
+      var detalhe = lugarDoNome.querySelector('.lista-dia-detalhe');
+      if (x.novo && !selo) { selo = RW.tpl('tpl-escala-edicao-novo'); if (selo) lugarDoNome.insertBefore(selo, detalhe); }
       else if (!x.novo && selo) selo.remove();
+      detalhe.textContent = x.detalhe || '';
+      detalhe.classList.toggle('oculto', !x.detalhe);
       var hora = it.querySelector('.lista-dia-hora'), st = x.situacao || null, horas = st || x.sai ? [] : x.horas || [];
-      var fixo = !opcoes.aoHorario || (st ? !st.dica : !!x.horarioFixo);
+      var fixo = !(opcoes.aoHorario || opcoes.aoAbrirHorario) || (st ? !st.dica : !!x.horarioFixo);
       hora.textContent = st ? st.texto : '';
       horas.forEach(function (h) { var t = RW.horario.leitura(h.hi, h.hf); if (t) hora.appendChild(t); });
       hora.classList.toggle('oculto', !st && !horas.length);
@@ -142,7 +162,11 @@
         por(it);
         if (aberta === x.chave && it.querySelector('.lista-dia-hora').classList.contains('oculto')) fechar();
       });
-      el.classList.toggle('lista-dia--com-acao', linhas.some(function (x) { return !!x.acao; }));
+      el.classList.toggle('lista-dia--com-acao', !!opcoes.soLinhas || linhas.some(function (x) { return !!x.acao; }));
+      if (opcoes.umPorVez) {
+        el.classList.toggle('lista-dia--escolher', !linhas.length && !RW.celular());
+        lugarDoCampo.classList.toggle('oculto', linhas.length > 0);
+      }
       el.querySelector('.lista-dia-quem').classList.toggle('oculto', !linhas.length);
     }
 

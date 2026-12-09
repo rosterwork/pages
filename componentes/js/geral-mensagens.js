@@ -841,8 +841,9 @@
         prefDia: { quer: 'Quer este dia', nao: 'Não quer este dia', sem: 'Sem preferência' },
         /* o campo do Adicionar militar na célula: a lista sem ninguém para pôr */
         ninguemParaPor: 'Ninguém mais pode neste dia',
-        /* o título da lista do Editar a extra do dia (extrajornada-lista-dia.js) */
+        /* os títulos da lista do Editar a extra do dia e do Adicionar do painel do dia da Escala (extrajornada-lista-dia.js) */
         noDia: 'De extrajornada',
+        adicionarNoDia: 'Adicionar na extrajornada',
         aindaPodem: function (q, s) {
           var partes = [];
           if (q) partes.push(q + (q === 1 ? ' que quer o dia' : ' que querem o dia'));
@@ -997,11 +998,22 @@
       /* o título da lista do Editar o Oficial de Área (escalas-celula-oficial-caixa.js) e, no alto do menu dele, embaixo do
          nome (escalas-celula-alto.js) */
       oficialNoDia: 'Oficial de Área',
-      /* as listas do menu do dia (escalas-celula-servico-caixa.js, -guarnicao-caixa.js e -estagiario-caixa.js): os títulos,
-         os grupos do serviço, o Dar folga e o Cancelar dela (o nome vai para quem ouve a tela) */
+      /* os militares do dia: as listas e os Adicionar (escalas-celula-servico-caixa.js, -guarnicao-caixa.js e
+         -estagiario-caixa.js) e a lista do painel (escalas-painel-militares-dia.js): os títulos, os blocos do serviço, o Dar
+         folga e o Cancelar dela (o nome vai para quem ouve a tela) e os títulos das caixas de cada um */
       listasDoDia: {
-        servico: function (data) { return 'Serviço do dia ' + data; },
+        adicionarDia: 'Adicionar neste dia',
+        adicionarEstagiario: 'Adicionar estagiário',
         guarnicao: function (letra, data) { return 'Guarnição ' + (letra || 'do dia') + ', de ' + data + ' em diante'; },
+        /* os títulos das listas do serviço da grade (escalas-celula-servico-lista.js) */
+        guarnicaoDia: function (letra, data) { return 'Guarnição ' + (letra || 'do dia') + ' em ' + data; },
+        trocasDia: function (data) { return 'Trocas em ' + data; },
+        adicionadosDia: function (data) { return 'Adicionados em ' + data; },
+        /* as caixinhas das trocas do dia (escalas-trocas-do-dia.js): quem trabalha, o Adicionar do bloco Por troca do painel
+           e a lixeira de cada uma ("Cancelar a troca RW nº 12/2026") */
+        noLugarDo: function (nome) { return 'no lugar do ' + nome; },
+        registrarTroca: 'Registrar troca de serviço',
+        cancelarTroca: function (rw) { return 'Cancelar a troca' + (rw ? ' ' + rw : ''); },
         estagiarios: 'Estagiários',
         grupoGuarnicao: function (letra) { return letra ? 'Guarnição ' + letra : 'Guarnição'; },
         grupoTroca: 'Por troca',
@@ -1010,6 +1022,8 @@
         darFolgaDe: function (nome) { return 'Dar folga a ' + nome; },
         deFolga: 'De folga',
         mudarFolga: 'Mudar a folga',
+        folgaDo: function (nome) { return 'Folga do ' + nome; },
+        horarioDo: function (nome) { return 'Horário do ' + nome; },
         cancelar: 'Cancelar',
         cancelarFolga: 'Cancelar a folga',
         cancelarFolgaDe: function (nome) { return 'Cancelar a folga de ' + nome; }
@@ -1450,7 +1464,7 @@
            lado; o leitor de tela ouve o nome junto) */
         funcoesHorarioDica: 'Mudar o horário',
         funcoesHorario: function (funcao) { return 'Mudar o horário no ' + funcao; },
-        /* Editar as unidades neste dia: o horário de uma unidade, para o leitor de tela, e o vermelho das unidades demais */
+        /* Editar em quais unidades fica: o horário de uma unidade, para o leitor de tela, e o vermelho das unidades demais */
         unidadesHorario: function (unidade) { return 'Mudar o horário n' + artigo(unidade) + ' ' + unidade; },
         unidadesDemais: 'Escolha até três unidades ao mesmo tempo.',
         /* Editar onde fica: a dica da função especial (a caixa marcada e travada: não sai por ali) */
@@ -3396,6 +3410,7 @@
       /* a lista de quem está no dia (geral-lista-dia.js): o campo do alto e as dicas do horário e da lixeira */
       listaDia: {
         adicionar: 'Adicionar militar',
+        pesquisar: 'Pesquisar militar',
         horario: 'Mudar o horário',
         horarioDe: function (nome) { return 'Mudar o horário de ' + nome; },
         remover: function (nome) { return 'Remover ' + nome; }

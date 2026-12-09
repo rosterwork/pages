@@ -13,11 +13,15 @@
      escolher outro nome ou abrir o horário de outro o tira. Quem foi
      tirado e volta pelo campo volta com o horário que estava salvo.
    - Com o pedido aberto, sem o campo: só dá para tirar e mudar.
+   - O Adicionar da lista Editar os militares do dia do painel da Escala
+     (escalas-painel-militares-dia.js): só quem entra, um por vez, com os
+     nomes à vista na caixa até escolher (soNovos).
    Tudo vai ao rascunho do mês (RosterWork.extrajornadaGrade); quem
    abre a caixa faz dela um passo só do Desfazer.
    Não cria HTML (clona moldes) nem escreve estilo (só classList).
-   RosterWork.extrajornadaListaDia.criar(uid, k) -> { el, refazer() (pelo rascunho de agora), podeFechar(alvo) (o clique fora) }
-   e .temAlguem(uid, k) (o item do menu diz Editar; sem ninguém, Adicionar)
+   RosterWork.extrajornadaListaDia.criar(uid, k, soNovos) -> { el, refazer() (pelo rascunho de agora), podeFechar(alvo) (o
+   clique fora) }, .temAlguem(uid, k) (o item do menu diz Editar; sem ninguém, Adicionar) e .linhas(uid, k) (as de quem
+   está de extra, como a geral-lista-dia pede)
    ============================================================ */
 (function () {
   'use strict';
@@ -70,26 +74,27 @@
   /* quem está de extra no pelotão no dia, pelo rascunho do mês lido */
   function deExtra(uid, k) { return G().doBloco(+uid, k).filter(function (v) { return G().blocos(v).length > 0; }); }
 
-  function criar(uid, k) {
+  /* a linha de cada um, como a geral-lista-dia pede; quem não é mais voluntário, só para ler */
+  function linhaDe(uid, k, cpf, v) {
+    var m = u().militar(cpf), b = G().base(cpf, k), h = v ? RW.extrajornadaHorarios.faixa(v) : null;
+    return { chave: cpf, grad: m ? m.grad : '', nome: m ? m.nome : cpf, novo: !b || +b.unidade !== +uid, horas: h ? [h] : [],
+      horarioFixo: !m, semTirar: !m };
+  }
+  function linhasDe(uid, k) { return deExtra(uid, k).map(function (v) { return linhaDe(uid, k, v.cpf, v); }); }
+
+  function criar(uid, k, soNovos) {
     uid = +uid;
+    var entraram = [];      // no Adicionar, quem entrou por ele (o CPF)
     var escolhido = null;   // quem veio do campo e ainda não tem horário (o CPF)
     var horario = null;     // os horários abertos embaixo de alguém ({ el, refazer })
     var combo = null, noCampo = '';   // o campo e os nomes que estão nele
 
     /* ---------- quem está no dia ---------- */
 
-    function doDia() { return deExtra(uid, k); }
-    function temExtra(cpf) { return doDia().some(function (v) { return v.cpf === cpf; }); }
-
-    /* a linha de cada um, como a geral-lista-dia pede; quem não é mais voluntário, só para ler */
-    function linha(cpf, v) {
-      var m = u().militar(cpf), b = G().base(cpf, k), h = v ? RW.extrajornadaHorarios.faixa(v) : null;
-      return { chave: cpf, grad: m ? m.grad : '', nome: m ? m.nome : cpf, novo: !b || +b.unidade !== uid, horas: h ? [h] : [],
-        horarioFixo: !m, semTirar: !m };
-    }
+    function temExtra(cpf) { return deExtra(uid, k).some(function (v) { return v.cpf === cpf; }); }
     function linhas() {
-      var l = doDia().map(function (v) { return linha(v.cpf, v); });
-      return escolhido ? l.concat([linha(escolhido, null)]) : l;
+      var l = linhasDe(uid, k).filter(function (x) { return !soNovos || entraram.indexOf(x.chave) >= 0; });
+      return escolhido ? l.concat([linhaDe(uid, k, escolhido, null)]) : l;
     }
 
     /* ---------- o campo ---------- */
@@ -109,6 +114,7 @@
       if (!m) return;
       marcarFalta(false);
       escolhido = null;
+      entraram = [x.cpf];
       noCampo = '';   // o campo volta ao Adicionar militar
       if (b && +b.unidade === uid && G().blocos(b).length) { G().mudar(m, k, G().blocos(b), uid, b.inicio || null); refazer(); return; }
       escolhido = x.cpf;
@@ -164,10 +170,11 @@
         atual: function () { return null; },
         aoEscolher: entrar,
         criarItem: item,
-        textos: { semNinguem: msg().ninguemParaPor, filtroVazio: msg().ninguemEncontrado, vazio: RW.mensagens.geral.listaDia.adicionar }
+        textos: { semNinguem: msg().ninguemParaPor, filtroVazio: msg().ninguemEncontrado, vazio: soNovos && !RW.celular() ? RW.mensagens.geral.listaDia.pesquisar : RW.mensagens.geral.listaDia.adicionar }
       });
     }
-    var lista = RW.listaDia.criar({ titulo: msg().noDia, campo: campo, linhas: linhas, aoRemover: tirar, aoHorario: abrirHorario });
+    var lista = RW.listaDia.criar({ titulo: soNovos ? msg().adicionarNoDia : msg().noDia, campo: campo, linhas: linhas, aoRemover: tirar,
+      aoHorario: abrirHorario, umPorVez: !!soNovos });
     if (!lista) return null;
     preencher();
     /* sem ninguém no dia, o campo já abre (com a caixa na tela, que quem chamou põe agora) */
@@ -177,5 +184,5 @@
     return { el: lista.el, refazer: refazer, podeFechar: podeFechar };
   }
 
-  RW.extrajornadaListaDia = { criar: criar, temAlguem: function (uid, k) { return deExtra(uid, k).length > 0; } };
+  RW.extrajornadaListaDia = { criar: criar, linhas: linhasDe, temAlguem: function (uid, k) { return deExtra(uid, k).length > 0; } };
 })();

@@ -1,6 +1,7 @@
 /* ============================================================
    ESCALAS — as listas de quem está no dia, na caixa 2
-   O que as listas do menu do dia têm em comum: o serviço
+   O que elas têm em comum: as do serviço do dia da grade
+   (escalas-celula-servico-lista.js), o Adicionar neste dia
    (escalas-celula-servico-caixa.js), os estagiários
    (escalas-celula-estagiario-caixa.js) e a guarnição
    (escalas-celula-guarnicao-caixa.js), as três no componente
@@ -10,17 +11,22 @@
    nela (um passo só do Desfazer); com pergunta sem resposta, o Salvar
    fica desligado e o clique fora não fecha; o X e o Esc desistem de
    tudo.
-   - abrir: a caixa 2 com a lista e o campo. Cada lista é um objeto o:
-     { titulo, base (quem estava ao abrir), entram, leitura() (a Promise
-     dos nomes do campo), nomes(), entrar(item), linhas(), tirar(chave),
-     horario(chave, lugar), agir(chave) (o botão escrito), passos() (o
-     que vai ao rascunho: { fns, travado }), pelaMetade(), abrirFalta(),
+   - abrir: a caixa 2 com a lista e o campo; abrirUm: só o que abre no
+     horário de um deles. Cada lista é um objeto o: { titulo, soNovos
+     (o Adicionar: só quem entra, um por vez, com os nomes à vista até
+     escolher), semCampo (só a lista), criarLista() (a lista no lugar da
+     geral-lista-dia: { el, refazer, abrir, aberta }), base (quem estava
+     ao abrir), entram, leitura() (a Promise dos nomes do campo),
+     nomes(), entrar(item), linhas(), tirar(chave), horario(chave,
+     lugar), agir(chave) (o botão escrito), passos() (o que vai ao
+     rascunho: { fns, travado }), pelaMetade(), abrirFalta(),
      postosEmFalta(), limpar(desistir) (o que ficou sem resposta sai),
-     repor() (as linhas de quem entra na célula) }.
+     repor() (as linhas de quem entra na célula), aoTerminar(modo) (a
+     caixa termina) }.
    - doDia: o que o serviço e os estagiários fazem igual (quem entra nas
      horas livres, quem sai, o horário embaixo do nome).
    Não cria HTML (clona os moldes) nem escreve estilo.
-   RosterWork.escalasCelulaLista.{ abrir, doDia, noDia, mudou, aplicar, viagem }
+   RosterWork.escalasCelulaLista.{ abrir, abrirUm, doDia, noDia, mudou, aplicar, viagem }
    ============================================================ */
 (function () {
   'use strict';
@@ -41,27 +47,31 @@
 
   /* a caixa 2 com a lista o. cpf: quem já vem escolhido (o nome do Fora da escala); sem ele nos nomes do campo, o aviso */
   function abrir(botao, c, acao, o, cpf) {
-    var a = c.a, campo = RW.tpl('tpl-escala-celula-campo');
+    var a = c.a, campo = o.semCampo ? null : RW.tpl('tpl-escala-celula-campo');
+    if (o.semCampo) {
+      o.a = a;
+      o.c = c;
+      o.lista = o.criarLista ? o.criarLista()
+        : RW.listaDia.criar({ titulo: o.titulo, linhas: o.linhas, aoRemover: o.tirar, aoHorario: o.horario, aoAcao: o.agir });
+      if (o.lista) naCaixa(botao, c, acao, o);
+      return;
+    }
     if (!campo) return;
-    var inp = campo.querySelector('input');
+    var inp = campo.querySelector('input'), textos = RW.mensagens.geral.listaDia;
     inp.id = 'escala-celula-lista-campo-' + (++conta);
     o.a = a;
     o.c = c;
     o.combo = RW.comboMilitar.criar(inp, campo.querySelector('.dropdown-menu'), {
       atual: function () { return null; },
       aoEscolher: o.entrar,
-      textos: { semNinguem: msg().linha.ninguemDisponivel, filtroVazio: msg().ninguemEncontrado, vazio: RW.mensagens.geral.listaDia.adicionar }
+      textos: { semNinguem: msg().linha.ninguemDisponivel, filtroVazio: msg().ninguemEncontrado, vazio: o.soNovos && !RW.celular() ? textos.pesquisar : textos.adicionar }
     });
-    o.lista = RW.listaDia.criar({ titulo: o.titulo, campo: campo, linhas: o.linhas, aoRemover: o.tirar, aoHorario: o.horario, aoAcao: o.agir });
+    o.lista = RW.listaDia.criar({ titulo: o.titulo, campo: campo, linhas: o.linhas, aoRemover: o.tirar, aoHorario: o.horario, aoAcao: o.agir,
+      umPorVez: !!o.soNovos });
     if (!o.combo || !o.lista) return;
-    o.terminar = function (modo) { terminar(o, modo); };
     o.combo.habilitar(false);
     o.combo.definir(msg().sobreaviso.carregando, true);
-    a.acao = acao;
-    a.botao = botao;
-    a.lista = o;
-    a.el2 = o.lista.el;   // a pergunta que falta é marcada nela
-    a.caixa.segunda(botao, o.lista.el, textoDo(botao));
+    naCaixa(botao, c, acao, o);
     o.leitura().then(function (r) {
       if (a.lista !== o) return;
       if (!r) { o.combo.definir(msg().falhaCarregar, true); RW.avisar({ tipo: 'erro', mensagem: RW.falha.frase(msg().falhaCarregar) }); return; }
@@ -73,6 +83,28 @@
       if (!tem || o.linhas().length) return;
       RW.caixaFlutuante.quandoParada(o.lista.el, function () { if (a.lista === o) { inp.focus(); o.combo.abrir(); } });
     });
+  }
+
+  /* só o que abre no horário de um deles (chave), sem o campo e sem os outros */
+  function abrirUm(botao, c, acao, o, chave) {
+    var el = RW.tpl('tpl-escala-celula-perguntas');
+    if (!el) return;
+    o.a = c.a;
+    o.c = c;
+    o.lista = { el: el, refazer: function () {}, abrir: function () {}, aberta: function () { return chave; } };
+    naCaixa(botao, c, acao, o);
+    o.horario(chave, el);
+  }
+
+  /* a lista o na caixa 2 */
+  function naCaixa(botao, c, acao, o) {
+    var a = c.a;
+    o.terminar = function (modo) { terminar(o, modo); };
+    a.acao = acao;
+    a.botao = botao;
+    a.lista = o;
+    a.el2 = o.lista.el;   // a pergunta que falta é marcada nela
+    a.caixa.segunda(botao, o.lista.el, textoDo(botao));
   }
 
   /* o nome do Fora da escala não pode entrar (sem horas livres no dia): o aviso, e a caixa 2 fecha */
@@ -102,6 +134,7 @@
 
   /* a caixa termina (escalas-celula-editar-acoes.js › terminar, que cuida do rascunho): o que ficou sem resposta sai */
   function terminar(o, modo) {
+    if (o.aoTerminar) o.aoTerminar(modo);
     if (modo === 'largar' || !o.a.vivo) return;
     o.limpar(modo === 'desistir');
     if (modo !== 'desistir') aplicar(o);
@@ -143,7 +176,7 @@
     }
     function chaveDe(cpf) { return o.uid + '|' + o.iso + '|' + cpf; }
     /* quem já entrou pela lista e a leitura do dia ainda não traz (a caixa aberta de novo em seguida), pelo rascunho */
-    o.entram = (api().rascunho().pontuais || []).filter(function (p) {
+    o.entram = (o.soNovos ? [] : api().rascunho().pontuais || []).filter(function (p) {
       var item = entraram[chaveDe(p.cpf)], mil = api().militarDoDia(p.cpf);
       return !!item && !!item.m.estagio === !!cfg.estagio && !(mil && mil.janelas.some(function (j) { return j.origem === 'pontual'; }));
     }).map(function (p) {
@@ -323,5 +356,5 @@
     return nota;
   }
 
-  RW.escalasCelulaLista = { abrir: abrir, doDia: doDia, noDia: noDia, mudou: mudou, aplicar: aplicar, viagem: viagem };
+  RW.escalasCelulaLista = { abrir: abrir, abrirUm: abrirUm, doDia: doDia, noDia: noDia, mudou: mudou, aplicar: aplicar, viagem: viagem };
 })();

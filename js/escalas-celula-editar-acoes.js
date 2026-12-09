@@ -7,13 +7,11 @@
    escalas-painel-ao-lado-caixa.js):
    - na caixa 2: Mudar o horário do serviço (escalas-painel-horario-dia
      › criar), Mudar o dia do serviço (escalas-painel-mudar-dia ›
-     criar), Editar as unidades neste dia (escalas-painel-unidades ›
+     criar), Editar em quais unidades fica (escalas-painel-unidades ›
      criar: as caixas das unidades, com o menu do horário ao lado da
-     caixa 2), Editar onde fica (o mesmo do painel,
-     escalas-painel-funcoes › naCaixa: as funções em grupos, com o menu
-     do horário ao lado da caixa 2; o Esc com ele
-     aberto fecha só ele), Mudar onde fica do estagiário (o Posto,
-     escalas-estagio-posto.js), Mudar o horário da folga da linha riscada (escalas-
+     caixa 2; o Esc com ele aberto fecha só ele), Mudar onde fica do
+     estagiário (o Posto, escalas-estagio-posto.js; só na página
+     Estágios), Mudar o horário da folga da linha riscada (escalas-
      painel-remover-listas › horarioDaFolga), Dar folga neste dia (num
      horário de serviço só, com o Horário dela) e Remover deste dia (escalas-painel-
      remover › analisarDoDia), o Devolver e o Remover deste dia do
@@ -47,21 +45,21 @@
    - o Editar a extrajornada de quem está de extra no dia: os quatro
      itens da caixa da extra (escalas-celula-extra.js);
    - o pelotão (o menu do dia, o mesmo molde e os mesmos itens do
-     Editar o dia do painel, escalas-painel-editar › menuDoDia): as
-     listas de quem está no dia, com o campo de adicionar
-     (escalas-celula-lista.js): Editar o serviço do dia
-     (escalas-celula-servico-caixa.js), Editar a guarnição
-     (escalas-celula-guarnicao-caixa.js; as duas também no nome em
-     vermelho do Fora da escala, já com ele, escalas-celula-fora.js),
-     Editar os estagiários (escalas-celula-estagiario-caixa.js) e
-     Editar a extra do dia (escalas-celula-extra.js), Trazer de
+     Editar o dia do painel, escalas-painel-editar › menuDoDia): em
+     Neste dia, as listas do serviço do dia (escalas-celula-servico-lista.js:
+     a guarnição, as trocas e os adicionados; sem troca no dia, o
+     Registrar troca de serviço: o formulário da troca no painel do dia,
+     sem militar, com o dia escolhido), Editar os estagiários
+     (escalas-celula-estagiario-caixa.js) e Editar a extra do dia
+     (escalas-celula-extra.js); em Deste dia em diante, Editar a
+     guarnição (escalas-celula-guarnicao-caixa.js; também no nome em
+     vermelho do Fora da escala, já com ele, escalas-celula-fora.js); Trazer de
      outra unidade (escalas-painel-remanejar › criar, na caixa 2), Adicionar afastamento e Adicionar
      autorização de viagem (a caixa 2 da página Afastamentos,
      afastamentos-celula.js › adicionarNaEscala: o Militar primeiro e,
      escolhido ele, as outras perguntas, no rascunho dos afastamentos;
-     o efetivo começa a ser lido quando a caixa 1 aparece), Registrar
-     troca de serviço (o formulário da troca no painel do dia, sem
-     militar, com o dia escolhido) e Abrir o painel do dia. O Oficial de Área do título (escalas-celula-
+     o efetivo começa a ser lido quando a caixa 1 aparece) e Abrir o
+     painel do dia. O Oficial de Área do título (escalas-celula-
      oficial.js) usa o Remover, o horário e a pergunta, e o
      Pôr como Oficial de Área do nome vai para ele. As listas do campo
      de militar já começam a ser lidas quando a caixa 1 do pelotão
@@ -94,7 +92,7 @@
   function vivo(a) { if (!a.vivo) { a.vivo = true; api().comecarVivo({ daCelula: !a.noPainel }); } }
 
   /* a resposta está pela metade? (o horário fora de onde ele pode ficar, a pergunta do pontual sem resposta, uma das
-     listas de quem está no dia, o Editar as unidades com hora sem unidade ou, nas perguntas do painel, o Mudar o dia e o
+     listas de quem está no dia, o Editar em quais unidades fica com hora sem unidade ou, nas perguntas do painel, o Mudar o dia e o
      Trazer, depois da primeira resposta, uma que falta ou a recusa do banco) */
   function pelaMetade(a) {
     if (a.lista) return a.lista.pelaMetade();
@@ -133,9 +131,7 @@
     if (acao === 'oficial' && RW.escalasCelulaOficialCaixa) RW.escalasCelulaOficialCaixa.terminar(a, modo);
     /* as listas do serviço, da guarnição e dos estagiários: o mesmo, e a célula volta no X e no Esc */
     if (a.lista) { a.lista.terminar(modo); a.lista = null; }
-    /* o Editar onde fica: o menu do horário fecha e o horário que se cruzava volta ao último que valia */
-    if (acao === 'funcoes' && a.funcoes) { a.funcoes.fechar(modo); a.funcoes = null; }
-    /* o Editar as unidades: o mesmo, com o menu do horário dele */
+    /* o Editar em quais unidades fica: o menu do horário dele fecha e o horário que se cruzava volta ao último que valia */
     if (a.perguntas && a.perguntas.fechar) a.perguntas.fechar(modo);
     if (acao === 'remover-guarnicao' || acao === 'mudar-saida' || acao === 'mudar-guarnicao' || acao === 'mudar-entrada') {
       RW.escalasPainelCiclo.fecharPergunta(modo === 'largar' || desistir ? modo : 'guardar');
@@ -168,7 +164,6 @@
     a.mudanca = null;
     a.mudancaFazer = null;
     a.posto = null;
-    a.funcoes = null;
     a.folgaHorario = null;
     a.escolha = null;
     a.botao = null;
@@ -226,7 +221,7 @@
     a.caixa.segunda(a.botao, el, textoDo(a.botao));
   }
 
-  /* ---------- a folga (o Dar folga neste dia e o Dar folga da lista do serviço) ---------- */
+  /* ---------- a folga (o Dar folga neste dia, o das listas do serviço da grade e o da lista dos militares do dia) ---------- */
 
   /* f (a caixa ou um nome da lista) guarda a folga: r, a análise dela (escalas-painel-remover.js); comHorario: num horário
      de serviço só, o Horário dela, já com o serviço (folgaBase: a pergunta do serviço inteiro) */
@@ -287,8 +282,6 @@
     /* a lista do dia da extra: o escolhido sem horário segura o clique fora */
     if (a && a.acao === 'extra' && RW.escalasCelulaExtra) return RW.escalasCelulaExtra.podeFechar(a, alvo);
     if (!a || !a.acao || !a.vivo || (alvo && alvo.closest && alvo.closest('.escala-painel-cancelar'))) return true;
-    /* o Editar onde fica: enquanto o banco confere a função marcada, o clique fora espera */
-    if (a.acao === 'funcoes') return !(a.funcoes && a.funcoes.ocupado());
     if (!pelaMetade(a)) return true;
     mostrarFalta(a);
     return false;
@@ -380,10 +373,16 @@
     if (!r) return;
     if (r.tipo === 'subtela') { c.fecharTudo('guardar'); c.abrirPainel(cpf, { fazerAcao: 'remover-dia' }); return; }
     if (r.tipo === 'sai') { api().mudar(r.aplicar); c.fecharTudo(); if (a.aoTirarDoDia) a.aoTirarDoDia(); return; }
+    perguntarSaida(botao, c, r, folga);
+  }
+  /* as perguntas de quem sai (r, a análise; comHorario: a folga com o Horário dela): a folga já vale com o Não descontar.
+     Também o Dar folga da lista dos militares do dia do painel (escalas-painel-militares-dia.js) */
+  function perguntarSaida(botao, c, r, comHorario) {
+    var a = c.a;
     vivo(a);
     a.acao = 'remover';
     a.botao = botao;
-    comecarFolga(a, r, folga);
+    comecarFolga(a, r, comHorario);
     if (r.padrao) api().aoVivo(function () { r.aplicar(r.padrao, a.motivo); }, false);
     desenhar(c);
   }
@@ -597,7 +596,7 @@
     a.caixa.segunda(botao, caixa, textoDo(botao));
   }
 
-  /* as perguntas do painel na caixa 2 (o Mudar o dia, o Editar as unidades e o Trazer): o mesmo código do painel, com cada
+  /* as perguntas do painel na caixa 2 (o Mudar o dia, o Editar em quais unidades fica e o Trazer): o mesmo código do painel, com cada
      resposta no rascunho ao vivo; criar(pendurar) monta a tela e a pendura na caixa 2 */
   function perguntasDoPainel(botao, c, acao, criar) {
     var a = c.a;
@@ -640,7 +639,7 @@
     desenhar(c);
   }
 
-  /* Editar as unidades neste dia: em quais unidades da companhia ele fica e em que horas (escalas-painel-unidades.js) */
+  /* Editar em quais unidades fica: em quais unidades da companhia ele fica e em que horas (escalas-painel-unidades.js) */
   function mudarUnidade(botao, c) {
     var U = RW.escalasPainelUnidades, cpf = c.a.cpf;
     if (!U || !U.pode(cpf)) return;
@@ -650,25 +649,9 @@
   /* Trazer de outra unidade (o pelotão) */
   function trazer(botao, c) { perguntasDoPainel(botao, c, 'trazer', RW.escalasPainelRemanejar.criar); }
 
-  /* ---------- a caixa 2 do Editar onde fica ---------- */
-
-  /* o mesmo menu do painel (escalas-painel-funcoes.js › naCaixa): cada mudança vai na hora ao rascunho */
-  function editarFuncoes(botao, c) {
-    var a = c.a, F = RW.escalasPainelFuncoes;
-    var f = F && a.cfg ? F.naCaixa(a.cfg) : null;
-    if (!f) return;
-    vivo(a);
-    a.acao = 'funcoes';
-    a.botao = botao;
-    a.funcoes = f;
-    a.el2 = f.el;
-    a.caixa.segunda(botao, f.el, textoDo(botao));
-    f.montar();
-  }
-
-  /* o Esc com o menu do horário do Editar onde fica (ou do Editar as unidades) aberto: fecha só ele (a caixa fica) */
+  /* o Esc com o menu do horário do Editar em quais unidades fica aberto: fecha só ele (a caixa fica) */
   function escDentro(c) {
-    var a = c.a, dentro = a && (a.acao === 'funcoes' ? a.funcoes : a.perguntas);
+    var a = c.a, dentro = a && a.perguntas;
     return !!dentro && !!dentro.esc && dentro.esc();
   }
 
@@ -698,7 +681,6 @@
 
   var ACOES = {
     'horario-dia': horario,
-    'outra-funcao': editarFuncoes,
     'onde-estagio': ondeFica,
     'remover-dia': function (botao, c) { remover(botao, c, false); },
     'folga-dia': function (botao, c) { remover(botao, c, true); },
@@ -816,14 +798,14 @@
   function menuDoPelotao(c) {
     var el = api().menuDoDia(soEstagiarios());
     if (!el) return null;
-    /* o Editar a extra do dia: para o administrador da companhia, no mês lançado */
-    var extra = el.querySelector('[data-acao="extra"]');
-    if (extra && !extra.classList.contains('oculto')) RW.escalasCelulaExtra.prepararItem(extra, c.dia);
     /* as listas da caixa 2 dos itens à vista já começam a ser lidas (escalas-dados.js guarda): quase sempre chegam antes do
        clique no item */
     var aVista = function (s) { var b = el.querySelector(s); return !!b && !b.classList.contains('oculto'); };
+    /* o Editar a extra do dia: para o administrador da companhia, no mês lançado */
+    var extra = el.querySelector('[data-acao="extra"]');
+    if (extra && !extra.classList.contains('oculto')) RW.escalasCelulaExtra.prepararItem(extra, c.dia);
     if (RW.escalasDados && c.a) {
-      RW.escalasDados.adiantarListas(c.a.unidadeId, c.a.iso, { disponiveis: aVista('[data-acao="neste-dia"]') || aVista('[data-acao="estagiario"]'),
+      RW.escalasDados.adiantarListas(c.a.unidadeId, c.a.iso, { disponiveis: aVista('[data-acao="adicionados"]') || aVista('[data-acao="estagiario"]'),
         guarnicao: aVista('[data-acao="guarnicao"]') });
     }
     /* o efetivo da unidade (o Militar do Adicionar afastamento) */
@@ -843,8 +825,10 @@
     encerrar(c);
     if (acao === 'painel') { c.fecharTudo('guardar'); c.abrirPainel(null); }
     else if (acao === 'trazer') trazer(botao, c);
-    else if (acao === 'neste-dia') RW.escalasCelulaServicoCaixa.abrir(botao, c);
     else if (acao === 'estagiario') RW.escalasCelulaEstagiarioCaixa.abrir(botao, c);
+    else if (acao === 'guarnicao-dia') RW.escalasCelulaServicoLista.abrir(botao, c, 'guarnicao');
+    else if (acao === 'trocas') RW.escalasCelulaServicoLista.abrir(botao, c, 'troca');
+    else if (acao === 'adicionados') RW.escalasCelulaServicoLista.abrir(botao, c, 'dia');
     else if (acao === 'guarnicao') RW.escalasCelulaGuarnicaoCaixa.abrir(botao, c);
     else if (acao === 'sobreaviso') RW.escalasCelulaSobreavisoCaixa.editar(botao, c);
     else if (acao === 'extra') RW.escalasCelulaExtra.adicionar(botao, c);
@@ -938,6 +922,8 @@
     /* e o que as listas de quem está no dia usam (escalas-celula-oficial.js e -caixa.js e escalas-celula-lista.js) */
     pergunta: pergunta, vivo: vivo, limparFalta: limparFalta, entradaDe: entradaDe, conferirEntrada: conferirEntrada,
     cartaoDaEntrada: cartaoDaEntrada, horarioNoCartao: horarioNoCartao, comecarFolga: comecarFolga,
-    horarioDaFolga: horarioDaFolga, folgaNoCartao: folgaNoCartao
+    horarioDaFolga: horarioDaFolga, folgaNoCartao: folgaNoCartao,
+    /* o Dar folga da lista dos militares do dia do painel (escalas-painel-militares-dia.js) */
+    perguntarSaida: perguntarSaida
   };
 })();

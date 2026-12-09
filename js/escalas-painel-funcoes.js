@@ -3,12 +3,11 @@
    O item Editar onde fica do menu da linha (o militar numa função, o
    Chefe de Socorro e o Oficial de Área na cadeira deles e o Sem
    função; e toda outra linha de militar de serviço, os blocos só para
-   ver e o nome na célula, sempre no alto do menu, na parte do lugar;
+   ver, sempre no alto do menu, na parte do lugar;
    escalas-painel-linha-menu.js) abre, no clique, este
    menu ao lado do menu da linha, que fica aberto, com a linha do alto
    na altura do item (no celular, embaixo do item, dentro do
-   menu); no nome da célula da grade, o mesmo menu na caixa 2
-   (escalas-celula-editar-acoes.js, pelo naCaixa). Todas as funções
+   menu). Só no painel: a grade não edita as funções. Todas as funções
    que dá para escolher, em grupos, cada uma com a caixa de marcar
    (o título do primeiro grupo vai na linha do alto, ao lado do X):
    - Funções especiais, no alto: as dele (o Chefe de Socorro, o Oficial
@@ -47,11 +46,7 @@
    que valia.
    API: RosterWork.escalasPainelFuncoes.abrir(cfg, item) (cfg = o da
    linha, item = o Editar onde fica); o fechar é o do menu ao lado
-   (RosterWork.escalasPainelAoLado.fechar). naCaixa(cfg) devolve o
-   mesmo menu para a caixa 2 da célula, que começa o rascunho ao vivo
-   antes: { el, montar() (depois de el entrar na caixa), ocupado(),
-   esc() (true quando o Esc fechou o menu do horário),
-   fechar(modo) (antes de o rascunho ao vivo terminar) }.
+   (RosterWork.escalasPainelAoLado.fechar).
    ============================================================ */
 (function () {
   'use strict';
@@ -428,8 +423,7 @@
     if (F.abertoEm(botao)) { F.fecharGuardando(); return; }
     var api = ed(), H = api.horas, mil = api.militarDoDia(a.cpf);
     F.abrir({
-      /* na caixa 2 da célula, colado nela (a moldura é a caixa) */
-      botao: botao, linha: l.el, caixa: a.el.closest('.caixa-flutuante') || a.el,
+      botao: botao, linha: l.el, caixa: a.el,
       titulo: api.funcaoNoPosto(l.funcao, l.posto, a.cpf, true),
       periodos: l.periodos,
       servico: a.servico,
@@ -584,20 +578,6 @@
     });
   }
 
-  /* o mesmo menu na caixa 2 da célula da grade (escalas-celula-editar-acoes.js), que começa o rascunho ao vivo antes e
-     fecha a caixa (o clique fora guarda; o X e o Esc desistem) */
-  function naCaixa(cfg) {
-    var a = novo(cfg, null);
-    if (!a) return null;
-    return {
-      el: a.el,
-      montar: function () { montar(a); },
-      ocupado: function () { return a.conferindo; },
-      esc: function () { return escMenuHorario(); },
-      fechar: function (modo) { aoFechar(a, modo); }
-    };
-  }
-
   function montar(a) {
     aberto = a;
     tituloDoAlto(a);
@@ -625,5 +605,5 @@
     return true;
   }
 
-  window.RosterWork.escalasPainelFuncoes = { abrir: abrir, naCaixa: naCaixa };
+  window.RosterWork.escalasPainelFuncoes = { abrir: abrir };
 })();

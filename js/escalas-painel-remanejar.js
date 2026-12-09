@@ -2,7 +2,7 @@
    ESCALAS — Trazer de outra unidade (o remanejamento; só admin): o
    Editar o dia do painel e o pelotão da célula da grade, na caixa 2
    (escalas-celula-editar-acoes.js). Em quais unidades fica quem já
-   está no dia muda pelo Editar as unidades neste dia
+   está no dia muda pelo Editar em quais unidades fica
    (escalas-painel-unidades.js).
    Remanejar é levar o serviço do dia de um militar de uma unidade
    da companhia para outra, só naquele dia: aqui, de outra que você
@@ -32,8 +32,8 @@
    (escalas-painel-editar.js › aoVivo); depois da primeira resposta, a
    resposta pela metade e a recusa desligam o Salvar. Depois de salvo,
    desfaz-se pelo Devolver (o lápis de quem foi para outra unidade, na
-   aba Funções), pelo Remover do dia ou pelo Editar as unidades neste
-   dia.
+   aba Funções), pelo Remover do dia ou pelo Editar em quais unidades
+   fica.
    API: RosterWork.escalasPainelRemanejar.criar(pendurar) (as
    perguntas: pendurar(tela) põe a tela na página; devolve
    { pelaMetade(), marcarFalta() }), podeTrazer() (você administra outra
@@ -85,7 +85,7 @@
     return !!d && !!unidadesLidas && R().outrasDe(unidadesLidas, d.contexto_id, api.unidadeId()).length > 0;
   }
 
-  /* as unidades da companhia que você administra, com a companhia (as caixas do Editar as unidades neste dia) */
+  /* as unidades da companhia que você administra, com a companhia (as caixas do Editar em quais unidades fica) */
   function unidadesDaCompanhia(companhia) { return R().outrasDe(unidadesLidas, companhia, null); }
 
   /* as perguntas numa tela; pendurar(tela) põe a tela na página (a caixa 2), antes da primeira resposta. Devolve o que a

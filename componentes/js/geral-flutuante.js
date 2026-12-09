@@ -14,7 +14,8 @@
    abrir/fechar; aqui é só a posição.
 
    Os lados (opcoes.lado):
-   - 'baixo' (o padrão): embaixo do gatilho, ou em cima sem espaço;
+   - 'baixo' (o padrão): embaixo do gatilho, ou em cima sem espaço,
+     pela esquerda dele (alinharDireita: pela direita);
    - 'direita': ao lado, à direita (à esquerda sem espaço, ou de
      começo com preferirEsquerda), a opcoes.distancia do gatilho
      (negativa: cobre a borda dele); o alto na altura do
@@ -33,7 +34,7 @@
 
    API: RosterWork.flutuante.ancorar(gatilho, painel, opcoes) -> desligar()
         opcoes = { limitarAltura (padrão true), aoSair(), lado, distancia, alinhar, deslocar, retangulo, ponto,
-                   preferirEsquerda (booleano ou função) }
+                   preferirEsquerda (booleano ou função), alinharDireita }
    ============================================================ */
 (function () {
   'use strict';
@@ -139,9 +140,11 @@
       setVar(painel, '--flutuante-max-h', espaco + 'px');
     }
 
-    /* horizontal: alinha pela esquerda do gatilho; desliza para caber no limite */
+    /* horizontal: alinha pela esquerda do gatilho (ou pela direita, alinharDireita); desliza para caber no limite */
     var largura = painel.offsetWidth;
-    var x = base.left;
+    var direita = !!(opcoes && opcoes.alinharDireita);
+    var x = direita ? base.right - largura : base.left;
+    painel.classList.toggle('flutuante--esquerda', direita);
     if (x + largura > lim.right - folga) x = lim.right - largura - folga;
     if (x < lim.left + folga) x = lim.left + folga;
     setVar(painel, '--flutuante-x', Math.round(x) + 'px');
