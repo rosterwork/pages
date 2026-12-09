@@ -73,6 +73,12 @@
   gap: 16px;
 }
 
+/* o painel com o formulário rola só para baixo: a dica escondida da lixeira do resumo passa da borda direita e criaria a
+   barra para o lado */
+.painel-corpo:has(.trocas-varias) {
+  overflow-x: hidden;
+}
+
 /* militares da troca: uma linha por militar (o primeiro é quem pede) */
 .trocas-varias-lista {
   display: flex;
