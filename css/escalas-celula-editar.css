@@ -58,6 +58,24 @@
   color: var(--texto-fraco);
 }
 
+/* a caixa 2 do Editar em quais unidades fica (escalas-painel-unidades.js, que usa o visual do menu das funções): sem a
+   moldura do menu e sem cobrir o X da caixa 2, que fica por cima, na linha do título */
+.caixa-flutuante .escala-unidades {
+  z-index: auto;
+  width: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+/* o título dele na altura do X da caixa 2, sem passar por baixo do X */
+.caixa-flutuante--segunda .escala-unidades > .escala-ao-lado-cabeca .dropdown-titulo {
+  padding: 4px 24px 4px 8px;
+}
+
 /* a caixa 2 do horário e do Remover do dia: os campos e, embaixo, a pergunta */
 .escala-celula-cartao {
   display: flex;
@@ -252,5 +270,12 @@
 
   html[data-celular] .escala-celula-pergunta-texto {
     font-size: var(--campo-rotulo-fonte-celular);
+  }
+
+  /* o Editar em quais unidades fica na folha: sem o recuo e o traço de quando o menu das funções abre embaixo do item */
+  html[data-celular] .caixa-flutuante .escala-unidades {
+    margin-left: 0;
+    padding: 0;
+    border-left: 0;
   }
 }
