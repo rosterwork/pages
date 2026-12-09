@@ -303,8 +303,9 @@
       if (a.oficial !== o) return;
       if (!r) { o.combo.definir(msg().falhaCarregar, true); RW.avisar({ tipo: 'erro', mensagem: RW.falha.frase(msg().falhaCarregar) }); return; }
       o.lidos = r;
-      if (!o.combo.preencher(nomes(o)) || linhas(o).length) return;
-      RW.caixaFlutuante.quandoParada(o.lista.el, function () { if (a.oficial === o) { inp.focus(); o.combo.abrir(); } });
+      if (!o.combo.preencher(nomes(o)) || linhas(o).length || RW.celular()) return;
+      /* sem ninguém na lista, o cursor fica no campo e os nomes abrem no clique, ao digitar ou com a seta */
+      RW.caixaFlutuante.quandoParada(o.lista.el, function () { if (a.oficial === o) inp.focus(); });
     });
   }
 

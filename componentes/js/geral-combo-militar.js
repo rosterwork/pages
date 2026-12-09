@@ -1,7 +1,8 @@
 /* ============================================================
    COMPONENTE — o campo de militar (combobox): digitar e escolher
    No computador, digita para filtrar OU escolhe no menu (↑↓ andam
-   pela lista, Enter escolhe, Esc fecha pelo geral-dropdown); no
+   pela lista, Enter escolhe ou, com a lista fechada, só a abre, Esc
+   fecha pelo geral-dropdown); no
    celular, só escolhe (o campo fica somente leitura e o toque não
    abre o teclado). A lista pode ter títulos de grupo, que abrem e
    fecham a lista deles (a seta e quantos tem, o desenho dos pelotões
@@ -156,6 +157,7 @@
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); andar(e.key === 'ArrowDown' ? 1 : -1); return; }
         if (e.key !== 'Enter') return;
         e.preventDefault();   /* Enter escolhe a realçada; sem realce, a 1ª visível */
+        if (!menu.getClientRects().length) { abrir(); return; }   /* com os nomes fora da vista, só os mostra */
         var alvo = realce && !realce.classList.contains('oculto') ? realce : escolhiveis()[0];
         if (alvo) alvo.click();
       });

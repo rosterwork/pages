@@ -139,6 +139,12 @@
   background-color: var(--fundo-medio);
 }
 
+/* item em negrito, sem o fundo do escolhido: o Abrir o painel do dia */
+.dropdown-item--forte {
+  font-weight: 600;
+  color: var(--texto-forte);
+}
+
 /* item visível mas não clicável */
 .dropdown-item--inativo {
   color: var(--texto-fraco);

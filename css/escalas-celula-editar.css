@@ -26,10 +26,6 @@
   background-color: transparent;
 }
 
-.caixa-flutuante .escala-edicao-opcoes-titulo {
-  display: none;
-}
-
 /* o alto do menu: a linha de onde ele veio, comprida, quebra (não alarga a caixa) */
 .caixa-flutuante .escala-edicao-opcoes-cabecalho > .dropdown-cabecalho-detalhe {
   max-width: 280px;

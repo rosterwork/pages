@@ -4,8 +4,8 @@
    embaixo da linha, e a linha inteira também abre (ela fica cinza
    enquanto o menu está aberto: é ela que mostra de quem é o menu).
    O menu tem até três partes, cada uma com o título dela ("Editar as
-   funções", "Editar o dia" e, para quem está de extra no dia, "Editar
-   a extrajornada"; na vaga sem ninguém, o lugar), e
+   funções", "Neste dia" e "Deste dia em diante", como no menu do dia;
+   na vaga sem ninguém, o lugar), e
    os itens que valem, cada um com o ícone dele (o que tira alguém por
    último, em vermelho, no fim da parte dele). Na aba Funções, a parte
    do lugar e, depois do traço, a parte do dia da pessoa (os mesmos
@@ -33,17 +33,20 @@
      administra a companhia: o Ver o dia na companhia ("Ver o dia na
      2ªCIBM") abre o dia da companhia na aba Funções, já com o menu
      dele aberto.
-   A parte do dia da pessoa ("Editar o dia de Cb. Veloso"; na aba
-   Estagiários, só ela):
+   O dia da pessoa (na aba Estagiários, só ele) fica em duas partes:
+   Neste dia, com o que muda só o dia (e, para quem está de extra no
+   dia, a extrajornada), e Deste dia em diante, com a guarnição (o
+   Mudar de guarnição, o Remover da guarnição, a saída e a entrada), o
+   Adicionar afastamento e o Adicionar autorização de viagem. Os itens:
    Mudar o horário do serviço, Mudar onde fica (o estagiário, que não
-   tem o Editar onde fica), Mudar o dia do serviço, Editar as
-   unidades neste dia, Pôr como Oficial de Área (o Sub.Ten. ou mais
+   tem o Editar onde fica), Mudar o dia do serviço, Editar em quais
+   unidades fica, Pôr como Oficial de Área (o Sub.Ten. ou mais
    antigo de serviço num pelotão, para quem administra a companhia: a
    pergunta ao lado, se ele sai daqui ou fica nas duas, e o
    serviço dele vai para ela neste dia, escalas-celula-oficial.js),
    Registrar troca de serviço (o formulário da troca no painel, já com
    ele e o dia; na célula, com o ícone do painel, porque o painel abre),
-   Dar folga neste dia
+   Dar folga
    (quem está no dia pela guarnição ou por troca: sair do dia é a folga,
    na cor normal; na troca, ela continua valendo) e Remover deste dia
    (o resto, em vermelho; na troca, as perguntas dela na sub-tela) e,
@@ -69,7 +72,7 @@
    texto da página Folgas); na da mudança,
    também o Mudar o dia do serviço (a mudança vai para outra data, o
    Mudar o dia com ela, sem outra folga dele no dia) e o Dar folga
-   neste dia (ele não trabalha em nenhum dos dois dias, a pergunta do
+   (ele não trabalha em nenhum dos dois dias, a pergunta do
    banco de horas ao lado). Na linha riscada da célula de quem
    saiu numa troca: o Cancelar a troca (a caixa 2 dele,
    escalas-celula-cancelar-troca.js, como quer que esteja quem entrou;
@@ -79,15 +82,15 @@
    saída marcada depois dele, o Mudar e o Cancelar a saída; no dia da
    entrada dele, o Mudar e o Cancelar a entrada no lugar do Remover e
    do Mudar de guarnição.
-   A parte da extrajornada, de quem está de extra no dia e para quem
+   Os itens da extrajornada (no Neste dia, antes do que tira), de quem está de extra no dia e para quem
    mexe nela (o administrador da companhia, no mês lançado): Mudar o
    horário da extrajornada, Editar a extra do dia, Mudar a
-   extrajornada de unidade e Remover da extrajornada neste dia, os
+   extrajornada de unidade e Remover da extrajornada, os
    mesmos da caixa da extra na célula (escalas-celula-extra.js); quem
    está só de extra não tem o Editar em quais unidades fica.
    Na Estagiários, embaixo do traço, o Ver as funções troca de aba já
-   com o menu da linha dele aberto. No nome da célula, só a parte do dia
-   (sem os títulos): as funções só se editam no painel.
+   com o menu da linha dele aberto. No nome da célula, só o dia da pessoa
+   (com os títulos quando há as duas partes): as funções só se editam no painel.
    A mudança de dia ainda não salva (só no rascunho, sem número no
    banco): quem vem de outro dia tem só o Remover deste dia, e o
    Desfazer a mudança de quem sai; os dois só a largam do rascunho.
@@ -98,7 +101,7 @@
    estagiário (escalas-painel-linha.js); e o que a célula da grade abre
    na caixa 2, com o mesmo código dela (escalas-painel-ao-lado-caixa.js:
    Mudar o horário do serviço, Mudar o dia do serviço, Editar em quais unidades
-   fica, Pôr como Oficial de Área, Dar folga neste dia, Remover
+   fica, Pôr como Oficial de Área, Dar folga, Remover
    deste dia, as guarnições, o horário da folga, a linha da mudança, o
    Devolver, os três primeiros da extrajornada e os dois Adicionar do
    afastamento, com o Mudar para afastamento). O que abre uma tela no
@@ -107,7 +110,7 @@
    mais de um jeito (a sub-tela, já com ele). Na hora, com o Desfazer,
    o Voltar ao automático e o Remover desta função. O Adicionar
    afastamento e o Adicionar autorização de viagem ficam com o dia da
-   pessoa (quem é da unidade, num grupo depois de um traço) e, na linha
+   pessoa (quem é da unidade, no Deste dia em diante) e, na linha
    da folga, o Mudar para afastamento.
    Na célula da grade (visao 'celula', escalas-celula-editar.js), o
    mesmo menu vai para a caixa flutuante: os itens do dia da pessoa
@@ -171,7 +174,7 @@
     /* a troca: quem está de serviço aqui (fora só a extra); no Registrar, o administrador não entra */
     r['registrar-troca'] = deServico(mil) && mil.daUnidade && cpf !== RW.sessao.cpf();
     if (deExtra(mil) && RW.escalasCelulaExtra) Object.assign(r, RW.escalasCelulaExtra.itens(diaAberto(), cpf));
-    /* sair do dia: pelo ciclo é a folga (Dar folga neste dia); o pontual e o resto, o Remover deste dia (o mesmo caminho);
+    /* sair do dia: pelo ciclo é a folga (Dar folga); o pontual e o resto, o Remover deste dia (o mesmo caminho);
        por troca, os dois: a folga dele, com a troca valendo, e o Remover deste dia com as perguntas da troca */
     var tirar = !!RW.escalasPainelRemover && RW.escalasPainelRemover.podeTirar(cpf);
     var periodos = mil ? mil.janelas.map(copiar) : [];
@@ -322,11 +325,10 @@
     return r;
   }
 
-  /* mostra só os itens que valem; a parte sem nenhum some, e o traço só fica com o Ver embaixo de outra parte. O
+  /* mostra só os itens que valem; a parte sem nenhum some, e o traço de cada parte só fica com outra em cima. O
      cabeçalho: o nome e, embaixo, onde ele está (a função no posto, "Efetivo da ABT-14935"; nos blocos sem posto, o nome
-     do bloco, cfg.lugar); na vaga sem ninguém, o lugar ("Condutor da ABT-14935"). Os títulos "Editar as funções" e
-     "Editar o dia" (no HTML) só aparecem com alguém na linha e mais de uma parte no menu; o "Editar a extrajornada", sempre
-     com a parte dele */
+     do bloco, cfg.lugar); na vaga sem ninguém, o lugar ("Condutor da ABT-14935"). Os títulos "Editar as funções", "Neste
+     dia" e "Deste dia em diante" (no HTML) só aparecem com alguém na linha e mais de uma dessas partes no menu */
   function preparar(dd, cfg) {
     var vale = itens(cfg), tem = {}, m = cfg.militar, nome = m ? nomeDe(m) : '';
     [].forEach.call(dd.querySelectorAll('.escala-edicao-opcoes-parte'), function (parte) {
@@ -348,18 +350,17 @@
     detalhe.classList.toggle('oculto', !detalhe.textContent);
     cabecalho.classList.toggle('oculto', !(m || lugar));
     dd.querySelector('.escala-edicao-opcoes-traco-cabecalho').classList.toggle('oculto', !(m || lugar));
-    var comTitulos = !!m && ((tem.funcao && tem.dia) || (tem.extra && (tem.funcao || tem.dia)));
+    var comTitulos = !!m && [tem.funcao, tem.dia, tem['em-diante']].filter(Boolean).length > 1;
     [].forEach.call(dd.querySelectorAll('.escala-edicao-opcoes-titulo'), function (t) { t.classList.toggle('oculto', !comTitulos); });
     dd.querySelector('.escala-edicao-opcoes-ver-funcoes').textContent = m ? L().verFuncoesDe(nome) : '';
     dd.querySelector('.escala-edicao-opcoes-ver-companhia').textContent = cfg.companhia ? L().verDiaNa(cfg.companhia.nome) : '';
     dd.querySelector('.escala-edicao-opcoes-devolver').textContent = cfg.origem ? L().devolverA(cfg.origem) : '';
-    /* o traço entre a parte do lugar e a do dia, só com as duas; o da extrajornada, o do afastamento e o do Ver, só com
-       algo em cima */
+    /* o traço entre a parte do lugar e o Neste dia, só com as duas; o do Deste dia em diante e o do Ver, só com algo em
+       cima */
     var emCima = tem.funcao || tem.dia;
     dd.querySelector('.escala-edicao-opcoes-traco-dia').classList.toggle('oculto', !(tem.funcao && tem.dia));
-    dd.querySelector('.escala-edicao-opcoes-traco-extra').classList.toggle('oculto', !(tem.extra && emCima));
-    dd.querySelector('.escala-edicao-opcoes-traco-afastamento').classList.toggle('oculto', !(tem.afastamento && (emCima || tem.extra)));
-    dd.querySelector('.escala-edicao-opcoes-traco').classList.toggle('oculto', !(tem.ver && (emCima || tem.extra || tem.afastamento)));
+    dd.querySelector('.escala-edicao-opcoes-traco-em-diante').classList.toggle('oculto', !(tem['em-diante'] && emCima));
+    dd.querySelector('.escala-edicao-opcoes-traco').classList.toggle('oculto', !(tem.ver && (emCima || tem['em-diante'])));
     /* o sinal à direita do Remover deste dia (a setinha da caixa ao lado, o ícone do painel da sub-tela ou nada, quando ele
        sai na hora), pelo mesmo código da célula; na célula, quem põe é ela (escalas-celula-editar-acoes.js › prepararMenu) */
     if (cfg.visao !== 'celula' && m && RosterWork.escalasCelulaAcoes) RosterWork.escalasCelulaAcoes.sinais(dd, m.cpf);

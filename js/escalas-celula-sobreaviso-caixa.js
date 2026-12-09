@@ -141,8 +141,9 @@
       if (a.sobreavisoItem !== botao || !lista.el.isConnected) return;
       if (!r) { combo.definir(M.falhaLista, true); return; }
       candidatos = r;
-      if (!combo.preencher(P().lista(r)) || P().linhas().length) return;
-      RW.caixaFlutuante.quandoParada(lista.el, function () { if (a.sobreavisoItem === botao) { inp.focus(); combo.abrir(); } });
+      if (!combo.preencher(P().lista(r)) || P().linhas().length || RW.celular()) return;
+      /* sem ninguém na lista, o cursor fica no campo e os nomes abrem no clique, ao digitar ou com a seta */
+      RW.caixaFlutuante.quandoParada(lista.el, function () { if (a.sobreavisoItem === botao) inp.focus(); });
     });
   }
 

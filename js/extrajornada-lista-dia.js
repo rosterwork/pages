@@ -177,9 +177,10 @@
       aoHorario: abrirHorario, umPorVez: !!soNovos });
     if (!lista) return null;
     preencher();
-    /* sem ninguém no dia, o campo já abre (com a caixa na tela, que quem chamou põe agora) */
-    if (campo && !linhas().length) requestAnimationFrame(function () {
-      RW.caixaFlutuante.quandoParada(lista.el, function () { if (inp.isConnected && !inp.disabled && !linhas().length) { inp.focus(); combo.abrir(); } });
+    /* sem ninguém no dia, o cursor fica no campo e os nomes abrem no clique, ao digitar ou com a seta (com a caixa na
+       tela, que quem chamou põe agora; no celular, nada) */
+    if (campo && !linhas().length && !RW.celular()) requestAnimationFrame(function () {
+      RW.caixaFlutuante.quandoParada(lista.el, function () { if (inp.isConnected && !inp.disabled && !linhas().length) inp.focus(); });
     });
     return { el: lista.el, refazer: refazer, podeFechar: podeFechar };
   }

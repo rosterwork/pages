@@ -284,8 +284,9 @@
       if (aberta !== a || !lista.el.isConnected) return;
       if (!r) { combo.definir(M.falhaLista, true); return; }
       grupos = r;
-      if (!combo.preencher(itens(a, grupos, horarios)) || linhas(a).some(function (l) { return l.oficial; })) return;
-      RW.caixaFlutuante.quandoParada(lista.el, function () { if (aberta === a && lista.el.isConnected) { inp.focus(); combo.abrir(); } });
+      if (!combo.preencher(itens(a, grupos, horarios)) || linhas(a).some(function (l) { return l.oficial; }) || RW.celular()) return;
+      /* sem ninguém na lista, o cursor fica no campo e os nomes abrem no clique, ao digitar ou com a seta */
+      RW.caixaFlutuante.quandoParada(lista.el, function () { if (aberta === a && lista.el.isConnected) inp.focus(); });
     });
   }
 

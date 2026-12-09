@@ -80,8 +80,9 @@
       var tem = o.combo.preencher(nomes);
       if (cpf && !dele && acao === 'neste-dia') { semHoras(a); return; }
       if (dele) { o.entrar(dele); return; }
-      if (!tem || o.linhas().length) return;
-      RW.caixaFlutuante.quandoParada(o.lista.el, function () { if (a.lista === o) { inp.focus(); o.combo.abrir(); } });
+      if (!tem || o.linhas().length || RW.celular()) return;
+      /* sem ninguém na lista, o cursor fica no campo e os nomes abrem no clique, ao digitar ou com a seta */
+      RW.caixaFlutuante.quandoParada(o.lista.el, function () { if (a.lista === o) inp.focus(); });
     });
   }
 
