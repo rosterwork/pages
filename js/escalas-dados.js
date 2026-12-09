@@ -127,12 +127,12 @@
     corpo.p_rascunho = rascunho;
     return emDados(buscarTexto('ler_distribuicao_dia', corpo));
   }
-  /* o dia de outra unidade como o rascunho deixa (o Mudar de unidade, o Pôr um militar aqui com alguém de outra unidade):
+  /* o dia de outra unidade como o rascunho deixa (o Trazer de outra unidade, o Pôr um militar aqui com alguém de lá):
      no dia que o rascunho toca, do ensaio (a porta única, abaixo); nos outros, o gravado. null em falha */
   function lerDiaComRascunho(unidadeId, iso) {
     return comRascunho('ler_distribuicao_dia', corpoDia(unidadeId, iso), iso, function () { return lerDistribuicaoDia(unidadeId, iso); });
   }
-  /* o dia de várias unidades de uma vez (o Trazer do Mudar de unidade): { unidade: o dia dela }, num ensaio só no dia que
+  /* o dia de várias unidades de uma vez (o Trazer de outra unidade): { unidade: o dia dela }, num ensaio só no dia que
      o rascunho toca. null em falha de qualquer uma */
   function lerDiasComRascunho(unidadesIds, iso) {
     var ids = (unidadesIds || []).map(Number);

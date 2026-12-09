@@ -1347,7 +1347,8 @@
   <!-- MOLDES: a caixa flutuante (componente geral-caixa-flutuante; a célula da grade da Escala): a caixa (no computador,
        ao lado da peça escolhida; no celular, a folha de baixo, com a alça, a seta de voltar e o título, que só aparecem
        nela), a linha do alto (na caixa 2 do computador, a espera e o X; na folha, a seta, o título e a espera) e o corpo,
-       onde a página põe o menu ou as perguntas; a forma enquanto o conteúdo chega; e o véu da folha -->
+       onde a página põe o menu ou as perguntas (o molde delas que começa por um título leva .caixa-flutuante-com-titulo: no
+       computador, o X fica na linha dele); a forma enquanto o conteúdo chega; e o véu da folha -->
   <template id="tpl-caixa-flutuante">
     <div class="caixa-flutuante">
       <span class="caixa-flutuante-alca"></span>
@@ -3986,7 +3987,7 @@
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="horario-dia" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário do serviço</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="onde-estagio" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-funcao"/></svg><span>Mudar onde fica</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="mudar-dia" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-mudanca"/></svg><span>Mudar o dia do serviço</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
-          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="mudar-unidade" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remanejado"/></svg><span>Mudar de unidade neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="mudar-unidade" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remanejado"/></svg><span>Editar as unidades neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="oficial-area" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remanejado"/></svg><span>Pôr como Oficial de Área</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item" data-acao="registrar-troca"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-troca"/></svg><span>Registrar troca de serviço</span><span class="escala-edicao-opcoes-painel" data-dica="Abre no painel do dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-painel-lateral"/></svg></span></button>
           <button type="button" class="dropdown-item" data-acao="cancelar-troca"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-troca"/></svg><span>Cancelar a troca</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
@@ -4037,9 +4038,9 @@
        X (o das Funções especiais é fixo; o do posto, o JS escreve); os outros, cada um com o traço
        (#tpl-escala-funcoes-grupo). No fim, depois do traço, as linhas só para ver (#tpl-escala-funcoes-fixa: o Efetivo
        do Condutor e o Sem função). No celular, ele abre embaixo do item, dentro do menu. Na célula da grade, o mesmo
-       menu na caixa 2, sem a moldura e sem o X dele (o X da caixa 2 fecha) -->
+       menu na caixa 2, sem a moldura e sem o X dele (o X da caixa 2 fecha, na linha do título: .caixa-flutuante-com-titulo) -->
   <template id="tpl-escala-funcoes">
-    <div class="escala-funcoes">
+    <div class="escala-funcoes caixa-flutuante-com-titulo">
       <div class="escala-ao-lado-cabeca">
         <div class="dropdown-titulo">
           <span class="escala-funcoes-titulo-especiais oculto">Funções especiais</span>
@@ -4091,7 +4092,35 @@
     </div>
   </template>
 
-  <!-- o menu do horário de uma função no Editar onde fica (escalas-painel-funcoes-horario.js): ao lado do menu das funções
+  <!-- o Editar as unidades neste dia (escalas-painel-unidades.js), na caixa 2: o título na linha do X da caixa
+       (.caixa-flutuante-com-titulo), uma linha por unidade da companhia (#tpl-escala-unidades-linha), com o traço entre a
+       companhia e os pelotões (#tpl-escala-funcoes-grupo, sem o título); no fim, em vermelho, a hora do serviço sem
+       unidade (#tpl-escala-funcoes-fixa) e, embaixo, o aviso das unidades demais -->
+  <template id="tpl-escala-unidades">
+    <div class="escala-funcoes escala-unidades caixa-flutuante-com-titulo">
+      <div class="escala-ao-lado-cabeca">
+        <div class="dropdown-titulo">Em quais unidades fica</div>
+      </div>
+      <div class="escala-unidades-lista"></div>
+      <div class="escala-funcoes-aviso escala-funcoes-aviso--erro escala-unidades-aviso oculto"></div>
+    </div>
+  </template>
+
+  <!-- uma unidade no Editar as unidades neste dia: a caixa de marcar (o molde #tpl-escala-marcar entra no lugar dela, com
+       o nome e a cidade, mais apagada, e o selo Sai quando a que era dele fica desmarcada) e o horário, que abre o menu
+       do horário dela (vazio na que ele não tem) -->
+  <template id="tpl-escala-unidades-linha">
+    <div class="escala-funcoes-item">
+      <div class="escala-funcoes-linha">
+        <span class="escala-funcoes-caixa"></span>
+        <button type="button" class="botao-discreto escala-funcoes-hora" aria-haspopup="true" aria-expanded="false"></button>
+      </div>
+      <span class="escala-remanejar-unidade-cidade"></span>
+    </div>
+  </template>
+
+  <!-- o menu do horário de uma função no Editar onde fica (escalas-painel-funcoes-horario.js; o de uma unidade no Editar as
+       unidades neste dia também): ao lado do menu das funções
        (no celular, embaixo da linha dela), com o nome da função e o X no alto (no computador: desiste só do horário), o Horário (o componente geral-horario: Início, Fim e o
        Adicionar horário, nas horas do serviço dele) e o que acontece com a função ou com o posto -->
   <template id="tpl-escala-funcoes-horario">
@@ -4115,7 +4144,7 @@
     </div>
   </template>
 
-  <!-- sub-telas (Adicionar militar, Remover do dia, Mudar de unidade neste dia e a folga no dia): volta à lista do dia,
+  <!-- sub-telas (Adicionar militar, Remover do dia e a folga no dia): volta à lista do dia,
        com o que foi respondido -->
   <template id="tpl-escala-sub-voltar">
     <button type="button" class="botao botao--texto subtela-voltar">
@@ -4141,7 +4170,7 @@
        fica abaixo do mínimo sem ele); e o efeito em quem está em volta. A escolha entra no rascunho na hora; o clique
        fora guarda e a lista mostra como fica ===== -->
   <template id="tpl-escala-linha">
-    <div class="escala-linha">
+    <div class="escala-linha caixa-flutuante-com-titulo">
       <div class="escala-linha-corpo">
         <div class="grupo-caixa subtela-pergunta escala-linha-militar">
           <span class="rotulo-secao escala-linha-militar-titulo">Militar</span>
@@ -4419,7 +4448,7 @@
     <li class="escala-ciclo-efeito-item"><span class="nota-titulo"></span> <span class="escala-ciclo-efeito-texto"></span></li>
   </template>
 
-  <!-- o Onde fica, com o título Em qual função fica (escalas-painel-onde.js; o Adicionar, o Mudar de unidade neste dia e
+  <!-- o Onde fica, com o título Em qual função fica (escalas-painel-onde.js; o Adicionar, o Trazer de outra unidade e
        o Mudar o dia do serviço): de quem é a caixa (só no Remanejar), as vagas sem ninguém no horário (só no Mudar o
        dia, a primeira recomendada; molde tpl-escala-onde-fica-vaga), o sistema distribui, a função escolhida ou no
        lugar de outro militar (quem sai e de quais funções) e o que acontece com quem está em volta. Uma caixa por
@@ -4623,28 +4652,20 @@
     <label class="geral-opcao"><input type="radio" value="" /><span class="escala-remover-parte-texto"></span></label>
   </template>
 
-  <!-- ===== Mudar de unidade neste dia (escalas-painel-remanejar.js; a sub-tela do painel e a caixa 2 da célula da grade,
-       que esconde o título e, no Enviar, o Quem, porque ele já vem escolhido): as caixas de pergunta (o número vem do CSS),
-       uma depois da outra e só as que valem; o Enviar ou o Trazer vem de onde ela foi aberta. No Enviar: Quem (o Militar,
-       com o serviço dele no dia) e Para qual unidade (uma bolinha por outra unidade da companhia que você administra, molde
-       tpl-escala-remanejar-unidade). No Trazer: Quem vem (quem está de serviço nas outras unidades, um grupo por unidade),
-       com o serviço dele. Depois: Horário (os dois campos, já com o serviço inteiro; mudados, só essa parte vai; só no
-       serviço pela guarnição ou por troca, num horário só e sem extra); Em troca (alguém faz o caminho contrário, no
-       mesmo horário); Na unidade de origem (sem troca, sem extra e com o serviço inteiro: sai ou fica nas duas); e o Onde
-       fica (molde tpl-escala-onde-fica), uma caixa para cada militar que entra numa unidade. O Mudar o horário do serviço
-       da parte remanejada usa a mesma tela, só com o Horário e o outro título. Embaixo, a linha Conferindo a mudança enquanto o banco confere (na caixa da célula, ela vai para a linha do
-       alto, só a barra, antes do X: .caixa-flutuante-no-alto) e a recusa (o Salvar fica desligado;
+  <!-- ===== Trazer de outra unidade (escalas-painel-remanejar.js; a caixa 2): as perguntas, uma depois da outra e só as que
+       valem. Quem vem (quem está de serviço nas outras unidades, um grupo por unidade), com o serviço dele; Horário (os
+       dois campos, já com o serviço inteiro; mudados, só essa parte vem; só no serviço pela guarnição ou por troca, num
+       horário só e sem extra); Em troca (alguém faz o caminho contrário, no mesmo horário); Na unidade de origem (sem
+       troca, sem extra e com o serviço inteiro: sai ou fica nas duas); e o Onde fica (molde tpl-escala-onde-fica), uma
+       caixa para cada militar que entra numa unidade. Embaixo, a linha Conferindo a mudança enquanto o banco confere (na
+       linha do alto, só a barra, antes do X: .caixa-flutuante-no-alto) e a recusa (o Salvar fica desligado;
        escalas-painel-remanejar-conferir.js). A resposta completa entra no rascunho ao vivo (gravada pelo Salvar do
        rodapé largo). Só naquele dia ===== -->
   <template id="tpl-escala-remanejar">
-    <div class="subtela escala-remanejar">
-      <div class="subtela-cab">
-        <span class="subtela-titulo escala-remanejar-titulo">Mudar de unidade neste dia</span>
-        <span class="subtela-titulo escala-remanejar-titulo-parte oculto">Mudar o horário do serviço</span>
-      </div>
+    <div class="subtela escala-remanejar caixa-flutuante-com-titulo">
       <span class="subtela-ajuda escala-remanejar-vazio oculto">Você não administra outra unidade desta companhia.</span>
       <div class="grupo-caixa subtela-pergunta escala-remanejar-quem oculto">
-        <span class="rotulo-secao"><span class="escala-remanejar-quem-enviar">Quem</span><span class="escala-remanejar-quem-trazer oculto">Quem vem</span></span>
+        <span class="rotulo-secao">Quem vem</span>
         <div class="dropdown campo-combo escala-remanejar-combo">
           <svg class="icone campo-combo-icone oculto" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-base"/></svg>
           <input class="campo-entrada" type="text" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-label="Militar" />
@@ -4653,12 +4674,7 @@
         </div>
         <span class="subtela-ajuda escala-remanejar-servico oculto"></span>
       </div>
-      <div class="grupo-caixa subtela-pergunta escala-remanejar-unidade oculto">
-        <span class="rotulo-secao">Para qual unidade</span>
-        <div class="escala-remanejar-unidades"></div>
-      </div>
-      <!-- o horário que vai: o serviço inteiro (de começo) ou só uma parte dele, nos dois campos; no Mudar o horário da
-           parte remanejada, a única pergunta -->
+      <!-- o horário que vem: o serviço inteiro (de começo) ou só uma parte dele, nos dois campos -->
       <div class="grupo-caixa subtela-pergunta escala-remanejar-horario oculto">
         <span class="rotulo-secao">Horário</span>
         <div class="escala-linha-periodos escala-remanejar-periodo"></div>
@@ -4696,7 +4712,7 @@
     </div>
   </template>
 
-  <!-- uma unidade do Para qual unidade do Mudar de unidade neste dia: a bolinha, o nome e a cidade, mais apagada (os dois vêm
+  <!-- uma unidade do Para qual unidade (o Mudar a extrajornada de unidade, extrajornada-celula.js): a bolinha, o nome e a cidade, mais apagada (os dois vêm
        do JS) -->
   <template id="tpl-escala-remanejar-unidade">
     <label class="geral-opcao"><input type="radio" value="" /><span class="escala-remanejar-unidade-nome"></span><span class="escala-remanejar-unidade-cidade"></span></label>
@@ -5132,7 +5148,7 @@
        companhia (molde tpl-escala-remanejar-unidade: o nome e a cidade, que vêm do JS). A escolha leva a extra para lá
        na hora, com o mesmo horário -->
   <template id="tpl-extrajornada-caixa-unidade">
-    <div class="escala-celula-perguntas">
+    <div class="escala-celula-perguntas caixa-flutuante-com-titulo">
       <div class="grupo-caixa pergunta-linha">
         <span class="rotulo-secao">Para qual unidade</span>
         <div class="escala-remanejar-unidades"></div>
@@ -5819,7 +5835,7 @@
 
   <!-- molde: a caixa 2, com as perguntas do item escolhido (os campos de um afastamento) -->
   <template id="tpl-afastamentos-cartao">
-    <div class="escala-celula-perguntas afastamentos-cartao"></div>
+    <div class="escala-celula-perguntas afastamentos-cartao caixa-flutuante-com-titulo"></div>
   </template>
 
   <!-- ===== os campos de um afastamento (afastamentos-campos.js): na caixa 2 da célula e no painel do militar ===== -->
@@ -5968,7 +5984,7 @@
       <div class="nota" data-modo="registrar editar">
         <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-ajuda"/></svg>
         <span class="nota-texto" data-modo="registrar">As trocas entram já aprovadas, e cada militar aceita depois.</span>
-        <span class="nota-texto" data-modo="editar">Os dias que já passaram ficam como estão.</span>
+        <span class="nota-texto" data-modo="editar">Você pode mudar os dias de <strong id="tv-nota-desde"></strong> em diante.</span>
       </div>
       <div class="nota oculto" id="tv-nota-militar">
         <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-ajuda"/></svg>

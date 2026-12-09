@@ -249,6 +249,8 @@
     else if (ed && ed.admin) est.ensaio = function () { return RW.trocasDados.variasEditar(ed.registroId, est.pares, null, null, true); };
     RW.trocasSolicitar.formulario.mostrarModo(raiz, ed ? 'editar' : (registrar ? 'registrar' : 'solicitar'));   // os textos de cada modo
     if (ed) {
+      /* o primeiro dia que muda (o militar, amanhã; o administrador de fora, 7 dias atrás) */
+      q('#tv-nota-desde').textContent = RW.data.isoParaBR(est.editar.desde).slice(0, 5);
       /* o militar que edita: muda só os dias em que está; nas trocas aprovadas, as de antes valem até a aprovação */
       q('#tv-nota-militar').classList.toggle('oculto', !!ed.admin);
       q('#tv-nota-militar-antes').classList.toggle('oculto', !ed.alteracao);

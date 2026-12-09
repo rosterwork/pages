@@ -1,5 +1,5 @@
 /* ============================================================
-   ESCALAS — as listas do Mudar de unidade neste dia
+   ESCALAS — as listas do Trazer de outra unidade
    (escalas-painel-remanejar.js): as unidades da companhia que você
    administra, quem está de serviço numa unidade no dia (com o ícone
    de origem e o horário) e as colocações manuais que saem com quem

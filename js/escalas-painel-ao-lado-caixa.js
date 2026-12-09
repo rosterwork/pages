@@ -66,6 +66,8 @@
             host = null;
             A().fechar(c.a, modo);
           },
+          /* o menu do horário do Editar as unidades: o Esc fecha só ele */
+          esc: function () { return A().escDentro(c); },
           podeFechar: function (alvo) { return A().podeFechar(c, alvo); },
           mudou: function () { return mudou(c.a); }
         });

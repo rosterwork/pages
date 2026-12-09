@@ -28,7 +28,8 @@
    e o passo deles é passou('afastamentos', null), passou('trocas',
    null) ou passou('extra', null).
    API: RosterWork.escalasRascunhoDias.{ guardar(parte, item),
-   tirar(parte, chave), porDia() ([{ unidadeId, iso, dia, ciclo,
+   tirar(parte, chave), doDia(parte, iso) (os itens guardados daquele
+   dia), porDia() ([{ unidadeId, iso, dia, ciclo,
    sobreaviso }], os itens com mudança), contar(), datas() (quantos
    dias diferentes), descartar(gravou), soltar(parte, chave, gravou),
    passou(parte, chave), andou(parte, chave, desfazer),
@@ -72,6 +73,10 @@
     var item = guardados[nome][chave] || null;
     delete guardados[nome][chave];
     return item;
+  }
+
+  function doDia(nome, iso) {
+    return Object.keys(guardados[nome]).map(function (k) { return guardados[nome][k]; }).filter(function (item) { return item.iso === iso; });
   }
 
   /* os itens de uma parte: os guardados e o carregado nela */
@@ -189,7 +194,7 @@
   }
 
   RW.escalasRascunhoDias = {
-    guardar: guardar, tirar: tirar, porDia: porDia, contar: contar, datas: datas, descartar: descartar, soltar: soltar,
+    guardar: guardar, tirar: tirar, doDia: doDia, porDia: porDia, contar: contar, datas: datas, descartar: descartar, soltar: soltar,
     passou: passou, andou: andou, largou: largou, podeDesfazer: podeDesfazer, podeRefazer: podeRefazer,
     desfazer: function () { return andar(true); }, refazer: function () { return andar(false); }
   };

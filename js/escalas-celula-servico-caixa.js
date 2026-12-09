@@ -42,7 +42,7 @@
 
   function estagiario(cpf) { return !!((api().dados() || {}).estagios || {})[cpf]; }
   /* ele veio de outra unidade para cá? */
-  function veio(mil) { return !!mil.remanejado && String(mil.remanejado.para) === String(api().unidadeId()); }
+  function veio(mil) { return !!mil.remanejado && String(mil.remanejado.de) !== String(api().unidadeId()); }
 
   /* quem está de serviço aqui no dia (quem foi para outra unidade, com o que ficou aqui, e o devolvido ficam de fora) */
   function servico() {

@@ -36,8 +36,8 @@
    A parte do dia da pessoa ("Editar o dia de Cb. Veloso"; na aba
    Estagiários, só ela):
    Mudar o horário do serviço, Mudar onde fica (o estagiário, que não
-   tem o Editar onde fica), Mudar o dia do serviço, Mudar de
-   unidade neste dia, Pôr como Oficial de Área (o Sub.Ten. ou mais
+   tem o Editar onde fica), Mudar o dia do serviço, Editar as
+   unidades neste dia, Pôr como Oficial de Área (o Sub.Ten. ou mais
    antigo de serviço num pelotão, para quem administra a companhia: a
    pergunta ao lado, se ele sai daqui ou fica nas duas, e o
    serviço dele vai para ela neste dia, escalas-celula-oficial.js),
@@ -58,7 +58,7 @@
    entrada, por último, no lugar do Remover e do Mudar de guarnição
    (escalas-painel-mudar-entrada.js); quem foi
    remanejado daqui para outra unidade (a caixa Em outra unidade da
-   aba Funções), o Devolver; quem saiu da guarnição (a linha riscada da
+   aba Funções), o Devolver e o Editar as unidades neste dia; quem saiu da guarnição (a linha riscada da
    caixa Saiu da guarnição), o Mudar a saída e o Cancelar a saída. No
    De folga e na linha riscada da célula (uma por folga e por
    mudança de dia): Cancelar a folga e Mudar o horário da folga (o
@@ -84,7 +84,7 @@
    horário da extrajornada, Editar a extra do dia, Mudar a
    extrajornada de unidade e Remover da extrajornada neste dia, os
    mesmos da caixa da extra na célula (escalas-celula-extra.js); quem
-   está só de extra não tem o Mudar de unidade neste dia.
+   está só de extra não tem o Editar as unidades neste dia.
    Na Estagiários, embaixo do traço, o Ver as funções troca de aba já
    com o menu da linha dele aberto. No nome da célula, o Editar onde fica
    no alto, separado da parte do dia pelo traço (sem os títulos).
@@ -97,7 +97,7 @@
    Mudar onde fica; o cartão do Pôr um militar aqui e do horário do
    estagiário (escalas-painel-linha.js); e o que a célula da grade abre
    na caixa 2, com o mesmo código dela (escalas-painel-ao-lado-caixa.js:
-   Mudar o horário do serviço, Mudar o dia do serviço, Mudar de unidade
+   Mudar o horário do serviço, Mudar o dia do serviço, Editar as unidades
    neste dia, Pôr como Oficial de Área, Dar folga neste dia, Remover
    deste dia, as guarnições, o horário da folga, a linha da mudança, o
    Devolver, os três primeiros da extrajornada e os dois Adicionar do
@@ -162,11 +162,9 @@
      quem está de extra (escalas-celula-extra.js diz o que vale) */
   function itensDoDia(cpf, r) {
     var RW = RosterWork, mil = ed().militarDoDia(cpf);
-    /* o horário do serviço; da parte remanejada (só um horário, aqui no destino), o horário dela */
-    r['horario-dia'] = (!!RW.escalasPainelHorarioDia && RW.escalasPainelHorarioDia.pode(cpf))
-      || (!!RW.escalasPainelRemanejar && RW.escalasPainelRemanejar.mudaParte(cpf));
+    r['horario-dia'] = !!RW.escalasPainelHorarioDia && RW.escalasPainelHorarioDia.pode(cpf);
     r['mudar-dia'] = !!RW.escalasPainelMudarDia && RW.escalasPainelMudarDia.podeMudar(cpf);
-    r['mudar-unidade'] = deServico(mil) && !!RW.escalasPainelRemanejar && RW.escalasPainelRemanejar.podeEnviar(cpf);
+    r['mudar-unidade'] = deServico(mil) && !!RW.escalasPainelUnidades && RW.escalasPainelUnidades.pode(cpf);
     r['oficial-area'] = !!RW.escalasCelulaOficial && RW.escalasCelulaOficial.podeSer(cpf);
     /* a troca: quem está de serviço aqui (fora só a extra); no Registrar, o administrador não entra */
     r['registrar-troca'] = deServico(mil) && mil.daUnidade && cpf !== RW.sessao.cpf();
@@ -311,8 +309,7 @@
       itensDaTroca(cfg, r);
     } else if (cfg.tipo === 'fora') {
       r.devolver = true;
-      /* só uma parte foi: o horário dela muda daqui também */
-      r['horario-dia'] = !!m && !!RosterWork.escalasPainelRemanejar && RosterWork.escalasPainelRemanejar.mudaParte(m.cpf, true);
+      r['mudar-unidade'] = !!m && !!RosterWork.escalasPainelUnidades && RosterWork.escalasPainelUnidades.pode(m.cpf);
     } else if (cfg.tipo === 'companhia') {
       r['ver-companhia'] = true;
     }
@@ -365,7 +362,7 @@
     if (X && m && X.semMes(diaAberto()) && deExtra(ed().militarDoDia(m.cpf))) {
       X.adiantar(diaAberto()).then(function (lido) { if (lido && dd.isConnected && dd.classList.contains('dropdown--aberto')) preparar(dd, cfg); });
     }
-    /* o Mudar de unidade depende das unidades da companhia (lidas uma vez): chegando com o menu aberto, ele se refaz */
+    /* o Editar as unidades depende das unidades da companhia (lidas uma vez): chegando com o menu aberto, ele se refaz */
     var R = RosterWork.escalasPainelRemanejar;
     if (R && !R.unidadesProntas()) {
       R.prepararUnidades().then(function () { if (dd.isConnected && dd.classList.contains('dropdown--aberto')) preparar(dd, cfg); });
@@ -470,15 +467,9 @@
     'horario-funcao': aoLado(function (cfg, item) { cartao(cfg, 'horario', item); }),
     liberar: function (cfg) { ed().mudar(function () { A().liberar(cfg); }); },
     'remover-funcao': function (cfg) { ed().mudar(function () { A().tirarDaFuncao(cfg, cfg.periodos.map(copiar)); }); },
-    /* a parte remanejada (o nome no destino; a linha riscada, fora, na origem): o Horário do Mudar de unidade */
-    'horario-dia': function (cfg) {
-      var R = RosterWork.escalasPainelRemanejar, cpf = cfg.militar.cpf, fora = cfg.tipo === 'fora';
-      if (R && R.mudaParte(cpf, fora)) { R.abrir({ cpf: cpf, parte: true, fora: fora }); return; }
-      RosterWork.escalasPainelHorarioDia.abrir({ cpf: cpf });
-    },
+    'horario-dia': function (cfg) { RosterWork.escalasPainelHorarioDia.abrir({ cpf: cfg.militar.cpf }); },
     'onde-estagio': aoLado(function (cfg, item) { RosterWork.escalasEstagioPosto.abrirMudar(cfg.militar.cpf, item); }),
     'mudar-dia': function (cfg) { RosterWork.escalasPainelMudarDia.abrir({ cpf: cfg.militar.cpf }); },
-    'mudar-unidade': function (cfg) { RosterWork.escalasPainelRemanejar.abrir({ cpf: cfg.militar.cpf }); },
     'registrar-troca': function (cfg) { ed().registrarTroca(cfg.militar.cpf); },
     'remover-dia': function (cfg, opcoes) {
       largarMudanca(cfg.militar.cpf, 'vem', function () { removerDoDia(cfg, opcoes && opcoes.trocaId); });
@@ -565,7 +556,7 @@
     var lugar = linha && linha.querySelector('.escala-edicao-acoes');
     if (!lugar) return;
     cfg.visao = cfg.visao || 'funcoes';
-    /* as unidades da companhia (o Mudar de unidade) já começam a ser lidas para quando o menu abrir (lidas uma vez) */
+    /* as unidades da companhia (o Editar as unidades) já começam a ser lidas para quando o menu abrir (lidas uma vez) */
     if (RosterWork.escalasPainelRemanejar && !RosterWork.escalasPainelRemanejar.unidadesProntas()) {
       RosterWork.escalasPainelRemanejar.prepararUnidades();
     }

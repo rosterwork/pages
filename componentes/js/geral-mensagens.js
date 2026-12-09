@@ -1265,6 +1265,7 @@
       /* o Dia (a lista, a edição da linha, o Adicionar militar e a folga no dia) */
       deFolga: 'De folga',
       semFuncaoRotulo: 'Sem função',
+      semUnidadeRotulo: 'Sem unidade',
       semNinguemTexto: 'Sem ninguém',
       /* os blocos só para ver, antes das viaturas (painel e impressão): o que a Central exibe e os estagiários, que
          continuam no posto deles; o rótulo da função de cada estagiário no bloco */
@@ -1403,6 +1404,11 @@
         mudouSemFuncao: function (militar, antes) { return 'O ' + militar + ' saiu ' + lista('do', antes) + ' e ficou sem função.'; },
         mudouSaiu: function (militar, antes) { return 'O ' + militar + ' saiu ' + lista('do', antes) + '.'; },
         mudouDia: function (militar, para, horas) { return 'O ' + militar + ' mudou o dia de serviço para ' + para + (horas ? ', ' + horas : '') + '.'; },
+        mudouUnidades: function (militar, unidades) {
+          return 'O ' + militar + ' fica ' + juntarComE(unidades.map(function (u) {
+            return 'n' + artigo(u.nome) + ' ' + u.nome + (u.horas ? ' ' + u.horas : '');
+          })) + '.';
+        },
         mudouHorario: function (militar, periodos) { return 'O ' + militar + ' continua nas mesmas funções, agora ' + (periodos || 'o dia todo') + '.'; },
         mudouDeixou: function (militar, deixou) { return 'O ' + militar + ' deixou ' + lista('o', deixou) + '.'; },
         mudouGanhou: function (militar, ganhou) { return 'O ' + militar + ' passou a fazer também ' + lista('o', ganhou) + '.'; },
@@ -1444,6 +1450,9 @@
            lado; o leitor de tela ouve o nome junto) */
         funcoesHorarioDica: 'Mudar o horário',
         funcoesHorario: function (funcao) { return 'Mudar o horário no ' + funcao; },
+        /* Editar as unidades neste dia: o horário de uma unidade, para o leitor de tela, e o vermelho das unidades demais */
+        unidadesHorario: function (unidade) { return 'Mudar o horário n' + artigo(unidade) + ' ' + unidade; },
+        unidadesDemais: 'Escolha até três unidades ao mesmo tempo.',
         /* Editar onde fica: a dica da função especial (a caixa marcada e travada: não sai por ali) */
         funcoesEspecialMaisAntigo: 'Escolhido pelo sistema: o mais antigo de serviço',
         funcoesEspecialCabo: 'Escolhido pelo sistema: o cabo ou soldado mais antigo de serviço',
@@ -1509,8 +1518,8 @@
         voltaAoServico: function (de) { return 'Volta ao serviço de ' + de; },
         devolverParaAjuda: function (de, para) { return 'O serviço volta para ' + de + ' e sai de ' + para + '. O banco de horas não muda.'; },
         tirarMudancaAjuda: function (de) { return 'Ele sai deste dia e fica de folga em ' + de + '.'; },
-        /* Mudar de unidade neste dia: Trazer para esta unidade ou Enviar para outra; as perguntas, o serviço de quem vai
-           ("Pela guarnição, das 08h às 08h.") e a nota da distribuição */
+        /* Trazer de outra unidade: as perguntas, o serviço de quem vem ("Pela guarnição, das 08h às 08h.") e a nota da
+           distribuição */
         ninguemNaUnidade: 'Ninguém de serviço nessa unidade',
         remanejarServico: function (lista, unidade) {
           var nomes = { pontual: 'Pontual', troca: 'Por troca', extra: 'De extra n' + artigo(unidade) + ' ' + unidade };
@@ -1519,9 +1528,6 @@
         remanejarExtraContinua: 'A extra continua dele; só muda o lugar.',
         remanejarTrocaTrazer: function (aqui, origem) {
           return 'Alguém d' + artigo(aqui) + ' ' + aqui + ' vai para ' + artigo(origem) + ' ' + origem + ' no lugar dele?';
-        },
-        remanejarTrocaEnviar: function (destino, aqui) {
-          return 'Alguém d' + artigo(destino) + ' ' + destino + ' vem para ' + artigo(aqui) + ' ' + aqui + ' no lugar dele?';
         },
         remanejarSai: function (militar, origem) { return 'O ' + militar + ' sai d' + artigo(origem) + ' ' + origem + ' neste dia?'; },
         remanejarSoNa: function (destino) { return 'Sim, fica só n' + artigo(destino) + ' ' + destino; },

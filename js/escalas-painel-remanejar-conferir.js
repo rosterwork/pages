@@ -1,5 +1,5 @@
 /* ============================================================
-   ESCALAS — Mudar de unidade neste dia › a conferência do banco (as
+   ESCALAS — Trazer de outra unidade › a conferência do banco (as
    perguntas ficam em escalas-painel-remanejar.js). Com a resposta
    completa, meio segundo depois da última, o banco roda a mudança
    num ensaio (escala_previa): a prévia desta unidade, com a recusa,
@@ -13,8 +13,8 @@
        mostrar(c) (o que o banco conferiu; c nulo, a espera),
        agendar(chave) };
    cfg = { el ({ conferindo, erro }), iso, outra() (a outra unidade:
-     { unidade_id }), outraDados() (a leitura do dia dela), vivo() (a
-     sub-tela na tela), aoConferir() (redesenha) }
+     { unidade_id }), outraDados() (a leitura do dia dela), vivo() (as
+     perguntas na tela), aoConferir() (redesenha) }
    ============================================================ */
 (function () {
   'use strict';

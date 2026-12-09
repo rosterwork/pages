@@ -196,7 +196,7 @@
     }).join('|');
   }
 
-  /* as unidades da companhia (o Mudar de unidade e o Trazer de outra unidade dependem delas): uma leitura por sessão, que
+  /* as unidades da companhia (o Editar as unidades e o Trazer de outra unidade dependem delas): uma leitura por sessão, que
      a caixa espera para o menu chegar completo; se ela falha, o menu vem sem esses itens */
   function unidadesProntas(a) {
     var R = RW.escalasPainelRemanejar;

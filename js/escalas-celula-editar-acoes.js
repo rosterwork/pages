@@ -7,8 +7,9 @@
    escalas-painel-ao-lado-caixa.js):
    - na caixa 2: Mudar o horário do serviço (escalas-painel-horario-dia
      › criar), Mudar o dia do serviço (escalas-painel-mudar-dia ›
-     criar), Mudar de unidade neste dia (escalas-painel-remanejar ›
-     criar, no Enviar), Editar onde fica (o mesmo do painel,
+     criar), Editar as unidades neste dia (escalas-painel-unidades ›
+     criar: as caixas das unidades, com o menu do horário ao lado da
+     caixa 2), Editar onde fica (o mesmo do painel,
      escalas-painel-funcoes › naCaixa: as funções em grupos, com o menu
      do horário ao lado da caixa 2; o Esc com ele
      aberto fecha só ele), Mudar onde fica do estagiário (o Posto,
@@ -54,8 +55,7 @@
      vermelho do Fora da escala, já com ele, escalas-celula-fora.js),
      Editar os estagiários (escalas-celula-estagiario-caixa.js) e
      Editar a extra do dia (escalas-celula-extra.js), Trazer de
-     outra unidade (escalas-painel-remanejar › criar, no Trazer, na
-     caixa 2), Adicionar afastamento e Adicionar
+     outra unidade (escalas-painel-remanejar › criar, na caixa 2), Adicionar afastamento e Adicionar
      autorização de viagem (a caixa 2 da página Afastamentos,
      afastamentos-celula.js › adicionarNaEscala: o Militar primeiro e,
      escolhido ele, as outras perguntas, no rascunho dos afastamentos;
@@ -94,8 +94,8 @@
   function vivo(a) { if (!a.vivo) { a.vivo = true; api().comecarVivo({ daCelula: !a.noPainel }); } }
 
   /* a resposta está pela metade? (o horário fora de onde ele pode ficar, a pergunta do pontual sem resposta, uma das
-     listas de quem está no dia ou, nas perguntas do painel, o Mudar o dia, o Mudar de unidade e
-     o Trazer, depois da primeira resposta, uma que falta ou a recusa do banco) */
+     listas de quem está no dia, o Editar as unidades com hora sem unidade ou, nas perguntas do painel, o Mudar o dia e o
+     Trazer, depois da primeira resposta, uma que falta ou a recusa do banco) */
   function pelaMetade(a) {
     if (a.lista) return a.lista.pelaMetade();
     if (a.acao === 'horario') {
@@ -135,6 +135,8 @@
     if (a.lista) { a.lista.terminar(modo); a.lista = null; }
     /* o Editar onde fica: o menu do horário fecha e o horário que se cruzava volta ao último que valia */
     if (acao === 'funcoes' && a.funcoes) { a.funcoes.fechar(modo); a.funcoes = null; }
+    /* o Editar as unidades: o mesmo, com o menu do horário dele */
+    if (a.perguntas && a.perguntas.fechar) a.perguntas.fechar(modo);
     if (acao === 'remover-guarnicao' || acao === 'mudar-saida' || acao === 'mudar-guarnicao' || acao === 'mudar-entrada') {
       RW.escalasPainelCiclo.fecharPergunta(modo === 'largar' || desistir ? modo : 'guardar');
     }
@@ -351,13 +353,7 @@
   }
 
   function horario(botao, c) {
-    var a = c.a, R = RW.escalasPainelRemanejar, fora = !!(a.cfg && a.cfg.tipo === 'fora');
-    /* a parte remanejada (o nome no destino; a linha riscada, fora, na origem): o Horário do Mudar de unidade, na caixa 2 */
-    if (R && R.mudaParte(a.cpf, fora)) {
-      perguntasDoPainel(botao, c, 'mudar-unidade', function (pendurar) { return R.criar({ cpf: a.cpf, parte: true, fora: fora }, pendurar); });
-      return;
-    }
-    var sessao = RW.escalasPainelHorarioDia.criar(a.cpf);
+    var a = c.a, sessao = RW.escalasPainelHorarioDia.criar(a.cpf);
     if (!sessao) { c.fecharTudo('guardar'); c.abrirPainel(a.cpf, { fazerAcao: 'horario-dia' }); return; }
     vivo(a);
     a.acao = 'horario';
@@ -601,7 +597,7 @@
     a.caixa.segunda(botao, caixa, textoDo(botao));
   }
 
-  /* as perguntas do painel na caixa 2 (o Mudar o dia, o Mudar de unidade e o Trazer): o mesmo código do painel, com cada
+  /* as perguntas do painel na caixa 2 (o Mudar o dia, o Editar as unidades e o Trazer): o mesmo código do painel, com cada
      resposta no rascunho ao vivo; criar(pendurar) monta a tela e a pendura na caixa 2 */
   function perguntasDoPainel(botao, c, acao, criar) {
     var a = c.a;
@@ -644,19 +640,15 @@
     desenhar(c);
   }
 
-  /* Mudar de unidade neste dia (o Enviar), já com ele (Para qual unidade, Em troca, Na unidade de origem, Motivo e Onde
-     fica). Quem não vai daqui por aqui (o menu nem mostra o item) vai ao painel */
+  /* Editar as unidades neste dia: em quais unidades da companhia ele fica e em que horas (escalas-painel-unidades.js) */
   function mudarUnidade(botao, c) {
-    var R = RW.escalasPainelRemanejar, cpf = c.a.cpf;
-    if (!R.podeEnviar(cpf)) { painelNo('mudar-unidade')(botao, c); return; }
-    perguntasDoPainel(botao, c, 'mudar-unidade', function (pendurar) { return R.criar({ cpf: cpf }, pendurar); });
+    var U = RW.escalasPainelUnidades, cpf = c.a.cpf;
+    if (!U || !U.pode(cpf)) return;
+    perguntasDoPainel(botao, c, 'mudar-unidade', function (pendurar) { return U.criar(cpf, pendurar); });
   }
 
-  /* Trazer de outra unidade (o pelotão): Quem vem e as mesmas perguntas do Enviar */
-  function trazer(botao, c) {
-    var R = RW.escalasPainelRemanejar;
-    perguntasDoPainel(botao, c, 'trazer', function (pendurar) { return R.criar({ fazer: 'trazer' }, pendurar); });
-  }
+  /* Trazer de outra unidade (o pelotão) */
+  function trazer(botao, c) { perguntasDoPainel(botao, c, 'trazer', RW.escalasPainelRemanejar.criar); }
 
   /* ---------- a caixa 2 do Editar onde fica ---------- */
 
@@ -674,10 +666,10 @@
     f.montar();
   }
 
-  /* o Esc com o menu do horário do Editar onde fica aberto: fecha só ele (a caixa fica) */
+  /* o Esc com o menu do horário do Editar onde fica (ou do Editar as unidades) aberto: fecha só ele (a caixa fica) */
   function escDentro(c) {
-    var a = c.a;
-    return !!a && a.acao === 'funcoes' && !!a.funcoes && a.funcoes.esc();
+    var a = c.a, dentro = a && (a.acao === 'funcoes' ? a.funcoes : a.perguntas);
+    return !!dentro && !!dentro.esc && dentro.esc();
   }
 
   /* ---------- a caixa 2 do Mudar onde fica (o estagiário) ---------- */

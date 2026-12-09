@@ -656,8 +656,8 @@
   padding-left: 24px;
 }
 
-/* ---------- Remanejar militar ---------- */
-/* as bolinhas do Para qual unidade entram na caixa como as outras respostas */
+/* ---------- Trazer de outra unidade ---------- */
+/* as bolinhas do Para qual unidade (a extrajornada) entram na caixa como as outras respostas */
 .escala-remanejar-unidades {
   display: contents;
 }
@@ -961,6 +961,29 @@
 
 .escala-funcoes-fixa--sem .escala-funcoes-fixa-texto {
   color: var(--texto-fraco);
+}
+
+/* o Editar as unidades neste dia (escalas-painel-unidades.js): sem o lugar do cadeado, e a hora sem unidade em vermelho */
+.escala-unidades .escala-funcoes-cadeado-lugar {
+  display: none;
+}
+
+/* o nome e a cidade numa linha só, com o selo Sai e o horário ao lado */
+.escala-unidades .escala-funcoes-linha {
+  gap: 0;
+}
+
+.escala-unidades .escala-marcar {
+  padding-right: 0;
+}
+
+.escala-funcoes-fixa--erro,
+.escala-funcoes-fixa--erro .escala-distribuicao-hora {
+  color: var(--erro);
+}
+
+.escala-unidades > .nota {
+  margin: 4px;
 }
 
 /* os avisos em letra pequena: o vermelho de quem não pode na função (embaixo dos campos) e o amarelo do mínimo (embaixo

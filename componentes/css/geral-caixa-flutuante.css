@@ -78,6 +78,14 @@
   gap: 0;
 }
 
+/* o conteúdo que começa por um título (a página marca no molde com .caixa-flutuante-com-titulo): o X e a espera ficam na
+   linha dele, no canto direito, sem ocupar uma linha própria */
+.caixa-flutuante--segunda:has(> .caixa-flutuante-corpo > .caixa-flutuante-com-titulo) > .caixa-flutuante-cabeca {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+
 .caixa-flutuante-corpo {
   display: flex;
   flex-direction: column;
@@ -239,6 +247,11 @@
     margin-bottom: 8px;
     border-radius: var(--raio-total);
     background-color: var(--borda-forte);
+  }
+
+  /* a caixa 2 embaixo do item, no painel, não tem o X: a espera na linha dela */
+  html[data-celular] .caixa-flutuante--segunda:has(> .caixa-flutuante-corpo > .caixa-flutuante-com-titulo) > .caixa-flutuante-cabeca {
+    position: static;
   }
 
   html[data-celular] .caixa-flutuante--folha .caixa-flutuante-cabeca {

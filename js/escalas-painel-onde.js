@@ -1,6 +1,6 @@
 /* ============================================================
    ESCALAS — Onde fica (a caixa de pergunta Em qual função fica do
-   Adicionar militar, do Mudar de unidade neste dia e do Mudar o dia do
+   Adicionar militar, do Trazer de outra unidade e do Mudar o dia do
    serviço; molde tpl-escala-onde-fica): onde fica quem entra numa
    unidade no dia.
    - As vagas sem ninguém (só com cfg.vagas: o Mudar o dia do
@@ -29,7 +29,7 @@
            periodos() (os horários dele), cpf() (quem entra),
            vagas (true: as vagas sem ninguém no horário),
            refaz (true: o dia é refeito ao salvar e quem chama mostra o que acontece em volta, pela conta do banco: sem
-           a nota daqui no Escolher a função e no No lugar de outro militar; o Mudar de unidade), aoMudar() }
+           a nota daqui no Escolher a função e no No lugar de outro militar; o Trazer de outra unidade), aoMudar() }
    ============================================================ */
 (function () {
   'use strict';

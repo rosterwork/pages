@@ -107,8 +107,8 @@
     <div class="trocas-lista coluna-leitura" id="trocas-minhas-lista"></div>
   </div>
 
-  <!-- Calendário: o mês com as trocas de cada dia; os meses da troca escolhida abrem ao lado (trocas-calendario.js) -->
-  <div class="pagina-corpo oculto" data-aba-painel="calendario">
+  <!-- Calendário: o mês com as trocas de cada dia, por pelotão; os meses da troca escolhida abrem embaixo (trocas-calendario.js) -->
+  <div class="pagina-corpo pagina-corpo--colado oculto" data-aba-painel="calendario">
     <div class="trocas-cal" id="trocas-cal"></div>
   </div>
 
@@ -417,7 +417,8 @@
   </button>
 </template>
 
-<!-- molde: um mês da aba Calendário (o nome e o lugar do mês em miniatura, componente geral-mini-calendario) -->
+<!-- molde: um mês da aba Calendário (o nome, só no mês que abre embaixo, e o lugar do calendário da Escala, componente
+     geral-calendario-mes) -->
 <template id="tpl-troca-cal-mes">
   <div class="trocas-cal-mes">
     <span class="trocas-cal-mes-nome"></span>
@@ -425,18 +426,25 @@
   </div>
 </template>
 
-<!-- molde: o dia da aba Calendário, uma caixa (as trocas dentro dele é que são os botões) -->
-<template id="tpl-troca-cal-dia">
-  <div class="mini-calendario-dia">
-    <span class="mini-calendario-numero"></span>
+<!-- molde: o bloquinho de um pelotão no dia da aba Calendário, o da Escala (as trocas dentro dele é que são os botões) -->
+<template id="tpl-troca-cal-unidade">
+  <div class="escala-calendario-unidade trocas-cal-unidade">
+    <span class="escala-calendario-unidade-nome"></span>
+    <div class="trocas-cal-unidade-trocas"></div>
   </div>
 </template>
 
-<!-- molde: uma troca no dia (quem trabalha em cima, quem folga embaixo, riscado; a cor da situação vem do JS) -->
+<!-- molde: uma troca no dia, na linha da Escala: quem folga, riscado, e quem trabalha (a cor da situação vem do JS) -->
 <template id="tpl-troca-cal-par">
-  <button type="button" class="trocas-cal-par">
-    <span class="trocas-dia-trabalha"></span>
-    <span class="trocas-dia-folga"></span>
+  <button type="button" class="linha-escalado trocas-cal-par">
+    <span class="trocas-cal-militar trocas-cal-folga linha-escalado--trocado">
+      <span class="linha-escalado-grad"></span>
+      <span class="linha-escalado-nome"></span>
+    </span>
+    <span class="trocas-cal-militar trocas-cal-trabalha">
+      <span class="linha-escalado-grad"></span>
+      <span class="linha-escalado-nome"></span>
+    </span>
   </button>
 </template>
 
@@ -471,19 +479,18 @@
   </div>
 </template>
 
-<!-- molde: o conteúdo da Legenda da aba Calendário (quem trabalha, quem folga e as cores da situação) -->
+<!-- molde: o conteúdo da Legenda da aba Calendário (quem folga, quem trabalha e as cores da situação) -->
 <template id="tpl-troca-cal-legenda">
   <div class="escala-legenda-grupo">
     <span class="rotulo-secao">Troca no dia</span>
     <div class="escala-legenda-grade escala-legenda-grade--uma">
-      <span class="escala-legenda-item"><span class="trocas-dia-trabalha">Quem trabalha</span></span>
-      <span class="escala-legenda-item"><span class="trocas-dia-folga">Quem folga</span></span>
+      <span class="escala-legenda-item linha-escalado--trocado"><span class="linha-escalado-nome">Quem folga</span></span>
+      <span class="escala-legenda-item"><span class="linha-escalado-nome">Quem trabalha</span></span>
     </div>
   </div>
   <div class="escala-legenda-grupo">
     <span class="rotulo-secao">Situação</span>
     <div class="escala-legenda-grade">
-      <span class="escala-legenda-item"><span class="mini-calendario-legenda-cor mini-calendario-legenda-cor--quer"></span><span>Aprovada</span></span>
       <span class="escala-legenda-item"><span class="mini-calendario-legenda-cor mini-calendario-legenda-cor--alerta"></span><span>Aguardando</span></span>
       <span class="escala-legenda-item"><span class="mini-calendario-legenda-cor mini-calendario-legenda-cor--ocupado"></span><span>Não vale mais</span></span>
     </div>

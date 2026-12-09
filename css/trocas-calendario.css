@@ -1,113 +1,120 @@
 /* ============================================================
    TROCAS — a aba Calendário (trocas-calendario.js)
-   O mês do período e, com uma troca escolhida, os meses dela ao lado.
-   O mês ocupa a largura toda, como os calendários da Escala e da
-   Extrajornada; com dois, eles dividem a largura e, quando não cabem
-   (cada um no mínimo 468px, dias de 60px), o mês desce (flex-wrap com
-   a base mínima); no celular, um embaixo do outro.
-   Cada mês é um bloco cinza com o mês em miniatura (geral-mini-calendario;
-   o dia é uma caixa, sem clique). Em cada dia, as trocas: quem trabalha
-   em cima e quem folga embaixo, riscado (as classes do calendário do
-   formulário da troca, trocas-formulario.css); verde = aprovada,
-   amarelo = aguardando, cinza = não vale mais. Com uma troca escolhida,
-   as do registro dela ficam com a moldura escura e as outras apagadas.
+   O mês do período e, com uma troca escolhida, os outros meses dela
+   embaixo, numa rolagem só. Cada mês é o calendário da Escala
+   (geral-calendario-mes.css, a variante --unidades), com o bloquinho
+   por unidade dela (escalas-calendario.css; aqui, o nome no centro, e
+   o sem troca no dia apagado). Cada troca é a linha da Escala
+   (escalas-mes.css): quem folga, riscado, e quem trabalha; amarelo =
+   aguardando, cinza = não vale mais. Com uma troca escolhida, as do
+   registro dela ficam com a moldura escura e as outras apagadas.
    A caixa da troca escolhida é a caixa flutuante da Escala
    (geral-caixa-flutuante.css); aqui, só o cabeçalho dela.
    ============================================================ */
 
+/* a área que rola, nas duas direções; os calendários ficam sempre em 100% (o tamanho escolhido é da Escala, da
+   Extrajornada e dos Afastamentos, que têm o botão) */
 .trocas-cal {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.trocas-cal-mes {
+  --calendario-tamanho: 1;
   display: flex;
   flex-direction: column;
-  flex: 1 1 468px;
-  gap: 8px;
-  padding: 12px;
-  border-radius: var(--raio-medio);
-  background-color: var(--fundo-pagina);
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* o mês nunca fica menor que os sete dias dele: sem espaço, a área rola para o lado */
+.trocas-cal-mes {
+  flex-shrink: 0;
+  min-width: min-content;
+}
+
+.trocas-cal-mes .geral-calendario-mes {
+  overflow: visible;
 }
 
 .trocas-cal-mes-nome {
+  display: block;
+  padding: 16px 16px 4px;
   font-size: 13px;
   font-weight: 600;
   color: var(--texto-forte);
 }
 
-/* o dia: uma caixa, sem clique; cresce com a altura da tela (as seis semanas do mês), de 76 a 96px */
-.trocas-cal .mini-calendario-dia {
-  gap: 4px;
-  min-height: max(76px, min(96px, calc((100vh - 400px) / 6)));
+/* o bloquinho da unidade: sem clique (as trocas dentro dele é que são os botões) */
+.trocas-cal-unidade {
   cursor: default;
 }
 
-.trocas-cal .mini-calendario-dia:hover {
-  border-color: var(--borda);
+.trocas-cal-unidade:hover::before {
+  content: none;
 }
 
-/* uma troca no dia: o botão que escolhe o registro dela */
-.trocas-cal-par {
+.trocas-cal-unidade .escala-calendario-unidade-nome {
+  text-align: center;
+}
+
+.trocas-cal-unidade--vazia {
+  box-shadow: none;
+  opacity: 0.45;
+}
+
+.trocas-cal-unidade-trocas {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  padding: 2px 4px;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio-pequeno);
-  background-color: var(--fundo-superficie);
-  font-family: inherit;
-  font-size: 11px;
-  line-height: 1.3;
-  text-align: left;
-  color: var(--texto);
-  cursor: pointer;
-  transition: opacity 0.15s ease, border-color 0.15s ease;
+  padding-bottom: 4px;
 }
 
-.trocas-cal-par--aprovada {
-  border-color: var(--sucesso-fundo-forte);
-  background-color: var(--sucesso-fundo);
+/* uma troca no dia: o botão que escolhe o registro dela; sem espaço para os dois nomes, quem trabalha desce */
+.trocas-cal-par {
+  flex-wrap: wrap;
+  column-gap: 8px;
+  row-gap: 0;
+  border-radius: var(--raio-pequeno);
+  text-align: left;
+  transition: opacity 0.15s ease;
+}
+
+.trocas-cal-militar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.trocas-cal-militar.linha-escalado--busca {
+  padding: 0 2px;
 }
 
 .trocas-cal-par--aguardando {
-  border-color: var(--alerta-fundo-forte);
   background-color: var(--alerta-fundo);
 }
 
 /* a que não vale mais (cancelada, recusada, expirada, substituída), só com o Filtros */
 .trocas-cal-par--nao-vale {
-  border-color: var(--fundo-medio);
   background-color: var(--fundo-suave);
 }
 
-.trocas-cal-par--nao-vale .trocas-dia-trabalha {
+.trocas-cal-par--nao-vale .trocas-cal-militar:not(.linha-escalado--busca) .linha-escalado-nome {
   color: var(--texto-fraco);
 }
 
+/* o mouse e a troca escolhida: a borda por dentro, como nos nomes da Escala; as do registro escolhido com a forte e as
+   outras apagadas */
 .trocas-cal-par:hover {
-  border-color: var(--foco);
+  outline: 1px solid var(--foco);
+  outline-offset: -1px;
 }
 
-/* a troca escolhida: as do registro dela com a moldura escura; as outras, apagadas */
 .trocas-cal--escolha .trocas-cal-par {
   opacity: 0.3;
 }
 
 .trocas-cal--escolha .trocas-cal-par--escolhido {
   opacity: 1;
-  outline: 2px solid var(--texto-forte);
-  outline-offset: 1px;
-}
-
-/* a busca (Marcar): o nome achado invertido, como na Escala */
-.trocas-cal-par .trocas-cal-nome--busca {
-  padding: 0 2px;
-  border-radius: var(--raio-pequeno);
-  background-color: var(--fundo-contraste);
-  color: var(--texto-invertido);
+  outline: 1px solid var(--texto-forte);
+  outline-offset: -1px;
 }
 
 /* a caixa da troca escolhida: em cima, o RW nº e os selos (a situação e, na troca aguardando, a análise); embaixo, os
@@ -140,10 +147,14 @@
 /* ============================================================
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
    A caixa vira a folha de baixo (geral-caixa-flutuante), com o RW nº
-   no título da folha: no cabeçalho ficam só os selos. Os meses ficam
-   um embaixo do outro sozinhos (a quebra do flex-wrap).
+   no título da folha: no cabeçalho ficam só os selos. A pinça de dois
+   dedos amplia a página (este calendário não muda de tamanho).
    ============================================================ */
 @media (max-width: 767px) {
+  html[data-celular] .trocas-cal-mes .geral-calendario-mes {
+    touch-action: auto;
+  }
+
   html[data-celular] .trocas-cal-caixa-rw {
     display: none;
   }

@@ -1,16 +1,18 @@
 /* ============================================================
    TROCAS — a aba Calendário
-   O mês do período, no mês em miniatura (geral-mini-calendario, com o
-   dia como caixa), com as trocas das unidades marcadas no topo (a mesma
-   leitura da aba Todas, fn_trocas_listar, com as trocas de todas as
-   datas: trocar de mês não lê de novo). Em cada dia, cada troca: quem
-   trabalha em cima e quem folga embaixo, riscado (no serviço, o colega
-   trabalha no lugar de quem pediu; na devolução, o contrário); verde =
-   aprovada, amarelo = aguardando e, com o Filtros, cinza = não vale mais.
+   O mês do período, no calendário da Escala (geral-calendario-mes), com
+   um bloquinho por companhia ou pelotão marcado no topo, na ordem da
+   hierarquia e um embaixo do outro (o sem troca no dia, apagado). As
+   trocas vêm da mesma leitura da aba Todas (fn_trocas_listar, com as
+   trocas de todas as datas: trocar de mês não lê de novo). Cada troca é
+   uma linha: quem folga, riscado, e quem trabalha (no serviço, o colega
+   trabalha no lugar de quem pediu; na devolução, o contrário), no
+   pelotão de quem folga naquele dia; amarelo = aguardando e, com o
+   Filtros, cinza = não vale mais.
    Clicar numa troca escolhe o registro dela: os dias dele ficam com a
-   moldura escura e as outras trocas apagadas; os meses que têm dia dele
-   abrem ao lado do mês do período, na ordem das datas; e a caixa da
-   Escala (geral-caixa-flutuante) abre ao lado da troca clicada, com o
+   moldura escura e as outras trocas apagadas; os outros meses que têm
+   dia dele abrem embaixo do mês do período, na ordem das datas; e a
+   caixa da Escala (geral-caixa-flutuante) abre ao lado da troca clicada, com o
    RW nº, a situação, a análise (na troca aguardando) e as ações de quem
    olha, as mesmas do rodapé do painel e pelo mesmo código
    (RosterWork.trocasPainel.acoesDe e .acao). O que pede resposta
@@ -19,12 +21,13 @@
    fechar; o resto faz na hora, com a confirmação e o resumo de sempre.
    A caixa abre do lado em que não cobre outro dia da troca, quando dá;
    fecha como na Escala (clique fora, Esc, Voltar), e a marcação sai
-   junto. A mudança de mês desfaz a escolha. Os dias de outro mês das
-   pontas ficam vazios (o mês vizinho abre ao lado). Na barra, só nesta
+   junto; se ela fecha porque a troca saiu da tela (a pessoa rolou até o
+   mês de baixo), a marcação fica até o clique fora das trocas ou o Esc.
+   A mudança de mês desfaz a escolha. Os dias de outro mês das pontas
+   ficam vazios. Na barra, só nesta
    aba: o Filtros (Situação), a busca (marcar ou filtrar) e a Legenda.
    O mês da barra (as setas, o nome que abre a escolha do mês e o Hoje)
-   também é daqui e vale para Todas e Minhas (trocas.js). A largura dos
-   meses e a quebra de linha são do CSS (trocas-calendario.css).
+   também é daqui e vale para Todas e Minhas (trocas.js).
    Expõe RosterWork.trocasCalendario.{ iniciar, carregar, sair, situacao, noMes }
      iniciar(conteudo, { contexto, unidades, aoMudarMes }) — a cada visita da página
      carregar() — ao abrir a aba e ao recarregar (unidades, ações do painel)
@@ -37,6 +40,8 @@
   var RW = window.RosterWork = window.RosterWork || {};
 
   var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  /* as unidades que viram bloquinho no dia, como na Escala */
+  var TIPOS_UNIDADE = { CIA: true, CIBM: true, PEL: true };
   /* as ações que pedem uma resposta no painel (o motivo, o formulário): abrem o painel já nesse passo */
   var NO_PAINEL = { recusar: true, 'recusar-admin': true, editar: true, 'cancelar-aprovada': true };
 
@@ -45,6 +50,8 @@
   var lerUnidades = null;     // as unidades marcadas no topo
   var avisarMes = null;       // o trocas.js: Todas e Minhas seguem o mês da barra
   var trocas = [];            // as trocas lidas, de todas as datas
+  var hierarquia = null;      // todas as unidades, na ordem da hierarquia (a lista do seletor do topo)
+  var ouvindoEsc = false;
   var mesBase = null;         // o 1º dia do mês da barra
   var escolhido = null;       // a chave do registro escolhido (registro_id; a troca sem registro, troca_id)
   var caixa = null;           // a caixa aberta (geral-caixa-flutuante)
@@ -73,13 +80,20 @@
   }
   function passa(t) { return !filtros || filtros.passa('situacao', situacao(t)); }
 
-  /* os dias da troca: no serviço, o colega trabalha no lugar de quem pediu; na devolução, o contrário */
+  /* a unidade de quem folga na devolução (o colega), no dia dela */
+  function unidadeNaDevolucao(t) {
+    var colega = (t.aceites || []).filter(function (a) { return a.cpf === t.parceiro_cpf; })[0];
+    return colega ? colega.lotacao_devolucao : null;
+  }
+
+  /* os dias da troca: no serviço, o colega trabalha no lugar de quem pediu; na devolução, o contrário. A unidade é a de
+     quem folga */
   function diasDaTroca(t) {
     var quemPediu = { nome: t.solicitante_nome, grau: t.solicitante_grau, cpf: t.solicitante_cpf };
     var colega = { nome: t.parceiro_nome, grau: t.parceiro_grau, cpf: t.parceiro_cpf };
     var dias = [];
-    if (t.data_servico_solicitante) dias.push({ dia: String(t.data_servico_solicitante).slice(0, 10), trabalha: colega, folga: quemPediu });
-    if (t.data_servico_parceiro) dias.push({ dia: String(t.data_servico_parceiro).slice(0, 10), trabalha: quemPediu, folga: colega });
+    if (t.data_servico_solicitante) dias.push({ dia: String(t.data_servico_solicitante).slice(0, 10), trabalha: colega, folga: quemPediu, unidade: t.solicitante_lotacao });
+    if (t.data_servico_parceiro) dias.push({ dia: String(t.data_servico_parceiro).slice(0, 10), trabalha: quemPediu, folga: colega, unidade: unidadeNaDevolucao(t) });
     return dias;
   }
 
@@ -94,31 +108,47 @@
     });
   }
 
-  /* os meses na tela: o do período e, com uma troca escolhida, os que têm dia do registro dela, na ordem das datas */
-  function mesesNaTela() {
-    var meses = [mesBase];
+  /* as unidades da tela: as companhias e os pelotões marcados no topo, na ordem da hierarquia */
+  function unidadesNaTela() {
+    var marcadas = lerUnidades ? lerUnidades() : [];
+    return (hierarquia || []).filter(function (u) { return TIPOS_UNIDADE[u.tipo] && marcadas.indexOf(u.unidade_id) !== -1; });
+  }
+
+  /* os meses na tela: o do período e, com uma troca escolhida, embaixo dele, os outros com dia do registro dela nas
+     unidades da tela, na ordem das datas */
+  function mesesNaTela(unidades) {
+    var outros = [];
     if (escolhido) trocasDoRegistro(escolhido).forEach(function (t) {
       diasDaTroca(t).forEach(function (d) {
         var mes = mesDe(d.dia);
-        if (!meses.some(function (x) { return mesmoMes(x, mes); })) meses.push(mes);
+        if (!unidades.some(function (u) { return u.unidade_id === d.unidade; }) || mesmoMes(mes, mesBase)) return;
+        if (!outros.some(function (x) { return mesmoMes(x, mes); })) outros.push(mes);
       });
     });
-    return meses.sort(function (a, b) { return a - b; });
+    return [mesBase].concat(outros.sort(function (a, b) { return a - b; }));
   }
 
-  /* as trocas de cada dia ('AAAA-MM-DD' → [{ troca, dia, trabalha, folga }]), só as que passam no Filtros */
+  /* as trocas de cada dia e unidade ('AAAA-MM-DD|unidade' → [{ troca, dia, trabalha, folga }]), só as que passam no Filtros */
   function trocasPorDia() {
     var porDia = {};
     trocas.forEach(function (t) {
       if (!passa(t)) return;
       diasDaTroca(t).forEach(function (d) {
-        (porDia[d.dia] = porDia[d.dia] || []).push({ troca: t, dia: d.dia, trabalha: d.trabalha, folga: d.folga });
+        var chave = d.dia + '|' + d.unidade;
+        (porDia[chave] = porDia[chave] || []).push({ troca: t, dia: d.dia, trabalha: d.trabalha, folga: d.folga });
       });
     });
     return porDia;
   }
 
-  /* uma troca no dia: o botão com quem trabalha e quem folga, a cor da situação e a busca (marcar: o nome achado
+  /* um militar da linha da troca: o posto curto, como no calendário da Escala, e o nome; com a busca (Marcar), invertido */
+  function preencherMilitar(el, militar, achado) {
+    el.querySelector('.linha-escalado-grad').textContent = RW.escalasCelula.postoCurto(militar.grau);
+    el.querySelector('.linha-escalado-nome').textContent = militar.nome || '';
+    el.classList.toggle('linha-escalado--busca', achado && modoBusca === 'marcar');
+  }
+
+  /* uma troca no dia: o botão com quem folga e quem trabalha, a cor da situação e a busca (marcar: o nome achado
      invertido; filtrar: só as trocas de quem casa). null = fica de fora pela busca */
   function montarPar(p) {
     var achaTrabalha = !!termoBusca && RW.busca.casaTexto(termoBusca, RW.busca.chave(p.trabalha));
@@ -126,58 +156,81 @@
     if (termoBusca && modoBusca === 'filtrar' && !achaTrabalha && !achaFolga) return null;
     var par = RW.tpl('tpl-troca-cal-par');
     if (!par) return null;
-    var chave = chaveDoRegistro(p.troca), f = RW.trocasFormato;
-    var trabalha = par.querySelector('.trocas-dia-trabalha'), folga = par.querySelector('.trocas-dia-folga');
-    trabalha.textContent = p.trabalha.nome || '';
-    folga.textContent = p.folga.nome || '';
+    var chave = chaveDoRegistro(p.troca), f = RW.trocasFormato, perna = p.troca.troca_id + '|' + p.dia;
+    preencherMilitar(par.querySelector('.trocas-cal-folga'), p.folga, achaFolga);
+    preencherMilitar(par.querySelector('.trocas-cal-trabalha'), p.trabalha, achaTrabalha);
     par.setAttribute('data-registro', chave);
+    par.setAttribute('data-perna', perna);
     par.classList.add('trocas-cal-par--' + situacao(p.troca));
     if (chave === escolhido) par.classList.add('trocas-cal-par--escolhido');
     if (achaTrabalha || achaFolga) par.classList.add('busca-achado');
-    if (modoBusca === 'marcar') {
-      trabalha.classList.toggle('trocas-cal-nome--busca', achaTrabalha);
-      folga.classList.toggle('trocas-cal-nome--busca', achaFolga);
-    }
     par.setAttribute('aria-label', msg().varias.noLugarDe(f.nomeMilitar(p.trabalha.grau, p.trabalha.nome), f.nomeMilitar(p.folga.grau, p.folga.nome)));
-    par.addEventListener('click', function () { escolher(chave, p.dia); });
+    par.addEventListener('click', function () { escolher(chave, perna); });
     return par;
   }
 
-  /* a grade com datas abre em hoje (geral-periodo): a semana de hoje à vista, com uma ponta da semana de antes */
-  function rolarAteHoje(diaHoje) {
-    var area = q('.pagina-corpo[data-aba-painel="calendario"]');
-    var anterior = diaHoje;
-    for (var i = 0; i < 7 && anterior; i++) anterior = anterior.previousElementSibling;
-    if (area && anterior && RW.periodo) RW.periodo.rolarAteHoje(area, diaHoje, anterior);
+  /* o bloquinho de uma unidade no dia, com as trocas dela (sem nenhuma, apagado) */
+  function montarUnidade(unidade, pares) {
+    var bloco = RW.tpl('tpl-troca-cal-unidade');
+    if (!bloco) return null;
+    var lugar = bloco.querySelector('.trocas-cal-unidade-trocas');
+    bloco.querySelector('.escala-calendario-unidade-nome').textContent = unidade.nome;
+    pares.forEach(function (p) {
+      var par = montarPar(p);
+      if (par) lugar.appendChild(par);
+    });
+    bloco.classList.toggle('trocas-cal-unidade--vazia', !lugar.children.length);
+    return bloco;
   }
 
-  /* desenha os meses na tela com as trocas de cada dia; abrirEmHoje: com o mês de hoje na tela, rola até a semana dele */
+  /* a grade com datas abre em hoje (geral-periodo), como na Escala: a semana de hoje à vista, com uma ponta da de antes,
+     e, quando os dias não cabem na largura, o dia de hoje */
+  function rolarAteHoje(area) {
+    var dia = area.querySelector('.geral-calendario-mes-dia--hoje:not(.geral-calendario-mes-dia--fora)');
+    if (!dia || !RW.periodo) return;
+    var semana = dia.closest('.geral-calendario-mes-semana');
+    RW.periodo.rolarAteHoje(area, semana, semana.previousElementSibling, { fixo: area.querySelector('.geral-calendario-mes-cabecalho') });
+    RW.periodo.rolarAteHoje(area, dia, dia.previousElementSibling, { horizontal: true });
+  }
+
+  /* desenha os meses na tela com as trocas de cada dia, na mesma rolagem; abrirEmHoje: com o mês de hoje na tela, rola até
+     a semana dele */
   function desenhar(abrirEmHoje) {
     var alvo = q('#trocas-cal');
-    if (!alvo || !mesBase) return;
-    var porDia = trocasPorDia();
-    var hoje = iso(new Date());
-    var diaHoje = null;
+    if (!alvo || !mesBase || !hierarquia) return;
+    var unidades = unidadesNaTela(), porDia = trocasPorDia();
+    var topo = alvo.scrollTop, esquerda = alvo.scrollLeft;
     alvo.textContent = '';
     alvo.classList.toggle('trocas-cal--escolha', !!escolhido);
-    mesesNaTela().forEach(function (mes) {
+    if (!unidades.length) {
+      var vazio = RW.tpl('tpl-escala-estado');
+      vazio.textContent = RW.mensagens.escala.selecioneUnidade;
+      alvo.appendChild(vazio);
+      return;
+    }
+    mesesNaTela(unidades).forEach(function (mes) {
       var bloco = RW.tpl('tpl-troca-cal-mes');
       if (!bloco) return;
-      bloco.querySelector('.trocas-cal-mes-nome').textContent = nomeDoMes(mes);
-      RW.miniCalendario.renderizar(bloco.querySelector('.trocas-cal-mes-grade'), {
+      /* o mês do período já tem o nome na barra */
+      var nome = bloco.querySelector('.trocas-cal-mes-nome');
+      nome.textContent = nomeDoMes(mes);
+      nome.classList.toggle('oculto', mesmoMes(mes, mesBase));
+      RW.geralCalendarioMes.renderizar(bloco.querySelector('.trocas-cal-mes-grade'), {
         dataRef: mes,
-        molde: 'tpl-troca-cal-dia',
-        aoDia: function (dia, diaIso) {
-          if (diaIso === hoje) { dia.classList.add('mini-calendario-dia--hoje'); diaHoje = dia; }
-          (porDia[diaIso] || []).forEach(function (p) {
-            var par = montarPar(p);
-            if (par) dia.appendChild(par);
+        unidadesPorDia: unidades.length,
+        aoDia: function (celulaDia, data, noMesDele) {
+          if (!noMesDele) return;
+          unidades.forEach(function (u) {
+            var daUnidade = montarUnidade(u, porDia[iso(data) + '|' + u.unidade_id] || []);
+            if (daUnidade) celulaDia.appendChild(daUnidade);
           });
         }
       });
       alvo.appendChild(bloco);
     });
-    if (abrirEmHoje && diaHoje) rolarAteHoje(diaHoje);
+    alvo.scrollTop = topo;
+    alvo.scrollLeft = esquerda;
+    if (abrirEmHoje) rolarAteHoje(alvo);
   }
 
   /* ---------- a escolha e a caixa ---------- */
@@ -246,10 +299,10 @@
   }
 
   /* a caixa da troca escolhida, ao lado da troca clicada: o RW nº, a situação, a análise e as ações de quem olha */
-  function abrirCaixa(chave, dia) {
+  function abrirCaixa(chave, perna) {
     var t = trocasDoRegistro(chave)[0];
     var pares = Array.prototype.slice.call(conteudo.querySelectorAll('.trocas-cal-par[data-registro="' + chave + '"]'));
-    var peca = pares.filter(function (p) { return p.closest('.mini-calendario-dia').getAttribute('data-iso') === dia; })[0] || pares[0];
+    var peca = pares.filter(function (p) { return p.getAttribute('data-perna') === perna; })[0] || pares[0];
     var el = RW.tpl('tpl-troca-cal-caixa');
     if (!t || !peca || !el || !RW.caixaFlutuante) return;
     var f = RW.trocasFormato, m = msg(), varias = !!t.registro_varias;
@@ -279,21 +332,27 @@
     caixa = RW.caixaFlutuante.abrir({
       peca: peca, junto: junto, conteudo: el, titulo: rw,
       preferirEsquerda: ladoSemCobrir(peca, junto, el),
-      aoFechar: function () {
+      aoFechar: function (como) {
         caixa = null;
-        if (noPainel !== escolhido) limparEscolha();
+        /* a troca saiu da tela (a pessoa rolou até o mês de baixo): a escolha fica */
+        if (noPainel !== escolhido && como !== 'peca') limparEscolha();
       }
     });
   }
 
   /* escolhe o registro da troca clicada e abre a caixa (o painel de outra troca fecha antes: o painel acompanha a tela) */
-  function escolher(chave, dia) {
+  function escolher(chave, perna) {
     RW.painel.antesDeMudarTela(function () {
       noPainel = null;
       escolhido = chave;
       desenhar();
-      abrirCaixa(chave, dia);
+      abrirCaixa(chave, perna);
     });
+  }
+
+  /* a escolha que ficou sem a caixa (a troca saiu da tela) se desfaz no clique fora das trocas e no Esc */
+  function desfazerEscolhaSolta() {
+    if (escolhido && !caixa && noPainel !== escolhido) limparEscolha();
   }
 
   /* ---------- o mês, o Filtros e a leitura ---------- */
@@ -316,6 +375,8 @@
       escolhido = null;
       noPainel = null;
       pintarPeriodo();
+      var alvo = q('#trocas-cal');
+      if (alvo) { alvo.scrollTop = 0; alvo.scrollLeft = 0; }
       desenhar(true);
       if (avisarMes) avisarMes();
     });
@@ -327,8 +388,8 @@
     desenhar();
   }
 
-  /* abre a aba: o mês na hora (com as trocas já lidas) e a leitura das trocas, só a mais recente desenha. Depois de uma
-     ação, a caixa aberta fecha (a troca mudou) */
+  /* abre a aba: o mês assim que as unidades chegam (as do seletor do topo, quase sempre já lidas), com as trocas já lidas, e
+     a leitura das trocas, só a mais recente desenha. Depois de uma ação, a caixa aberta fecha (a troca mudou) */
   function carregar() {
     var alvo = q('#trocas-cal'), area = q('.pagina-corpo[data-aba-painel="calendario"]');
     if (!alvo || !area) return;
@@ -337,7 +398,6 @@
       if (noPainel !== escolhido) escolhido = null;
     }
     if (filtros) filtros.mostrar(true);
-    desenhar();
     var minha = ++leitura;
     if (espera) espera.parar();
     espera = RW.etapas.area(area, { etapas: 'trocasCalendario' });
@@ -345,11 +405,16 @@
     function falhou() {
       if (RW.avisar) RW.avisar({ tipo: 'erro', mensagem: RW.falha.frase(msg().falhaCarregar) });
     }
-    esta.segurar(RW.trocasDados.listar(lerUnidades ? lerUnidades() : [])).then(function (lista) {
+    var asUnidades = RW.seletorUnidades.buscar().then(function (lista) {
+      if (lista.length) hierarquia = lista;
+      if (minha === leitura) desenhar();
+    });
+    esta.segurar(Promise.all([RW.trocasDados.listar(lerUnidades ? lerUnidades() : []), asUnidades])).then(function (lidas) {
+      var lista = lidas[0];
       esta.parar();
       if (espera === esta) espera = null;
       if (minha !== leitura || !q('#trocas-cal')) return;
-      if (!Array.isArray(lista)) { falhou(); return; }   // null = falha (o banco devolve [] para vazio)
+      if (!Array.isArray(lista) || !hierarquia) { falhou(); return; }   // null = falha (o banco devolve [] para vazio)
       trocas = lista;
       if (escolhido && !trocasDoRegistro(escolhido).length) { escolhido = null; noPainel = null; }
       desenhar(true);
@@ -413,6 +478,12 @@
       legenda.setAttribute('data-aba-painel', 'calendario');
       var lugar = legenda.querySelector('[data-legenda-conteudo]');
       if (lugar && moldeLegenda && !lugar.children.length) lugar.appendChild(moldeLegenda.content.cloneNode(true));
+    }
+
+    ligar('#trocas-cal', function (ev) { if (!ev.target.closest('.trocas-cal-par')) desfazerEscolhaSolta(); });
+    if (!ouvindoEsc) {
+      ouvindoEsc = true;
+      document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') desfazerEscolhaSolta(); });
     }
 
     function escolherMes(data) { irParaMes(data.getFullYear(), data.getMonth()); }

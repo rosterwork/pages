@@ -48,7 +48,9 @@
    { ajustes, pontuais, estornar, folgas, folgas_cancelar,
    folgas_horario ([{ id, cpf, hi, hf }]: o horário novo de uma folga
    gravada no dia, o Mudar o horário da folga), observacoes, abertas (as funções abertas sem ninguém, só na
-   prévia: salvas vazias, somem), remanejar, devolver, mudar_dia
+   prévia: salvas vazias, somem), remanejar, devolver, unidades
+   ([{ cpf, nome, lista }]: em quais unidades ele fica neste dia e em
+   que horas, o Editar as unidades neste dia), mudar_dia
    ([{ cpf, de, para, periodos, onde }]: o serviço pelo ciclo passa
    daqui para outro dia ou, com "de", de outro dia para este (a Folga
    em outro dia do Quem cobre da vaga); a prévia e o Salvar mudam os
@@ -69,12 +71,13 @@
    viaturas: o Temporariamente e a viatura só deste dia, no formato das
    mudanças dos postos da Distribuição; escalas-painel-viatura.js) }.
    O menu da linha e o cartão embaixo dela, o Adicionar militar, o
-   Remover do dia, o Mudar de unidade neste dia, o Mudar o horário do
-   serviço e o Mudar o dia do serviço (sub-telas) e a folga no dia
+   Remover do dia, o Mudar o horário do
+   serviço e o Mudar o dia do serviço (sub-telas), o Trazer de outra
+   unidade, o Editar as unidades neste dia e a folga no dia
    (sub-tela) ficam em
    escalas-painel-linha-menu.js, -linha.js, -adicionar.js,
-   -remover.js, -remanejar.js, -horario-dia.js, -mudar-dia.js e
-   -militar.js e usam a API daqui (.sub). Não têm
+   -remover.js, -horario-dia.js, -mudar-dia.js, -remanejar.js,
+   -unidades.js e -militar.js e usam a API daqui (.sub). Não têm
    botão próprio: enquanto se responde, a mudança entra no rascunho
    ao vivo (.sub.aoVivo, sobre a foto de quando a sub-tela ou o
    cartão abriu) e as telas mostram como fica; o Voltar ao dia e o X
@@ -113,11 +116,13 @@
   var base = null;      // o dia gravado (a última leitura): { dados, ajustes, pontuais }
   var rasc = null;      // a mudança em andamento, sobre o dia gravado
   var vista = null;     // a última prévia mostrada do rascunho: { marca (o rascunho dela), dados, outra ({ antes, depois },
-                        //   as leituras da outra unidade do Mudar de unidade, ou null) }; vai para a gaveta com o dia
+                        //   as leituras da outra unidade do Trazer de outra unidade, ou null) }; vai para a gaveta com o dia
   var vivo = null;      // a sub-tela ou o lápis aberto: { foto (o rascunho do Dia quando abriu), ciclo (o do Ciclo),
                         //   mudou (o Dia mudou ao vivo), travado (pergunta pela metade ou conflito: o Salvar desliga) }
   var pilhaDesfazer = [];  // os rascunhos de antes de cada mudança ainda não salva (o Desfazer volta um passo)
   var pilhaRefazer = [];   // os rascunhos desfeitos
+  var carregado = null;    // o rascunho de agora, enquanto as contas rodam com o de um dia guardado (comEstado)
+  var vezUnidades = 0;     // a ordem das mudanças de unidade (rasc.vez: cpf -> a vez da dele)
   var dono = '';        // o dia do rascunho (unidade|dia): voltar de outra aba ao mesmo dia o encontra
   var pedido = 0;       // só a última leitura, prévia ou gravação pedida desenha
   var listaApagada = null;   // a lista esperando a prévia: { corpo, caixa, frase (as etapas da linha) }
@@ -160,10 +165,18 @@
   }
   /* fn roda com o rascunho de um dia guardado no lugar do de agora (as contas do Salvar e da prévia), sem desenhar nada */
   function comEstado(est, fn) {
-    var agora = exportar(), vivoAgora = vivo;
+    var agora = exportar(), vivoAgora = vivo, carregadoAntes = carregado;
+    if (!carregado) carregado = agora;
     importar(est);
     vivo = null;
-    try { return fn(); } finally { importar(agora); vivo = vivoAgora; }
+    try { return fn(); } finally { importar(agora); vivo = vivoAgora; carregado = carregadoAntes; }
+  }
+  /* os rascunhos das outras unidades neste mesmo dia (os guardados e, nas contas com um guardado, o de agora) */
+  function dasOutrasUnidades() {
+    var ests = carregado ? [carregado] : [];
+    if (G()) ests = ests.concat(G().doDia('dia', donoIso()).map(function (item) { return item.estado; }));
+    return ests.filter(function (e) { return e.rasc && e.dono && e.dono !== dono && e.dono.split('|')[1] === donoIso(); })
+      .map(function (e) { return e.rasc; });
   }
 
   /* ---------- horas no dia de serviço (minutos desde as 08h): contas do componente geral-horario ---------- */
@@ -245,12 +258,12 @@
   }
 
   /* o rascunho muda a escala do dia? (funções, pontuais, folgas dadas ou canceladas, funções abertas, remanejados ou
-     devolvidos, a mudança de dia, a caixa Automático, o Soltar fixados ou o Calcular automático; as observações, não) */
+     devolvidos, as unidades do dia, a mudança de dia, a caixa Automático, o Soltar fixados ou o Calcular automático; as observações, não) */
   function mudaAEscala() {
     if (!rasc || !base) return false;
     return mexeNoAutomatico() || !mesmosAjustes(base.ajustes, rasc.ajustes) || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0
       || rasc.folgas_cancelar.length > 0 || rasc.folgas_horario.length > 0 || rasc.abertas.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0
-      || comMudancaDeDia() || rasc.postos.length > 0;
+      || rasc.unidades.length > 0 || comMudancaDeDia() || rasc.postos.length > 0;
   }
   /* o rascunho mudou o dia gravado? (a escala ou as observações) */
   function haMudanca() {
@@ -262,7 +275,7 @@
   function novoRascunho() {
     rasc = { ajustes: copiar(base.ajustes), pontuais: copiar(base.pontuais), estagio_onde: copiar(base.estagio_onde || {}),
       estornar: [], folgas: [], folgas_cancelar: [], folgas_horario: [],
-      observacoes: { adicionar: [], remover: [] }, abertas: [], remanejar: [], devolver: [],
+      observacoes: { adicionar: [], remover: [] }, abertas: [], remanejar: [], devolver: [], unidades: [], vez: {},
       mudar_dia: [], desfazer_mudanca: [], tirar_mudanca: [], remarcar_mudanca: [], postos: [],
       dia_automatico: null, linhas: null, calcular: false, calculado: false };
   }
@@ -326,14 +339,21 @@
       r.folgas_horario = rasc.folgas_horario.map(function (x) { return { id: x.id, hi: x.hi, hf: x.hf }; });
     }
     if (rasc.abertas.length) r.abertas = rasc.abertas;
-    if (rasc.remanejar.length) {
-      r.remanejar = rasc.remanejar.map(function (x) {
+    var reman = rasc.remanejar.filter(valeUnidade), devol = rasc.devolver.filter(valeUnidade), unid = rasc.unidades.filter(valeUnidade);
+    if (reman.length) {
+      r.remanejar = reman.map(function (x) {
         var o = { cpf: x.cpf, origem: x.origem, destino: x.destino, fica: x.fica };
         if (x.periodos) o.periodos = copiar(x.periodos);
         return o;
       });
     }
-    if (rasc.devolver.length) r.devolver = rasc.devolver;
+    if (devol.length) r.devolver = devol;
+    /* as unidades do dia, no formato do banco (os nomes ficam só aqui, para a lista das alterações) */
+    if (unid.length) {
+      r.unidades = unid.map(function (x) {
+        return { cpf: x.cpf, lista: x.lista.map(function (u) { return { unidade: u.unidade, periodos: copiar(u.periodos) }; }) };
+      });
+    }
     /* a mudança de dia, no formato do banco (o outro dia de cada uma fica só aqui, para as telas) */
     if (rasc.mudar_dia.length) r.mudar_dia = copiar(rasc.mudar_dia);
     if (rasc.desfazer_mudanca.length) r.desfazer_mudanca = rasc.desfazer_mudanca.map(function (x) { return x.id; });
@@ -360,7 +380,7 @@
   function soPostos() {
     return !!rasc && !!base && rasc.postos.length > 0 && !mexeNoAutomatico() && mesmosAjustes(base.ajustes, rasc.ajustes)
       && difPontuais() === 0 && difOnde() === 0 && !comMudancaDeDia() && !rasc.folgas.length
-      && !rasc.folgas_cancelar.length && !rasc.folgas_horario.length && !rasc.remanejar.length && !rasc.devolver.length
+      && !rasc.folgas_cancelar.length && !rasc.folgas_horario.length && !rasc.remanejar.length && !rasc.devolver.length && !rasc.unidades.length
       && !rasc.estornar.length && !rasc.observacoes.adicionar.length && !rasc.observacoes.remover.length;
   }
   /* o que vai ao banco no Salvar (com o automatico, o sistema distribui o dia de novo; o remanejar, com o motivo); as
@@ -368,7 +388,7 @@
   function paraSalvar() {
     var r = paraPrevia();
     delete r.abertas;
-    if (rasc.remanejar.length) r.remanejar = copiar(rasc.remanejar);
+    if (r.remanejar) r.remanejar = copiar(rasc.remanejar.filter(valeUnidade));
     r.estornar = rasc.estornar;
     r.folgas_cancelar = rasc.folgas_cancelar;
     r.observacoes = rasc.observacoes;
@@ -665,11 +685,42 @@
     });
   }
 
-  /* Devolver (o Remover do remanejado): ele volta só para a unidade de origem (vai no devolver). As colocações manuais
-     dele na unidade de destino saem (no painel do destino, as daqui; no da origem, as das outras) */
+  /* a mudança de unidade dele que ainda está no rascunho sai (o Trazer, o Devolver e o Editar as unidades neste dia) */
+  function largarUnidades(cpf) {
+    rasc.vez[cpf] = ++vezUnidades;
+    rasc.remanejar = rasc.remanejar.filter(function (x) { return x.cpf !== cpf; });
+    rasc.devolver = rasc.devolver.filter(function (x) { return x !== cpf; });
+    rasc.unidades = rasc.unidades.filter(function (x) { return x.cpf !== cpf; });
+  }
+  /* a mudança de unidade dele (x = o cpf ou a entrada do rascunho) vale? O Editar as unidades neste dia feito depois, pela
+     célula ou pelo painel de outra unidade, fica no lugar dela */
+  function valeUnidade(x) {
+    var cpf = x.cpf || x;
+    return !dasOutrasUnidades().some(function (r) {
+      return r.vez[cpf] > (rasc.vez[cpf] || 0) && r.unidades.some(function (y) { return y.cpf === cpf; });
+    });
+  }
+  /* o rascunho de outra unidade muda ele de unidade neste dia? */
+  function mudadoNaOutra(cpf) {
+    return dasOutrasUnidades().some(function (r) {
+      return r.devolver.indexOf(cpf) >= 0 || r.remanejar.concat(r.unidades).some(function (y) { return y.cpf === cpf; });
+    });
+  }
+  function remanejadoGravado(cpf) {
+    return (base.dados.picker || []).some(function (u) {
+      return (u.militares || []).some(function (m) { return m.cpf === cpf && !!m.remanejado; });
+    });
+  }
+
+  /* Devolver (o Remover do remanejado): ele volta só para a unidade de origem (o gravado vai no devolver; o que ainda está
+     no rascunho só sai dele, e o do rascunho de outra unidade dá lugar à de origem). As colocações manuais dele na unidade de destino saem (no painel do destino, as daqui; no da
+     origem, as das outras) */
   function devolverRemanejado(cpf) {
     var mil = militarDoDia(cpf), rm = mil && (mil.remanejado || mil.parteFora);
-    if (rasc.devolver.indexOf(cpf) < 0) rasc.devolver.push(cpf);
+    largarUnidades(cpf);
+    if (rm && mudadoNaOutra(cpf)) {
+      rasc.unidades.push({ cpf: cpf, nome: nomeDe(mil), lista: [{ unidade: rm.de, periodos: [{ hi: '08:00', hf: '08:00' }], nome: rm.de_nome, horas: '' }] });
+    } else if (remanejadoGravado(cpf)) rasc.devolver.push(cpf);
     var daqui = !!(rm && String(rm.de) === String(ctx.unidadeId));
     cortarAjustesDaUnidade(cpf, !daqui);
   }
@@ -680,11 +731,38 @@
     rasc.devolver = rasc.devolver.filter(function (x) { return x !== cpf; });
   }
 
-  /* Mudar de unidade neste dia (o remanejamento): lista = [{ cpf, origem, destino, fica, motivo, periodos }] (periodos = só
-     essa parte do serviço vai; com a parte dele já gravada, o horário novo dela; o banco refaz as duas unidades no dia) */
+  /* o remanejamento (o Trazer de outra unidade, o Oficial de Área e o Quem cobre): lista = [{ cpf, origem, destino, fica,
+     motivo, periodos }] (periodos = só essa parte do serviço vai; o banco refaz as duas unidades no dia) */
   function remanejar(lista) {
     var cpfs = lista.map(function (x) { return x.cpf; });
+    cpfs.forEach(function (cpf) { rasc.vez[cpf] = ++vezUnidades; });
     rasc.remanejar = rasc.remanejar.filter(function (x) { return cpfs.indexOf(x.cpf) < 0; }).concat(copiar(lista));
+  }
+
+  /* Editar as unidades neste dia: em quais unidades ele fica e em que horas, no lugar do que o rascunho tinha dele: lista =
+     [{ unidade, periodos, nome, horas }] (nome e horas = a unidade e o horário na frase da lista das alterações; horas
+     vazia, o serviço todo); igual = é como está gravado: só vai se o rascunho de outra unidade muda ele. As colocações
+     manuais dele ficam só nas horas em que ele está na unidade do posto: nos postos daqui, as horas daqui; nos outros, as
+     das outras unidades */
+  function mudarUnidades(cpf, nome, lista, igual) {
+    largarUnidades(cpf);
+    if (igual && !mudadoNaOutra(cpf)) return;
+    rasc.unidades.push({ cpf: cpf, nome: nome, lista: copiar(lista) });
+    function foraDe(daqui) {
+      var fs = [];
+      lista.forEach(function (u) { if ((String(u.unidade) === String(ctx.unidadeId)) === daqui) fs = fs.concat(u.periodos.map(faixa)); });
+      return menos([[0, 1440]], fs);
+    }
+    var corte = { daqui: foraDe(true), dasOutras: foraDe(false) }, novos = [];
+    rasc.ajustes.forEach(function (a) {
+      if (a.cpf !== cpf || a.acao === 'impedir') { novos.push(a); return; }
+      menos([faixa(a)], acharPosto(a.viatura_id || null, a.instalacao_id || null) ? corte.daqui : corte.dasOutras).forEach(function (f) {
+        var b = copiar(a), pr = periodo(f);
+        b.hi = pr.hi; b.hf = pr.hf;
+        novos.push(b);
+      });
+    });
+    rasc.ajustes = novos;
   }
 
   /* Mudar o dia do serviço: x = { cpf, de (o dia de antes, quando não é este: a Folga em outro dia do Quem cobre da vaga
@@ -1068,9 +1146,9 @@
     if (!daCaixa) avisarCelula(dados);   // a caixa da célula aberta no mesmo dia, sobre a lista do painel (sub.ouvir)
   }
 
-  /* a prévia mostrada do rascunho que muda a escala (sem mudança, nada) e, com o Mudar de unidade, as leituras da outra
+  /* a prévia mostrada do rascunho que muda a escala (sem mudança, nada) e, com o remanejamento, as leituras da outra
      unidade: as da conta que a conferência entregou para este rascunho; sem conta nova, as de antes continuam enquanto o
-     rascunho tiver o Mudar de unidade */
+     rascunho tiver o remanejamento */
   function guardarVista(dados) {
     if (!base || !rasc || dados === base.dados || !mudaAEscala()) { vista = null; return; }
     var o = outraNaPrevia();
@@ -1125,7 +1203,14 @@
     var leituras = [vista.dados, base.dados].concat(o ? [o.depois, o.antes] : []).filter(Boolean);
     ((vista.dados && vista.dados.sem_funcao) || []).forEach(function (m) { semFuncao[m.cpf] = true; });
     if (RosterWork.escalasPainelViatura) frases = frases.concat(RosterWork.escalasPainelViatura.frases());
+    /* quem muda de unidade: a frase das unidades, também quando as funções dele aqui não mudam */
+    var comUnidades = {};
+    rasc.unidades.filter(valeUnidade).forEach(function (x) {
+      comUnidades[x.cpf] = true;
+      frases.push(L.mudouUnidades(x.nome, x.lista));
+    });
     diferenca(antes, depois).forEach(function (x) {
+      if (comUnidades[x.cpf]) return;
       /* quem passou o serviço daqui para outro dia: a frase da mudança de dia */
       var md = mudancas[x.cpf];
       var frase = md ? L.mudouDia(x.nome, md.para, md.horas) : fraseMudou(x, leituras, semFuncao);
@@ -1134,8 +1219,8 @@
     return frases;
   }
 
-  /* as funções e os horários de cada militar numa leitura do dia, ou em várias juntas (as duas unidades do Mudar de
-     unidade: quem sai de uma e entra na outra fica numa entrada só); quem está sem função entra sem nada */
+  /* as funções e os horários de cada militar numa leitura do dia, ou em várias juntas (as duas unidades do
+     remanejamento: quem sai de uma e entra na outra fica numa entrada só); quem está sem função entra sem nada */
   function lugaresPorMilitar(leituras) {
     var r = {};
     [].concat(leituras || []).forEach(function (dados) {
@@ -1164,7 +1249,7 @@
     }).filter(function (m) { return marca(m.antes) !== marca(m.depois); });
   }
 
-  /* a conta da outra unidade do Mudar de unidade (a conferência, escalas-painel-remanejar-conferir.js): { iso, unidadeId (a do
+  /* a conta da outra unidade do Trazer (a conferência, escalas-painel-remanejar-conferir.js): { iso, unidadeId (a do
      painel), antes, depois (as leituras do dia dela, a gravada e a prévia), marca (o rascunho da conta), usada (a prévia
      vista já a levou) }. As frases da lista do rodapé largo acham nela os postos dela */
   var outra = null;
@@ -1846,7 +1931,7 @@
     corpo.appendChild(nota);
   }
 
-  /* "Condutor da ABT-01" (o posto pelo id ou pelo nome, nas leituras do dia: a desta unidade e, com o Mudar de unidade,
+  /* "Condutor da ABT-01" (o posto pelo id ou pelo nome, nas leituras do dia: a desta unidade e, com o remanejamento,
      as da outra; cpf = de quem é a função, para o "Estagiário") */
   function lugarTexto(x, leituras, cpf) {
     var po = null;
@@ -2033,7 +2118,7 @@
     rasc.ajustes.forEach(function (x) { if (!salvos[chave(x)]) r[x.cpf] = true; });
     Object.keys(a).concat(Object.keys(b)).forEach(function (cpf) { if (a[cpf] !== b[cpf]) r[cpf] = true; });
     Object.keys(ondeMudou()).concat(rasc.devolver).forEach(function (cpf) { r[cpf] = true; });
-    [rasc.folgas, rasc.folgas_horario, rasc.remanejar, rasc.mudar_dia, (rasc.linhas || []).filter(function (l) { return l.solto; })].forEach(function (lista) {
+    [rasc.folgas, rasc.folgas_horario, rasc.remanejar, rasc.unidades, rasc.mudar_dia, (rasc.linhas || []).filter(function (l) { return l.solto; })].forEach(function (lista) {
       lista.forEach(function (x) { r[x.cpf] = true; });
     });
     return r;
@@ -2179,7 +2264,7 @@
     montar(ctx.corpo, ctx.rodape, ctx.unidadeId, ctx.iso, { admin: ctx.admin, antigo: ctx.antigo, semLista: ctx.semLista, aoMostrar: ctx.aoMostrar });
   }
 
-  /* ---------- sub-telas (Adicionar militar, Remover do dia, Mudar de unidade neste dia e a folga no dia) ---------- */
+  /* ---------- sub-telas (Adicionar militar, Remover do dia e a folga no dia) ---------- */
 
   /* troca a lista por uma sub-tela: "Voltar ao dia" no topo e, embaixo, só o rodapé largo da página (Cancelar e
      Salvar). montar(corpo) desenha o conteúdo; cada resposta põe a mudança no rascunho ao vivo (aoVivo) */
@@ -2349,14 +2434,14 @@
   function pendentes() { return haMudanca() ? Math.max(1, pilhaDesfazer.length + (vivo && vivo.mudou ? 1 : 0)) : 0; }
   /* a sub-tela ou o lápis com pergunta pela metade ou conflito: o Salvar do rodapé fica desligado */
   function travado() { return !!(vivo && vivo.travado); }
-  /* gravar este rascunho muda quem está de serviço no dia, e o banco refaz a distribuição? (pontual, folga, remanejamento,
+  /* gravar este rascunho muda quem está de serviço no dia, e o banco refaz a distribuição? (pontual, folga, remanejamento, as unidades do dia,
      mudança de dia, a caixa Automático, o Soltar fixados e o Calcular automático; trocar quem está numa função e escrever
      uma observação, não) */
   function refazDistribuicao() {
     if (!rasc || !base) return false;
     return mexeNoAutomatico() || difPontuais() > 0 || difOnde() > 0 || rasc.folgas.length > 0 || rasc.folgas_cancelar.length > 0
-      || rasc.folgas_horario.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0 || comMudancaDeDia()
-      || rasc.postos.length > 0;
+      || rasc.folgas_horario.length > 0 || rasc.remanejar.length > 0 || rasc.devolver.length > 0 || rasc.unidades.length > 0
+      || comMudancaDeDia() || rasc.postos.length > 0;
   }
   /* gravar este rascunho muda a escala do dia, e o banco refaz os dias seguintes? (o rodízio conta o que cada um fez no
      dia: as funções, além de tudo o que refaz a distribuição; escrever uma observação, não) */
@@ -2477,7 +2562,7 @@
     },
     /* para a edição da linha (escalas-painel-linha.js: ao vivo, como as sub-telas), o Remover do dia (mudar põe a
        mudança no rascunho como um passo só) e as sub-telas (escalas-painel-adicionar.js, -remover.js, -remanejar.js,
-       -mudar-dia.js e -militar.js: aoVivo a cada resposta) */
+       -unidades.js, -mudar-dia.js e -militar.js: aoVivo a cada resposta) */
     sub: {
       /* dá para mexer no dia agora (fora da gravação; enquanto a lista refaz, ela não responde) */
       livre: function () { return !!ctx && !!rasc && ctx.admin && !ctx.comparar && !ctx.salvando; },
@@ -2560,6 +2645,7 @@
       /* as folgas do dia gravado (sem o rascunho): o Mudar o horário da folga compara com elas */
       folgasGravadas: function () { return ((base && base.dados) || {}).folgas || []; },
       remanejar: remanejar,
+      mudarUnidades: mudarUnidades,
       devolverRemanejado: devolverRemanejado,
       largarRemanejado: largarRemanejado,
       mudarDia: mudarDia,
@@ -2578,7 +2664,7 @@
       acharPosto: acharPosto,
       papeis: papeis,
       funcaoNoPosto: funcaoNoPosto,
-      /* a conferência do Mudar de unidade entrega a conta da outra unidade (outraUnidade(antes, depois, marcaDaPrevia())) */
+      /* a conferência do Trazer entrega a conta da outra unidade (outraUnidade(antes, depois, marcaDaPrevia())) */
       outraUnidade: outraUnidade,
       marcaDaPrevia: marcaDaPrevia,
       noLocal: noLocal,
