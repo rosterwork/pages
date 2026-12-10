@@ -36,7 +36,6 @@
   <link rel="stylesheet" href="componentes/css/geral-treino.css" />
   <link rel="stylesheet" href="componentes/css/geral-bloco.css" />
   <link rel="stylesheet" href="componentes/css/geral-horario.css" />
-  <link rel="stylesheet" href="componentes/css/geral-regua.css" />
   <link rel="stylesheet" href="componentes/css/geral-subtela.css" />
   <link rel="stylesheet" href="componentes/css/geral-nota.css" />
   <link rel="stylesheet" href="componentes/css/geral-modal.css" />
@@ -4416,34 +4415,6 @@
     </div>
   </template>
 
-  <!-- o Onde (escalas-painel-quem.js): o posto e a função, cada um numa lista -->
-  <template id="tpl-escala-onde">
-    <div class="escala-onde">
-      <div class="dropdown escala-onde-posto">
-        <button type="button" class="campo-entrada campo-selecao" aria-label="Posto">
-          <span class="campo-selecao-texto campo-selecao-texto--vazio">Posto</span>
-          <svg class="icone seletor-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
-        </button>
-        <div class="dropdown-menu"></div>
-      </div>
-      <div class="dropdown escala-onde-funcao">
-        <button type="button" class="campo-entrada campo-selecao" aria-label="Função">
-          <span class="campo-selecao-texto campo-selecao-texto--vazio">Função</span>
-          <svg class="icone seletor-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
-        </button>
-        <div class="dropdown-menu"></div>
-      </div>
-    </div>
-  </template>
-
-  <!-- um item das listas Posto e Função: o nome e, na Função, a situação dela no horário ("vazia", "Sd. Godoy sai") -->
-  <template id="tpl-escala-onde-item">
-    <button type="button" class="dropdown-item escala-onde-item">
-      <span class="escala-onde-item-nome"></span>
-      <span class="escala-onde-item-situacao"></span>
-    </button>
-  </template>
-
   <!-- ===== Adicionar estagiário já com ele (sub-tela do painel do dia, aberta pelo dia vazio da grade dos estagiários;
        escalas-painel-adicionar.js): as caixas de pergunta (o número vem do CSS), uma depois da outra e só as que valem:
        o Estágio, Quem entra (só quem participa do estágio escolhido), o horário só com os campos e o Posto (no lugar do
@@ -6261,55 +6232,6 @@
   <!-- um pedaço da régua: a posição e a largura vêm das propriedades --pedaco-ini e --pedaco-tam (porcentagem do dia) -->
   <template id="tpl-regua-pedaco">
     <span class="regua-pedaco"></span>
-  </template>
-
-  <!-- a barra de horário (componente geral-regua): as 24 horas do dia de serviço (cada uma com a hora na dica), os
-       riscos de 6 em 6 horas, as duas bolinhas de arrastar (só na barra editável) e as horas embaixo (opcionais) -->
-  <template id="tpl-regua-barra">
-    <div class="regua-barra-caixa">
-      <div class="regua-barra">
-        <div class="regua-barra-trilho">
-          <span class="regua-barra-hora" data-hora="0" data-dica="08h"></span>
-          <span class="regua-barra-hora" data-hora="1" data-dica="09h"></span>
-          <span class="regua-barra-hora" data-hora="2" data-dica="10h"></span>
-          <span class="regua-barra-hora" data-hora="3" data-dica="11h"></span>
-          <span class="regua-barra-hora" data-hora="4" data-dica="12h"></span>
-          <span class="regua-barra-hora" data-hora="5" data-dica="13h"></span>
-          <span class="regua-barra-hora" data-hora="6" data-dica="14h"></span>
-          <span class="regua-barra-hora" data-hora="7" data-dica="15h"></span>
-          <span class="regua-barra-hora" data-hora="8" data-dica="16h"></span>
-          <span class="regua-barra-hora" data-hora="9" data-dica="17h"></span>
-          <span class="regua-barra-hora" data-hora="10" data-dica="18h"></span>
-          <span class="regua-barra-hora" data-hora="11" data-dica="19h"></span>
-          <span class="regua-barra-hora" data-hora="12" data-dica="20h"></span>
-          <span class="regua-barra-hora" data-hora="13" data-dica="21h"></span>
-          <span class="regua-barra-hora" data-hora="14" data-dica="22h"></span>
-          <span class="regua-barra-hora" data-hora="15" data-dica="23h"></span>
-          <span class="regua-barra-hora" data-hora="16" data-dica="00h"></span>
-          <span class="regua-barra-hora" data-hora="17" data-dica="01h"></span>
-          <span class="regua-barra-hora" data-hora="18" data-dica="02h"></span>
-          <span class="regua-barra-hora" data-hora="19" data-dica="03h"></span>
-          <span class="regua-barra-hora" data-hora="20" data-dica="04h"></span>
-          <span class="regua-barra-hora" data-hora="21" data-dica="05h"></span>
-          <span class="regua-barra-hora" data-hora="22" data-dica="06h"></span>
-          <span class="regua-barra-hora" data-hora="23" data-dica="07h"></span>
-        </div>
-        <span class="regua-barra-risco regua-barra-risco--0" aria-hidden="true"></span>
-        <span class="regua-barra-risco regua-barra-risco--6" aria-hidden="true"></span>
-        <span class="regua-barra-risco regua-barra-risco--12" aria-hidden="true"></span>
-        <span class="regua-barra-risco regua-barra-risco--18" aria-hidden="true"></span>
-        <span class="regua-barra-risco regua-barra-risco--24" aria-hidden="true"></span>
-        <button type="button" class="regua-barra-alca oculto" data-alca="ini" role="slider" aria-label="Começo do horário" aria-valuemin="0" aria-valuemax="24"></button>
-        <button type="button" class="regua-barra-alca oculto" data-alca="fim" role="slider" aria-label="Fim do horário" aria-valuemin="0" aria-valuemax="24"></button>
-      </div>
-      <div class="regua-barra-horas" aria-hidden="true">
-        <span class="regua-barra-horas-0">08h</span>
-        <span class="regua-barra-horas-6">14h</span>
-        <span class="regua-barra-horas-12">20h</span>
-        <span class="regua-barra-horas-18">02h</span>
-        <span class="regua-barra-horas-24">08h</span>
-      </div>
-    </div>
   </template>
 
   <!-- período dentro de um serviço (Folgas, Trocas e o Mudar o dia da Escala): os dois campos, já com o serviço inteiro

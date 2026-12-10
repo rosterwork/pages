@@ -1,5 +1,5 @@
 /* ============================================================
-   ESCALAS — as escolhas do painel do dia: quem e onde
+   ESCALAS — as escolhas do painel do dia: quem
    Quem: os itens do campo de militar (o componente geral
    geral-combo-militar) para a vaga de uma função, vindos do banco
    (escala_dia_disponiveis com a vaga) e ajustados ao dia que o painel
@@ -23,17 +23,12 @@
    motivo à vista. Quem só trabalha em outros pelotões nas horas da
    vaga fica de serviço no pelotão do primeiro serviço do dia e
    entra sem sair de lá (acumula: o aviso amarelo, acumulando).
-   Onde: o posto e a função, cada um numa lista; a função traz a
-   situação dela no horário ("vazia", "Sd. Godoy sai").
    Caixas de marcar: as respostas de várias escolhas de uma pergunta.
    ============================================================ */
 (function () {
   'use strict';
 
   window.RosterWork = window.RosterWork || {};
-
-  /* Chefe de Socorro e Oficial de Área são automáticos por normativa: não entram na lista de funções */
-  var BLOQUEADAS = /^(chefe de socorro|oficial de área)$/i;
 
   function msg() { return RosterWork.mensagens.escala; }
   function L() { return RosterWork.mensagens.escala.linha; }
@@ -360,72 +355,6 @@
     return horas.length ? L().acumulando(nomeDe(c), unidades, H.textoPeriodos(H.uniao(horas).map(H.periodo))) : '';
   }
 
-  /* ---------- Onde ---------- */
-
-  /* lugar = onde as duas listas entram; cfg = { postos, posto, funcao, situacao(posto, nomeFuncao) -> texto (opcional:
-     o que acontece na função, embaixo do nome), aoMudar(posto, funcao) }. Devolve { valor() -> { posto, funcao } } */
-  function onde(lugar, cfg) {
-    lugar.textContent = '';
-    var el = RosterWork.tpl('tpl-escala-onde');
-    if (!el) return null;
-    var est = { posto: cfg.posto || null, funcao: cfg.funcao || null };
-    var dPosto = el.querySelector('.escala-onde-posto'), dFuncao = el.querySelector('.escala-onde-funcao');
-    var vazioPosto = dPosto.querySelector('.campo-selecao-texto').textContent;
-    var vazioFuncao = dFuncao.querySelector('.campo-selecao-texto').textContent;
-
-    /* um item da lista */
-    function item(menu, texto, situacao, aoEscolher) {
-      var it = RosterWork.tpl('tpl-escala-onde-item');
-      if (!it) return;
-      it.querySelector('.escala-onde-item-nome').textContent = texto;
-      it.querySelector('.escala-onde-item-situacao').textContent = situacao || '';
-      it.addEventListener('click', aoEscolher);
-      menu.appendChild(it);
-    }
-    function texto(dropdown, valor, vazio) {
-      var t = dropdown.querySelector('.campo-selecao-texto');
-      t.textContent = valor || vazio;
-      t.classList.toggle('campo-selecao-texto--vazio', !valor);
-    }
-    /* a "Nova função" é o próximo lugar do posto, quando ele ainda cabe gente */
-    function eNova(nome) {
-      return !!(est.posto && est.posto.adicionar && nome === est.posto.adicionar.nome_funcao
-        && !(est.posto.funcoes || []).some(function (f) { return f.nome === nome; }));
-    }
-    /* os nomes das funções do posto ("Efetivo", com a situação ao lado); a função que o posto ainda não tem é "Nova
-       função: Efetivo" */
-    var P = RosterWork.escalasPainel.pecas;
-    function textoNova(nome) { return msg().novaFuncao(nome); }
-    function desenhar() {
-      /* as listas fecham (o menu de fora, quando os campos moram num menu, fica) */
-      if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns(el);
-      var menu = dFuncao.querySelector('.dropdown-menu');
-      menu.textContent = '';
-      if (est.posto) {
-        var nomes = [];
-        (est.posto.funcoes || []).forEach(function (f) { if (!BLOQUEADAS.test(f.nome) && nomes.indexOf(f.nome) < 0) nomes.push(f.nome); });
-        nomes.forEach(function (nm) {
-          item(menu, P.rotuloDaFuncao(est.posto, nm), cfg.situacao ? cfg.situacao(est.posto, nm) : '', function () { est.funcao = nm; mudou(); });
-        });
-        var nova = est.posto.adicionar && est.posto.adicionar.nome_funcao;
-        if (nova && !est.posto.cheio && nomes.indexOf(nova) < 0) {
-          item(menu, textoNova(nova), cfg.situacao ? cfg.situacao(est.posto, nova) : '', function () { est.funcao = nova; mudou(); });
-        }
-      }
-      texto(dPosto, est.posto && est.posto.nome, vazioPosto);
-      texto(dFuncao, est.funcao && (eNova(est.funcao) ? textoNova(est.funcao) : P.rotuloDaFuncao(est.posto, est.funcao)), vazioFuncao);
-    }
-    function mudou() { desenhar(); if (cfg.aoMudar) cfg.aoMudar(est.posto, est.funcao); }
-
-    var menuPosto = dPosto.querySelector('.dropdown-menu');
-    (cfg.postos || []).forEach(function (po) {
-      item(menuPosto, po.nome, '', function () { est.posto = po; est.funcao = null; mudou(); });
-    });
-    lugar.appendChild(el);
-    desenhar();
-    return { valor: function () { return { posto: est.posto, funcao: est.funcao }; } };
-  }
-
   /* ---------- Caixas de marcar ---------- */
 
   /* as caixas de marcar de uma pergunta (molde tpl-escala-marcar; De quais funções, os horários da extra, Quais partes
@@ -459,6 +388,6 @@
   }
 
   window.RosterWork.escalasPainelQuem = { itensDaVaga: itensDaVaga, itensCobrir: itensCobrir, unidadesCobrir: unidadesCobrir,
-    itemServico: itemServico, iconeDe: iconeDe, lugares: lugares, lugaresItens: lugaresItens, chaveLugar: chaveLugar, onde: onde,
+    itemServico: itemServico, iconeDe: iconeDe, lugares: lugares, lugaresItens: lugaresItens, chaveLugar: chaveLugar,
     marcar: marcar, nomeDe: nomeDe, comoNaTela: comoNaTela, acumulando: acumulando, unidadeDe: unidadeDe };
 })();

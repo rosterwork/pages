@@ -1692,7 +1692,6 @@
       noPosto: function (posto, feminino) { return (feminino ? 'na ' : 'no ') + posto; },
       formBotaoAplicar: 'Aplicar',
       ninguemEncontrado: 'Ninguém encontrado.',
-      novaFuncao: function (nome) { return 'Nova função: ' + nome; },
       /* o efeito da escolha numa frase: "Sd. Godoy fica sem função das 14h às 20h, e o Sd. Tavares fica sem função das 08h às 14h." */
       avisoSemFuncao: function (militar, hi, hf) { return militar + ' fica sem função das ' + hi + ' às ' + hf; },
       avisoEfeito: function (partes) {

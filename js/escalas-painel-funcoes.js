@@ -444,7 +444,7 @@
 
   /* ---------- abrir e fechar (o menu ao lado: escalas-painel-ao-lado.js) ---------- */
 
-  /* as funções que dá para escolher num posto, as mesmas do Pôr um militar aqui (escalasPainelQuem.onde): sem o Chefe de
+  /* as funções que dá para escolher num posto, sem o Chefe de
      Socorro e o Oficial de Área; a vaga nova, quando o posto ainda cabe gente */
   function nomesDoPosto(po) {
     var nomes = [];

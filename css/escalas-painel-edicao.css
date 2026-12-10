@@ -598,34 +598,6 @@
   list-style: none;
 }
 
-/* ---------- o Onde: o posto e a função lado a lado ---------- */
-.escala-onde {
-  display: flex;
-  gap: 8px;
-}
-
-.escala-onde .dropdown {
-  flex: 1;
-  min-width: 0;
-}
-
-/* item das listas Posto e Função: o nome e, embaixo, a situação da função no horário */
-.escala-onde-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-.escala-onde-item-situacao {
-  font-size: 11px;
-  color: var(--texto-fraco);
-}
-
-.escala-onde-item-situacao:empty {
-  display: none;
-}
-
 /* ---------- o Adicionar, o Remover e o Remanejar militar (as caixas de pergunta são do geral-subtela) ---------- */
 /* as bolinhas e as caixas de marcar de uma pergunta, uma embaixo da outra */
 .escala-marcar-lista {
@@ -931,15 +903,6 @@
 /* o Horário do menu do horário, na largura do menu */
 .escala-funcoes-horario-periodos {
   padding: 4px 8px;
-}
-
-/* a função que ele já tem: clara, sem o clique e sem o cinza do mouse; o mouse por cima mostra a dica */
-.escala-onde-item.dropdown-item--inativo {
-  pointer-events: auto;
-}
-
-.escala-onde-item.dropdown-item--inativo:hover {
-  background-color: transparent;
 }
 
 /* cada função: a caixa de marcar com o nome, o horário, que abre o menu do horário, e o cadeado, na ponta direita */
