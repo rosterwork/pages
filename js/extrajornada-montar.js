@@ -91,7 +91,7 @@
   function sugerir() {
     if (RW.extrajornadaOtimizador.calculando()) return;
     var fixas = G().efetivas().filter(function (a) { return a.origem !== 'sugestao'; }).map(function (a) {
-      return { cpf: a.cpf, data: a.data, unidade: a.unidade, blocos: a.blocos, origem: a.origem, inicio: a.inicio || null };
+      return { cpf: a.cpf, data: a.data, unidade: a.unidade, tambem: G().tambemDe(a), blocos: a.blocos, origem: a.origem, inicio: a.inicio || null };
     });
     var botao = q('#p3-sugerir');
     RW.extrajornadaOtimizador.preencher(d.competencia, fixas, function (r, quantasRecusadas) {

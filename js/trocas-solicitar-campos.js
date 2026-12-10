@@ -150,7 +150,7 @@
     });
   }
 
-  /* ---------- serviço: dia (calendário) + período (Serviço inteiro / Parte do serviço);
+  /* ---------- serviço: dia (calendário) + período (os dois campos, já com o serviço inteiro);
      o período fica sempre visível, desligado até escolher o dia ---------- */
   function montarPeriodoServico() {
     f.periodoServico = RosterWork.horario.periodoServico(q('#ts-servico-periodo'), {

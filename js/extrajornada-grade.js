@@ -16,6 +16,9 @@
    um passo do Desfazer e do Refazer (o Preencher pela sugestão, um só, e
    o que muda na caixa do horário ou da lista do dia, um só quando ela
    fecha).
+   A extra pode ficar em mais de um pelotão nas mesmas horas (tambem: os
+   outros, além de unidade): ela aparece e conta a falta em cada um, e a
+   cota conta uma vez.
    Cada mudança leva o "antes" (a extra salva quando a pessoa mexeu): com
    o mês lido de novo, o rascunho fica por cima, e a mudança da extra que
    outra pessoa ou o sistema mudou no meio sai (reaplicar).
@@ -34,7 +37,7 @@
   var modo = 'distribuicao';   // 'distribuicao' (passo 3) ou 'ajustes' (passo 4 e a aba da Escala)
   var aoMudar = null;      // quem abriu redesenha: aoMudar(dia que mudou)
   var aoPassar = null;     // quem abriu acerta o Desfazer: a caixa do horário fechou, e o que mudou nela virou um passo
-  var mud = {};            // rascunho: 'cpf|data' -> { cpf, data, unidade, blocos, origem, porque, inicio } (blocos [] = sai ao salvar)
+  var mud = {};            // rascunho: 'cpf|data' -> { cpf, data, unidade, tambem, blocos, origem, porque, inicio } (blocos [] = sai ao salvar)
   var escala = null;       // a escala do mês, a mesma da Escala: { comp, cobertura, erro, militares }
   var picos = {};          // a régua das barras de cada unidade no mês (antes e depois)
   var passos = [];         // o Desfazer: o rascunho de antes de cada passo { mud, marca } ('sugestao' no Preencher)
@@ -70,16 +73,37 @@
   function base(cpf, data) { return d.alocacoes.filter(function (a) { return a.cpf === cpf && a.data === data; })[0] || null; }
   function vagaDe(cpf, data) { var k = chave(cpf, data); return k in mud ? mud[k] : base(cpf, data); }
   function alocDe(cpf, data) { var v = vagaDe(cpf, data); return v && v.blocos.length ? v : null; }
+  /* os pelotões da extra: o dela (unidade) e os outros em que ele fica nas mesmas horas (tambem); está no pelotão? */
+  function tambemDe(a) {
+    return ((a && a.tambem) || []).map(Number).filter(function (x) { return x !== +a.unidade; }).sort(function (x, y) { return x - y; });
+  }
+  function unidadesDe(a) { return a ? [+a.unidade].concat(tambemDe(a)) : []; }
+  function naUnidade(a, uid) { return unidadesDe(a).indexOf(+uid) >= 0; }
+  /* os nomes dos pelotões da extra, na ordem da companhia ("1ºPEL e 2ºPEL") */
+  function nomesDe(a) {
+    var us = unidadesDe(a), nomes = d.unidades.filter(function (x) { return us.indexOf(x.id) >= 0; }).map(function (x) { return x.nome || ''; });
+    return nomes.length > 1 ? nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1] : (nomes[0] || '');
+  }
+  /* a extra em mais de um pelotão nas mesmas horas: a frase amarela da Escala ("O 3ºSgt. Arcanjo está acumulando em mais
+     de uma unidade (1ºPEL e 2ºPEL), das 20h às 08h."); '' num pelotão só ou sem horário */
+  function fraseAcumula(a) {
+    var f = a && unidadesDe(a).length > 1 && a.blocos && a.blocos.length ? RW.extrajornadaHorarios.faixa(a) : null;
+    if (!f) return '';
+    var us = unidadesDe(a), m = u().militar(a.cpf) || {}, E = RW.mensagens.escala;
+    var nomes = d.unidades.filter(function (x) { return us.indexOf(x.id) >= 0; }).map(function (x) { return x.nome || ''; });
+    return E.linha.acumulando(((m.grad || '') + ' ' + (m.nome || a.cpf)).trim(), nomes,
+      f.hi === f.hf ? '' : E.dasAs(RW.horario.curta(f.hi), RW.horario.curta(f.hf)));
+  }
   /* a extra salva (b) que sai do pelotão ao salvar (tirada, ou posta em outro pelotão no mesmo dia): fica em cinza nele
      até o Salvar, e o militar já está livre para outro lugar */
   function saiDe(b, uid) {
     var v = mud[chave(b.cpf, b.data)];
-    return +b.unidade === +uid && !!v && !(v.blocos.length && +v.unidade === +uid);
+    return naUnidade(b, uid) && !!v && !(v.blocos.length && naUnidade(v, uid));
   }
   function sai(cpf, uid, k) { var b = base(cpf, k); return !!b && saiDe(b, uid); }
   /* as vagas que o pelotão mostra no dia: as com horário e, sem horário (em cinza), as salvas que saem ao salvar */
   function doBloco(uid, k) {
-    var lista = efetivas().filter(function (a) { return +a.unidade === +uid && a.data === k; });
+    var lista = efetivas().filter(function (a) { return naUnidade(a, uid) && a.data === k; });
     d.alocacoes.forEach(function (b) {
       if (b.data !== k || !saiDe(b, uid)) return;
       lista.push({ cpf: b.cpf, data: k, unidade: +uid, blocos: [], origem: mud[chave(b.cpf, k)].origem, porque: null, inicio: null });
@@ -96,16 +120,17 @@
     var r = {};
     alteracoes().forEach(function (k) {
       var v = mud[k], b = base(v.cpf, v.data);
-      r[+v.unidade + '|' + v.data] = true;
-      if (b) r[+b.unidade + '|' + b.data] = true;
+      unidadesDe(v).concat(unidadesDe(b)).forEach(function (x) { r[x + '|' + v.data] = true; });
     });
     return r;
   }
   function blocos(a) { return a.blocos.map(Number); }
   function mesmosBlocos(a, b) { return blocos(a).sort().join() === blocos(b).sort().join() && (a.inicio || null) === (b.inicio || null); }
-  /* a extra como fica para a conferência: { unidade, blocos, inicio }, ou null sem horário. Na mudança, o "antes" é a
-     extra salva como a tela mostrava quando a pessoa mexeu; o banco confere ao salvar (extrajornada_distribuicao_salvar) */
-  function retrato(a) { return a && a.blocos && a.blocos.length ? { unidade: +a.unidade, blocos: blocos(a).sort(), inicio: a.inicio || null } : null; }
+  /* a extra como fica para a conferência: { unidade, blocos, inicio, tambem }, ou null sem horário. Na mudança, o "antes"
+     é a extra salva como a tela mostrava quando a pessoa mexeu; o banco confere ao salvar (extrajornada_distribuicao_salvar) */
+  function retrato(a) {
+    return a && a.blocos && a.blocos.length ? { unidade: +a.unidade, blocos: blocos(a).sort(), inicio: a.inicio || null, tambem: tambemDe(a) } : null;
+  }
   /* o administrativo no dia em que o expediente termina antes da primeira bolinha livre (a quarta): a hora em que a
      extra pode começar (o fim do expediente), ou null */
   function desde(m, k) { return ((d.desde_adm || {})[m.cpf] || {})[k] || null; }
@@ -230,7 +255,7 @@
     if (!cob) return null;
     var err = antesDoDia(uid, k).erro || [], c = cob.map(Number), e = [], meias = {}, lista = errosAntes(uid, k), cobre = [];
     alocs.forEach(function (a) {
-      if (+a.unidade !== +uid || a.data !== k) return;
+      if (!naUnidade(a, uid) || a.data !== k) return;
       var cheios = u().cheios(a);
       u().horasDe(a).forEach(function (h) {
         c[h]++;
@@ -308,7 +333,7 @@
         (antesDe(un.id, k) || []).forEach(function (n) { if (+n > pico) pico = +n; });
       });
       alocs.forEach(function (a) {
-        if (+a.unidade !== un.id) return;
+        if (!naUnidade(a, un.id)) return;
         var dep = depoisDe(un.id, a.data, alocs, faltaDoDia(un.id, a.data, alocs));
         if (dep) dep.cobertura.forEach(function (n) { if (n > pico) pico = n; });
       });
@@ -326,20 +351,24 @@
      rascunho e o Salvar grava, com o vermelho até acertar. Sem nenhum horário: quem estava salvo sai do pelotão salvo ao salvar (em cinza
      até lá); quem entrou no rascunho sai de vez. inicio: a hora em que a extra começa fora dos riscos (o horário livre,
      ou o administrativo no fim do expediente), que vale se couber; sem ele (as bolinhas mudaram), vale o padrão: o
-     administrativo com 2 cotas, no fim do expediente (sai à meia-noite); senão, na bolinha */
-  function mudar(m, k, novos, unidade, inicio) {
+     administrativo com 2 cotas, no fim do expediente (sai à meia-noite); senão, na bolinha. tambem: os outros pelotões em
+     que ele fica nas mesmas horas; sem ele, a extra que já está no pelotão fica nos mesmos (o horário muda em todos), e a
+     que vai para outro fica só nele */
+  function mudar(m, k, novos, unidade, inicio, tambem) {
     if (soLeitura() || antigo(k)) return;
-    var antes = base(m.cpf, k), bs = novos.slice().sort();
+    var antes = base(m.cpf, k), bs = novos.slice().sort(), agora = vagaDe(m.cpf, k);
     if (!bs.length && antes) unidade = antes.unidade;
+    if (tambem === undefined && agora && agora.blocos.length && naUnidade(agora, unidade)) { unidade = agora.unidade; tambem = tambemDe(agora); }
+    tambem = bs.length ? tambemDe({ unidade: unidade, tambem: tambem || [] }) : [];
     var dado = inicio !== undefined;
     if (!dado) inicio = bs.length === 2 ? desde(m, k) : null;
     if (inicio && !(dado ? comecoCabe(bs, inicio) : inicioCabe(m, k, bs))) inicio = null;
     var naDoHorario = naCaixa();
     var c = chave(m.cpf, k), era = JSON.stringify(mud[c] || null), foto = copia(mud);
-    var novo = { cpf: m.cpf, data: k, unidade: +unidade, blocos: bs, origem: 'admin', porque: null, inicio: inicio || null,
+    var novo = { cpf: m.cpf, data: k, unidade: +unidade, tambem: tambem, blocos: bs, origem: 'admin', porque: null, inicio: inicio || null,
       antes: c in mud ? mud[c].antes : retrato(antes) };
     if (antes && +antes.unidade === novo.unidade && JSON.stringify(blocos(antes).sort()) === JSON.stringify(novo.blocos)
-        && (antes.inicio || null) === novo.inicio) delete mud[c];
+        && (antes.inicio || null) === novo.inicio && JSON.stringify(tambemDe(antes)) === JSON.stringify(tambem)) delete mud[c];
     else if (!antes && !bs.length) delete mud[c];
     else mud[c] = novo;
     /* o passo do Desfazer (o clique que não muda nada não conta; na caixa do horário e na lista do dia, o passo é um só,
@@ -424,8 +453,8 @@
      ('erro' ou 'alerta'), das, ate } das horas que ficam descobertas, ou null */
   function faltaDoInicio(uid, k, cpf) {
     var alocs = efetivas(), a = alocs.filter(function (x) { return x.cpf === cpf && x.data === k; })[0];
-    if (!a || !a.inicio || +a.unidade !== +uid) return null;
-    var naBolinha = alocs.map(function (x) { return x === a ? { cpf: x.cpf, data: x.data, unidade: x.unidade, blocos: x.blocos, origem: x.origem, inicio: null } : x; });
+    if (!a || !a.inicio || !naUnidade(a, uid)) return null;
+    var naBolinha = alocs.map(function (x) { return x === a ? { cpf: x.cpf, data: x.data, unidade: x.unidade, tambem: x.tambem, blocos: x.blocos, origem: x.origem, inicio: null } : x; });
     /* a conta das duas (sem a cor da escala de hoje, que já tem a extra salva): a diferença é o que o início muda */
     var com = F().doDia(d, uid, k, alocs, null), sem = F().doDia(d, uid, k, naBolinha, null);
     var ultimo = Math.max.apply(null, blocos(a));
@@ -480,6 +509,7 @@
     caixaMudou: function () { return !!caixa && diasEntre(caixa.mud, mud).length > 0; },
     chave: chave, base: base, alteracoes: alteracoes, passaram: passaram, passouNoRascunho: passouNoRascunho, aMenosVermelho: aMenosVermelho, fraseDasCotas: fraseDasCotas, lancada: lancada, encerrada: encerrada, mesmosBlocos: mesmosBlocos,
     vagas: vagas, vagaDe: vagaDe, efetivas: efetivas, alocDe: alocDe, sai: sai, doBloco: doBloco, usadas: usadas, voluntarios: voluntarios, blocos: blocos, naoSalvos: naoSalvos,
+    tambemDe: tambemDe, unidadesDe: unidadesDe, naUnidade: naUnidade, nomesDe: nomesDe, fraseAcumula: fraseAcumula,
     conduz: conduz, impedimento: impedimento, viagemDe: viagemDe,
     faltaDoDia: faltaDoDia, situacao: situacao, antesDe: antesDe, depoisDe: depoisDe, corDe: corDe, travado: travado, soLeitura: soLeitura, antigo: antigo,
     escalaDoMes: escalaDoMes, escalaPronta: escalaPronta,

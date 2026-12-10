@@ -120,7 +120,7 @@
     var m = t.militar;
     RW.escalasPainelAoLadoCaixa.naLista(botao, { militar: { cpf: m.cpf, grad: m.grad, nome: m.nome, periodos: [] },
       depois: botao.closest('.escala-troca-dia-cabeca') },
-    function (c) { RW.escalasCelulaCancelarTroca.abrir(botao, c, { trocas: [t], militar: m, semEditar: true }); });
+    function (c) { RW.escalasCelulaCancelarTroca.abrir(botao, c, { trocas: [t], militar: m }); });
   }
 
   /* a gravada (com a extra dele por cima dela, confirma antes) ou a que está só no rascunho */

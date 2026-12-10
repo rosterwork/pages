@@ -108,7 +108,7 @@
     lanc.foto.forEach(function (a) { antes[chave(a)] = a; });
     d.alocacoes.forEach(function (a) { agora[chave(a)] = a; });
     return Object.keys(Object.assign({}, antes, agora)).filter(function (k) {
-      return JSON.stringify(antes[k] && [antes[k].unidade, antes[k].blocos]) !== JSON.stringify(agora[k] && [agora[k].unidade, agora[k].blocos]);
+      return JSON.stringify(antes[k] && [antes[k].unidade, antes[k].blocos, antes[k].tambem || []]) !== JSON.stringify(agora[k] && [agora[k].unidade, agora[k].blocos, agora[k].tambem || []]);
     });
   }
 
@@ -295,7 +295,7 @@
     if (d.antes_da_escala) { desenharAntes(); return; }
     q('#extrajornada-cal-aviso').classList.toggle('oculto', !!d.lancamento);
     var alocs = d.alocacoes;
-    var unidades = util.doCalendario(alocs).filter(function (un) { return alocs.some(function (a) { return +a.unidade === un.id; }); });
+    var unidades = util.doCalendario(alocs).filter(function (un) { return alocs.some(function (a) { return RW.extrajornadaGrade.naUnidade(a, un.id); }); });
     q('#extrajornada-cal-vazio').classList.toggle('oculto', unidades.length > 0);
     q('#extrajornada-cal-mes').classList.toggle('oculto', !unidades.length);
     RW.extrajornada.grade.unidades(unidades.length ? unidades : null);
@@ -306,7 +306,7 @@
         var cel = RW.extrajornadaPorDia.celulaVazia(un, k);
         cel.classList.add('extrajornada-cal-leitura');
         marcarDia(cel, cel, un.id, k);
-        alocs.filter(function (a) { return a.data === k && +a.unidade === un.id; }).forEach(function (a) { cel.appendChild(util.vaga(a, un.id)); });
+        alocs.filter(function (a) { return a.data === k && RW.extrajornadaGrade.naUnidade(a, un.id); }).forEach(function (a) { cel.appendChild(util.vaga(a, un.id)); });
         return cel;
       });
       RW.extrajornada.grade.aplicar(wrap);
@@ -321,7 +321,7 @@
         var b = RW.tpl('tpl-escala-calendario-unidade');
         b.classList.add('extrajornada-cal-leitura');
         b.querySelector('.escala-calendario-unidade-nome').textContent = un.nome;
-        var aqui = alocs.filter(function (a) { return a.data === k && +a.unidade === un.id; });
+        var aqui = alocs.filter(function (a) { return a.data === k && RW.extrajornadaGrade.naUnidade(a, un.id); });
         b.classList.toggle('extrajornada-cal-uni--vazia', !aqui.length);
         marcarDia(b, b.querySelector('.escala-mes-celula'), un.id, k);
         aqui.forEach(function (a) { b.querySelector('.escala-mes-celula').appendChild(util.vaga(a, un.id, true)); });

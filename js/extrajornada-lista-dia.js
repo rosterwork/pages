@@ -77,7 +77,7 @@
   /* a linha de cada um, como a geral-lista-dia pede; quem não é mais voluntário, só para ler */
   function linhaDe(uid, k, cpf, v) {
     var m = u().militar(cpf), b = G().base(cpf, k), h = v ? RW.extrajornadaHorarios.faixa(v) : null;
-    return { chave: cpf, grad: m ? m.grad : '', nome: m ? m.nome : cpf, novo: !b || +b.unidade !== +uid, horas: h ? [h] : [],
+    return { chave: cpf, grad: m ? m.grad : '', nome: m ? m.nome : cpf, novo: !b || !G().naUnidade(b, uid), horas: h ? [h] : [],
       horarioFixo: !m, semTirar: !m };
   }
   function linhasDe(uid, k) { return deExtra(uid, k).map(function (v) { return linhaDe(uid, k, v.cpf, v); }); }
@@ -116,7 +116,7 @@
       escolhido = null;
       entraram = [x.cpf];
       noCampo = '';   // o campo volta ao Adicionar militar
-      if (b && +b.unidade === uid && G().blocos(b).length) { G().mudar(m, k, G().blocos(b), uid, b.inicio || null); refazer(); return; }
+      if (b && G().naUnidade(b, uid) && G().blocos(b).length) { G().mudar(m, k, G().blocos(b), b.unidade, b.inicio || null, G().tambemDe(b)); refazer(); return; }
       escolhido = x.cpf;
       refazer();
       lista.abrir(x.cpf);

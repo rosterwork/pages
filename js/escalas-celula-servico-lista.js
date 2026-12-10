@@ -256,7 +256,7 @@
     }
     o.cancelar[id] = null;
     botao.setAttribute('aria-expanded', 'true');
-    CT().abrir(botao, o.c, { trocas: [t], militar: t.militar, lugar: lugar, semEditar: true,
+    CT().abrir(botao, o.c, { trocas: [t], militar: t.militar, lugar: lugar,
       aoEscolher: function (x) { if (id in o.cancelar) o.cancelar[id] = x; } });
   }
 

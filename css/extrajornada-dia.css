@@ -213,23 +213,6 @@
 .extrajornada-painel-outros .extrajornada-outro-linha:hover:not(:disabled),
 .extrajornada-esq-aberto .extrajornada-outro-linha:hover:not(:disabled) { background-color: var(--fundo-superficie); }
 
-/* na caixa do horário, o dia abre embaixo: a setinha para baixo (aberto, para cima) e a linha aberta num bloco cinza com
-   a lista de horários e o Remover */
-.extrajornada-caixa-outros .extrajornada-outro-seta { transform: rotate(90deg); }
-.extrajornada-outro--aberto .extrajornada-outro-seta { transform: rotate(-90deg); }
-.extrajornada-outro--aberto { background-color: var(--fundo-medio); }
-.extrajornada-outro-aberto {
-  display: flex;
-  flex-direction: column;
-  padding: 0 8px 4px;
-}
-
-/* o Remover, à direita */
-.extrajornada-outro-remover {
-  align-self: flex-end;
-  margin: 4px 8px;
-}
-
 /* o horário da extra dele no dia (extrajornada-dia-linha.js) */
 .extrajornada-painel-hora {
   grid-column: 3;
@@ -517,6 +500,23 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
 
 .extrajornada-caixa-outros-titulo { padding: 4px 8px; }
 
+/* cada dia (molde #tpl-extrajornada-caixa-outro): a caixa de marcar com a data e o pelotão, mais apagado, e, à direita,
+   o horário só para ver; desmarcado, o horário fica apagado */
+.extrajornada-caixa-outros .extrajornada-outro-unidade { margin-left: 4px; }
+
+.extrajornada-outro-horario {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: var(--fonte-padrao);
+  font-weight: 400;
+  color: var(--texto);
+}
+
+.extrajornada-outro--sai .extrajornada-outro-hora { color: var(--texto-debil); }
+
 /* a lista de horários (extrajornada-horarios.js): a bolinha, as horas e, à direita, o nome do horário; no Personalizado,
    os dois campos no lugar das horas */
 .extrajornada-horarios {
@@ -600,4 +600,12 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
     min-height: var(--toque-altura-celular);
     font-size: var(--fonte-padrao-celular);
   }
+
+  /* os outros dias da caixa do horário: a caixa de marcar na altura do dedo; o horário na letra do celular */
+  html[data-celular] .extrajornada-caixa-outros .escala-marcar {
+    min-height: var(--toque-altura-celular);
+    font-size: var(--fonte-padrao-celular);
+  }
+
+  html[data-celular] .extrajornada-outro-horario { font-size: var(--fonte-padrao-celular); }
 }

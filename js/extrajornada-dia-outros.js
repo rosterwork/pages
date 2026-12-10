@@ -8,14 +8,15 @@
      (extrajornada-dia-linha.js);
    - na lista dos voluntários, todos os dias do militar em foco
      (extrajornada-lista.js);
-   - no fim da caixa do horário da página Extrajornada, os outros dias
-     dele: o clique abre embaixo da linha a lista de horários daquele
-     dia e o Remover, um dia por vez.
-   O dia que tirar gente de onde falta avisa; o que ficou sem horário
-   fica em cinza até o Salvar; o de mais de 7 dias atrás fica cinza,
-   sem clique. E, para o administrativo que começa no fim do expediente
-   (a quarta), o aviso da falta que esse começo deixa (a mesma peça na
-   linha do painel e nos dias dele).
+   - no fim da caixa do horário (o calendário e a Agenda da
+     Extrajornada e a grade da Escala), os outros dias dele, sempre,
+     cada um com a caixa de marcar: desmarcado, sai (o selo Sai e o
+     horário apagado); o horário fica só para ver, sem os avisos.
+   Nas duas primeiras: o dia que tirar gente de onde falta avisa; o que
+   ficou sem horário fica em cinza até o Salvar; o de mais de 7 dias
+   atrás fica cinza, sem clique. E, para o administrativo que começa no
+   fim do expediente (a quarta), o aviso da falta que esse começo deixa
+   (a mesma peça na linha do painel e nos dias dele).
    Lê e muda o rascunho por RosterWork.extrajornadaGrade.
    Não cria HTML (clona moldes) nem escreve estilo (só classList).
    RosterWork.extrajornadaDiaOutros.
@@ -48,7 +49,7 @@
      (entra em lugar, antes de antes) */
   function ligarInicio(lugar, antes, m, k, uid) {
     var v = G().vagaDe(m.cpf, k);
-    if (!v || !v.inicio || +v.unidade !== +uid) return;
+    if (!v || !v.inicio || !G().naUnidade(v, uid)) return;
     var falta = G().faltaDoInicio(uid, k, m.cpf);
     if (!falta) return;
     var caixa = RW.tpl('tpl-extrajornada-inicio');
@@ -96,7 +97,7 @@
     lugar.classList.toggle('oculto', !aviso);
     var inicio = el.querySelector('.extrajornada-inicio');
     if (inicio) inicio.remove();
-    ligarInicio(el, el.querySelector('.extrajornada-outro-aberto'), m, k, +v.unidade);
+    ligarInicio(el, null, m, k, +v.unidade);
   }
 
   /* a linha de um dia dele numa lista em que o clique abre a caixa daquele dia, ao lado (o painel do dia e a lista dos
@@ -110,43 +111,55 @@
     return el;
   }
 
-  /* os outros dias dele no fim da caixa do horário da página Extrajornada: { el, refazer() }. O clique num dia abre embaixo
-     dele a lista de horários e o Remover (um dia por vez; de novo, fecha); o refazer acerta as linhas pelo rascunho de
-     agora, sem trocar as que já estão ali (a lista aberta fica) */
+  /* os outros dias dele no fim da caixa do horário (o calendário e a Agenda da Extrajornada e a grade da Escala):
+     { el, refazer() }. Cada dia com a caixa de marcar (marcado: fica; desmarcado: sai, com o selo Sai e o horário
+     apagado) e o horário só para ver. Marcar de novo devolve o horário de antes de desmarcar ou, sem ele, o salvo. O
+     dia de mais de 7 dias atrás fica com a caixa travada; com o pedido aberto, o dia tirado não volta por aqui. O
+     refazer acerta as linhas pelo rascunho de agora, sem trocar as que já estão ali */
   function naCaixa(m, k) {
     var el = RW.tpl('tpl-extrajornada-caixa-outros'), lugar = el.querySelector('.extrajornada-caixa-outros-lista');
-    var linhas = {}, aberta = '';   // 'data|unidade' -> { el, aberto, botao, remover, horarios }
+    var linhas = {};      // 'data|unidade' -> { el, caixa, data, unidade }
+    var guardados = {};   // 'data|unidade' -> a extra de antes de desmarcar { blocos, unidade, inicio }
+
+    function salvo(data) {
+      var b = G().base(m.cpf, data);
+      return b && G().blocos(b).length ? { blocos: G().blocos(b), unidade: +b.unidade, inicio: b.inicio || null, tambem: G().tambemDe(b) } : null;
+    }
 
     function nova(v) {
-      var x = { el: RW.tpl('tpl-extrajornada-outro'), horarios: null }, chave = v.data + '|' + v.unidade;
-      x.aberto = x.el.querySelector('.extrajornada-outro-aberto');
-      x.botao = x.el.querySelector('.extrajornada-outro-linha');
-      x.remover = x.el.querySelector('.extrajornada-outro-remover');
-      x.botao.addEventListener('click', function () {
-        aberta = aberta === chave ? '' : chave;
-        /* a lista daquele dia, montada na primeira vez que ele abre */
-        if (aberta && !x.horarios) {
-          x.horarios = RW.extrajornadaHorarios.criar(m, v.data, +v.unidade);
-          x.aberto.insertBefore(x.horarios.el, x.remover);
+      var chave = v.data + '|' + v.unidade, x = { el: RW.tpl('tpl-extrajornada-caixa-outro'), data: v.data, unidade: +v.unidade };
+      x.caixa = x.el.querySelector('.escala-marcar');
+      x.caixa.addEventListener('click', function () {
+        var agora = G().vagaDe(m.cpf, x.data);
+        if (agora && G().blocos(agora).length) {
+          guardados[chave] = { blocos: G().blocos(agora), unidade: +agora.unidade, inicio: agora.inicio || null, tambem: G().tambemDe(agora) };
+          C().tirar(+agora.unidade, x.data, m.cpf);
+          return;
         }
-        marcar();
-      });
-      x.remover.addEventListener('click', function () {
-        aberta = '';
-        marcar();
-        C().tirar(+v.unidade, v.data, m.cpf);
+        var volta = guardados[chave] || salvo(x.data);
+        if (volta) G().mudar(m, x.data, volta.blocos, volta.unidade, volta.inicio, volta.tambem);
       });
       return x;
     }
 
-    /* só o dia escolhido fica aberto */
-    function marcar() {
-      Object.keys(linhas).forEach(function (chave) {
-        var x = linhas[chave], sim = chave === aberta;
-        x.el.classList.toggle('extrajornada-outro--aberto', sim);
-        x.aberto.classList.toggle('oculto', !sim);
-        x.botao.setAttribute('aria-expanded', sim ? 'true' : 'false');
-      });
+    /* a linha pelo rascunho de agora: a data, o pelotão, a marca e o horário (desmarcado, o que volta ao marcar) */
+    function acertarLinha(x, v) {
+      var tem = G().blocos(v).length > 0, chave = x.data + '|' + x.unidade, antigo = G().antigo(x.data);
+      var volta = tem ? null : guardados[chave] || salvo(x.data);
+      var h = RW.extrajornadaHorarios.escrito(volta ? { blocos: volta.blocos, inicio: volta.inicio } : v);
+      var travado = !tem && G().travado();
+      x.el.querySelector('.extrajornada-outro-dia').textContent = msg().outroDia(G().SEM_CURTA[G().dataDe(x.data).getDay()], diaMes(x.data));
+      x.el.querySelector('.extrajornada-outro-unidade').textContent = G().nomesDe(tem ? v : volta || v);
+      x.caixa.setAttribute('aria-checked', tem ? 'true' : 'false');
+      x.caixa.querySelector('.caixa-selecao').classList.toggle('caixa-selecao--marcada', tem);
+      x.caixa.disabled = !C().editavel(x.data) || travado;
+      if (antigo) x.caixa.setAttribute('data-dica', msg().outroAntigo);
+      else if (travado) x.caixa.setAttribute('data-dica', msg().soTirarHoras);
+      else x.caixa.removeAttribute('data-dica');
+      x.el.querySelector('.extrajornada-outro-hora').classList.toggle('oculto', !h);
+      x.el.querySelector('.extrajornada-outro-ini').textContent = h ? h.ini : '';
+      x.el.querySelector('.extrajornada-outro-fim').textContent = h ? h.fim : '';
+      x.el.classList.toggle('extrajornada-outro--sai', !tem);
     }
 
     function refazer() {
@@ -154,20 +167,15 @@
       dias.forEach(function (v, i) {
         var chave = v.data + '|' + v.unidade, x = linhas[chave] || (linhas[chave] = nova(v));
         agora[chave] = true;
-        acertar(x.el, m, v);
-        x.remover.classList.toggle('oculto', !G().blocos(v).length);
-        if (x.horarios) x.horarios.desenhar();
+        acertarLinha(x, v);
         if (lugar.children[i] !== x.el) lugar.insertBefore(x.el, lugar.children[i] || null);
-        if (x.botao.disabled && aberta === chave) aberta = '';
       });
       Object.keys(linhas).forEach(function (chave) {
         if (agora[chave]) return;
         linhas[chave].el.remove();
         delete linhas[chave];
-        if (aberta === chave) aberta = '';
       });
       el.classList.toggle('oculto', !dias.length);
-      marcar();
     }
     return { el: el, refazer: refazer };
   }

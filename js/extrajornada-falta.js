@@ -44,7 +44,7 @@
     function ler(mapa) { return ((mapa || {})[String(uid)] || {})[k] || {}; }
     function tira(lista, m) { for (var i = 0; i < lista.length; i++) { if (conduz(m, lista[i])) { lista.splice(i, 1); return true; } } return false; }
     var base = ler(d.falta), pede = ler(d.falta_condutor), abase = ler(d.falta_amarela), apede = ler(d.falta_amarela_condutor);
-    var aqui = alocs.filter(function (a) { return +a.unidade === +uid && a.data === k; });
+    var aqui = alocs.filter(function (a) { return RW.extrajornadaGrade.naUnidade(a, uid) && a.data === k; });
     var r = { base: {}, cbase: {}, cond: {}, total: {}, cnh: [], abase: {}, acbase: {}, acond: {}, atotal: {}, acnh: [], cobre: {} };
     /* o que cada extra cobriu (condutor, gente, chefe, ideal), para o relatório do dia */
     function cobriu(a, o) { var l = r.cobre[a.cpf] = r.cobre[a.cpf] || []; if (l.indexOf(o) < 0) l.push(o); }
@@ -96,7 +96,7 @@
      cada hora do gráfico (erro) */
   function horarios(f, uid, k, alocs, erro) {
     var extras = { 1: 0, 2: 0, 3: 0, 4: 0 };
-    alocs.forEach(function (a) { if (+a.unidade === +uid && a.data === k) blocos(a).forEach(function (b) { extras[b]++; }); });
+    alocs.forEach(function (a) { if (RW.extrajornadaGrade.naUnidade(a, uid) && a.data === k) blocos(a).forEach(function (b) { extras[b]++; }); });
     return RW.faltaGente.porHorario(f.base, f.total, extras, erro);
   }
   /* o vermelho que sobra (pessoas e condutor), para a conferência do lançamento */

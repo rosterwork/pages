@@ -978,6 +978,11 @@
   background-color: var(--erro);
 }
 
+/* a extra em mais de um pelotão nas mesmas horas: a graduação e o nome em amarelo, como o acúmulo na Escala
+   (.linha-escalado--alerta); a dica diz em quais */
+.extrajornada-vaga--acumula .extrajornada-vaga-grad,
+.extrajornada-vaga--acumula .extrajornada-vaga-nome { color: var(--alerta); }
+
 /* a vaga casada pela pesquisa (modo marcar): o realce da linha da Escala (fundo escuro, texto claro) */
 /* quem passou da cota: o cartão em vermelho em todos os dias dele, até acertar (o Salvar espera) */
 .extrajornada-vaga--passou { background-color: var(--erro-fundo); }

@@ -742,7 +742,8 @@
      bolinha por troca, com quem e o RW, no molde tpl-escala-remover-parte; os textos vêm do JS), e a caixa do Cancelar a
      troca abre com a resposta. A caixa do Cancelar a troca: o RW e os militares, o Todos os dias, cada militar com os
      dias em que trabalha (molde tpl-escala-cancelar-troca-grupo, uma caixa de marcar por dia), as notas do saldo (as do
-     formulário da troca), o Editar a troca (abre o painel da troca no Editar) e a recusa -->
+     formulário da troca) e a recusa. O Editar a troca do menu, com mais de uma troca, usa a mesma caixa só com o Qual
+     troca (a resposta abre o painel da troca) -->
 <template id="tpl-escala-celula-cancelar-troca">
   <div class="escala-celula-perguntas caixa-flutuante-com-titulo">
     <div class="grupo-caixa pergunta-linha escala-cancelar-troca-qual oculto">
@@ -756,7 +757,6 @@
       <div class="escala-marcar-lista escala-cancelar-troca-todos"></div>
       <div class="escala-cancelar-troca-grupos"></div>
       <div class="escala-cancelar-troca-notas"></div>
-      <button type="button" class="dropdown-item escala-cancelar-troca-alguns oculto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-painel-lateral"/></svg><span>Editar a troca (dias e horários)</span></button>
       <div class="nota nota--erro escala-cancelar-troca-erro oculto">
         <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
         <span class="nota-texto"></span>

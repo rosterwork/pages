@@ -1,29 +1,42 @@
 /* ============================================================
-   ESCALAS — o rascunho das trocas canceladas na Escala
+   ESCALAS — o rascunho das trocas canceladas ou alteradas na Escala
    O Cancelar a troca da caixa ao lado da linha (escalas-celula-
-   cancelar-troca.js) não grava na hora: quando a caixa fecha pelo
-   clique fora, os dias marcados de um documento entram aqui, as
-   telas mostram os dias sem eles (a prévia, escala_previa com
-   p_trocas) e só o Salvar do rodapé largo grava (escalas-painel-
-   salvar.js › escala_painel_salvar_dias, antes dos dias, pelo mesmo
-   código da página Trocas). O Cancelar do rodapé tira todos.
-   Cada documento: { id (o registro_id), cancelar (o que vai ao banco:
-   [{ registro_id }] quando o documento sai inteiro; senão, uma por
-   troca, [{ troca_id }] ou, num só dia da troca guardada em par,
-   [{ troca_id, parte }]), marcados (as chaves 'troca_id|data' dos
-   dias marcados, para a caixa abrir com eles), dias (as datas que
-   saem), unidadeId (o pelotão em que foi cancelado), texto (a linha
-   da lista do rodapé) }. O mesmo documento de novo entra no lugar do
-   de antes. Cada mudança é um passo do Desfazer, na ordem dos passos
-   da Escala (escalas-rascunho-dias.js), e avisa a Escala
-   (rosterwork_escala_rascunho), que redesenha o rodapé e mostra a
-   prévia.
+   cancelar-troca.js) e o painel da troca aberto pelo Editar a troca
+   (escalas-editar-troca.js) não gravam na hora: os dias marcados na
+   caixa, quando ela fecha pelo clique fora, e cada mudança no painel
+   entram aqui, as telas mostram os dias como vão ficar (a prévia,
+   escala_previa com p_trocas) e só o Salvar do rodapé largo grava
+   (escalas-painel-salvar.js › escala_painel_salvar_dias, antes dos
+   dias, pelo mesmo código da página Trocas). O Cancelar do rodapé
+   tira todos.
+   Cada documento: { id (o registro_id), cancelar (o que vai ao banco,
+   o p_trocas dele: [{ registro_id }] quando o documento sai inteiro;
+   senão, uma por troca, [{ troca_id }] ou, num só dia da troca
+   guardada em par, [{ troca_id, parte }]; do painel, [{ registro_id,
+   motivo }] sem nenhum dia, ou a troca alterada, [{ registro_id, dias,
+   parte_numero, parte_ano, motivo }]), marcados (as chaves
+   'troca_id|data' dos dias marcados, para a caixa abrir com eles),
+   pares (da caixa: os dias marcados, { data, trabalha, folga }, para
+   o painel abrir sem eles), estado (do painel: o formulário, { pares,
+   parte, motivo, militares }, para ele abrir com ele), troca (do
+   painel: a troca da lista das trocas, para reabrir o painel), dias
+   (as datas que mudam), unidadeId (o pelotão em que foi mexido),
+   texto (a linha da lista do rodapé) }. O mesmo documento de novo
+   entra no lugar do de antes. Cada mudança é um passo do Desfazer, na
+   ordem dos passos da Escala (escalas-rascunho-dias.js), e avisa a
+   Escala (rosterwork_escala_rascunho), que redesenha o rodapé e
+   mostra a prévia; o aviso do Salvar que gravou leva gravou ({ docs,
+   trocas: [{ registro_id, novo }], do banco }), para o painel da
+   troca reabrir no que ficou.
    API: RosterWork.escalasRascunhoTrocas.{ por(documento, onde),
-   tem(id), item(id) (o documento, ou null), contar(), pedido() (o
-   p_trocas), frases(), dias(), marcado(unidadeId, iso), naCelula()
-   (o dia da célula do último, para o rodapé), tirar(id) (o que o
-   banco recusou: o registro_id ou o troca_id), limpar() (o
-   Cancelar), esquecer() (gravou), marcarSalvando(sim), gaveta }
+   sair(id) (o documento sai, num passo: o painel voltou a como era),
+   tem(id), item(id) (o documento, ou null), daLinha(iso, cpf) (o
+   documento do painel com um dia de cpf em iso, ou null), contar(),
+   pedido(semId) (o p_trocas; sem o documento semId), alterando() (há
+   troca alterada), frases(), dias(), marcado(unidadeId, iso),
+   naCelula() (o dia da célula do último, para o rodapé), tirar(id) (o
+   que o banco recusou: o registro_id ou o troca_id), limpar() (o
+   Cancelar), esquecer(trocas) (gravou), marcarSalvando(sim), gaveta }
    ============================================================ */
 (function () {
   'use strict';
@@ -39,8 +52,8 @@
   function idDe(t) { return t.id; }
   function copia() { return JSON.stringify(lista); }
 
-  function avisar() {
-    window.dispatchEvent(new CustomEvent('rosterwork_escala_rascunho', { detail: { parte: 'trocas' } }));
+  function avisar(mais) {
+    window.dispatchEvent(new CustomEvent('rosterwork_escala_rascunho', { detail: Object.assign({ parte: 'trocas' }, mais || {}) }));
   }
   /* cada mudança é um passo, também na ordem dos passos da Escala */
   function passo() {
@@ -65,6 +78,21 @@
     lista.push(t);
     if (no) onde = no;
     avisar();
+  }
+  /* o documento sai, num passo (o painel da troca voltou a como era) */
+  function sair(id) {
+    if (!tem(id)) return;
+    passo();
+    lista = lista.filter(function (x) { return idDe(x) !== id; });
+    avisar();
+  }
+  /* o documento do painel (o que tem o plano novo) com um dia de cpf em iso: a linha que a prévia mostra com a troca nova
+     (ainda sem número, fora da lista das trocas) é dele */
+  function daLinha(iso, cpf) {
+    var t = lista.filter(function (x) {
+      return !!x.estado && (x.estado.pares || []).some(function (p) { return p.data === iso && (p.trabalha === cpf || p.folga === cpf); });
+    })[0];
+    return t ? JSON.parse(JSON.stringify(t)) : null;
   }
   /* o que o banco recusou (já cancelado por outro, ou com outra troca em cima): o documento sai, sem passo; id = o dele
      ou o de uma troca dele */
@@ -104,9 +132,14 @@
   }
 
   RW.escalasRascunhoTrocas = {
-    por: por, tem: tem, item: item, tirar: tirar, dias: dias,
+    por: por, sair: sair, tem: tem, item: item, daLinha: daLinha, tirar: tirar, dias: dias,
     contar: function () { return lista.length; },
-    pedido: function () { return [].concat.apply([], lista.map(function (t) { return t.cancelar || []; })); },
+    pedido: function (semId) {
+      return [].concat.apply([], lista.filter(function (t) { return idDe(t) !== semId; }).map(function (t) { return t.cancelar || []; }));
+    },
+    alterando: function () {
+      return lista.some(function (t) { return (t.cancelar || []).some(function (c) { return Array.isArray(c.dias); }); });
+    },
     frases: function () { return lista.map(function (t) { return t.texto; }); },
     /* a borda tracejada: os dias das trocas, no pelotão em que foram canceladas (sem a unidade, em qualquer uma) */
     marcado: function (unidadeId, iso) {
@@ -116,7 +149,8 @@
     },
     naCelula: function () { return lista.length ? onde : null; },
     limpar: function () { zerar(); avisar(); },
-    esquecer: function () { zerar(); avisar(); },
+    /* gravou: o aviso leva os documentos gravados e o que o banco devolveu das alteradas (o registro novo de cada uma) */
+    esquecer: function (trocas) { var docs = lista; zerar(); avisar({ gravou: { docs: docs, trocas: trocas || [] } }); },
     marcarSalvando: function (sim) { salvando = !!sim; },
     /* para a gaveta dos dias (escalas-rascunho-dias.js), que guarda a ordem dos passos da Escala: dá para andar, anda um
        passo e, com o passo de outra parte, o Refazer daqui zera */

@@ -99,7 +99,7 @@
     });
   }
 
-  function temHoras(v, uid) { return !!v && +v.unidade === +uid && G().blocos(v).length > 0; }
+  function temHoras(v, uid) { return !!v && G().naUnidade(v, uid) && G().blocos(v).length > 0; }
 
   /* a linha do militar no dia aberto (extrajornada-dia.js › linhaMilitar). sai: a linha em cinza de quem sai ao salvar,
      que já tem a dica dela */

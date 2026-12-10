@@ -16,18 +16,18 @@
    de data padrão, geral-calendario: o calendário abre por cima, com
    acesos só os dias em que ele pode ficar, da escala_mudar_dia_dias, e,
    embaixo do campo, a situação do dia escolhido: a folga em volta, ou
-   as horas seguidas, e as vagas sem ninguém), Horário (o serviço
-   inteiro ou uma parte, geral-horario › periodoServico) e Onde fica
-   no dia novo (escalas-painel-onde.js, com as vagas sem ninguém no
-   horário, a primeira recomendada). Com tudo respondido, a mudança
+   as horas seguidas, e as vagas sem ninguém) e Horário (os dois
+   campos, já com o serviço inteiro, geral-horario › periodoServico).
+   No dia novo, o sistema distribui as funções (quem está fixado
+   fica; com a caixa Automático do dia desmarcada, ele fica Sem
+   função). Com tudo respondido, a mudança
    entra no rascunho do Dia ao vivo (escalas-painel-editar.js ›
    aoVivo) e o banco confere numa prévia (escala_previa), com a linha
    Conferindo a mudança: a recusa fica em vermelho e desliga o Salvar
    do rodapé largo; o dia de antes abaixo do mínimo avisa e deixa
    salvar (a conferência fica em escalas-painel-mudar-dia-conferir.js).
-   Escolhido o dia novo, a
-   resposta pela metade (o horário fora do serviço ou o Onde fica sem a
-   escolha) também desliga o Salvar. Depois de salvo, desfaz-se pela
+   Escolhido o dia novo, o
+   horário fora do serviço também desliga o Salvar. Depois de salvo, desfaz-se pela
    folga no dia de antes ou pelo Remover do dia no dia novo.
    O Muda para outra data: quem já veio de outro dia (o pontual do dia
    novo, mudancaDe) chega escolhido pelo menu dele ou pelo Remover deste
@@ -165,13 +165,12 @@
     if (!dados) return null;
     var uid = api.unidadeId(), deIso = api.iso(), data = diaMes(deIso);
     /* item: quem (o item da lista, com .mil e .janelas = as que mudam); janela: a que muda; para: o dia novo; horario: o
-       valor do Serviço inteiro / Parte do serviço */
+       valor dos campos do horário */
     var est = { item: null, janela: null, para: null, horario: null };
     var dias = null;         // a situação dele em cada dia que o banco aceita: AAAA-MM-DD -> resposta (null enquanto lê)
-    var dadosNovo = {};      // a leitura de cada dia novo: AAAA-MM-DD -> dados
     var metade = false, recusa = false;   // a resposta de agora: escolhido o dia novo, falta resposta; o banco recusa
-    var tela = null, el = {}, combo = null, horario = null, onde = null, ondeCaixa = null, conf = null;
-    var pedidoDias = 0, pedidoDia = 0, carregandoDias = false, carregandoDia = false;
+    var tela = null, el = {}, combo = null, horario = null, conf = null;
+    var pedidoDias = 0, carregandoDias = false;
 
     /* ---------- montagem ---------- */
 
@@ -184,7 +183,7 @@
       dia: q('.escala-mudar-dia-dia'), campoDia: q('.escala-mudar-dia-campo-dia'), situacao: q('.escala-mudar-dia-situacao'),
       carregando: q('.escala-mudar-dia-carregando'),
       horario: q('.escala-mudar-dia-horario'), periodo: q('.escala-mudar-dia-periodo'), parte: q('.escala-mudar-dia-parte'),
-      onde: q('.escala-mudar-dia-onde'), conferindo: q('.escala-mudar-dia-conferindo'),
+      conferindo: q('.escala-mudar-dia-conferindo'),
       minimo: q('.escala-mudar-dia-minimo'), erro: q('.escala-mudar-dia-erro')
     };
     /* dentro de outra sub-tela (o Muda para outra data do Remover deste dia): sem o título e sem o Quem */
@@ -208,16 +207,6 @@
     horario = RosterWork.horario.periodoServico(el.periodo, {
       aoMudar: function (v) { est.horario = v; atualizar(); }
     });
-    /* o Onde fica do dia novo, com as vagas sem ninguém no horário */
-    ondeCaixa = RosterWork.tpl('tpl-escala-onde-fica');
-    el.onde.appendChild(ondeCaixa);
-    onde = RosterWork.escalasPainelOnde.criar(ondeCaixa, {
-      dados: function () { return est.para ? dadosNovo[est.para] : null; },
-      periodos: function () { var p = periodoQueMuda(); return p ? [p] : []; },
-      cpf: function () { return est.item ? est.item.cpf : ''; },
-      vagas: true,
-      aoMudar: atualizar
-    });
     /* o banco confere (escalas-painel-mudar-dia-conferir.js) */
     conf = RosterWork.escalasPainelMudarDiaConferir.criar({
       el: el, dados: dados, uid: uid, data: data,
@@ -235,7 +224,6 @@
       conf.limpar();
       montarJanelas();
       definirJanela();
-      onde.reiniciar();
       lerDias();
       atualizar();
     }
@@ -254,7 +242,6 @@
           if (!r.checked) return;
           est.janela = j;
           definirJanela();
-          onde.reiniciar();
           atualizar();
         });
         op.querySelector('.escala-remover-parte-texto').textContent = msg().linha.parte(j.origem === 'troca' ? 'troca' : 'ciclo', msg().dasAs(H.curta(j.hi), H.curta(j.hf)));
@@ -313,9 +300,8 @@
       ler(0, 2);
     }
 
-    /* o dia escolhido no calendário: o campo mostra a data, a leitura dele chega (o Onde fica) e o Onde fica volta ao
-       começo. O dia com alteração não salva na mesma unidade (o rascunho de vários dias, escalas-rascunho-dias.js) não
-       entra: as duas mudariam o mesmo dia, e ela é gravada antes */
+    /* o dia escolhido no calendário: o campo mostra a data. O dia com alteração não salva na mesma unidade (o rascunho
+       de vários dias, escalas-rascunho-dias.js) não entra: as duas mudariam o mesmo dia, e ela é gravada antes */
     function escolherDia(diaIso) {
       var G = RosterWork.escalasRascunhoDias;
       if (G && G.porDia().some(function (d) { return String(d.unidadeId) === String(uid) && d.iso === diaIso; })) {
@@ -325,23 +311,7 @@
       est.para = diaIso;
       el.campoDia.value = RosterWork.data.isoParaBR(diaIso);
       conf.limpar();
-      onde.reiniciar();
-      lerDiaNovo();
       atualizar();
-    }
-
-    function lerDiaNovo() {
-      var dia = est.para;
-      if (!dia || dadosNovo[dia]) { carregandoDia = false; return; }
-      var meu = ++pedidoDia;
-      carregandoDia = true;
-      RosterWork.escalasDados.lerDistribuicaoDia(uid, dia).then(function (d) {
-        if (meu !== pedidoDia || !tela.isConnected) return;
-        carregandoDia = false;
-        if (!d) RosterWork.avisar({ tipo: 'erro', mensagem: RosterWork.falha.frase(msg().falhaCarregar) });
-        else dadosNovo[dia] = d;
-        atualizar();
-      });
     }
 
     /* embaixo do campo, a situação dele no dia novo: a folga em volta (ou as horas seguidas, sem ela) e as vagas sem
@@ -363,20 +333,18 @@
     }
 
     /* redesenha com as respostas de agora (também quando chega uma leitura ou a conferência do banco: as listas abertas
-       ficam abertas). Escolhido o dia novo, a resposta pela metade (o horário fora do serviço ou o Onde fica sem a
-       escolha) e a recusa do banco desligam o Salvar */
+       ficam abertas). Escolhido o dia novo, o horário fora do serviço e a recusa do banco desligam o Salvar */
     function atualizar() {
       if (!tela.isConnected) return;
       ['janelas', 'dia', 'situacao', 'horario', 'parte', 'conferindo', 'minimo', 'erro'].forEach(function (k) { mostra(el[k], false); });
-      [el.horario, ondeCaixa].forEach(function (c) { c.classList.remove('grupo-caixa--erro'); });
-      mostra(ondeCaixa, false);
+      el.horario.classList.remove('grupo-caixa--erro');
       mostra(el.ajuda, !est.item);
       mostra(el.servico, !!est.item);
-      mostra(el.carregando, carregandoDias || carregandoDia);
+      mostra(el.carregando, carregandoDias);
       el.campoDia.disabled = !dias;
       metade = false;
       recusa = false;
-      /* falta resposta (true) até o Onde fica */
+      /* falta resposta (true) até o Horário */
       var falta = (function () {
         if (!est.item) return true;
         var diaServico = est.item.veio && est.item.veio.paraIso ? diaMes(est.item.veio.paraIso) : data;   // onde ele está de serviço
@@ -396,15 +364,12 @@
           el.parte.textContent = M().parte(diaMes(est.para), H.textoPeriodos([periodo]), data, textoResto(periodo));
           mostra(el.parte, true);
         }
-        if (!dadosNovo[est.para]) return true;
-        mostra(ondeCaixa, true);
-        onde.atualizar();
-        metade = onde.falta();
-        return metade;
+        return false;
       })();
       if (falta) { api.aoVivo(null, metade); return; }
       var v = est.item.veio;
-      var item = { cpf: est.item.cpf, para: est.para, periodos: [periodoQueMuda()], onde: onde.paraBanco() };
+      /* no dia novo, o sistema distribui as funções */
+      var item = { cpf: est.item.cpf, para: est.para, periodos: [periodoQueMuda()], onde: { tipo: 'sistema' } };
       if (v) item.remarcar = v.id;
       var chave = JSON.stringify(item);
       var c = conf.resultado(chave);
@@ -418,13 +383,11 @@
       if (!c) conf.agendar(chave);
     }
 
-    /* o clique fora com a resposta pela metade (a caixa da célula): a pergunta que falta fica marcada (o horário fora do
-       serviço ou o Onde fica sem a escolha) e, sem a recusa do banco na tela, a frase de responder ou fechar embaixo; a
-       próxima resposta tira as duas */
+    /* o clique fora com a resposta pela metade (a caixa da célula): o horário fora do serviço fica marcado e, sem a recusa
+       do banco na tela, a frase de responder ou fechar embaixo; a próxima resposta tira as duas */
     function marcarFalta() {
       if (!metade || !tela.isConnected) return;
-      var falta = !periodoQueMuda() ? el.horario : onde.falta() ? ondeCaixa : null;
-      if (falta) falta.classList.add('grupo-caixa--erro');
+      if (!periodoQueMuda()) el.horario.classList.add('grupo-caixa--erro');
       if (recusa) return;
       el.erro.querySelector('.nota-texto').textContent = msg().responderOuDesistir;
       mostra(el.erro, true);

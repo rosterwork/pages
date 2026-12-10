@@ -127,12 +127,12 @@
     corpo.p_rascunho = rascunho;
     return emDados(buscarTexto('ler_distribuicao_dia', corpo));
   }
-  /* o dia de outra unidade como o rascunho deixa (o Trazer de outra unidade, o Pôr um militar aqui com alguém de lá):
+  /* o dia de outra unidade como o rascunho deixa (o Remanejar militar, o Pôr um militar aqui com alguém de lá):
      no dia que o rascunho toca, do ensaio (a porta única, abaixo); nos outros, o gravado. null em falha */
   function lerDiaComRascunho(unidadeId, iso) {
     return comRascunho('ler_distribuicao_dia', corpoDia(unidadeId, iso), iso, function () { return lerDistribuicaoDia(unidadeId, iso); });
   }
-  /* o dia de várias unidades de uma vez (o Trazer de outra unidade): { unidade: o dia dela }, num ensaio só no dia que
+  /* o dia de várias unidades de uma vez (o Remanejar militar): { unidade: o dia dela }, num ensaio só no dia que
      o rascunho toca. null em falha de qualquer uma */
   function lerDiasComRascunho(unidadesIds, iso) {
     var ids = (unidadesIds || []).map(Number);
@@ -444,9 +444,10 @@
     proximaPrevia();
   }
   /* o corpo do pedido da prévia (null sem mudança): para quem chama a RPC por conta própria (a árvore do modo Dia). Vai só o
-     que mexe no que se lê: até o último dia da grade pedida, ou até o dia aberto (o painel, a célula, a árvore) */
+     que mexe no que se lê: até o último dia da grade pedida (ou do calendário da troca), ou até o dia aberto (o painel, a
+     célula, a árvore) */
   function corpoPrevia(leitura, args) {
-    var ate = leitura === 'ler_escala_mes' && args && args.p_fim ? args.p_fim : null;
+    var ate = (leitura === 'ler_escala_mes' || leitura === 'fn_trocas_varias_dias') && args && args.p_fim ? args.p_fim : null;
     var S = RosterWork.escalasPainelSalvar, p = S && S.paraPrevia(ate);
     if (!p) return null;
     var corpo = { p_unidade_id: Number(p.unidadeId), p_data: p.iso, p_dia: p.dia, p_ciclo: p.ciclo,
@@ -482,6 +483,27 @@
   }
   /* cada um com a sua cópia, como as leituras guardadas (quem recebe pode mexer na dele) */
   function copiaDe(r) { return r == null ? r : JSON.parse(JSON.stringify(r)); }
+
+  /* os dias livres do calendário da troca aberta pelo Editar a troca da Escala (escalas-editar-troca.js): com o rascunho
+     da Escala, do ensaio (escala_previa), sem o documento da própria troca (o calendário é como se ela não existisse); sem
+     mais nada no rascunho, a leitura de sempre. Guardada como as da porta acima (até a grade ser lida de novo ou um Salvar) */
+  function trocaDias(cpfs, inicio, fim, registrar, registroId) {
+    var args = { p_cpfs: cpfs, p_inicio: inicio, p_fim: fim, p_registrar: !!registrar, p_registro_id: registroId || null };
+    var T = RosterWork.escalasRascunhoTrocas, corpo = corpoPrevia('fn_trocas_varias_dias', args);
+    if (corpo) {
+      var outras = T ? T.pedido(registroId) : [];
+      if (outras.length) corpo.p_trocas = outras; else delete corpo.p_trocas;
+      if (!corpo.p_dia && !(corpo.p_ciclo && corpo.p_ciclo.length) && !corpo.p_extra && !corpo.p_dias && !corpo.p_afastamentos && !corpo.p_trocas) corpo = null;
+    }
+    var chave = corpo ? JSON.stringify(corpo) : 'trocaDias|' + JSON.stringify(args);
+    if (!comRascunhoGuardadas[chave]) {
+      var esquecer = function () { if (comRascunhoGuardadas[chave] === pedido) delete comRascunhoGuardadas[chave]; };
+      var pedido = (corpo ? enfileirar(chave, corpo) : RosterWork.trocasDados.variasDias(cpfs, inicio, fim, registrar, registroId))
+        .then(function (r) { if (r == null || !r.ok) esquecer(); return r; }, function (e) { esquecer(); throw e; });
+      comRascunhoGuardadas[chave] = pedido;
+    }
+    return comRascunhoGuardadas[chave].then(copiaDe);
+  }
 
   /* os erros e o porquê que vieram no ensaio da grade (dia_e_grade com p_com): quem pede os mesmos dias com o mesmo
      rascunho usa estes, sem outro ensaio. { rascunho (o corpo sem a leitura), ids, inicio, fim, erros, motivos } */
@@ -725,6 +747,6 @@
     lerImpressao: lerImpressao, lerImpressaoErros: lerImpressaoErros, lerSysbm: lerSysbm,
     sysbmTermo: sysbmTermo, sysbmDarCiencia: sysbmDarCiencia,
     continuosListar: continuosListar, guarnicoesListar: guarnicoesListar, cicloRetirarAnalisar: cicloRetirarAnalisar,
-    disponiveis: disponiveis, mudarDiaDias: mudarDiaDias, diaDaFolgaDias: diaDaFolgaDias
+    disponiveis: disponiveis, mudarDiaDias: mudarDiaDias, diaDaFolgaDias: diaDaFolgaDias, trocaDias: trocaDias
   };
 })();

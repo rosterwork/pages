@@ -5,11 +5,11 @@
    desde as 08h (0 a 1440). linha() monta início → fim em campos
    (geral-dropdown-numeros) com o ✕ e o Adicionar horário;
    criarRegua() e regua() desenham a régua do dia com os pedaços,
-   só para ler (painel de decisão); periodoServico() junta tudo no
-   "Serviço inteiro / Parte do serviço" (Folgas, Trocas e o Mudar o
-   dia da Escala), com os campos e a barra de horário (geral-regua)
-   só na parte; leitura() é o "08h → 08h" só para ler (painel de
-   decisão). Clona os moldes do index.html
+   só para ler (painel de decisão); periodoServico() é o horário
+   dentro de um serviço (Folgas, Trocas e o Mudar o dia da Escala):
+   os dois campos, já com o serviço inteiro; leitura() é o
+   "08h → 08h" só para ler (painel de decisão). Clona os moldes do
+   index.html
    (#tpl-horario, -fixo, -leitura, #tpl-regua, -pedaco, #tpl-periodo-servico).
    RosterWork.horario.
    ============================================================ */
@@ -173,11 +173,10 @@
     return el;
   }
 
-  /* ---------- período dentro de um serviço: Serviço inteiro ou Parte do serviço ---------- */
+  /* ---------- período dentro de um serviço: os dois campos, já com o serviço inteiro ---------- */
 
-  var contaPeriodos = 0;   // nome único para os rádios de cada período na tela
-
-  /* monta em container o molde #tpl-periodo-servico (as opções e, só na parte, os campos e a barra de horário).
+  /* monta em container o molde #tpl-periodo-servico com os dois campos: já com o serviço inteiro e só com as horas dele,
+     vermelhos com o horário fora do serviço; sem serviço, apagados em 08h às 08h. Para uma parte, a pessoa muda as horas.
      opcoes = { aoMudar(valor) }, chamado só quando a pessoa mexe.
      Devolve { definirServico(servico|null), definirParte(hi, hf), valor(), limpar() };
      valor() = null sem serviço, senão { hi, hf, minutos, total, valido } (total = o serviço inteiro) */
@@ -185,75 +184,44 @@
     opcoes = opcoes || {};
     var el = RosterWork.tpl('tpl-periodo-servico');
     if (!container || !el) return null;
-    var nome = 'periodo-servico-' + (++contaPeriodos);
-    var radios = el.querySelectorAll('input[type="radio"]');
-    [].forEach.call(radios, function (r) { r.name = nome; });
-    var caixaHorario = el.querySelector('.periodo-servico-horario');
-    /* a barra: mexer nela escolhe a parte do serviço */
-    var barra = RosterWork.regua ? RosterWork.regua.criar({ variante: 'afastada', aoMudar: function (f) {
-      st.parte = true;
-      st.hi = f.hi;
-      st.hf = f.hf;
-      mudou();
-    } }) : null;
-    if (barra) el.appendChild(barra.el);
     container.textContent = '';
     container.appendChild(el);
-    var st = { servico: null, parte: false, hi: null, hf: null };
+    var st = { servico: null, hi: null, hf: null };
 
     /* o serviço em minutos, sem passar das 08h do dia seguinte */
     function janela() { var f = faixa(st.servico); if (f[1] > 1440) f[1] = 1440; return f; }
-    function parteValida() {
+    /* o horário dentro do serviço, com o fim depois do começo */
+    function valido() {
       var f = faixa({ hi: st.hi, hf: st.hf }), w = janela();
       return f[1] > f[0] && f[0] >= w[0] && f[1] <= w[1];
     }
     function valor() {
       if (!st.servico) return null;
-      if (!st.parte) { var w = janela(), p = periodo(w); return { hi: p.hi, hf: p.hf, minutos: w[1] - w[0], total: true, valido: true }; }
-      var ok = parteValida(), f = faixa({ hi: st.hi, hf: st.hf });
-      return { hi: st.hi, hf: st.hf, minutos: ok ? f[1] - f[0] : 0, total: false, valido: ok };
+      var ok = valido(), f = faixa({ hi: st.hi, hf: st.hf }), w = janela();
+      return { hi: st.hi, hf: st.hf, minutos: ok ? f[1] - f[0] : 0, total: ok && f[0] === w[0] && f[1] === w[1], valido: ok };
     }
     function desenhar() {
-      [].forEach.call(radios, function (r) { r.disabled = !st.servico; r.checked = (r.value === 'parte') === st.parte; });
-      var parte = !!(st.servico && st.parte);
-      caixaHorario.textContent = '';
-      caixaHorario.classList.toggle('oculto', !parte);
-      if (parte) {
-        var l = linha({ hi: st.hi, hf: st.hf, opcoes: opcoesHoras([periodo(janela())]), semAcoes: true,
+      el.textContent = '';
+      var l = st.servico
+        ? linha({ hi: st.hi, hf: st.hf, opcoes: opcoesHoras([periodo(janela())]), semAcoes: true, erro: !valido(),
           aoInicio: function (h) { st.hi = h; mudou(); },
-          aoFim: function (h) { st.hf = h; mudou(); } });
-        if (l) caixaHorario.appendChild(l);
-      }
-      /* a barra, só na parte: o serviço em cinza e, escura, a parte escolhida */
-      if (!barra) return;
-      barra.el.classList.toggle('oculto', !parte);
-      var w = st.servico ? janela() : null, v = valor();
-      barra.desenhar({
-        janela: w ? [w[0] / 60, w[1] / 60] : null,
-        fundo: w ? [{ ini: w[0] / 60, fim: w[1] / 60 }] : [],
-        faixa: v && v.valido ? { hi: v.hi, hf: v.hf } : null,
-        editavel: !!st.servico
-      });
+          aoFim: function (h) { st.hf = h; mudou(); } })
+        : linha({ hi: '08:00', hf: '08:00', semAcoes: true, desligado: true });
+      if (l) el.appendChild(l);
     }
     function mudou() { desenhar(); if (opcoes.aoMudar) opcoes.aoMudar(valor()); }
-    [].forEach.call(radios, function (r) {
-      r.addEventListener('change', function () {
-        if (!r.checked) return;
-        st.parte = r.value === 'parte';
-        if (st.parte) { var w = periodo(janela()); st.hi = w.hi; st.hf = w.hf; }
-        mudou();
-      });
-    });
     desenhar();
     return {
+      /* serviço novo: os campos voltam ao serviço inteiro */
       definirServico: function (servico) {
         st.servico = servico ? { hi: String(servico.hi || '08:00').slice(0, 5), hf: String(servico.hf || '08:00').slice(0, 5) } : null;
-        st.parte = false; st.hi = null; st.hf = null;
+        var w = st.servico ? periodo(janela()) : { hi: null, hf: null };
+        st.hi = w.hi; st.hf = w.hf;
         desenhar();
       },
-      definirParte: function (hi, hf) { if (!st.servico) return; st.parte = true; st.hi = hi; st.hf = hf; desenhar(); },
+      definirParte: function (hi, hf) { if (!st.servico) return; st.hi = hi; st.hf = hf; desenhar(); },
       valor: valor,
-      limpar: function () { st.servico = null; st.parte = false; st.hi = null; st.hf = null; desenhar(); }
+      limpar: function () { st.servico = null; st.hi = null; st.hf = null; desenhar(); }
     };
   }
 

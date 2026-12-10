@@ -13,8 +13,18 @@
    No Editar de um registro (trocas-varias-editar.js), o formulário
    abre com o plano que vale hoje (os militares, os dias com o
    horário e a Parte); o rodapé é do Editar, que recebe o pedido
-   conferido.
-   Expõe RosterWork.trocasVarias.{ montar, temDados, planoMudou, enviar, encerrar }
+   conferido (sem nenhum dia também: o Editar cancela a troca, quando
+   quem edita pode). A nota dos dias que saíram: sem nenhum, o Salvar
+   cancela a troca; só com os que já não mudam, eles ficam.
+   No Editar a troca da Escala (editar.escala, escalas-editar-troca.js),
+   o formulário abre com o que está no rascunho da Escala (estado), sem
+   a Análise (a grade já mostra como fica), e cada mudança (um dia, o
+   horário, a Parte quando sai do campo, o militar que sai) avisa
+   escala.aoMudar, que põe o formulário no rascunho; o calendário lê os
+   dias livres por escala.lerDias (com o rascunho da Escala).
+   Expõe RosterWork.trocasVarias.{ montar, temDados, planoMudou, enviar, encerrar, estado, aplicar }
+     estado() — o formulário agora: { pares, parte ({ numero, ano } ou null), militares }
+     aplicar(estado) — o formulário passa a ter este (o Desfazer, o Refazer e o Cancelar da Escala), sem avisar de volta
      montar({ corpo, registrar, cobrar, editar, aoSolicitar, aoMudar, cancelar, aoConcluir, mesInicial, com, diaEscolhido })
        aoConcluir = depois de enviar ou registrar, no lugar de fechar o
          painel (o painel do dia da Escala volta ao dia)
@@ -23,7 +33,9 @@
          nome na Escala; ele já entra na lista, o campo de unidade vem com a dele e o dia vem escolhido no calendário;
          sem com, diaEscolhido e unidadeId: o do pelotão (a lista vazia, o dia escolhido e o campo com a unidade dele)
        cobrar = { cpf, minutos }
-       editar = { registroId, plano, admin, botao, alteracao, aoEnviar(pares, parte, ano, botao) }
+       editar = { registroId, plano, admin, botao, alteracao, aoEnviar(pares, parte, ano, botao), aoMudarDias(), escala }
+         aoMudarDias = os dias mudaram (e na abertura): o Cancelar a troca da barra acompanha
+         escala = { estado (o do rascunho, ou null), aoMudar(), lerDias(cpfs, inicio, fim, registrar, registroId) }
    ============================================================ */
 (function () {
   'use strict';
@@ -134,6 +146,7 @@
     atualizarMilitaresDaUnidade();
     Cal().recarregar();
     Res().agendar();
+    diasMudaram();
   }
   /* com dias marcados, pergunta antes: os dias dele saem junto */
   function pedirRemover(m) {
@@ -170,7 +183,7 @@
   /* ---------- o envio: um registro só; o resumo do banco com o Desfazer (apaga o pedido inteiro) ---------- */
   function enviar(btn) {
     if (!validarParte()) { if (RW.avisar) RW.avisar({ tipo: 'erro', mensagem: RW.mensagens.geral.camposCorrigir }); return; }
-    if (!est.pares.length) { if (RW.avisar) RW.avisar({ tipo: 'erro', mensagem: M().semDias }); return; }
+    if (!est.pares.length && !est.editar) { if (RW.avisar) RW.avisar({ tipo: 'erro', mensagem: M().semDias }); return; }
     var parte = parteNumero(), ano = parte ? parteAno() : null, aoSolicitar = est.aoSolicitar, aoMudar = est.aoMudar, aoConcluir = est.aoConcluir;
     if (est.registrar) { Reg().registrar(parte, ano); return; }   // confirma e grava já aprovado (trocas-varias-registrar.js)
     if (est.editar) { est.editar.aoEnviar(est.pares.slice(), parte, ano, btn); return; }   // o Editar grava (trocas-varias-editar.js)
@@ -212,14 +225,68 @@
     return [lista.filter(function (m) { return m.cpf === meu; })[0] || eu()].concat(outros);
   }
   /* cada dia com o horário (vazio = o serviço inteiro): mudar só o horário também é mudar o plano */
-  function chavePares() {
-    return est.pares.map(function (p) { return [p.data, p.trabalha, p.folga, p.inicio || '', p.fim || ''].join('|'); }).sort().join(',');
+  function chaveDe(pares) {
+    return pares.map(function (p) { return [p.data, p.trabalha, p.folga, p.inicio || '', p.fim || ''].join('|'); }).sort().join(',');
   }
+  function chavePares() { return chaveDe(est.pares); }
   function chaveParte() { var n = q('#tv-parte').value.trim(); return n ? n + '/' + q('#tv-parte-ano').value.trim() : ''; }
   function chaveMilitares() { return est.militares.map(function (m) { return m.cpf; }).sort().join(','); }
   function chaveTudo() { return chavePares() + '#' + chaveParte() + '#' + chaveMilitares(); }
   /* os dias mudaram desde que o Editar abriu (só aí a escala muda e a Análise faz sentido) */
   function planoMudou() { return !!est && !!est.editar && chavePares() !== est.editar.paresAntes; }
+  /* os dias mudaram no Editar: a nota dos dias que saíram (sem nenhum, o Salvar cancela a troca; só os que já não mudam,
+     eles ficam) e o aviso a quem acompanha */
+  function diasMudaram() {
+    if (!est || !est.editar) return;
+    var semDias = !est.pares.length, soTravados = !semDias && planoMudou() && !Cal().temQueSai();
+    q('#tv-nota-sem-dias').classList.toggle('oculto', !semDias);
+    q('#tv-nota-so-travados').classList.toggle('oculto', !soTravados);
+    if (est.editar.aoMudarDias) est.editar.aoMudarDias();
+    avisarMudanca();
+  }
+  /* no Editar a troca da Escala: a mudança vai para o rascunho (não na abertura nem no que veio dele) */
+  function avisarMudanca() {
+    var e = est && est.editar;
+    if (e && e.escala && e.pronto && !e.aplicando) e.escala.aoMudar();
+  }
+
+  /* ---------- o rascunho da Escala: o formulário agora e o que volta dele ---------- */
+  function copiaPar(p) { return { data: p.data, trabalha: p.trabalha, folga: p.folga, inicio: p.inicio || null, fim: p.fim || null }; }
+  function copiaMilitar(m) { return { cpf: m.cpf, nome: m.nome, nomeGuerra: m.nomeGuerra, unidade: m.unidade }; }
+  function parteDe(p) { return p && p.numero ? { numero: Number(p.numero), ano: Number(p.ano) } : null; }
+  function preencherParte(parte) {
+    q('#tv-parte').value = parte ? String(parte.numero) : '';
+    q('#tv-parte-ano').value = String(parte ? parte.ano : new Date().getFullYear());
+  }
+  function estado() {
+    if (!est) return null;
+    return { pares: est.pares.map(copiaPar), parte: est.editar ? est.editar.ultimaParte : null, militares: est.militares.map(copiaMilitar) };
+  }
+  function aplicar(e) {
+    if (!est || !est.editar || !e) return;
+    est.editar.aplicando = true;
+    est.pares = (e.pares || []).map(copiaPar);
+    est.militares = e.militares ? e.militares.map(copiaMilitar) : militaresDoPlano(est.editar.plano);   // sem eles, os do plano
+    est.editar.ultimaParte = parteDe(e.parte);
+    preencherParte(est.editar.ultimaParte);
+    desenharMilitares();
+    atualizarMilitaresDaUnidade();
+    Cal().recarregar();
+    Res().agendar();
+    diasMudaram();
+    est.editar.aplicando = false;
+  }
+  /* a Parte vai para o rascunho quando sai do campo, só inteira (pela metade, o campo mostra o erro) */
+  function ligarParteNaEscala() {
+    ['#tv-parte', '#tv-parte-ano'].forEach(function (sel) {
+      q(sel).addEventListener('change', function () {
+        if (!est || !validarParte()) return;
+        var n = parteNumero();
+        est.editar.ultimaParte = n ? { numero: n, ano: parteAno() } : null;
+        avisarMudanca();
+      });
+    });
+  }
 
   /* ---------- montar, dados e encerrar ---------- */
   function montar(opcoes) {
@@ -228,29 +295,37 @@
     var registrar = !!opcoes.registrar, ed = opcoes.editar || null, com = registrar && !ed ? opcoes.com || null : null;
     opcoes.corpo.appendChild(raiz);
     var plano = ed ? ed.plano : null;
+    /* no Editar, o plano de hoje; na Escala, o formulário abre com o que está no rascunho (escala.estado) */
+    var paresPlano = plano ? (plano.dias || []).map(function (d) {
+      return { data: String(d.data).slice(0, 10), trabalha: d.trabalha, folga: d.folga, inicio: d.inicio || null, fim: d.fim || null };
+    }) : [];
+    var militaresPlano = plano ? militaresDoPlano(plano) : null;
+    var doRascunho = ed && ed.escala ? ed.escala.estado : null;
     est = {
       raiz: raiz, corpo: opcoes.corpo, registrar: registrar, aoSolicitar: opcoes.aoSolicitar, aoMudar: opcoes.aoMudar, cancelar: opcoes.cancelar,
       aoConcluir: opcoes.aoConcluir || null, mesInicial: opcoes.mesInicial || null,
       /* no Solicitar, quem pede já entra; no Registrar, a lista começa vazia (ou com o militar do menu do nome); no
          Editar, o plano de hoje */
-      militares: plano ? militaresDoPlano(plano) : (registrar ? (com ? [militarDe({ cpf: com.cpf, grau_abreviacao: com.grad, nome_de_guerra: com.nome }, com.unidade)] : []) : [eu()]),
+      militares: plano ? (doRascunho && doRascunho.militares ? doRascunho.militares.map(copiaMilitar) : militaresPlano)
+        : (registrar ? (com ? [militarDe({ cpf: com.cpf, grau_abreviacao: com.grad, nome_de_guerra: com.nome }, com.unidade)] : []) : [eu()]),
       com: com,
       unidadeInicial: registrar && !ed ? opcoes.unidadeId || null : null,
       escolhido: registrar && !ed && opcoes.diaEscolhido ? { dia: opcoes.diaEscolhido, cpf: com ? com.cpf : null, feito: false } : null,
-      pares: plano ? (plano.dias || []).map(function (d) {
-        return { data: String(d.data).slice(0, 10), trabalha: d.trabalha, folga: d.folga, inicio: d.inicio || null, fim: d.fim || null };
-      }) : [],
+      pares: doRascunho ? doRascunho.pares.map(copiaPar) : paresPlano,
       combo: null, unidadeSel: null, listaUnidade: null, mes: null, ensaio: null,
       cobrar: opcoes.cobrar ? { cpf: opcoes.cobrar.cpf, minutos: opcoes.cobrar.minutos || 0, entrou: false, aplicada: false } : null,
-      editar: ed ? { registroId: ed.registroId, admin: !!ed.admin, aoEnviar: ed.aoEnviar, desde: String(plano.editavel_desde).slice(0, 10) } : null
+      editar: ed ? { registroId: ed.registroId, admin: !!ed.admin, aoEnviar: ed.aoEnviar, aoMudarDias: ed.aoMudarDias || null,
+                     desde: String(plano.editavel_desde).slice(0, 10), plano: plano, escala: ed.escala || null, pronto: false, aplicando: false,
+                     ultimaParte: parteDe(doRascunho ? doRascunho.parte : plano.parte), aoMudarHorario: avisarMudanca } : null
     };
-    /* a Análise (ensaio no banco): no Registrar, do registro novo; no Editar do administrador de fora, da alteração */
+    /* a Análise (ensaio no banco): no Registrar, do registro novo; no Editar do administrador de fora, da alteração (não na
+       Escala: a grade já mostra como fica) */
     if (registrar) est.ensaio = function () { return RW.trocasDados.variasRegistrar(est.pares, null, null, true); };
-    else if (ed && ed.admin) est.ensaio = function () { return RW.trocasDados.variasEditar(ed.registroId, est.pares, null, null, true); };
+    else if (ed && ed.admin && !ed.escala) est.ensaio = function () { return RW.trocasDados.variasEditar(ed.registroId, est.pares, null, null, true); };
     RW.trocasSolicitar.formulario.mostrarModo(raiz, ed ? 'editar' : (registrar ? 'registrar' : 'solicitar'));   // os textos de cada modo
     if (ed) {
       /* o primeiro dia que muda (o militar, amanhã; o administrador de fora, 7 dias atrás) */
-      q('#tv-nota-desde').textContent = RW.data.isoParaBR(est.editar.desde).slice(0, 5);
+      q('#tv-nota-desde').textContent = q('#tv-nota-so-travados-desde').textContent = RW.data.isoParaBR(est.editar.desde).slice(0, 5);
       /* o militar que edita: muda só os dias em que está; nas trocas aprovadas, as de antes valem até a aprovação */
       q('#tv-nota-militar').classList.toggle('oculto', !!ed.admin);
       q('#tv-nota-militar-antes').classList.toggle('oculto', !ed.alteracao);
@@ -258,19 +333,24 @@
     } else {
       montarRodape();
     }
-    q('#tv-parte').value = plano && plano.parte ? String(plano.parte.numero) : '';
-    q('#tv-parte-ano').value = String(plano && plano.parte ? plano.parte.ano : new Date().getFullYear());
+    /* as chaves do plano de hoje (o que mudou, nas notas e no descarte), com a Parte dele nos campos */
+    preencherParte(parteDe(plano && plano.parte));
+    if (est.editar) {
+      est.editar.paresAntes = chaveDe(paresPlano);
+      est.editar.tudoAntes = chaveDe(paresPlano) + '#' + chaveParte() + '#' + militaresPlano.map(function (m) { return m.cpf; }).sort().join(',');
+      preencherParte(est.editar.ultimaParte);
+    }
     RW.trocasSolicitar.formulario.ligarSoNumeros(q('#tv-parte'));
     RW.trocasSolicitar.formulario.ligarSoNumeros(q('#tv-parte-ano'));
     RW.trocasSolicitar.formulario.ligarLimpezaErros(raiz);
-    if (est.editar) { est.editar.paresAntes = chavePares(); est.editar.tudoAntes = chaveTudo(); }
+    if (ed && ed.escala) ligarParteNaEscala();
     Res().iniciar(est);
     /* antes dos militares: o calendário diz qual dia pode sair; os dias mudaram, o resumo e o Remover de cada militar
        acompanham */
-    Cal().iniciar(est, function () { Res().agendar(); desenharMilitares(); });
+    Cal().iniciar(est, function () { Res().agendar(); desenharMilitares(); diasMudaram(); });
     desenharMilitares();
     ligarAdicionar();
-    if (est.editar) Res().agendar();   // o resumo do plano de hoje
+    if (est.editar) { Res().agendar(); diasMudaram(); est.editar.pronto = true; }   // o resumo do plano de hoje (ou o do rascunho)
   }
   /* há algo preenchido? (o X, o Esc, o Cancelar e o navegador pedem para descartar); no Editar, algo mudou */
   function temDados() {
@@ -285,5 +365,5 @@
     est = null;
   }
 
-  RW.trocasVarias = { montar: montar, temDados: temDados, planoMudou: planoMudou, enviar: enviar, encerrar: encerrar };
+  RW.trocasVarias = { montar: montar, temDados: temDados, planoMudou: planoMudou, enviar: enviar, encerrar: encerrar, estado: estado, aplicar: aplicar };
 })();

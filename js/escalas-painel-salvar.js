@@ -43,10 +43,13 @@
    com a confirmação da página Afastamentos quando o banco pede, e o
    período é lido de novo; com o problema de um deles, o motivo em
    vermelho no lugar da conta e o Salvar desligado. As trocas canceladas
-   na caixa ao lado da linha (escalas-rascunho-trocas.js) também: entram
-   na prévia, na conta, na lista, no Desfazer e no Salvar de vários dias,
-   antes de tudo (o mesmo código da página Trocas), e o período é lido de
-   novo; a que o banco recusa sai do rascunho. Enquanto há mudança,
+   na caixa ao lado da linha e as alteradas no painel da troca
+   (escalas-rascunho-trocas.js) também: entram na prévia, na conta, na
+   lista, no Desfazer e no Salvar de vários dias, antes de tudo (o mesmo
+   código da página Trocas), e o período é lido de novo; a que o banco
+   recusa sai do rascunho. Com o painel da troca aberto (o Editar a troca,
+   escalas-editar-troca.js), o Desfazer e o Refazer andam nos passos de
+   todos, como com o painel fechado. Enquanto há mudança,
    as telas da Escala mostram o rascunho
    (a prévia, escala_previa, pela escalas-dados.js) e o dia mudado
    leva a borda tracejada (na mudança de dia, os dois dias, e a grade
@@ -95,8 +98,10 @@
   function G() { return RW.escalasRascunhoDias || null; }
   /* os afastamentos mexidos na grade: o rascunho dos afastamentos, quando ele é o da Escala */
   function F() { var R = RW.afastamentosRascunho; return R && R.naEscala && R.naEscala() ? R : null; }
-  /* as trocas canceladas na grade (escalas-rascunho-trocas.js) */
+  /* as trocas canceladas na grade e as alteradas no painel da troca (escalas-rascunho-trocas.js) */
   function T() { return RW.escalasRascunhoTrocas || null; }
+  /* o painel da troca aberto pelo Editar a troca (escalas-editar-troca.js) */
+  function comPainelDaTroca() { return !!(RW.escalasEditarTroca && RW.escalasEditarTroca.aberto()); }
   /* o dia do rodapé: o do painel aberto ou, com ele fechado, o da célula da grade (escalas-celula-editar.js), o da que
      mexeu na extra (escalas-celula-extra.js), o da que mexeu num afastamento ou o da que cancelou uma troca */
   function contexto() {
@@ -266,8 +271,8 @@
     var dosDias = G() && E() && !E().emSub() ? { podeDesfazer: G().podeDesfazer, podeRefazer: G().podeRefazer, desfazer: G().desfazer, refazer: G().refazer } : null;
     function anda(h) { return !!h && (h.podeDesfazer() || h.podeRefazer()); }
     /* com o painel fechado (a célula da grade, a extra mexida nela, um afastamento, ou nada aberto, com o rascunho esperando
-       o Salvar), os passos de todos; com uma sub-tela aberta, os da extra */
-    if (!RW.painel.estaAberto()) return anda(dosDias) ? dosDias : x;
+       o Salvar) ou com o painel da troca, os passos de todos; com uma sub-tela aberta, os da extra */
+    if (!RW.painel.estaAberto() || comPainelDaTroca()) return anda(dosDias) ? dosDias : x;
     if (s === 'distribuicao' || s === 'estagiarios') return dosDias;
     if ((s === 'continuos' || s === 'volta') && C()) {
       return { podeDesfazer: function () { return C().podeDesfazer(c.unidadeId, c.iso); }, podeRefazer: function () { return C().podeRefazer(c.unidadeId, c.iso); },
@@ -565,7 +570,7 @@
 
   /* gravou: os guardados saem, e cada parte recomeça do gravado; o Dia carregado, do dia lido de volta (o aberto que não
      foi gravado é lido de novo: os dias de antes podem tê-lo mudado) */
-  function aposGravar(lido) {
+  function aposGravar(lido, trocas) {
     var vivo = E() ? E().gaveta.vivo() : null;
     if (G()) G().descartar(true);
     if (celula()) celula().esquecer();
@@ -577,7 +582,7 @@
     if (C()) C().limpar();
     if (X()) X().descartar();   // gravou: a extra é lida de novo, com o que mudou
     if (F()) F().esquecer();    // e os afastamentos, quando forem clicados
-    if (T()) T().esquecer();    // as trocas já estão canceladas no banco
+    if (T()) T().esquecer(trocas);    // as trocas já estão canceladas ou alteradas no banco (e o painel da troca reabre)
   }
   /* o dia que mudou no banco depois da leitura: o rascunho dele sai (o carregado lê o dia de novo); os outros dias ficam */
   function tirarDia(unidadeId, iso) {
@@ -637,9 +642,10 @@
     if (comAfastamentos) F().marcarSalvando(true);
     if (comTrocas) T().marcarSalvando(true);
     /* só os afastamentos: as etapas da página Afastamentos (a caixa na hora quando refazem a escala); só as trocas, as do
-       Cancelar a troca */
+       Cancelar a troca (com uma alterada, as do Editar a troca) */
     var refazAfastamentos = comAfastamentos && F().refazEscala();
-    var etapas = comTrocas && !lista.length && !comAfastamentos ? RW.etapas.acao('trocaCancelarEscala', null, { doServidor: 2 })
+    var etapas = comTrocas && !lista.length && !comAfastamentos
+      ? RW.etapas.acao(T().alterando() ? 'trocaEditarEscala' : 'trocaCancelarEscala', null, { doServidor: 2 })
       : comAfastamentos && !lista.length && !comTrocas
       ? RW.etapas.acao('afastamentosSalvar', { refaz: refazAfastamentos }, refazAfastamentos ? { doServidor: 2 } : { doServidor: 1, atraso: true })
       : umDia ? mostrarEtapas(alvo, !!ciclo, naLinha, extra, !!dia && noDia(d.dia, E().refazDistribuicao))
@@ -688,7 +694,7 @@
         : (r.dias || []).filter(function (x) { return x.dia; }).map(function (x) {
           return { unidadeId: String(x.unidade_id), iso: x.data, dia: x.dia, mudou: x.mudou };
         })[0] || null;
-      aposGravar(volta);
+      aposGravar(volta, r.trocas);
       if (espera) { clearTimeout(espera); espera = null; }
       mostrado = marcaDaPrevia();   // as telas leem de novo logo abaixo, já sem o que foi gravado
       atualizar();

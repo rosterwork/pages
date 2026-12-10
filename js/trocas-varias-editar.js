@@ -11,25 +11,41 @@
    direto, com a Análise antes de salvar (trocas-varias-registrar.js)
    e a confirmação. Nas trocas aprovadas, o "Motivo da alteração" no
    fim (obrigatório quando os dias mudam; trocas-painel-situacao.js).
-   Cancelar volta à leitura; com algo mudado, confirma o descarte.
-   Expõe RosterWork.trocasVariasEditar.{ abrir, guardaFechar, encerrar }
-     abrir(troca, { aoSalvar(r) }) — troca = uma troca do registro
+   O Salvar sem nenhum dia (o Cancelar a troca da barra deixa o
+   calendário em branco, ou cada dia saiu) confirma e cancela a troca,
+   pelo aoCancelar de quem abriu; sem ele, pede um dia.
+   Cancelar volta à leitura; com algo mudado, confirma o descarte (a
+   mesma pergunta no X e no Esc).
+   No Editar a troca da Escala (opcoes.escala, escalas-editar-troca.js),
+   sem rodapé próprio (o Salvar é o rodapé largo da Escala) e sem a
+   Análise: o formulário abre com o que está no rascunho da Escala, e
+   cada mudança (também o Motivo, quando sai do campo) vai para ele; o
+   X e o Esc fecham sem perguntar (nada se perde).
+   Expõe RosterWork.trocasVariasEditar.{ abrir, guardaFechar, encerrar, aplicar }
+     abrir(troca, { aoSalvar(r), aoCancelar(motivo), aoMudarDias(), escala }) — troca = uma troca do registro;
+       aoCancelar = cancela a troca inteira (só de quem pode); aoMudarDias = os dias mudaram (trocas-varias.js);
+       escala = { estado(plano) (o do rascunho, ou null), aoMudar(estado, plano) (estado com o motivo), lerDias }
+     aplicar(estado) — o formulário passa a ter o do rascunho (o Desfazer, o Refazer e o Cancelar da Escala)
    ============================================================ */
 (function () {
   'use strict';
   var RW = window.RosterWork = window.RosterWork || {};
 
-  var aberto = null;         // o Editar aberto: { troca, admin, aoSalvar, montado }
+  var aberto = null;         // o Editar aberto: { troca, admin, aoSalvar, aoCancelar, aoMudarDias, escala, plano, montado }
   var guardaLigado = false;
 
   function M() { return RW.mensagens.trocas; }
   function V() { return RW.trocasVarias; }
 
-  function temMudanca() { return !!aberto && aberto.montado && (V().temDados() || (!!aberto.motivo && aberto.motivo.temTexto())); }
+  /* na Escala, nada a descartar: cada mudança já está no rascunho dela */
+  function temMudanca() {
+    return !!aberto && !aberto.escala && aberto.montado && (V().temDados() || (!!aberto.motivo && aberto.motivo.temTexto()));
+  }
 
   /* ---------- salvar: a aba confere a Parte e os dias e devolve o pedido aqui ---------- */
   function aoEnviar(pares, parte, ano, btn) {
     if (!aberto) return;
+    if (!pares.length) { cancelarSemDias(); return; }
     /* o administrador de fora muda a escala das trocas aprovadas na hora: confirma antes, como no Registrar */
     if (aberto.admin && aberto.troca.status === 'aprovada' && V().planoMudou() && RW.confirmar) {
       var analise = RW.trocasVariasRegistrar.ultima();
@@ -41,6 +57,17 @@
       return;
     }
     gravar(pares, parte, ano, btn, false);
+  }
+  /* sem nenhum dia: a troca é cancelada (sem volta: confirma), com o Motivo da alteração; quem não cancela a troca
+     inteira precisa de um dia */
+  function cancelarSemDias() {
+    var meu = aberto;
+    if (!meu.aoCancelar) { if (RW.avisar) RW.avisar({ tipo: 'erro', mensagem: M().varias.semDias }); return; }
+    RW.confirmar({
+      tipo: 'aviso', mensagem: M().varias.confirmarCancelarSemDias(M().registroNumero(meu.troca.registro_numero, meu.troca.registro_ano)),
+      confirmarPerigo: true, textoConfirmar: RW.mensagens.botoes.cancelarTroca, textoCancelar: RW.mensagens.botoes.voltar,
+      aoConfirmar: function () { if (aberto === meu) meu.aoCancelar(meu.motivo ? meu.motivo.valor() : null); }
+    });
   }
   /* comVeu: a escala é refeita (o cartão das etapas na hora); senão, os pontinhos no botão na hora e o cartão só se
      passar de 1,5 s */
@@ -90,28 +117,48 @@
     aberto = null;
   }
 
-  /* ---------- montar: a aba em modo Editar e o rodapé Cancelar · Salvar ---------- */
+  /* ---------- na Escala: o formulário (com o motivo) vai para o rascunho dela ---------- */
+  function mudouNaEscala() {
+    if (!aberto || !aberto.montado || !aberto.escala) return;
+    var e = V().estado();
+    e.motivo = aberto.motivo ? aberto.motivo.valor() : null;
+    aberto.escala.aoMudar(e, aberto.plano);
+  }
+  function aplicar(e) {
+    if (!aberto || !aberto.montado || !e) return;
+    V().aplicar(e);
+    if (aberto.motivo) aberto.motivo.definir(e.motivo);
+  }
+
+  /* ---------- montar: a aba em modo Editar e o rodapé Cancelar · Salvar (na Escala, sem rodapé) ---------- */
   function montar(plano) {
-    var corpo = RW.painel.corpo(), rodape = RW.painel.rodape();
+    var corpo = RW.painel.corpo(), rodape = RW.painel.rodape(), esc = aberto.escala, bSalvar = null;
     corpo.textContent = '';
     rodape.textContent = '';
     aberto.admin = !plano.participa;
-    var frag = document.getElementById('tpl-troca-editar-acoes').content.cloneNode(true);
-    var bSalvar = frag.querySelector('[data-acao="salvar"]');
-    frag.querySelector('[data-acao="cancelar"]').addEventListener('click', cancelar);
-    bSalvar.addEventListener('click', function () { V().enviar(bSalvar); });
-    rodape.appendChild(frag);
-    rodape.classList.remove('oculto');
+    aberto.plano = plano;
+    if (!esc) {
+      var frag = document.getElementById('tpl-troca-editar-acoes').content.cloneNode(true);
+      bSalvar = frag.querySelector('[data-acao="salvar"]');
+      frag.querySelector('[data-acao="cancelar"]').addEventListener('click', cancelar);
+      bSalvar.addEventListener('click', function () { V().enviar(bSalvar); });
+      rodape.appendChild(frag);
+    }
+    rodape.classList.toggle('oculto', !!esc);
     aberto.montado = true;
+    var inicial = esc ? esc.estado(plano) : null;
     V().montar({
       corpo: corpo,
       editar: {
         registroId: aberto.troca.registro_id, plano: plano, admin: aberto.admin, botao: bSalvar, aoEnviar: aoEnviar,
+        aoMudarDias: aberto.aoMudarDias,
         /* o militar que muda trocas aprovadas (ou uma alteração que espera) propõe: as de antes valem até a aprovação */
-        alteracao: !aberto.admin && (aberto.troca.status === 'aprovada' || !!aberto.troca.original)
+        alteracao: !aberto.admin && (aberto.troca.status === 'aprovada' || !!aberto.troca.original),
+        escala: esc ? { estado: inicial, aoMudar: mudouNaEscala, lerDias: esc.lerDias } : null
       }
     });
-    aberto.motivo = RW.trocasSituacao ? RW.trocasSituacao.motivoAlteracao(corpo, aberto.troca) : null;
+    aberto.motivo = RW.trocasSituacao ? RW.trocasSituacao.motivoAlteracao(corpo, aberto.troca, null, esc ? mudouNaEscala : null) : null;
+    if (inicial && aberto.motivo) aberto.motivo.definir(inicial.motivo);
   }
 
   /* ---------- abrir: lê o plano que vale hoje e monta ---------- */
@@ -125,7 +172,8 @@
     if (carregando) corpo.appendChild(carregando);
     rodape.textContent = '';
     rodape.classList.add('oculto');
-    var meu = aberto = { troca: troca, admin: false, aoSalvar: opcoes.aoSalvar, montado: false };
+    var meu = aberto = { troca: troca, admin: false, aoSalvar: opcoes.aoSalvar, aoCancelar: opcoes.aoCancelar || null,
+                         aoMudarDias: opcoes.aoMudarDias || null, escala: opcoes.escala || null, plano: null, montado: false };
     RW.painel.segurar(RW.trocasDados.variasPlano(troca.registro_id)).then(function (r) {
       if (aberto !== meu) return;
       if (r && r.ok) { montar(r); return; }
@@ -138,5 +186,5 @@
     });
   }
 
-  RW.trocasVariasEditar = { abrir: abrir, guardaFechar: guardaFechar, encerrar: encerrar };
+  RW.trocasVariasEditar = { abrir: abrir, guardaFechar: guardaFechar, encerrar: encerrar, aplicar: aplicar };
 })();

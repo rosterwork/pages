@@ -6,9 +6,10 @@
    mesmo Salvar do rodapé largo). O nome abre ao lado o menu dele no
    dia (a parte do dia do lápis da aba Funções, sem o Editar onde fica: as funções só se editam no painel;
    escalas-painel-linha-menu.js › menuDaCelula, com o Abrir o painel do dia; quem entrou por troca
-   também com o Cancelar a troca); as linhas riscadas têm
-   o menu delas (a de quem saiu numa troca: Cancelar a troca, na caixa
-   2 dele (escalas-celula-cancelar-troca.js), e Remover da guarnição,
+   também com o Editar a troca e o Cancelar a troca); as linhas riscadas têm
+   o menu delas (a de quem saiu numa troca: Editar a troca, que abre o
+   painel da troca, e Cancelar a troca, na caixa 2 dele
+   (escalas-celula-cancelar-troca.js), e Remover da guarnição,
    ou Mudar e Cancelar a saída, com este dia como o último serviço), o
    afastamento e a autorização de viagem, a caixa da página Afastamentos
    (afastamentos-celula.js › abrirNaEscala, no rascunho dos afastamentos,
@@ -17,7 +18,7 @@
    (escalas-celula-extra.js). O pelotão abre Editar o serviço do dia,
    Editar a guarnição (a letra do dia), Editar os estagiários, Editar a
    extra do dia (cada um, sem ninguém na lista dele, diz Adicionar),
-   Trazer de outra unidade, Adicionar afastamento,
+   Remanejar militar, Adicionar afastamento,
    Adicionar autorização de viagem, Registrar troca de serviço e Abrir o
    painel do dia; o
    sobreaviso, a caixa dele (escalas-celula-sobreaviso-caixa.js); o nome
@@ -196,7 +197,7 @@
     }).join('|');
   }
 
-  /* as unidades da companhia (o Editar em quais unidades fica e o Trazer de outra unidade dependem delas): uma leitura por sessão, que
+  /* as unidades da companhia (o Editar em quais unidades fica e o Remanejar militar dependem delas): uma leitura por sessão, que
      a caixa espera para o menu chegar completo; se ela falha, o menu vem sem esses itens */
   function unidadesProntas(a) {
     var R = RW.escalasPainelRemanejar;

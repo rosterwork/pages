@@ -8,8 +8,8 @@
    lista (opcoes.visao). O admin edita a partir dela: o menu Editar
    (só o que é do dia todo, o mesmo molde da caixa do pelotão na
    grade, prepararMenuDoDia: Editar o serviço do dia, Editar a
-   guarnição, Editar os estagiários, Editar a extra do dia, Trazer
-   de outra unidade, Adicionar afastamento, Adicionar autorização de
+   guarnição, Editar os estagiários, Editar a extra do dia, Remanejar
+   militar, Adicionar afastamento, Adicionar autorização de
    viagem, Registrar troca de serviço e, só no painel, Adicionar
    viatura neste dia e Adicionar viatura na Distribuição, à esquerda)
    fica no subcabeçalho, com a linha do Automático embaixo
@@ -72,8 +72,8 @@
    mudanças dos postos da Distribuição; escalas-painel-viatura.js) }.
    O menu da linha e o cartão embaixo dela, o Adicionar militar, o
    Remover do dia, o Mudar o horário do
-   serviço e o Mudar o dia do serviço (sub-telas), o Trazer de outra
-   unidade, o Editar em quais unidades fica e a folga no dia
+   serviço e o Mudar o dia do serviço (sub-telas), o Remanejar
+   militar, o Editar em quais unidades fica e a folga no dia
    (sub-tela) ficam em
    escalas-painel-linha-menu.js, -linha.js, -adicionar.js,
    -remover.js, -horario-dia.js, -mudar-dia.js, -remanejar.js,
@@ -115,8 +115,8 @@
                         //   semLista (o dia da célula, com o painel fechado), aoMostrar (a célula recebe cada leitura) }
   var base = null;      // o dia gravado (a última leitura): { dados, ajustes, pontuais }
   var rasc = null;      // a mudança em andamento, sobre o dia gravado
-  var vista = null;     // a última prévia mostrada do rascunho: { marca (o rascunho dela), dados, outra ({ antes, depois },
-                        //   as leituras da outra unidade do Trazer de outra unidade, ou null) }; vai para a gaveta com o dia
+  var vista = null;     // a última prévia mostrada do rascunho: { marca (o rascunho dela), dados }; vai para a gaveta
+                        //   com o dia
   var vivo = null;      // a sub-tela ou o lápis aberto: { foto (o rascunho do Dia quando abriu), ciclo (o do Ciclo),
                         //   mudou (o Dia mudou ao vivo), travado (pergunta pela metade ou conflito: o Salvar desliga) }
   var pilhaDesfazer = [];  // os rascunhos de antes de cada mudança ainda não salva (o Desfazer volta um passo)
@@ -685,7 +685,7 @@
     });
   }
 
-  /* a mudança de unidade dele que ainda está no rascunho sai (o Trazer, o Devolver e o Editar em quais unidades fica) */
+  /* a mudança de unidade dele que ainda está no rascunho sai (o Remanejar militar, o Devolver e o Editar em quais unidades fica) */
   function largarUnidades(cpf) {
     rasc.vez[cpf] = ++vezUnidades;
     rasc.remanejar = rasc.remanejar.filter(function (x) { return x.cpf !== cpf; });
@@ -731,7 +731,7 @@
     rasc.devolver = rasc.devolver.filter(function (x) { return x !== cpf; });
   }
 
-  /* o remanejamento (o Trazer de outra unidade, o Oficial de Área e o Quem cobre): lista = [{ cpf, origem, destino, fica,
+  /* o remanejamento (o Remanejar militar, o Oficial de Área e o Quem cobre): lista = [{ cpf, origem, destino, fica,
      motivo, periodos }] (periodos = só essa parte do serviço vai; o banco refaz as duas unidades no dia) */
   function remanejar(lista) {
     var cpfs = lista.map(function (x) { return x.cpf; });
@@ -1146,16 +1146,10 @@
     if (!daCaixa) avisarCelula(dados);   // a caixa da célula aberta no mesmo dia, sobre a lista do painel (sub.ouvir)
   }
 
-  /* a prévia mostrada do rascunho que muda a escala (sem mudança, nada) e, com o remanejamento, as leituras da outra
-     unidade: as da conta que a conferência entregou para este rascunho; sem conta nova, as de antes continuam enquanto o
-     rascunho tiver o remanejamento */
+  /* a prévia mostrada do rascunho que muda a escala (sem mudança, nada) */
   function guardarVista(dados) {
     if (!base || !rasc || dados === base.dados || !mudaAEscala()) { vista = null; return; }
-    var o = outraNaPrevia();
-    if (o) o.usada = true;
-    var daOutra = o && o.depois ? { antes: o.antes, depois: o.depois }
-      : vista && vista.outra && (rasc.remanejar.length || rasc.devolver.length) ? vista.outra : null;
-    vista = { marca: marcaDaVista(), dados: dados, outra: daOutra };
+    vista = { marca: marcaDaVista(), dados: dados };
   }
 
   /* quem está sem serviço no dia só porque o afastamento dele ainda não foi salvo (a prévia não refaz a escala dos dias do
@@ -1198,9 +1192,9 @@
   function frasesDoDia() {
     if (!mudaAEscala()) return [];
     if (!vista || vista.marca !== marcaDaVista()) return null;
-    var L = msg().linha, o = vista.outra, semFuncao = {}, mudancas = mapaMudancas(), frases = [];
-    var antes = o ? [base.dados, o.antes] : base.dados, depois = o ? [vista.dados, o.depois] : vista.dados;
-    var leituras = [vista.dados, base.dados].concat(o ? [o.depois, o.antes] : []).filter(Boolean);
+    var L = msg().linha, semFuncao = {}, mudancas = mapaMudancas(), frases = [];
+    var antes = base.dados, depois = vista.dados;
+    var leituras = [vista.dados, base.dados].filter(Boolean);
     ((vista.dados && vista.dados.sem_funcao) || []).forEach(function (m) { semFuncao[m.cpf] = true; });
     if (RosterWork.escalasPainelViatura) frases = frases.concat(RosterWork.escalasPainelViatura.frases());
     /* quem muda de unidade: a frase das unidades, também quando as funções dele aqui não mudam */
@@ -1219,8 +1213,8 @@
     return frases;
   }
 
-  /* as funções e os horários de cada militar numa leitura do dia, ou em várias juntas (as duas unidades do
-     remanejamento: quem sai de uma e entra na outra fica numa entrada só); quem está sem função entra sem nada */
+  /* as funções e os horários de cada militar numa leitura do dia (ou em várias juntas, numa entrada
+     só por militar); quem está sem função entra sem nada */
   function lugaresPorMilitar(leituras) {
     var r = {};
     [].concat(leituras || []).forEach(function (dados) {
@@ -1236,8 +1230,8 @@
     });
     return r;
   }
-  /* quem mudou de função ou de horário entre duas leituras (ou dois grupos de leituras, os mesmos dias de unidades
-     diferentes): [{ cpf, nome, antes:[{funcao, posto, posto_id, hi, hf}], depois, sem_funcao (sem função depois) }] */
+  /* quem mudou de função ou de horário entre duas leituras (ou dois grupos de leituras):
+     [{ cpf, nome, antes:[{funcao, posto, posto_id, hi, hf}], depois, sem_funcao (sem função depois) }] */
   function diferenca(antes, depois) {
     var a = lugaresPorMilitar(antes), d = lugaresPorMilitar(depois), cpfs = {}, sem = {};
     Object.keys(a).concat(Object.keys(d)).forEach(function (k) { cpfs[k] = true; });
@@ -1247,22 +1241,6 @@
       var x = a[cpf] || { lista: [] }, y = d[cpf] || { lista: [] };
       return { cpf: cpf, nome: y.nome || x.nome || '', antes: x.lista, depois: y.lista, sem_funcao: !!sem[cpf] };
     }).filter(function (m) { return marca(m.antes) !== marca(m.depois); });
-  }
-
-  /* a conta da outra unidade do Trazer (a conferência, escalas-painel-remanejar-conferir.js): { iso, unidadeId (a do
-     painel), antes, depois (as leituras do dia dela, a gravada e a prévia), marca (o rascunho da conta), usada (a prévia
-     vista já a levou) }. As frases da lista do rodapé largo acham nela os postos dela */
-  var outra = null;
-  function outraUnidade(antes, depois, marca) {
-    if (!ctx) return;
-    outra = { iso: ctx.iso, unidadeId: ctx.unidadeId, antes: antes, depois: depois, marca: marca, usada: false };
-  }
-  /* o rascunho do Dia como a prévia o vê (o que diz se a conta da outra unidade ainda vale) */
-  function marcaDaPrevia() { return rasc && base ? JSON.stringify(previaDia()) : ''; }
-  /* a conta da outra unidade que vale para a prévia de agora: a do mesmo dia e do mesmo rascunho, uma vez só */
-  function outraNaPrevia() {
-    if (!outra || outra.usada || !ctx || outra.iso !== ctx.iso || String(outra.unidadeId) !== String(ctx.unidadeId)) return null;
-    return outra.marca && outra.marca === marcaDaPrevia() ? outra : null;
   }
 
   function podeDesfazer() { return !!ctx && ctx.admin && !ctx.emSub && !!base && pilhaDesfazer.length > 0; }
@@ -1322,7 +1300,7 @@
     if (ctx.emSub || (!editar && !imprimir && !como && !solicitar)) { sub.classList.add('oculto'); return; }
     /* o menu Editar, só com o que é do dia todo (o mesmo molde da caixa do pelotão na grade): Editar os militares do dia troca
        as funções pela lista deles (mostrarMilitares; o Registrar troca de serviço fica nela, no bloco Por troca); a
-       guarnição, os estagiários, o Trazer de outra unidade e os Adicionar abrem as perguntas ao lado do menu, as mesmas da
+       guarnição, os estagiários, o Remanejar militar e os Adicionar abrem as perguntas ao lado do menu, as mesmas da
        caixa 2 do pelotão na grade (naCaixaDoDia). O que é de um militar fica no lápis dele, na parte do dia */
     var menu = editar ? RosterWork.tpl('tpl-escala-edicao-acoes') : null;
     if (menu) {
@@ -1729,7 +1707,7 @@
     return caixa;
   }
 
-  /* as listas do dia e o Trazer de outra unidade do Editar e dos títulos: ao lado do menu, as da caixa 2 do
+  /* as listas do dia e o Remanejar militar do Editar e dos títulos: ao lado do menu, as da caixa 2 do
      pelotão na grade (escalas-painel-ao-lado-caixa.js › fazerNoDia). Devolve o que o clique no item faz */
   function naCaixaDoDia(acao) {
     return function (item) { if (RosterWork.escalasPainelAoLadoCaixa) RosterWork.escalasPainelAoLadoCaixa.fazerNoDia(acao, item); };
@@ -2062,7 +2040,7 @@
     });
     var titulos = !!aVista.dia && !!aVista['em-diante'];
     [].forEach.call(lista.querySelectorAll('.escala-edicao-menu-titulo'), function (t) { t.classList.toggle('oculto', !titulos); });
-    /* o Trazer depende das unidades da companhia (lidas uma vez): chegando com o menu à vista, ele se refaz (a caixa do
+    /* o Remanejar militar depende das unidades da companhia (lidas uma vez): chegando com o menu à vista, ele se refaz (a caixa do
        pelotão já espera por elas, escalas-celula-editar.js) */
     if (!celula && R && !R.unidadesProntas()) {
       R.prepararUnidades().then(function () { if (lista.isConnected && ctx) prepararMenuDoDia(lista, onde, soEstagiarios); });
@@ -2694,9 +2672,6 @@
       acharPosto: acharPosto,
       papeis: papeis,
       funcaoNoPosto: funcaoNoPosto,
-      /* a conferência do Trazer entrega a conta da outra unidade (outraUnidade(antes, depois, marcaDaPrevia())) */
-      outraUnidade: outraUnidade,
-      marcaDaPrevia: marcaDaPrevia,
       noLocal: noLocal,
       verMilitar: verMilitar,
       militares: mostrarMilitares,

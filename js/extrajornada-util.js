@@ -65,9 +65,12 @@
       v.querySelector('.extrajornada-vaga-nome').textContent = m.nome || a.cpf;
       /* a dica: o horário escrito ("12h às 00h"; o dia todo, "08h às 08h") */
       var horas = blocos.length ? util.horas(blocos, a.inicio) : '';
-      /* sem nenhum horário: em cinza até o Salvar (pôr um horário traz de volta) */
+      /* sem nenhum horário: em cinza até o Salvar (pôr um horário traz de volta). Em mais de um pelotão nas mesmas horas:
+         o nome em amarelo (o da Escala) e, na dica, a frase do acúmulo, que já diz o horário */
+      var acumula = RW.extrajornadaGrade ? RW.extrajornadaGrade.fraseAcumula(a) : '';
       v.classList.toggle('extrajornada-vaga--sai', !blocos.length);
-      v.setAttribute('data-dica', horas || msg().saiAoSalvar);
+      v.classList.toggle('extrajornada-vaga--acumula', !!acumula);
+      v.setAttribute('data-dica', acumula || horas || msg().saiAoSalvar);
       v.setAttribute('data-busca', RW.busca ? RW.busca.chave(m) : '');
       var outro = !!m.unidade_id && m.unidade_id !== uid;
       if (outro) {
@@ -119,7 +122,7 @@
     doCalendario: function (alocs) {
       var sel = util.escolhidas();
       return d.unidades.filter(function (un) {
-        return sel.indexOf(un.id) >= 0 && (un.pelotao !== false || alocs.some(function (a) { return +a.unidade === un.id; }));
+        return sel.indexOf(un.id) >= 0 && (un.pelotao !== false || alocs.some(function (a) { return +a.unidade === un.id || (a.tambem || []).map(Number).indexOf(un.id) >= 0; }));
       });
     },
     br: br,

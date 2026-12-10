@@ -135,7 +135,7 @@
   cursor: default;
 }
 
-/* ---------- período dentro de um serviço: as opções, os campos da parte e a régua, um embaixo do outro ---------- */
+/* ---------- período dentro de um serviço: os dois campos, já com o serviço inteiro ---------- */
 .periodo-servico {
   display: flex;
   flex-direction: column;

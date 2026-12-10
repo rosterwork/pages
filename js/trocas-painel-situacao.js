@@ -8,9 +8,11 @@
    troca que vale agora. No Editar das trocas aprovadas
    (trocas-editar.js e trocas-varias-editar.js): o campo "Motivo da
    alteração (opcional)".
-   Expõe RosterWork.trocasSituacao.{ nota, motivoAlteracao }
+   Expõe RosterWork.trocasSituacao.{ nota, motivoAlteracao, ler }
      nota(troca, ctx) → o elemento da nota, ou null
-     motivoAlteracao(corpo, troca, aoMudar) → { valor, temTexto }, ou null
+     ler(trocaId) → a troca como está agora (da lista das trocas), ou null
+     motivoAlteracao(corpo, troca, aoMudar, aoSair) → { valor, temTexto, definir(texto) }, ou null
+       (aoMudar a cada letra; aoSair quando sai do campo com o texto mudado)
      cancelar(troca, partes, ctx, botao) → o Cancelar da troca de uma
    ============================================================ */
 (function () {
@@ -25,14 +27,19 @@
     try { var p = JSON.parse(sessionStorage.getItem('rosterwork_preferencias')); return p && Array.isArray(p.unidades_selecionadas) ? p.unidades_selecionadas : []; } catch (e) { return []; }
   }
 
-  /* abre o painel da troca que vale agora (lida na lista das trocas, como as da página) */
+  /* a troca como está agora, lida na lista das trocas (como as da página) */
+  function ler(trocaId) {
+    return RW.trocasDados.listar(unidades()).then(function (todas) {
+      return (Array.isArray(todas) ? todas : []).filter(function (t) { return t.troca_id === trocaId; })[0] || null;
+    });
+  }
+  /* abre o painel da troca que vale agora */
   function abrirQueVale(trocaId, ctx, botao) {
     /* os pontinhos no botão na hora e o cartão das etapas só se a leitura passar de 1,5 s */
     var espera = RW.etapas.acao('trocaAbrir', null, { doServidor: 1, botao: botao, atraso: true });
     function parar() { espera.parar(); }
     function falhou() { parar(); if (RW.avisar) RW.avisar({ tipo: 'erro', mensagem: m().ocorrencia.falhaAbrir }); }
-    RW.trocasDados.listar(unidades()).then(function (todas) {
-      var nova = (Array.isArray(todas) ? todas : []).filter(function (t) { return t.troca_id === trocaId; })[0];
+    ler(trocaId).then(function (nova) {
       if (!nova) { falhou(); return; }
       parar();
       RW.trocasPainel.abrir(nova, ctx);
@@ -65,7 +72,7 @@
   }
 
   /* o campo do motivo no fim do Editar da troca aprovada (molde no trocas.html) */
-  function motivoAlteracao(corpo, t, aoMudar) {
+  function motivoAlteracao(corpo, t, aoMudar, aoSair) {
     if (!corpo || !t || t.status !== 'aprovada') return null;
     var el = RW.tpl('tpl-troca-motivo-alteracao');
     if (!el) return null;
@@ -75,9 +82,11 @@
       if (RW.campos) RW.campos.limparErro(campo);
       if (aoMudar) aoMudar();
     });
+    if (aoSair) campo.addEventListener('change', aoSair);
     return {
       valor: function () { return campo.value.trim() || null; },
-      temTexto: function () { return campo.value.trim() !== ''; }
+      temTexto: function () { return campo.value.trim() !== ''; },
+      definir: function (texto) { campo.value = texto || ''; }
     };
   }
 
@@ -93,5 +102,5 @@
       { titulo: m().cancelarMotivo.tituloUma });
   }
 
-  RW.trocasSituacao = { nota: nota, motivoAlteracao: motivoAlteracao, cancelar: cancelar };
+  RW.trocasSituacao = { nota: nota, motivoAlteracao: motivoAlteracao, cancelar: cancelar, ler: ler };
 })();

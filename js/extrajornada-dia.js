@@ -147,7 +147,7 @@
       /* quem ficou sem nenhum horário aqui com o dia aberto fica em cinza no Neste dia, e marcar de novo traz ele de
          volta; quem estava salvo no dia e sai ao salvar (tirado antes de o dia abrir, ou posto em outro pelotão) fica no
          grupo dele, já livre, e também em cinza no Neste dia */
-      var v = G().alocDe(m.cpf, k), semHorario = !(v && +v.unidade === uid);
+      var v = G().alocDe(m.cpf, k), semHorario = !(v && G().naUnidade(v, uid));
       grupos[g.nome].push({ m: m, motivo: g.motivo, sai: semHorario && g.nome === 'neste' });
       if (G().sai(m.cpf, uid, k) && g.nome !== 'neste') grupos.neste.push({ m: m, sai: true });
     });
@@ -221,8 +221,8 @@
      cota fica no grupo dele, e ao marcar a linha abre os outros dias para desmarcar */
   function grupoDe(m, uid, k) {
     var a = G().alocDe(m.cpf, k);
-    if (a && +a.unidade === uid) return { nome: 'neste' };
-    if (a) return { nome: 'indisp', motivo: msg().extraEm((u().unidade(a.unidade) || {}).nome || '') };
+    if (a && G().naUnidade(a, uid)) return { nome: 'neste' };
+    if (a) return { nome: 'indisp', motivo: msg().extraEm(G().nomesDe(a)) };
     var impede = G().impedimento(m, k);
     if (impede) return { nome: 'indisp', motivo: (m.quer || []).indexOf(k) >= 0 ? msg().querEsteDia(impede) : impede };
     if ((m.nao_posso || []).indexOf(k) >= 0) return { nome: 'naoQuerem' };
@@ -260,7 +260,7 @@
      ainda pode (ou por que ninguém mais pode) */
   function relatorio(dentro, uid, k, alocs, grupos, falta) {
     var linhas = 0;
-    var aqui = alocs.filter(function (a) { return +a.unidade === uid && a.data === k; })
+    var aqui = alocs.filter(function (a) { return G().naUnidade(a, uid) && a.data === k; })
       .sort(function (x, y) { return Math.min.apply(null, G().blocos(x)) - Math.min.apply(null, G().blocos(y)); });
     var eu = RW.sessao && RW.sessao.perfil ? RW.sessao.perfil() || {} : {};
     aqui.forEach(function (a) {
@@ -363,10 +363,13 @@
       linhaNome.appendChild(s24);
     }
     /* embaixo do nome, em amarelo: o serviço de parte do dia e o posto na Op. Verão (a extra só nas outras horas; a
-       sugestão nunca põe extra no dia do posto) e a regra do militar que não deixa nenhum posto deste
-       pelotão no dia (o administrador põe mesmo assim; a sugestão nunca) */
+       sugestão nunca põe extra no dia do posto), a regra do militar que não deixa nenhum posto deste
+       pelotão no dia (o administrador põe mesmo assim; a sugestão nunca) e a extra em mais de um pelotão nas mesmas horas
+       (a frase da Escala) */
     var servico = RW.extrajornadaHorarios.textoServico(m, k), avisos = servico ? [servico] : [];
     if (((m.regra || {})[k] || []).map(String).indexOf(String(uid)) >= 0) avisos.push(msg().regraSemPosto);
+    var junto = G().fraseAcumula(G().vagaDe(m.cpf, k));
+    if (junto) avisos.push(junto);
     if (avisos.length) {
       var aviso = lin.querySelector('.extrajornada-painel-quem-aviso');
       aviso.textContent = avisos.join(' ');
@@ -374,7 +377,7 @@
     }
     var a = G().vagaDe(m.cpf, k);
     /* no Neste dia, o cadeado da extra que o administrador pôs ou mudou, antes do nome (como na Escala) */
-    var cadeado = a && +a.unidade === uid ? u().origem(a) : null;
+    var cadeado = a && G().naUnidade(a, uid) ? u().origem(a) : null;
     if (cadeado) linhaNome.insertBefore(cadeado, linhaNome.firstChild);
     var usou = G().usadas(m.cpf, alocs);
     var cota = lin.querySelector('.extrajornada-painel-cota');

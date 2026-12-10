@@ -13,7 +13,9 @@
    geral-lista-dia, só as linhas; as linhas e os cliques vêm de quem
    usa). O RW chega com a lista das trocas da unidade
    (fn_trocas_listar), lida uma vez por leitura gravada do dia; até lá,
-   "Troca".
+   "Troca". A troca nova que a prévia mostra (a mexida no painel da
+   troca, ainda fora da lista) é a de antes, a do rascunho
+   (escalas-rascunho-trocas.js › daLinha).
    Não cria HTML (clona os moldes) nem escreve estilo.
    RosterWork.escalasTrocasDoDia.{ doDia(), criar(opcoes) }
      doDia() -> [{ troca_id, cpf (quem saiu, quando é daqui), entra, saiu ({ cpf, grad, nome } ou null), militar (quem
@@ -84,9 +86,12 @@
     }
     return lidas.promessa;
   }
-  function daLista(id) {
+  function daLista(id, t) {
     if (lidas.de !== api().gravado() || !lidas.lista) return null;
-    return lidas.lista.filter(function (x) { return x.troca_id === id; })[0] || null;
+    var esta = lidas.lista.filter(function (x) { return x.troca_id === id; })[0];
+    if (esta || !t || !RW.escalasRascunhoTrocas) return esta || null;
+    var R = RW.escalasRascunhoTrocas, iso = api().iso(), doc = R.daLinha(iso, t.cpf || t.entra) || R.daLinha(iso, t.entra);
+    return doc ? doc.troca : null;
   }
 
   /* ---------- as caixinhas ---------- */
@@ -115,14 +120,14 @@
         aoAcao: op.aoAcao
       });
       k.el.insertBefore(k.lista.el, k.pergunta);
-      k.editar.addEventListener('click', function () { var esta = daLista(id); if (esta) op.aoEditar(esta); });
+      k.editar.addEventListener('click', function () { var esta = daLista(id, k.t); if (esta) op.aoEditar(esta); });
       k.cancelar.addEventListener('click', function () { op.aoCancelar(k.t, k.cancelar, k.pergunta); });
       return k;
     }
 
     /* o RW, o Editar a troca e a dica da lixeira: pela lista das trocas, quando ela chega */
     function preencher(k) {
-      var esta = daLista(k.id), rw = esta && esta.registro_numero ? L().trocaRw(esta.registro_numero, esta.registro_ano) : null;
+      var esta = daLista(k.id, k.t), rw = esta && esta.registro_numero ? L().trocaRw(esta.registro_numero, esta.registro_ano) : null;
       k.t.rw = rw;
       k.rw.textContent = rw || L().trocaRw(null);
       k.editar.classList.toggle('oculto', !RW.escalasCelulaCancelarTroca.podeEditar(esta));

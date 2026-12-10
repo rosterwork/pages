@@ -5,13 +5,15 @@
    Extrajornada (extrajornada-celula.js, aqui a tela 'escala').
    - O clique na linha da extra abre a caixa dela: Mudar o horário da
      extrajornada, Editar a extra do dia (a lista de quem está de extra,
-     extrajornada-lista-dia.js), Mudar a extrajornada de unidade, Remover
+     extrajornada-lista-dia.js), Editar em quais unidades fica, Remover
      da extrajornada neste dia, Abrir na Extrajornada (os Ajustes do mês,
      com o painel daquele dia aberto) e Abrir o painel do dia (na aba
      Extrajornada).
    - O Editar a extrajornada do menu de quem está de extra no dia, na
      célula e no painel (escalas-painel-linha-menu.js): os quatro
-     primeiros itens dessa caixa, ao lado do menu dele.
+     primeiros itens dessa caixa, ao lado do menu dele. Nos dois, o
+     Mudar o horário traz embaixo os outros dias de extra dele, com a
+     caixa de marcar (extrajornada-dia-outros.js).
    - A caixa do pelotão (escalas-celula-editar-acoes.js) tem o Editar
      a extra do dia (sem ninguém de extra, Adicionar extra): na caixa 2,
      a mesma lista.
@@ -33,9 +35,9 @@
   'use strict';
 
   var RW = window.RosterWork = window.RosterWork || {};
-  /* a caixa 2 do menu do nome ou da lista do dia: { c (o contexto da caixa), a (a caixa), dentro (o horário ou
-     a lista do dia: { el, refazer, podeFechar (só a lista) }) }. O que muda nela é um passo só do Desfazer, quando ela
-     termina (a.passoExtra: ela começou) */
+  /* a caixa 2 do menu do nome ou da lista do dia: { c (o contexto da caixa), a (a caixa), dentro (o horário, a lista do
+     dia ou as unidades: { el, refazer, podeFechar (a lista e as unidades), unidades (só as unidades) }) }. O que muda nela
+     é um passo só do Desfazer, quando ela termina (a.passoExtra: ela começou) */
   var nova = null;
 
   function X() { return RW.escalasPainelExtra; }
@@ -133,9 +135,8 @@
       var a = c.a, uid = +a.unidadeId, k = a.iso, cpf = a.cpf;
       if (!C().vale(uid, k, cpf)[qual]) { c.fecharTudo(); return; }
       if (qual === 'remover') { c.fecharTudo(); C().tirar(uid, k, cpf); return; }
-      if (qual === 'unidade') {
-        a.caixa.segunda(botao, C().caixaUnidade(uid, function (outra) { c.fecharTudo(); C().levarPara(outra, k, cpf); }), textoDo(botao));
-      } else comecar(botao, c, qual === 'editar' ? RW.extrajornadaListaDia.criar(uid, k) : C().montarHorario(cpf, uid, k));
+      comecar(botao, c, qual === 'editar' ? RW.extrajornadaListaDia.criar(uid, k)
+        : qual === 'unidade' ? C().montarUnidades(cpf, uid, k) : C().montarHorario(cpf, uid, k, { outros: true }));
     });
   }
 
@@ -158,7 +159,7 @@
     RW.extrajornadaGrade.terminarCaixa(desistir);
     ligarDoNome(a, false);
   }
-  /* o clique fora espera o horário de quem foi escolhido na lista do dia */
+  /* o clique fora espera o horário de quem foi escolhido na lista do dia e a unidade da extra */
   function podeFechar(a, alvo) { return !nova || nova.a !== a || !nova.dentro.podeFechar || nova.dentro.podeFechar(alvo); }
 
   /* no menu do nome, os itens da extra dele: desligados enquanto ele está fora do dia com a lista aberta (tirado nela) */
@@ -248,7 +249,7 @@
     if (!n) return;
     if (n.c.a !== n.a || n.a.acao !== 'extra' || !n.dentro.el.isConnected) { nova = null; return; }
     n.dentro.refazer();
-    ligarDoNome(n.a, !!n.dentro.podeFechar);
+    ligarDoNome(n.a, !!n.dentro.podeFechar && !n.dentro.unidades);
   }
   C().aoRedesenhar(desenharNova);
 

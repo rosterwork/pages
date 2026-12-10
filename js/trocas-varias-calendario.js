@@ -27,7 +27,12 @@
    ele mexe só nos dias em que está: o Tirar só nos pares dele (e não
    no último dele, porque ele fica em pelo menos um dia) e o par novo
    só com ele, trabalhando ou folgando.
-   Expõe RosterWork.trocasVariasCalendario.{ iniciar, recarregar, desenhar, travado, podeMexer, podeTirar, tirar, encerrar }
+   No Editar, o Cancelar a troca da barra do painel tira de uma vez
+   todos os dias que ainda mudam (tirarTodos). No Editar a troca da
+   Escala, os dias livres vêm com o rascunho da Escala
+   (est.editar.escala.lerDias).
+   Expõe RosterWork.trocasVariasCalendario.{ iniciar, recarregar, desenhar, travado, podeMexer, podeTirar, tirar,
+     tirarTodos, temQueSai, encerrar }
      iniciar(est, aoMudar) — est = o estado do formulário (militares,
        pares, mes, editar, mesInicial: o mês em que abre, se não for o
        de hoje); aoMudar() avisa que os pares mudaram (o
@@ -38,6 +43,7 @@
      podeTirar(pares) — os pares saem juntos (a lixeira do resumo, o
        Tirar do quadro e o Remover do militar)
      tirar(par) — tira o par (o Tirar do quadro e a lixeira do resumo)
+     tirarTodos() — tira todos os dias que ainda mudam; temQueSai() — sobra algum
    ============================================================ */
 (function () {
   'use strict';
@@ -116,7 +122,8 @@
     var faixa = RW.miniCalendario.periodo(est.mes), ini = faixa.inicio, fim = faixa.fim;
     /* o de 7 dias atrás: no Registrar e no Editar do administrador de fora; no Editar, como se o registro não existisse */
     var seteDias = est.registrar || !!(est.editar && est.editar.admin), registroId = est.editar ? est.editar.registroId : null;
-    RW.trocasDados.variasDias(est.militares.map(function (m) { return m.cpf; }), iso(ini), iso(fim), seteDias, registroId).then(function (r) {
+    var ler = est.editar && est.editar.escala && est.editar.escala.lerDias ? est.editar.escala.lerDias : RW.trocasDados.variasDias;
+    ler(est.militares.map(function (m) { return m.cpf; }), iso(ini), iso(fim), seteDias, registroId).then(function (r) {
       if (meu !== req || !est) return;
       if (!r || !r.ok) { if (RW.avisar) RW.avisar({ tipo: 'erro', mensagem: (r && r.erro) || RW.falha.frase(RW.mensagens.trocas.varias.falhaDias) }); }
       else (r.dias || []).forEach(function (d) { disp[String(d.data).slice(0, 10)] = d; });
@@ -191,12 +198,17 @@
     desenhar();
     if (aoMudar) aoMudar();
   }
-  function tirar(par) {
+  function tirar(par) { tirarVarios([par]); }
+  function tirarVarios(pares) {
     if (est.escolhido) est.escolhido.feito = true;
-    est.pares = est.pares.filter(function (p) { return p !== par; });
+    est.pares = est.pares.filter(function (p) { return pares.indexOf(p) < 0; });
     desenhar();
     if (aoMudar) aoMudar();
   }
+  /* o Cancelar a troca da barra (só de quem cancela a troca inteira): os dias que ainda mudam saem todos; os que já
+     passaram ficam */
+  function queSaem() { return est ? est.pares.filter(function (p) { return !travado(p.data); }) : []; }
+  function tirarTodos() { var saem = queSaem(); if (saem.length) tirarVarios(saem); }
   function aoClicarDia(ev, dia, menu) {
     var pares = paresDoDia(dia), op = opcoesDoDia(dia);
     /* uma opção só em cada pergunta, no dia ainda sem par: marca direto (o quadro nem abre); quem está em outra troca
@@ -278,6 +290,7 @@
 
   RW.trocasVariasCalendario = {
     iniciar: iniciar, recarregar: recarregar, desenhar: desenhar, travado: travado,
-    podeMexer: podeMexer, podeTirar: podeTirar, tirar: tirar, encerrar: encerrar
+    podeMexer: podeMexer, podeTirar: podeTirar, tirar: tirar, tirarTodos: tirarTodos,
+    temQueSai: function () { return queSaem().length > 0; }, encerrar: encerrar
   };
 })();

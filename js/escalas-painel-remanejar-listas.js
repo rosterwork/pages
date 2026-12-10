@@ -1,9 +1,9 @@
 /* ============================================================
-   ESCALAS — as listas do Trazer de outra unidade
-   (escalas-painel-remanejar.js): as unidades da companhia que você
-   administra, quem está de serviço numa unidade no dia (com o ícone
-   de origem e o horário) e as colocações manuais que saem com quem
-   sai.
+   ESCALAS — as listas do Remanejar militar
+   (escalas-painel-remanejar.js; também do Quem cobre e do Oficial de
+   Área): as unidades da companhia que você administra, quem está de
+   serviço numa unidade no dia (com o ícone de origem e o horário) e
+   as colocações manuais que saem com quem sai.
    RosterWork.escalasPainelRemanejarListas.
    ============================================================ */
 (function () {
@@ -33,8 +33,9 @@
   }
 
   /* quem está de serviço numa unidade no dia (nas funções ou sem função), com o ícone de origem e o horário, fora quem
-     já está remanejado. dados = a leitura do dia da unidade */
-  function deServico(dados) {
+     já está remanejado. dados = a leitura do dia da unidade; comRemanejados (o Remanejar militar): quem já está
+     remanejado também, com o ícone do remanejado e de onde veio ("Do 1ºPEL, das 08h às 08h") */
+  function deServico(dados, comRemanejados) {
     var Q = RosterWork.escalasPainelQuem, noDia = {}, lista = [], visto = {};
     (dados.postos || []).forEach(function (po) {
       (po.funcoes || []).forEach(function (f) { (f.militares || []).forEach(function (m) { noDia[m.cpf] = true; }); });
@@ -42,9 +43,14 @@
     (dados.sem_funcao || []).forEach(function (m) { noDia[m.cpf] = true; });
     (dados.picker || []).forEach(function (u) {
       (u.militares || []).forEach(function (pm) {
-        if (!noDia[pm.cpf] || visto[pm.cpf] || pm.remanejado || !(pm.disp || []).length) return;
+        if (!noDia[pm.cpf] || visto[pm.cpf] || (pm.remanejado && !comRemanejados) || !(pm.disp || []).length) return;
         visto[pm.cpf] = true;
-        lista.push(Q.itemServico(pm));
+        var item = Q.itemServico(pm), de = pm.remanejado && pm.remanejado.de_nome;
+        if (de) {
+          item.icone = 'icone-remanejado';
+          item.info = RosterWork.mensagens.escala.linha.remanejadoDe(de, item.info);
+        }
+        lista.push(item);
       });
     });
     return lista;

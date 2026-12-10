@@ -9,16 +9,19 @@
    O nome abre a caixa dele (no alto, o nome e as cotas do mês): Mudar
    o horário (na caixa 2, o dia e o pelotão no alto, a lista de
    horários, extrajornada-horarios.js, e a nota de quem passou da cota;
-   no calendário da Extrajornada, embaixo, os outros dias dele,
+   no calendário da Extrajornada e na grade da Escala, embaixo, os
+   outros dias dele, cada um com a caixa de marcar,
    extrajornada-dia-outros.js; o que muda nela é um passo só do
    Desfazer, e o X e o Esc desistem),
    Editar a extra do dia (na caixa 2, a lista de quem está de extra no
    dia, com o campo de adicionar, os horários e a lixeira,
    extrajornada-lista-dia.js; ela continua aberta depois de cada
-   mudança e também é um passo só), Mudar de unidade (na Escala, Mudar
-   a extrajornada de unidade: na caixa 2, Para qual unidade, os outros
-   pelotões da companhia; a escolha leva a extra para lá na hora, com o
-   mesmo horário), Remover deste dia (na hora, com o Desfazer: quem
+   mudança e também é um passo só), Editar em quais unidades fica (na
+   caixa 2, os pelotões da companhia, cada um com a caixa de marcar e
+   o horário da extra, o mesmo em todos; cada marcar vai na hora ao
+   rascunho, a caixa continua aberta e também é um passo só; em mais
+   de um, a frase amarela do acúmulo, e a cota conta uma vez só),
+   Remover deste dia (na hora, com o Desfazer: quem
    entrou no rascunho some, quem estava salvo fica em cinza até o
    Salvar, e os dois já ficam livres para outro lugar), na Escala o
    Abrir na Extrajornada, e Abrir o painel do dia. Na Extrajornada, o
@@ -38,9 +41,10 @@
   /* a caixa aberta: { tela, tipo: 'nome' | 'pelotao' | 'horario' (a lista de horários na caixa 1, sem menu: quem não tem
      extra no dia, no painel do dia), uid, k, cpf, nome (o posto e o nome), foco (o militar em foco), pode (false: só os itens
      de abrir), caixa, menu, acao ('horario', 'editar', 'unidade' ou 'adicionar': a caixa 2), botao, horario (a caixa 2 do
-     horário: { el, refazer }), lista (a caixa 2 da lista do dia: extrajornada-lista-dia.js) } */
+     horário: { el, refazer }), lista (a caixa 2 da lista do dia: extrajornada-lista-dia.js), unidades (a caixa 2 do Editar
+     em quais unidades fica: { el, refazer, podeFechar }) } */
   var a = null;
-  var conta = 0;   // nome único para as bolinhas de cada Para qual unidade
+  var MAXIMO = 3;   // pelotões ao mesmo tempo (a mesma conta do Editar em quais unidades fica da Escala)
   var procurando = false;   // a peça nova é procurada no próximo quadro
   var depoisDeRedesenhar = [];   // quem também desenha a extra numa caixa (a Escala: o menu do nome e o Adicionar extra)
 
@@ -109,8 +113,8 @@
       aoFechar: function (como) {
         if (a === c) fechar(como === 'x' || como === 'esc');
       },
-      /* o escolhido na lista do dia ainda sem horário: o clique fora espera */
-      aoClicarFora: function (alvo) { return a !== c || !c.lista || c.lista.podeFechar(alvo); },
+      /* o escolhido na lista do dia ainda sem horário, ou a extra sem unidade: o clique fora espera */
+      aoClicarFora: function (alvo) { var p = c.lista || c.unidades; return a !== c || !p || p.podeFechar(alvo); },
       /* no celular, o Voltar da folha desiste do que mudou, e o menu volta, já com os itens que valem agora (como se
          abrisse de novo) */
       aoVoltar: function () {
@@ -120,6 +124,7 @@
         c.botao = null;
         c.horario = null;
         c.lista = null;
+        c.unidades = null;
         if (mudava) G().terminarCaixa(true);
         if (c.tipo === 'nome') prepararMenu(c);
       }
@@ -141,8 +146,8 @@
     });
   }
 
-  /* o que muda na caixa 2 (o horário e a lista do dia) é um passo só do Desfazer? */
-  function umPassoSo(c) { return c.acao === 'horario' || c.acao === 'editar' || c.acao === 'adicionar'; }
+  /* o que muda na caixa 2 (o horário, a lista do dia e as unidades) é um passo só do Desfazer? */
+  function umPassoSo(c) { return c.acao === 'horario' || c.acao === 'editar' || c.acao === 'adicionar' || c.acao === 'unidade'; }
 
   /* fecha a caixa (o que mudou nela fica no rascunho; desistir: o que mudou na caixa 2 sai) */
   function fechar(desistir) {
@@ -175,7 +180,7 @@
   function comecar(c, acao, botao) {
     if (umPassoSo(c)) G().terminarCaixa(false);
     c.acao = acao; c.botao = botao;
-    c.horario = c.lista = null;
+    c.horario = c.lista = c.unidades = null;
     if (umPassoSo(c)) comecarPasso(c);
   }
   /* o que mudar na caixa 2 é um passo só do Desfazer */
@@ -194,12 +199,13 @@
       desenharHorario(c);
     },
     editar: function (c, botao) { abrirDia(c, 'editar', botao); },
-    /* Para qual unidade. O menu parado pode mostrar o item depois de ele sair do dia (o Desfazer): aí o menu se acerta e a
-       caixa 2 não abre */
+    /* Editar em quais unidades fica. O menu parado pode mostrar o item depois de ele sair do dia (o Desfazer): aí o menu
+       se acerta e a caixa 2 não abre */
     unidade: function (c, botao) {
       if (!podeUnidade(c)) { prepararMenu(c); return; }
       comecar(c, 'unidade', botao);
-      c.caixa.segunda(botao, caixaUnidade(c.uid, function (uid) { mudarDeUnidade(c, uid); }), textoDo(botao));
+      c.unidades = montarUnidades(c.cpf, c.uid, c.k);
+      if (c.unidades) c.caixa.segunda(botao, c.unidades.el, textoDo(botao));
     },
     /* sai na hora (quem entrou no rascunho some; quem estava salvo fica em cinza até o Salvar); o Desfazer do rodapé volta */
     remover: function (c) { fechar(); tirar(c.uid, c.k, c.cpf); },
@@ -233,17 +239,17 @@
   /* ele tem horário neste pelotão no dia (o Editar a extra do dia e o Remover valem) */
   function temHorario(c) {
     var v = c.pode ? G().vagaDe(c.cpf, c.k) : null;
-    return !!v && +v.unidade === c.uid && G().blocos(v).length > 0;
+    return !!v && G().naUnidade(v, c.uid) && G().blocos(v).length > 0;
   }
-  /* os outros pelotões da companhia (para onde a extra dele pode ir no dia) */
-  function outrasUnidades(uid) {
-    return u().escolhidas().map(u().unidade).filter(function (un) { return !!un && un.pelotao !== false && un.id !== +uid; });
+  /* os pelotões da companhia (onde a extra dele pode ficar no dia) */
+  function pelotoes() {
+    return u().escolhidas().map(u().unidade).filter(function (un) { return !!un && un.pelotao !== false; });
   }
-  function podeUnidade(c) { return temHorario(c) && podePor(c.k) && outrasUnidades(c.uid).length > 0; }
+  function podeUnidade(c) { return temHorario(c) && podePor(c.k) && pelotoes().length > 1; }
 
   /* os itens que valem quando o menu abre (o menu fica o mesmo; só os itens aparecem ou somem, e não mudam enquanto a
      caixa 2 está aberta): o Mudar o horário, quando a extra se mexe ali; com horário neste pelotão, o Editar a extra do
-     dia, o Mudar de unidade (sem o pedido aberto e com outro pelotão na companhia) e o Remover */
+     dia, o Editar em quais unidades fica (sem o pedido aberto e com outro pelotão na companhia) e o Remover */
   function prepararMenu(c) {
     c.menu.querySelector('[data-acao="horario"]').classList.toggle('oculto', !c.pode);
     c.menu.querySelector('[data-acao="editar"]').classList.toggle('oculto', !temHorario(c));
@@ -285,7 +291,7 @@
   }
 
   /* o horário da extra de um militar num dia, para uma caixa: { el, refazer() }. O dia e o pelotão (que a caixa 2 põe na
-     linha do alto), a lista de horários e as notas (já de extra em outro pelotão no dia, com a lista apagada; a
+     linha do alto), a lista de horários e as notas (já de extra em outros pelotões no dia, com a lista apagada; a
      autorização de viagem, que não impede, e a Escala marca o dia com o erro vermelho; passou da cota). opcoes = { naLista
      (sem o dia e o pelotão: embaixo do nome, na lista do dia), outros (embaixo, os outros dias dele no mês) }.
      O refazer acerta tudo pelo rascunho de agora, sem trocar as listas */
@@ -304,11 +310,11 @@
     var outros = opcoes.outros ? RW.extrajornadaDiaOutros.naCaixa(m, k) : null;
     if (outros) el.appendChild(outros.el);
     function refazer() {
-      var v = G().vagaDe(cpf, k), outro = !!v && +v.unidade !== +uid && G().blocos(v).length > 0;
+      var v = G().vagaDe(cpf, k), outro = !!v && !G().naUnidade(v, uid) && G().blocos(v).length > 0;
       var viagem = G().viagemDe(cpf, k), passou = outro ? 0 : G().usadas(cpf) - ((u().militar(cpf) || m).concedidas || 0);
       lista.desenhar(outro);
       notas.textContent = '';
-      if (outro) notaDoHorario(notas, msg().jaEmOutro((u().unidade(v.unidade) || {}).nome || ''));
+      if (outro) notaDoHorario(notas, msg().jaEmOutro(G().nomesDe(v)));
       if (viagem) notaDoHorario(notas, RW.mensagens.escala.viagemNoDia(viagem.destinos), true);
       RW.extrajornadaDiaOutros.notaDaCota(notas, passou, true);
       if (outros) outros.refazer();
@@ -321,16 +327,17 @@
   function desenharHorario(c) {
     if (c.horario && c.horario.el.isConnected) c.horario.refazer();
     else {
-      c.horario = c.caixa ? montarHorario(c.cpf, c.uid, c.k, { outros: c.tela === 'extrajornada' }) : null;
+      c.horario = c.caixa ? montarHorario(c.cpf, c.uid, c.k, { outros: c.tela === 'extrajornada' || c.tela === 'escala' }) : null;
       if (c.horario) c.caixa.segunda(c.botao, c.horario.el, textoDo(c.botao));
     }
     preencherCotas(c);
   }
 
-  /* o que está na caixa 2 se acerta pelo rascunho de agora: o horário ou a lista do dia (e, no menu, as cotas e os itens
-     dele) */
+  /* o que está na caixa 2 se acerta pelo rascunho de agora: o horário, as unidades ou a lista do dia (e, no menu, as cotas
+     e os itens dele) */
   function acertar(c) {
     if (c.acao === 'horario') desenharHorario(c);
+    if (c.unidades) c.unidades.refazer();
     if (!c.lista) return;
     c.lista.refazer();
     ligarDoNome(c);
@@ -339,34 +346,113 @@
 
   function abrirHorario(c) { fazer(c, 'horario', c.menu.querySelector('[data-acao="horario"]')); }
 
-  /* ---------- o Mudar de unidade ---------- */
+  /* ---------- o Editar em quais unidades fica ---------- */
 
-  /* a caixa 2: uma bolinha por outro pelotão da companhia (o nome e a cidade), nenhuma marcada */
-  function caixaUnidade(uid, aoEscolher) {
-    var el = RW.tpl('tpl-extrajornada-caixa-unidade'), lista = el.querySelector('.escala-remanejar-unidades');
-    var nome = 'extrajornada-unidade-' + (++conta);
-    outrasUnidades(uid).forEach(function (un) {
-      var op = RW.tpl('tpl-escala-remanejar-unidade'), radio = op.querySelector('input');
-      radio.name = nome;
-      radio.value = String(un.id);
-      op.querySelector('.escala-remanejar-unidade-nome').textContent = un.nome || '';
-      op.querySelector('.escala-remanejar-unidade-cidade').textContent = un.cidade || '';
-      radio.addEventListener('change', function () { if (radio.checked) aoEscolher(un.id); });
-      lista.appendChild(op);
-    });
-    return el;
-  }
+  /* a caixa 2 (o molde do Editar em quais unidades fica da Escala): uma linha por pelotão da companhia, com a caixa de
+     marcar (o nome e a cidade) e o horário da extra, o mesmo em todos, que não se clica aqui (muda pelo Mudar o horário,
+     em todos). O selo Sai no salvo que fica desmarcado. Cada marcar vai na hora ao rascunho (a extra fica nos marcados e
+     a cota conta uma vez só); em dois ou mais, embaixo, a frase amarela do acúmulo. Nenhum marcado: a linha vermelha Sem
+     unidade, e o rascunho fica como estava (o clique fora espera; o X e o Esc desistem); mais de três: o aviso das
+     unidades demais. { el, refazer() (pelo rascunho de agora), podeFechar(alvo) (o clique fora), unidades: true } */
+  function montarUnidades(cpf, uid, k) {
+    var m = u().militar(cpf), v = G().vagaDe(cpf, k), el = m && v && G().blocos(v).length ? RW.tpl('tpl-escala-unidades') : null;
+    if (!el) return null;
+    var lista = el.querySelector('.escala-unidades-lista'), aviso = el.querySelector('.escala-unidades-aviso');
+    var pels = pelotoes(), marcadas = G().unidadesDe(v), nota = null, falta = null;
 
-  /* a extra dele vai para o pelotão escolhido, com o mesmo horário e o mesmo começo (um passo do Desfazer); a de antes,
-     se estava salva, fica em cinza no pelotão de onde saiu até o Salvar */
-  function mudarDeUnidade(c, uid) {
-    if (a !== c) return;
-    fechar();
-    levarPara(uid, c.k, c.cpf);
-  }
-  function levarPara(uid, k, cpf) {
-    var m = u().militar(cpf), v = G().vagaDe(cpf, k);
-    if (m && v) G().mudar(m, k, G().blocos(v), uid, v.inicio || null);
+    function valem() { return marcadas.length > 0 && marcadas.length <= MAXIMO; }
+    /* o horário da extra, nas peças da Escala */
+    function pintarHora(botao) {
+      var f = RW.extrajornadaHorarios.faixa(G().vagaDe(cpf, k)), h = f ? RW.escalasPainel.pecas.hora(f) : null;
+      if (h) botao.appendChild(h);
+    }
+
+    function linha(un, salvas) {
+      var it = RW.tpl('tpl-escala-unidades-linha'), sim = marcadas.indexOf(un.id) >= 0, dele = salvas.indexOf(un.id) >= 0;
+      var b = RW.tpl('tpl-escala-marcar'), texto = b.querySelector('.escala-marcar-texto');
+      texto.textContent = (un.nome || '') + ' ';
+      b.setAttribute('aria-checked', sim ? 'true' : 'false');
+      b.querySelector('.caixa-selecao').classList.toggle('caixa-selecao--marcada', sim);
+      b.addEventListener('click', function () { marcar(un.id, !sim); });
+      it.querySelector('.escala-funcoes-caixa').appendChild(b);
+      var cidade = it.querySelector('.escala-remanejar-unidade-cidade');
+      cidade.textContent = un.cidade || '';
+      texto.appendChild(cidade);
+      /* o horário: na marcada, na cor normal; no salvo desmarcado, apagado; nos outros, vazio */
+      var hora = it.querySelector('.escala-funcoes-hora');
+      hora.removeAttribute('aria-haspopup');
+      hora.removeAttribute('aria-expanded');
+      hora.disabled = true;
+      if (sim || dele) pintarHora(hora);
+      it.classList.toggle('escala-funcoes-item--travada', sim);
+      it.classList.toggle('escala-funcoes-item--dele', dele);
+      return it;
+    }
+
+    /* o fim: a linha vermelha Sem unidade (com o horário), o aviso das unidades demais e a frase amarela do acúmulo */
+    function desenhar() {
+      var foco = lista.contains(document.activeElement) ? [].indexOf.call(lista.querySelectorAll('.escala-marcar'), document.activeElement) : -1;
+      var salvas = G().unidadesDe(G().base(cpf, k));
+      lista.textContent = '';
+      pels.forEach(function (un) { lista.appendChild(linha(un, salvas)); });
+      if (!marcadas.length) {
+        var traco = RW.tpl('tpl-escala-funcoes-grupo'), sem = RW.tpl('tpl-escala-funcoes-fixa');
+        traco.querySelector('.escala-funcoes-grupo-titulo').classList.add('oculto');
+        sem.classList.add('escala-funcoes-fixa--erro');
+        sem.querySelector('.escala-funcoes-fixa-texto').textContent = RW.mensagens.escala.semUnidadeRotulo;
+        pintarHora(sem.querySelector('.escala-funcoes-fixa-horas'));
+        lista.appendChild(traco);
+        lista.appendChild(sem);
+      }
+      var muitas = marcadas.length > MAXIMO;
+      aviso.textContent = muitas ? L().unidadesDemais : '';
+      aviso.classList.toggle('oculto', !muitas);
+      if (nota) { nota.remove(); nota = null; }
+      var frase = valem() ? G().fraseAcumula(G().vagaDe(cpf, k)) : '';
+      if (frase) {
+        nota = RW.tpl('tpl-escala-nota');
+        nota.classList.add('nota--alerta');
+        nota.querySelector('.nota-texto').textContent = frase;
+        el.insertBefore(nota, falta);
+      }
+      if (falta && valem()) { falta.remove(); falta = null; }
+      if (foco >= 0 && lista.querySelectorAll('.escala-marcar')[foco]) lista.querySelectorAll('.escala-marcar')[foco].focus();
+    }
+
+    /* a escolha vai ao rascunho com o mesmo horário e o mesmo começo: a unidade da extra continua a dela, se ficou
+       marcada; senão, a primeira marcada */
+    function marcar(id, sim) {
+      marcadas = pels.map(function (un) { return un.id; }).filter(function (x) { return x === id ? sim : marcadas.indexOf(x) >= 0; });
+      var agora = G().vagaDe(cpf, k);
+      if (valem() && agora && G().blocos(agora).length) {
+        var dela = marcadas.indexOf(+agora.unidade) >= 0 ? +agora.unidade : marcadas[0];
+        G().mudar(u().militar(cpf) || m, k, G().blocos(agora), dela, agora.inicio || null, marcadas.filter(function (x) { return x !== dela; }));
+      }
+      desenhar();
+    }
+
+    /* pelo rascunho de agora (sem unidade ou com unidades demais, fica o que está na caixa) */
+    function refazer() {
+      var agora = G().vagaDe(cpf, k);
+      if (valem() && agora && G().blocos(agora).length) marcadas = G().unidadesDe(agora);
+      desenhar();
+    }
+
+    /* o clique fora sem unidade ou com unidades demais: a frase de responder ou fechar embaixo (sai quando acerta);
+       o Cancelar do rodapé sempre fecha */
+    function podeFechar(alvo) {
+      if (valem() || (alvo && alvo.closest && alvo.closest('#p3-cancelar, .escala-painel-cancelar'))) return true;
+      if (!falta) {
+        falta = RW.tpl('tpl-escala-nota');
+        falta.classList.add('nota--erro');
+        falta.querySelector('.nota-texto').textContent = RW.mensagens.escala.responderOuDesistir;
+        el.appendChild(falta);
+      }
+      return false;
+    }
+
+    desenhar();
+    return { el: el, refazer: refazer, podeFechar: podeFechar, unidades: true };
   }
 
   /* ---------- os cliques na grade da Extrajornada ---------- */
@@ -420,7 +506,7 @@
     if (!c) return;
     var peca = c.tipo === 'pelotao' ? blocoDe(c.uid, c.k) : T(c).peca(c.uid, c.k, c.cpf);
     var junto = c.tipo === 'pelotao' ? [] : T(c).junto(c.uid, c.k);
-    if (!peca && c.lista) {
+    if (!peca && (c.lista || c.unidades)) {
       peca = T(c).reserva ? T(c).reserva() : junto[0];
       junto = [];
     }
@@ -514,13 +600,12 @@
     procurar: function (uid, k) { if (a && a.uid === +uid && a.k === k) procurar(); },
     procurarNa: function (tela) { if (a && a.tela === tela) procurar(); },
     montarHorario: montarHorario,
-    caixaUnidade: caixaUnidade,
+    montarUnidades: montarUnidades,
     /* o que se faz com a extra dele no pelotão e no dia, com o mês lido (os itens do menu do nome) */
     vale: function (uid, k, cpf) {
       var c = { uid: +uid, k: k, cpf: cpf, pode: editavel(k) && !!u().militar(cpf) };
       return { horario: temHorario(c), editar: temHorario(c), unidade: podeUnidade(c), remover: temHorario(c) };
     },
-    levarPara: levarPara,
     tirar: tirar,
     aoRedesenhar: function (fn) { depoisDeRedesenhar.push(fn); }
   };

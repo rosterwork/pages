@@ -1452,12 +1452,6 @@
         /* o item Escala da lista do que acontece com quem muda de guarnição (a data em DD/MM) */
         guarnicaoEscalaMudar: function (letra, data) { return 'Passa para a guarnição ' + (letra || 'deste dia') + ' a partir de ' + data + '.'; },
         ninguemDeServico: 'Ninguém de serviço nesse horário',
-        /* De quais funções: "Efetivo da ABT-14935, das 13h às 20h"; e o que acontece com quem sai */
-        funcaoNoHorario: function (lugar, periodos) { return lugar + (periodos ? ', ' + periodos : ''); },
-        lugarSaiSem: function (militar, funcoes, periodos) {
-          return 'O ' + militar + ' sai ' + lista('do', funcoes) + ' e fica sem função' + (periodos ? ' ' + periodos : '') + '.';
-        },
-        lugarSaiContinua: function (militar, funcoes, outras) { return 'O ' + militar + ' sai ' + lista('do', funcoes) + ' e continua ' + lista('no', outras) + '.'; },
         /* Editar onde fica: quem não pode na função marcada (o motivo do banco, embaixo dela) */
         naoPodeFuncao: function (militar, motivo) { return 'O ' + militar + ' não pode nesta função.' + (motivo ? ' ' + motivo + '.' : ''); },
         /* Editar onde fica: a dica do horário de uma função dele, que abre o menu do horário (o nome da função está ao
@@ -1532,21 +1526,20 @@
         voltaAoServico: function (de) { return 'Volta ao serviço de ' + de; },
         devolverParaAjuda: function (de, para) { return 'O serviço volta para ' + de + ' e sai de ' + para + '. O banco de horas não muda.'; },
         tirarMudancaAjuda: function (de) { return 'Ele sai deste dia e fica de folga em ' + de + '.'; },
-        /* Trazer de outra unidade: as perguntas, o serviço de quem vem ("Pela guarnição, das 08h às 08h.") e a nota da
+        /* Remanejar militar: o serviço de quem foi escolhido ("Pela guarnição, das 08h às 08h."), quem já está
+           remanejado na lista do Militar ("Do 1ºPEL, das 08h às 08h") e, no Quem cobre, as perguntas e a nota da
            distribuição */
-        ninguemNaUnidade: 'Ninguém de serviço nessa unidade',
+        remanejadoDe: function (origem, horario) {
+          return 'D' + artigo(origem) + ' ' + origem + ', ' + horario.charAt(0).toLowerCase() + horario.slice(1);
+        },
         remanejarServico: function (lista, unidade) {
           var nomes = { pontual: 'Pontual', troca: 'Por troca', extra: 'De extra n' + artigo(unidade) + ' ' + unidade };
           return lista.map(function (p) { return (nomes[p.origem] || 'Pela guarnição') + ', das ' + p.hi + ' às ' + p.hf + '.'; }).join(' ');
         },
         remanejarExtraContinua: 'A extra continua dele; só muda o lugar.',
-        remanejarTrocaTrazer: function (aqui, origem) {
-          return 'Alguém d' + artigo(aqui) + ' ' + aqui + ' vai para ' + artigo(origem) + ' ' + origem + ' no lugar dele?';
-        },
         remanejarSai: function (militar, origem) { return 'O ' + militar + ' sai d' + artigo(origem) + ' ' + origem + ' neste dia?'; },
         remanejarSoNa: function (destino) { return 'Sim, fica só n' + artigo(destino) + ' ' + destino; },
         remanejarNasDuas: function (origem, destino) { return 'Não, fica n' + artigo(origem) + ' ' + origem + ' e n' + artigo(destino) + ' ' + destino; },
-        ondeFicaQuem: function (militar, unidade) { return 'O ' + militar + ', n' + artigo(unidade) + ' ' + unidade + '.'; },
         remanejarNota: function (a, b) {
           return 'A distribuição d' + artigo(a) + ' ' + a + ' e d' + artigo(b) + ' ' + b
             + ' é refeita neste dia e pode mudar outros militares de função. Quem foi fixado continua no lugar.';
@@ -1599,7 +1592,8 @@
         },
         cancelarTrocaOpcao: function (outros, rw) { return 'Com ' + lista('o', outros) + ', ' + rw; },
         /* a linha do cancelamento na lista do rodapé (escalas-rascunho-trocas.js): a troca, as várias trocas do registro
-           (o documento inteiro) ou só alguns dias dele */
+           (o documento inteiro) ou só alguns dias dele; a do registro alterado no painel da troca (escalas-editar-troca.js) */
+        alterarTrocasRodape: function (rw) { return 'Alterar as trocas do ' + rw; },
         cancelarTrocaRodape: function (a, b, rw) { return 'Cancelar a troca do ' + a + ' com o ' + b + ', ' + rw; },
         cancelarTrocasRodape: function (nomes, rw) { return 'Cancelar as trocas do ' + rw + ', entre ' + lista('o', nomes); },
         cancelarTrocaDiasRodape: function (dias, rw) {
@@ -1636,8 +1630,6 @@
         parte: function (para, horas, de, resto) {
           return 'Em ' + para + ', ele entra no mesmo horário, ' + horas + '.' + (resto ? ' Em ' + de + ', continua de serviço ' + resto + '.' : '');
         },
-        /* o Onde fica do dia novo: a vaga sem ninguém no horário */
-        vaga: function (lugar) { return 'No ' + lugar + ', que está sem ninguém'; },
         /* o que o banco conferiu: o dia de antes abaixo do mínimo ("o 2ºPEL", "a ABT-01") */
         quemUnidade: function (unidade) { return artigo(unidade) + ' ' + unidade; },
         quemPosto: function (posto, feminino) { return (feminino ? 'a ' : 'o ') + posto; },
@@ -1701,9 +1693,6 @@
       formBotaoAplicar: 'Aplicar',
       ninguemEncontrado: 'Ninguém encontrado.',
       novaFuncao: function (nome) { return 'Nova função: ' + nome; },
-      /* situação da função no horário (as listas do Onde) */
-      itemVazia: 'vazia',
-      itemSai: function (nomes) { return nomes.join(' e ') + (nomes.length > 1 ? ' saem' : ' sai'); },
       /* o efeito da escolha numa frase: "Sd. Godoy fica sem função das 14h às 20h, e o Sd. Tavares fica sem função das 08h às 14h." */
       avisoSemFuncao: function (militar, hi, hf) { return militar + ' fica sem função das ' + hi + ' às ' + hf; },
       avisoEfeito: function (partes) {
@@ -2930,6 +2919,8 @@
         /* o aviso ao leitor de tela quando escolher o militar o põe na troca */
         entrou: function (nome) { return nome + ' entrou na troca.'; },
         semDias: 'Marque pelo menos um dia no calendário.',
+        /* o Salvar do Editar sem nenhum dia (o Cancelar a troca da barra deixa o calendário em branco): cancela a troca */
+        confirmarCancelarSemDias: function (rw) { return 'Cancelar a troca ' + rw + '? Sem nenhum dia, ela é cancelada e a escala volta a como era antes dela.'; },
         falhaDias: 'Não foi possível carregar os dias.',
         falhaResumo: 'Não foi possível montar o resumo.',
         /* "Cb. Paixão, Cb. Lemos e Cb. Mendes": o espaço de dentro de cada nome não quebra a linha (o posto fica junto do nome) */
@@ -3285,6 +3276,9 @@
         pe: 'Os dias seguintes se ajustam sozinhos em seguida.' },
       trocaEditar: { titulo: 'Salvando a alteração da troca', passos: ['Gravando a alteração', 'Refazendo os dias da troca', 'Atualizando a lista'],
         pe: 'Os dias seguintes se ajustam sozinhos em seguida.' },
+      /* o Salvar da Escala com uma troca alterada no painel da troca (escalas-editar-troca.js) */
+      trocaEditarEscala: { titulo: 'Salvando a alteração da troca', passos: ['Gravando a alteração', 'Refazendo os dias da troca', 'Atualizando a grade'],
+        pe: 'Os dias seguintes se ajustam sozinhos em seguida.' },
       /* usuários */
       afastamento: function (v) {
         return { titulo: 'Salvando ' + v.oQue + ' do ' + v.militar, passos: ['Gravando ' + v.oQue, 'Pondo os dias da escala na fila', 'Atualizando a ficha'], pe: 'Os dias seguintes se ajustam sozinhos em seguida.' };
@@ -3479,6 +3473,8 @@
       transferir: 'Transferir',
       remover: 'Remover',
       cancelarMudanca: 'Cancelar mudança',
+      cancelarTroca: 'Cancelar a troca',
+      voltar: 'Voltar',
       manter: 'Manter',
       promover: 'Promover',
       readmitir: 'Readmitir',

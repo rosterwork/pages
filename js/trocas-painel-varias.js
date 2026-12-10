@@ -17,15 +17,25 @@
    de antes; as trocas com uma alteração esperando trazem o
    aviso no alto e ficam sem o Editar. Editar (no rodapé, onde o JS
    dele está carregado: a página Trocas e a Escala): a aba Várias trocas em modo Editar, com o
-   plano que vale hoje (trocas-varias-editar.js), no mesmo painel. Com
-   ctx.soEditar (o Mudar só alguns dias do Cancelar a troca da Escala,
-   escalas-celula-cancelar-troca.js), o painel abre direto no Editar,
-   e sair dele fecha o painel.
+   plano que vale hoje (trocas-varias-editar.js), no mesmo painel; na
+   barra do painel, para quem pode cancelar as trocas aprovadas, o
+   Cancelar a troca: deixa em branco os dias do calendário que ainda
+   mudam (desligado quando não sobra nenhum). O Salvar sem nenhum dia
+   confirma e cancela a troca, e o painel fica aberto, na leitura da
+   troca cancelada, com o resumo por cima. Com ctx.soEditar (o Editar
+   a troca da Escala, escalas-editar-troca.js), o painel abre direto no
+   Editar, e sair dele fecha o painel; com ctx.escala, o Editar vai
+   para o rascunho da Escala (trocas-varias-editar.js, sem rodapé
+   próprio); com ctx.semRodape, a leitura fica sem as ações (na
+   Escala, o painel da troca não tem rodapé).
+   A pergunta pedida antes de a leitura ficar pronta (o Recusar e o
+   Cancelar trocas do Calendário da página Trocas e da faixa "Esperando
+   a sua resposta", que abrem o painel já nela) espera por ela.
    Expõe RosterWork.trocasPainelVarias.abrir(troca, ctx) e acao(nome, troca, ctx, botao)
    (as mesmas ações fora do painel: o cartão que abre ali mesmo)
      troca = uma troca do registro (a primeira, nas Pendências);
      ctx = o mesmo do trocas-painel ({ cpf, ehAdmin, decidir?,
-     posicao?, soEditar?, aoMudar(), aoFechar() })
+     posicao?, soEditar?, escala?, semRodape?, aoMudar(), aoFechar() })
    ============================================================ */
 (function () {
   'use strict';
@@ -36,6 +46,10 @@
   var registro = null;     // o registro lido do banco (os dias e o saldo)
   var btnAprovar = null;   // travado até a análise chegar
   var comEditar = false;   // o Editar onde o JS dele está carregado (a página Trocas e a Escala)
+  var cancelada = false;   // o Salvar do Editar cancelou a troca: a leitura mostra a troca cancelada
+  var esperando = null;    // a pergunta pedida antes de a leitura ficar pronta (a ação)
+  var reabrindo = false;   // o painel reabre na troca cancelada: o aoFechar de quem abriu não roda
+  var barraBotao = null;   // o Cancelar a troca da barra do Editar
   function temEditar() { return !!RW.trocasVariasEditar && !!document.getElementById('tpl-troca-varias'); }
 
   function P() { return RW.trocasPainel.pecas; }
@@ -161,7 +175,10 @@
       }).catch(function (e) { espera.parar(); throw e; });
     };
   }
+  /* as perguntas no corpo do painel (o motivo): pedidas antes de a leitura ficar pronta, esperam por ela */
+  var PERGUNTAS = { recusar: true, 'recusar-admin': true, cancelar: true };
   function despachar(acao, t, ctx, btn) {
+    if (PERGUNTAS[acao] && !partes) { if (atual === t) esperando = acao; return; }
     var d = RW.trocasDados, reg = t.registro_id, n = rw(t), executar = P().executar, confirmar = P().confirmarEntao;
     var desfazer = { desfazer: desfazerAprovacao(t, ctx) };
     var problema = t._analise && t._analise.veredito === 'problema', altera = alteracao(t);
@@ -219,8 +236,9 @@
   }
   function montarAcoes(t, ctx) {
     var rodape = RW.painel.rodape();
-    var frag = document.getElementById('tpl-troca-varias-registro-acoes').content.cloneNode(true);
     btnAprovar = null;
+    if (ctx.semRodape) { rodape.textContent = ''; rodape.classList.add('oculto'); return; }
+    var frag = document.getElementById('tpl-troca-varias-registro-acoes').content.cloneNode(true);
     var usar = acoesDe(t, ctx);
     var espacador = frag.querySelector('[data-espacador]');
     if (espacador && !usar['imprimir-registro']) espacador.parentNode.removeChild(espacador);
@@ -262,16 +280,81 @@
   /* ---------- o Editar: a aba Várias trocas com o plano de hoje (quem participa propõe; o admin de fora altera direto) ---------- */
   function abrirEdicao(t, ctx) {
     partes = null; btnAprovar = null;
+    var podeCancelar = !!acoesDe(t, ctx).cancelar;
     RW.trocasVariasEditar.abrir(t, {
       aoSalvar: function (r) {
         RW.painel.fechar();
         if (ctx.aoMudar) ctx.aoMudar();
         if (r.log && RW.resumo) RW.resumo.abrirModal(r.log, { pagina: 'Trocas' });
-      }
+      },
+      /* o Salvar sem nenhum dia: só de quem cancela a troca inteira (na Escala, o Salvar dela cancela) */
+      aoCancelar: podeCancelar && !ctx.escala ? function (motivo) { cancelarDoEditar(t, ctx, motivo); } : null,
+      aoMudarDias: atualizarBarra,
+      escala: ctx.escala || null
+    });
+    montarBarra(podeCancelar);
+  }
+  /* a barra do painel no Editar: o Cancelar a troca, para quem pode cancelar as trocas aprovadas (a mesma regra do
+     Cancelar trocas da leitura, acoesDe). Deixa em branco os dias do calendário que ainda mudam (o mesmo tirar da
+     lixeira de cada dia); desligado até o formulário abrir e quando não sobra dia que mude */
+  function montarBarra(podeCancelar) {
+    limparBarra();
+    var b = podeCancelar ? RW.tpl('tpl-troca-editar-barra') : null;
+    if (!b) return;
+    b.disabled = true;
+    b.addEventListener('click', function () { RW.trocasVariasCalendario.tirarTodos(); });
+    barraBotao = b;
+    var barra = RW.painel.subcabecalho();
+    barra.appendChild(b);
+    barra.classList.remove('oculto');
+  }
+  function atualizarBarra() { if (barraBotao) barraBotao.disabled = !RW.trocasVariasCalendario.temQueSai(); }
+  function limparBarra() {
+    barraBotao = null;
+    var barra = RW.painel.subcabecalho();
+    barra.textContent = '';
+    barra.classList.add('oculto');
+  }
+  /* o Salvar do Editar sem nenhum dia (trocas-varias-editar.js já confirmou): cancela a troca inteira, com o Motivo da
+     alteração; desfaz a escala: o cartão das etapas na hora. Cancelada, o painel fica aberto, na leitura da troca
+     cancelada, e o resumo abre por cima */
+  function cancelarDoEditar(t, ctx, motivo) {
+    var espera = RW.etapas.acao('trocaCancelar', null, { doServidor: 2 });
+    RW.trocasDados.variasCancelar(t.registro_id, false, motivo).then(function (r) {
+      if (r && r.ok) espera.ultima();
+      espera.parar();
+      if (!r || !r.ok) { if (RW.avisar) RW.avisar({ tipo: 'erro', mensagem: (r && r.erro) || m().falhaAcao }); return; }
+      if (ctx.aoMudar) ctx.aoMudar();
+      if (r.log && RW.resumo) RW.resumo.abrirModal(r.log, { pagina: 'Trocas' });
+      if (atual !== t) return;
+      RW.trocasVariasEditar.encerrar();
+      cancelada = true;
+      RW.painel.voltarParaLeitura();
+    }).catch(function () {
+      espera.parar();
+      if (RW.avisar) RW.avisar({ tipo: 'erro', mensagem: RW.mensagens.geral.semConexao });
+    });
+  }
+  /* a troca cancelada, lida de novo (com a nota do cancelamento): o painel reabre nela, na leitura; sem ela, fecha */
+  function mostrarCancelada(t, ctx) {
+    var corpo = RW.painel.corpo(), rodape = RW.painel.rodape(), carregando = RW.painel.criarCarregando();
+    corpo.textContent = '';
+    rodape.textContent = '';
+    rodape.classList.add('oculto');
+    if (carregando) corpo.appendChild(carregando);
+    RW.painel.segurar(RW.trocasSituacao.ler(t.troca_id)).then(function (nova) {
+      if (atual !== t) return;
+      if (!nova) { RW.painel.fechar(); return; }
+      reabrindo = true;
+      abrir(nova, Object.assign({}, ctx, { soEditar: false }));
+      reabrindo = false;
+    }).catch(function () {
+      if (atual !== t) return;
+      RW.painel.fechar();
     });
   }
 
-  /* ---------- abrir: lê o registro (os dias e o saldo) e desenha ---------- */
+  /* ---------- abrir: lê o registro (os dias e o saldo) e desenha; a pergunta pedida antes (esperando) abre em seguida ---------- */
   function abrir(t, ctx) {
     ctx = ctx || {};
     var situacao = RW.trocasFormato.situacao(t.status, alteracao(t)).texto;
@@ -285,6 +368,9 @@
       aoMudarModo: function (modo) {
         if (atual !== t) return;
         if (modo === 'editar') { abrirEdicao(t, ctx); return; }
+        limparBarra();
+        /* o Salvar do Editar cancelou a troca: a leitura da troca cancelada, no painel aberto */
+        if (cancelada) { cancelada = false; mostrarCancelada(t, ctx); return; }
         /* aberto só para editar: sair do Editar fecha o painel */
         if (ctx.soEditar) { RW.painel.fechar(); return; }
         desenharLeitura(t, ctx);
@@ -292,24 +378,29 @@
       /* o X e o Esc durante a edição: com algo mudado, confirma o descarte */
       aoTentarFechar: function () { return comEditar && RW.painel.modo() === 'editar' && RW.trocasVariasEditar.guardaFechar(); },
       aoFechar: function () {
-        atual = null; partes = null; registro = null;
+        atual = null; partes = null; registro = null; cancelada = false; esperando = null; barraBotao = null;
         if (comEditar) RW.trocasVariasEditar.encerrar();
-        if (ctx.aoFechar) ctx.aoFechar();
+        if (ctx.aoFechar && !reabrindo) ctx.aoFechar();
       }
     });
     atual = t;
     registro = null;
-    /* ctx.soEditar (o Mudar só alguns dias do Cancelar a troca, na Escala): direto no Editar, sem a leitura */
+    partes = null;
+    /* ctx.soEditar (o Editar a troca, na Escala): direto no Editar, sem a leitura */
     if (ctx.soEditar && comEditar) { RW.painel.editar(); return; }
+    function desenhar() {
+      desenharLeitura(t, ctx);
+      if (esperando && partes) { var acao = esperando; esperando = null; despachar(acao, t, ctx); }
+    }
     var corpo = RW.painel.corpo(), carregando = RW.painel.criarCarregando();
     if (carregando) corpo.appendChild(carregando);
     RW.painel.segurar(RW.trocasDados.registro(t.troca_id)).then(function (r) {
       if (atual !== t) return;
       registro = r && r.ok ? r : null;
-      desenharLeitura(t, ctx);
+      desenhar();
     }).catch(function () {
       if (atual !== t) return;
-      desenharLeitura(t, ctx);
+      desenhar();
     });
   }
 

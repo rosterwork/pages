@@ -31,11 +31,13 @@
      folga e Desfazer a mudança (escalas-painel-linha-menu, os mesmos do
      painel; uma linha riscada por folga e por mudança de dia), o
      pontual que sai sem pergunta e a mudança de dia ainda no rascunho;
-   - o Cancelar a troca da linha riscada e da linha de quem entrou por
-     troca, na caixa 2 dele (escalas-celula-cancelar-troca.js: o Qual
-     troca, com mais de uma, e os dias da troca, sem botão: o clique
-     fora põe o cancelamento no rascunho das trocas, o X e o Esc fecham
-     sem cancelar; e o Mudar só alguns dias);
+   - o Editar a troca e o Cancelar a troca da linha riscada e da linha
+     de quem entrou por troca (escalas-celula-cancelar-troca.js): o
+     Editar abre o painel da troca (com mais de uma, antes o Qual troca
+     na caixa 2); o Cancelar, na caixa 2 dele (o Qual troca, com mais de
+     uma, e os dias da troca, sem botão: o clique fora põe o
+     cancelamento no rascunho das trocas, o X e o Esc fecham sem
+     cancelar);
    - o Adicionar afastamento e o Adicionar autorização de viagem do
      nome (quem é da unidade) e do Fora da escala: os do pelotão, já
      com ele, sem a pergunta Militar;
@@ -53,8 +55,8 @@
      (escalas-celula-estagiario-caixa.js) e Editar a extra do dia
      (escalas-celula-extra.js); em Deste dia em diante, Editar a
      guarnição (escalas-celula-guarnicao-caixa.js; também no nome em
-     vermelho do Fora da escala, já com ele, escalas-celula-fora.js); Trazer de
-     outra unidade (escalas-painel-remanejar › criar, na caixa 2), Adicionar afastamento e Adicionar
+     vermelho do Fora da escala, já com ele, escalas-celula-fora.js); Remanejar
+     militar (escalas-painel-remanejar › criar, na caixa 2), Adicionar afastamento e Adicionar
      autorização de viagem (a caixa 2 da página Afastamentos,
      afastamentos-celula.js › adicionarNaEscala: o Militar primeiro e,
      escolhido ele, as outras perguntas, no rascunho dos afastamentos;
@@ -92,8 +94,8 @@
   function vivo(a) { if (!a.vivo) { a.vivo = true; api().comecarVivo({ daCelula: !a.noPainel }); } }
 
   /* a resposta está pela metade? (o horário fora de onde ele pode ficar, a pergunta do pontual sem resposta, uma das
-     listas de quem está no dia, o Editar em quais unidades fica com hora sem unidade ou, nas perguntas do painel, o Mudar o dia e o
-     Trazer, depois da primeira resposta, uma que falta ou a recusa do banco) */
+     listas de quem está no dia, o Editar em quais unidades fica com hora sem unidade ou, nas perguntas do painel, o Mudar o dia
+     depois da primeira resposta, uma que falta ou a recusa do banco) */
   function pelaMetade(a) {
     if (a.lista) return a.lista.pelaMetade();
     if (a.acao === 'horario') {
@@ -596,7 +598,7 @@
     a.caixa.segunda(botao, caixa, textoDo(botao));
   }
 
-  /* as perguntas do painel na caixa 2 (o Mudar o dia, o Editar em quais unidades fica e o Trazer): o mesmo código do painel, com cada
+  /* as perguntas do painel na caixa 2 (o Mudar o dia, o Editar em quais unidades fica e o Remanejar militar): o mesmo código do painel, com cada
      resposta no rascunho ao vivo; criar(pendurar) monta a tela e a pendura na caixa 2 */
   function perguntasDoPainel(botao, c, acao, criar) {
     var a = c.a;
@@ -646,7 +648,7 @@
     perguntasDoPainel(botao, c, 'mudar-unidade', function (pendurar) { return U.criar(cpf, pendurar); });
   }
 
-  /* Trazer de outra unidade (o pelotão) */
+  /* Remanejar militar (o pelotão) */
   function trazer(botao, c) { perguntasDoPainel(botao, c, 'trazer', RW.escalasPainelRemanejar.criar); }
 
   /* o Esc com o menu do horário do Editar em quais unidades fica aberto: fecha só ele (a caixa fica) */
@@ -712,8 +714,9 @@
     'mudar-dia': mudarDia,
     'mudar-unidade': mudarUnidade,
     'registrar-troca': painelNo('registrar-troca'),
-    /* a linha riscada de quem saiu numa troca e a de quem entrou por troca: a caixa 2 do Cancelar a troca
-       (escalas-celula-cancelar-troca.js) */
+    /* a linha riscada de quem saiu numa troca e a de quem entrou por troca: o Editar a troca (o painel da troca; com mais
+       de uma, antes o Qual troca na caixa 2) e a caixa 2 do Cancelar a troca (escalas-celula-cancelar-troca.js) */
+    'editar-troca': function (botao, c) { RW.escalasCelulaCancelarTroca.abrirEditar(botao, c); },
     'cancelar-troca': function (botao, c) { RW.escalasCelulaCancelarTroca.abrir(botao, c); },
     /* a caixa 2 com a pergunta se ele sai daqui ou fica nas duas (o cartão da célula, sem o horário); a resposta faz */
     'oficial-area': function (botao, c) {
@@ -759,11 +762,14 @@
 
   /* o sinal do Remover deste dia: a setinha quando ele abre a caixa 2 (o Dar folga sempre abre; o remanejado e quem veio
      de outro dia, a caixa deles), o ícone do painel quando vai ao painel (quem entrou de mais de um jeito e a troca) e
-     nenhum quando sai na hora. Também no menu da linha do painel (escalas-painel-linha-menu.js) */
+     nenhum quando sai na hora. Também no menu da linha do painel (escalas-painel-linha-menu.js). O do Editar a troca, só
+     na célula: com uma troca, o ícone do painel (o painel da troca); com mais, a setinha (o Qual troca, na caixa 2) */
   function prepararMenu(c, menu) {
     var a = c.a;
     if (!a || !menu) return;
     sinais(menu, a.cpf);
+    var trocas = (a.cfg && a.cfg.trocas) || [];
+    sinal(menu, 'editar-troca', trocas.length > 1, trocas.length === 1);
   }
   function sinais(menu, cpf) {
     var mil = api().militarDoDia(cpf), P = RW.escalasPainelRemover;

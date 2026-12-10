@@ -93,7 +93,7 @@
     function horasDo(radio) { var p = radio.value.split('-'); return { ini: +p[0], fim: +p[1] }; }
     function atual() {
       var v = G().vagaDe(m.cpf, k);
-      return v && +v.unidade === +uid ? faixaDe(v) : null;
+      return v && G().naUnidade(v, uid) ? faixaDe(v) : null;
     }
 
     /* o que a lista mostra: igual ao desenhado, ela fica como está */

@@ -215,7 +215,16 @@
                   <label class="campo"><span class="campo-rotulo">Abre em</span><input type="text" class="campo-entrada" id="p1-abre" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" autocomplete="off" /></label>
                   <label class="campo"><span class="campo-rotulo">Fecha em</span><input type="text" class="campo-entrada" id="p1-fecha" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" autocomplete="off" /></label>
                 </div>
-                <label class="campo"><span class="campo-rotulo">Avisar quem não respondeu (dias antes de fechar)</span><input type="number" min="0" max="15" class="campo-entrada" id="p1-aviso" /></label>
+                <!-- o aviso a quem não respondeu: com o Não, os dias somem e ninguém recebe o lembrete -->
+                <div class="extrajornada-linha-n">
+                  <span>Avisar quem não respondeu?</span>
+                  <div class="abas abas--seletor" id="p1-avisar">
+                    <button type="button" class="aba" data-avisar="sim">Sim</button>
+                    <button type="button" class="aba" data-avisar="nao">Não</button>
+                  </div>
+                </div>
+                <label class="campo" data-avisar-mostra><span class="campo-rotulo">Quantos dias antes de fechar</span><input type="number" min="0" max="15" class="campo-entrada" id="p1-aviso" /></label>
+                <span class="extrajornada-ajuda" data-avisar-mostra>Com 0, o aviso aparece só no último dia.</span>
                 <span class="extrajornada-ajuda">O pedido fecha às 23h59 do último dia.</span>
               </div>
             </div>

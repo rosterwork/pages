@@ -3,7 +3,7 @@
    O banco monta os dias (fn_trocas_varias_montar) e o saldo; aqui,
    uma lista só, pela data, uma linha por dia: a data, quem trabalha
    no lugar de quem, o horário sempre à vista, o lápis, que abre ali mesmo
-   o "Serviço inteiro / Parte do serviço" (geral-horario), um dia
+   os dois campos do horário (geral-horario › periodoServico), um dia
    por vez, com o Pronto, e a lixeira, que tira o dia (o mesmo Tirar
    do calendário). No Editar, o dia que já passou fica sem os dois; no
    Editar do militar, só os dias dele têm o lápis e a lixeira, e o
@@ -11,7 +11,9 @@
    calendário). O horário mora no par do dia (inicio e fim; o serviço
    inteiro = o horário do serviço, vazio quando é 24h) e vai ao
    banco junto com os dias. Mudar o horário refaz só as horas e as
-   notas, sem fechar a linha aberta; mudar os dias refaz tudo.
+   notas, sem fechar a linha aberta; mudar os dias refaz tudo. No
+   Editar a troca da Escala, o horário mudado (depois da pausa da
+   montagem) avisa est.editar.aoMudarHorario, que o põe no rascunho.
    As notas: a dívida de cada par no fim, somando a que já havia
    (saldos_final); sem dívida, a nota verde. No Cobrar, o primeiro
    dia em que o devedor trabalha no lugar de quem cobra já vem com
@@ -62,7 +64,10 @@
       RW.etapas.frase(carregando, 'trocasResumo');
       carregando.classList.remove('oculto');
     }
-    timer = setTimeout(function () { montar(tudo); }, 300);
+    timer = setTimeout(function () {
+      montar(tudo);
+      if (!tudo && est.editar && est.editar.aoMudarHorario) est.editar.aoMudarHorario();
+    }, 300);
   }
   function montar(tudo) {
     var meu = ++req;
@@ -182,8 +187,8 @@
     periodo.definirServico({ hi: d.servico_inicio || '08:00', hf: d.servico_fim || '08:00' });
     if (d.parte) periodo.definirParte(d.inicio, d.fim);
     aberta = { chave: c, periodo: periodo };
-    var marcado = li.querySelector('.trocas-varias-linha-periodo input:checked');
-    if (marcado) marcado.focus();
+    var campo = li.querySelector('.trocas-varias-linha-periodo .dropdown-numeros-btn');
+    if (campo) campo.focus();
   }
   /* fecha a linha aberta; o horário volta a ser o texto (o da última montagem) */
   function fechar() {

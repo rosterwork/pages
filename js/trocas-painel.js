@@ -15,7 +15,7 @@
    O registro de várias trocas abre o painel próprio (trocas-painel-varias.js).
    Expõe: RosterWork.trocasPainel.abrir(troca, ctx), acao(nome, troca, ctx, botao)
    (as mesmas ações fora do painel: o cartão que abre ali mesmo) e as peças (pecas).
-   ctx = { cpf, ehAdmin, decidir?, posicao?: { n, total }, aoMudar(), aoFechar() }
+   ctx = { cpf, ehAdmin, decidir?, posicao?: { n, total }, semRodape? (a leitura sem as ações: na Escala), aoMudar(), aoFechar() }
    ============================================================ */
 (function () {
   'use strict';
@@ -298,6 +298,8 @@
     var rodape = RW.painel.rodape();
     if (!rodape) return;
     rodape.textContent = '';
+    /* na Escala (o Editar a troca, escalas-editar-troca.js), a troca só para ler: sem rodapé */
+    if (ctx.semRodape) { btnAprovar = null; rodape.classList.add('oculto'); return; }
     var tpl = document.getElementById('tpl-troca-acoes');
     if (!tpl) return;
     var frag = tpl.content.cloneNode(true);

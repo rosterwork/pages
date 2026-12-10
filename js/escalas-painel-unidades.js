@@ -2,7 +2,9 @@
    ESCALAS — o Editar em quais unidades fica (só admin)
    O item do menu do nome, na célula da grade e na linha do painel do
    dia, abre na caixa 2 (escalas-celula-editar-acoes.js; no painel, ao
-   lado do menu da linha, escalas-painel-ao-lado-caixa.js) em quais
+   lado do menu da linha, escalas-painel-ao-lado-caixa.js); a mesma
+   lista é a segunda pergunta do Remanejar militar
+   (escalas-painel-remanejar.js), com quem foi escolhido lá. Em quais
    unidades da companhia ele fica naquele dia, cada uma com a caixa de
    marcar e o horário: a companhia em cima e, depois do traço, os
    pelotões, só as que você administra. Já vem marcado onde ele está
@@ -17,13 +19,16 @@
    mais de três unidades ao mesmo tempo: o Salvar e o clique fora
    esperam. Cada mudança vai na hora ao rascunho do Dia
    (escalas-painel-editar.js › mudarUnidades). Só o serviço: a extra
-   muda pelo Mudar a extrajornada de unidade.
+   muda pelo Editar em quais unidades fica a extrajornada.
    API: RosterWork.escalasPainelUnidades
-     pode(cpf): ele está de serviço no dia e você administra todas as
-       unidades dele e mais alguma da companhia
-     criar(cpf, pendurar): monta a caixa; pendurar(el) põe ela na
-       página. Devolve { pelaMetade(), marcarFalta(), esc() (o Esc
-       fecha só o menu do horário), fechar(modo) }
+     pode(cpf, dados): ele está de serviço no dia e você administra
+       todas as unidades dele e mais alguma da companhia (dados = a
+       leitura do dia em que ele está; sem ela, a do painel)
+     criar(cpf, pendurar, opcoes): monta a caixa; pendurar(el) põe ela
+       na página. opcoes (o Remanejar militar): { dados (a leitura do
+       dia em que ele está), nome, el (a lista já na página, sem o
+       título próprio) }. Devolve { pelaMetade(), marcarFalta(), esc()
+       (o Esc fecha só o menu do horário), fechar(modo) }
    ============================================================ */
 (function () {
   'use strict';
@@ -63,8 +68,8 @@
     return lista.filter(cia).concat(lista.filter(function (u) { return !cia(u); }));
   }
 
-  function pode(cpf) {
-    var lista = daCompanhia(), dele = doMilitar(cpf, ed().dados());
+  function pode(cpf, dados) {
+    var lista = daCompanhia(), dele = doMilitar(cpf, dados || ed().dados());
     return lista.length > 1 && dele.length > 0 && dele.every(function (x) {
       return lista.some(function (u) { return Number(u.unidade_id) === Number(x.id); });
     });
@@ -230,11 +235,11 @@
 
   /* ---------- abrir e fechar ---------- */
 
-  function criar(cpf, pendurar) {
-    var api = ed(), H = api.horas, dados = api.dados(), el = RosterWork.tpl('tpl-escala-unidades');
-    if (!el || !pode(cpf)) return null;
+  function criar(cpf, pendurar, opcoes) {
+    var o = opcoes || {}, api = ed(), H = api.horas, dados = o.dados || api.dados(), el = o.el || RosterWork.tpl('tpl-escala-unidades');
+    if (!el || !pode(cpf, dados)) return null;
     var dele = doMilitar(cpf, dados), mil = api.militarDoDia(cpf) || {};
-    var a = { el: el, lista: el.querySelector('.escala-unidades-lista'), cpf: cpf, nome: ((mil.grad || '') + ' ' + (mil.nome || '')).trim(),
+    var a = { el: el, lista: el.querySelector('.escala-unidades-lista'), cpf: cpf, nome: o.nome || ((mil.grad || '') + ' ' + (mil.nome || '')).trim(),
       servico: faixas(dele), inteiro: dele.some(function (x) { return x.inteiro; }), linhas: [], fim: [], nota: null };
     a.linhas = daCompanhia().map(function (u) {
       var id = Number(u.unidade_id), periodos = faixas(daUnidade(dele, id)).map(H.periodo);
@@ -242,7 +247,7 @@
         original: periodos, periodos: periodos.map(copiar), valido: periodos.map(copiar) };
     });
     a.abertura = daLeitura(a, dele);
-    pendurar(el);
+    if (pendurar) pendurar(el);
     desenhar(a);
     return {
       pelaMetade: function () { return pelaMetade(a); },

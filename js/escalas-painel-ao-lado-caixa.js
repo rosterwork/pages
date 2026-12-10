@@ -19,7 +19,7 @@
    A resposta vai ao rascunho do Dia ao vivo, sem refazer a lista (ela
    se refaz ao fechar com mudança).
    Também os itens do pelotão (a caixa 2 da caixa do pelotão da grade):
-   as listas do dia e o Trazer de outra unidade do menu Editar do painel
+   as listas do dia e o Remanejar militar do menu Editar do painel
    e as listas dos menus dos títulos (o Sobreaviso, a Extrajornada e os
    Estagiários), ao lado do menu; e o Mudar o horário do lápis do
    Sobreaviso (a caixa 2 do nome do sobreaviso da grade). E os botões da
@@ -143,7 +143,7 @@
     A().fazer(acao, item, contexto({ tipo: 'nome', unidadeId: api.unidadeId(), iso: api.iso(), cpf: m.cpf, cfg: cfg }, cfg));
   }
 
-  /* o item do menu Editar do painel e dos menus dos títulos da lista (as listas do dia e o Trazer de outra unidade): a caixa
+  /* o item do menu Editar do painel e dos menus dos títulos da lista (as listas do dia e o Remanejar militar): a caixa
      2 do pelotão da grade, ao lado do menu (escalas-celula-editar-acoes.js › fazerNoPelotao) */
   function fazerNoDia(acao, item) {
     var api = ed();

@@ -627,19 +627,11 @@
 }
 
 /* ---------- o Adicionar, o Remover e o Remanejar militar (as caixas de pergunta são do geral-subtela) ---------- */
-/* as bolinhas e as caixas de marcar de uma pergunta e a pergunta que abre dentro da caixa (no Onde fica, Quem sai e De
-   quais funções), uma embaixo da outra */
-.escala-marcar-lista,
-.escala-onde-fica-opcoes,
-.escala-onde-fica-lugar {
+/* as bolinhas e as caixas de marcar de uma pergunta, uma embaixo da outra */
+.escala-marcar-lista {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-/* as vagas sem ninguém (só no Mudar o dia do serviço) entram entre as bolinhas como as outras */
-.escala-onde-fica-vagas {
-  display: contents;
 }
 
 /* o Estágio e o Posto do estagiário (escalas-estagio-posto.js; na célula e no painel): a resposta escrita quando não há
@@ -656,25 +648,10 @@
   padding-left: 24px;
 }
 
-/* ---------- Trazer de outra unidade ---------- */
-/* as bolinhas do Para qual unidade (a extrajornada) entram na caixa como as outras respostas */
-.escala-remanejar-unidades {
-  display: contents;
-}
-
+/* ---------- as unidades (o Remanejar militar e o Editar em quais unidades fica, também o da extrajornada) ---------- */
 /* a cidade, depois do nome da unidade, mais apagada */
 .escala-remanejar-unidade-cidade {
   color: var(--texto-suave);
-}
-
-/* o militar da troca, embaixo do Sim */
-.escala-remanejar-troca-campo {
-  padding-left: 32px;
-}
-
-/* as caixas Onde fica entram na sub-tela como as outras (o espaço e a numeração são do geral-subtela) */
-.escala-remanejar-ondes {
-  display: contents;
 }
 
 /* ---------- Mudar o dia do serviço ---------- */
