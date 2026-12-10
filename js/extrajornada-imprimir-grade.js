@@ -4,7 +4,8 @@
    impressão das grades da Escala (escalas-impressao-grade.js) na grade
    da tela (Agenda ou Calendário), no mês da tela e com os pelotões da
    tela marcados. O que sai em cada dia é o que a tela mostra: as
-   extras (o posto, o nome, o horário e o cadeado na que o administrador pôs) e, na
+   extras (o posto, o nome, o horário e o cadeado na que o administrador pôs;
+   a extra em mais de um pelotão sai em cada um, com o nome em amarelo) e, na
    Distribuição e nos Ajustes, o gráfico da cobertura com as extras e,
    com a Escala completa, quem está de serviço; com a Falta de gente
    marcada no Exibir, a linha dela embaixo do gráfico (a conta da
@@ -28,7 +29,8 @@
   function primeiro(a) { return Math.min.apply(null, a.blocos.map(Number)); }
 
   /* a extra como uma linha da escala: o posto, o nome, os horários (um trecho por horários seguidos) e quem inseriu (a do
-     sistema sai sem ícone; a do administrador, com o cadeado: escalas-celula.js) */
+     sistema sai sem ícone; a do administrador, com o cadeado: escalas-celula.js); a extra em mais de um pelotão, com o
+     nome em amarelo (aviso), como na tela */
   function pessoa(a) {
     var m = u().militar(a.cpf) || { grad: '', nome: a.cpf };
     var b = a.blocos.map(Number).sort(), periodos = [], ini = b[0];
@@ -43,7 +45,8 @@
       periodos.push({ inicio: INI[ini - 1], fim: FIM[b[i - 1] - 1] });
       ini = b[i];
     }
-    return { cpf: a.cpf, grad: m.grad, nome: m.nome, origem: a.origem === 'sugestao' ? 'extra_sistema' : 'extra_admin', periodos: periodos };
+    return { cpf: a.cpf, grad: m.grad, nome: m.nome, origem: a.origem === 'sugestao' ? 'extra_sistema' : 'extra_admin', periodos: periodos,
+      aviso: G().unidadesDe(a).length > 1 };
   }
 
   /* a leitura da grade da tela, por unidade e dia: { militares, fora, cobertura, erro } (como a da escala) e, com a Falta
@@ -57,7 +60,7 @@
         r.militares[uid] = {}; r.fora[uid] = {}; r.cobertura[uid] = {}; r.erro[uid] = {}; r.falta[uid] = {};
         for (var d = new Date(+inicio.slice(0, 4), +inicio.slice(5, 7) - 1, +inicio.slice(8, 10)); iso(d) <= fim; d.setDate(d.getDate() + 1)) {
           var k = iso(d);
-          var aqui = alocs.filter(function (a) { return +a.unidade === +uid && a.data === k; })
+          var aqui = alocs.filter(function (a) { return G().naUnidade(a, uid) && a.data === k; })
             .sort(function (x, y) { return primeiro(x) - primeiro(y) || u().nome(x.cpf).localeCompare(u().nome(y.cpf)); });
           var pessoas = aqui.map(pessoa);
           /* na Distribuição e nos Ajustes, o gráfico do dia com as extras (com a Falta de gente, a linha dela) e, com a
@@ -124,7 +127,7 @@
     if (!d || !RW.escalasImpressaoGrade) return;
     var comp = d.competencia, unidades;
     if (extrasDoMes) {
-      unidades = u().doCalendario(d.alocacoes).filter(function (un) { return d.alocacoes.some(function (a) { return +a.unidade === un.id; }); });
+      unidades = u().doCalendario(d.alocacoes).filter(function (un) { return d.alocacoes.some(function (a) { return G().naUnidade(a, un.id); }); });
     } else unidades = RW.extrajornadaPorDia.unidades();
     /* a Falta de gente sai como na tela: só com ela marcada no Exibir (a aba Extras do mês não a tem). As opções marcadas
        do Exibir entram na nota do painel, na ordem dele */

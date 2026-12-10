@@ -678,7 +678,8 @@
         total: function (n) { return 'Total: ' + n + (n === 1 ? ' voluntário' : ' voluntários'); },
         totalAjustadas: function (n) { return 'Total: ' + n + (n === 1 ? ' extra ajustada' : ' extras ajustadas'); },
         horario: function (ini, fim) { return ini + ' às ' + fim; },
-        outraUnidade: function (horario, unidade) { return horario + ' (' + unidade + ')'; },
+        /* o horário com o pelotão (ou os pelotões, a lista: "20h às 08h (1ºPEL e 2ºPEL)") */
+        outraUnidade: function (horario, unidades) { return horario + ' (' + juntarComE([].concat(unidades)) + ')'; },
         sim: 'Sim', nao: 'Não', extraNova: 'Extra nova', retirada: 'Retirada',
         obs: {
           cota: 'Cada cota vale 6 horas de serviço.',

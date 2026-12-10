@@ -33,12 +33,13 @@
   function iso(x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
   function dataDe(k) { return new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)); }
 
-  /* as extras { cpf, data, unidade, blocos } em trechos contínuos (a mesma conta dos PDFs) */
+  /* as extras { cpf, data, unidade, blocos, tambem } em trechos contínuos (a mesma conta dos PDFs) */
   function trechos(lista) { return RW.extrajornadaRelatoriosPdf.trechos(lista); }
 
-  /* quem mudou desde o lançamento: o que saiu (era) e o que entrou (ficou), por militar, trecho a trecho */
+  /* quem mudou desde o lançamento: o que saiu (era) e o que entrou (ficou), por militar, trecho a trecho (mudar só os
+     pelotões também conta) */
   function mudancas(dados) {
-    var chave = function (x) { return x.cpf + '|' + x.data + '|' + x.uid + '|' + x.b_ini + '|' + x.b_fim + '|' + (x.inicio || ''); };
+    var chave = function (x) { return x.cpf + '|' + x.data + '|' + x.uid + '|' + x.b_ini + '|' + x.b_fim + '|' + (x.inicio || '') + '|' + (x.tambem || []).join(','); };
     var naBase = {}, noAtual = {}, por = {};
     (dados.base || []).forEach(function (x) { naBase[chave(x)] = true; });
     (dados.atual || []).forEach(function (x) { noAtual[chave(x)] = true; });
@@ -129,12 +130,15 @@
   }
 
   /* ---------- prévia do relatório de ajustes ---------- */
-  function celulaHorarios(td, lista, vazio) {
+  /* o horário de cada trecho, com os pelotões como no PDF (o de fora, ou todos com a extra em mais de um; m: o militar) */
+  function celulaHorarios(td, lista, vazio, m, unidades) {
     td.textContent = '';
     if (!lista.length) { td.textContent = vazio; td.classList.add('extrajornada-rel-sem'); return; }
     lista.forEach(function (x) {
       var h = RW.tpl('tpl-extrajornada-rel-horario');
-      h.textContent = ddmm(x.data) + ', ' + INI[x.b_ini] + ' às ' + FIM[x.b_fim];
+      var texto = ddmm(x.data) + ', ' + INI[x.b_ini] + ' às ' + FIM[x.b_fim];
+      var nomes = RW.extrajornadaRelatoriosPdf.pelotoes(x, m.unidade_id, unidades);
+      h.textContent = nomes.length ? RW.mensagens.extrajornada.relatoriosPdf.outraUnidade(texto, nomes) : texto;
       td.appendChild(h);
     });
   }
@@ -159,8 +163,8 @@
       tr.querySelector('small').textContent = m.grad || '';
       tr.querySelector('b').textContent = m.nome || '';
       tr.querySelector('.extrajornada-rel-unidade').textContent = unidades[m.unidade_id] || '';
-      celulaHorarios(tr.querySelector('.extrajornada-rel-era'), x.era, msg().nova);
-      celulaHorarios(tr.querySelector('.extrajornada-rel-ficou'), x.ficou, msg().retirada);
+      celulaHorarios(tr.querySelector('.extrajornada-rel-era'), x.era, msg().nova, m, dados.unidades);
+      celulaHorarios(tr.querySelector('.extrajornada-rel-ficou'), x.ficou, msg().retirada, m, dados.unidades);
       var a = ajustes[m.cpf];
       tr.querySelector('.extrajornada-rel-autor').textContent = a ? (a.autor || '') + ', ' + (a.quando || '') : '';
       tr.querySelector('.extrajornada-rel-vezes').textContent = a && a.vezes > 1 ? msg().mudouVezes(a.vezes) : '';

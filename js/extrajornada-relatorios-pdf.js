@@ -49,19 +49,31 @@
     return txt().horario(String(h).padStart(2, '0') + 'h', String(fim).padStart(2, '0') + 'h');
   }
   function soma(l) { return (l || []).reduce(function (s, x) { return s + (x.b_fim - x.b_ini + 1); }, 0); }
+  /* os pelotões que saem com o horário do trecho, na ordem da companhia (unidades: [{ unidade_id, nome }]): todos, com a
+     extra em mais de um; o de fora, com ela num só que não é o do militar (uidMilitar); nenhum, no dele */
+  function pelotoes(x, uidMilitar, unidades) {
+    var us = [x.uid].concat(x.tambem || []);
+    if (us.length < 2 && x.uid === uidMilitar) return [];
+    return unidades.filter(function (u) { return us.indexOf(u.unidade_id) >= 0; }).map(function (u) { return u.nome; });
+  }
+  function comPelotoes(x, uidMilitar, unidades) {
+    var nomes = pelotoes(x, uidMilitar, unidades);
+    return nomes.length ? txt().outraUnidade(horario(x), nomes) : horario(x);
+  }
   function cpfFormatado(c) { var d = String(c || '').replace(/\D/g, ''); return d.length === 11 ? d.slice(0, 3) + '.' + d.slice(3, 6) + '.' + d.slice(6, 9) + '-' + d.slice(9) : c || ''; }
 
-  /* as extras { cpf, data, unidade, blocos, inicio } em trechos contínuos { cpf, data, uid, b_ini, b_fim, inicio } (a que
-     começa no fim do expediente é sempre um trecho só) */
+  /* as extras { cpf, data, unidade, blocos, inicio, tambem } em trechos contínuos { cpf, data, uid, b_ini, b_fim, inicio,
+     tambem } (a que começa no fim do expediente é sempre um trecho só; tambem: os outros pelotões, nas mesmas horas) */
   function trechos(lista) {
     var saida = [];
     (lista || []).forEach(function (a) {
       var b = (a.blocos || []).map(Number).sort(function (x, y) { return x - y; });
       if (!b.length) return;
+      var tambem = (a.tambem || []).map(Number).filter(function (x) { return x !== +a.unidade; }).sort(function (x, y) { return x - y; });
       var ini = b[0], ant = b[0];
       for (var i = 1; i <= b.length; i++) {
         if (b[i] === ant + 1) { ant = b[i]; continue; }
-        saida.push({ cpf: a.cpf, data: a.data, uid: +a.unidade, b_ini: ini, b_fim: ant, inicio: a.inicio || null });
+        saida.push({ cpf: a.cpf, data: a.data, uid: +a.unidade, b_ini: ini, b_fim: ant, inicio: a.inicio || null, tambem: tambem });
         ini = b[i]; ant = b[i];
       }
     });
@@ -178,7 +190,7 @@
       function (m) {
         var xs = por[m.cpf].slice().sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : a.b_ini - b.b_ini; });
         return [nome(m), cpfFormatado(m.cpf), xs.map(function (x) { return dataBr(x.data); }),
-          xs.map(function (x) { return x.uid !== m.unidade_id ? t.outraUnidade(horario(x), unidade(r, x.uid).nome) : horario(x); }), String(soma(xs))];
+          xs.map(function (x) { return comPelotoes(x, m.unidade_id, r.unidades); }), String(soma(xs))];
       },
       function (ms) { return { rotulo: t.total(ms.length), contas: [String(ms.reduce(function (s, m) { return s + soma(por[m.cpf]); }, 0))] }; },
       2, antes);
@@ -196,11 +208,12 @@
   }
 
   /* ---------- Relatório final: como ficou no fim do mês e o que mudou desde o encerramento ---------- */
-  function chave(x) { return x.cpf + '|' + x.data + '|' + x.uid + '|' + x.b_ini + '|' + x.b_fim; }
-  function datas(lista, vazio) {
+  /* o trecho igual: o dia, os horários e os pelotões (mudar só os pelotões também é um ajuste) */
+  function chave(x) { return x.cpf + '|' + x.data + '|' + x.uid + '|' + x.b_ini + '|' + x.b_fim + '|' + (x.tambem || []).join(','); }
+  function datas(r, m, lista, vazio) {
     if (!lista.length) return [vazio];
     var saida = [];
-    lista.slice().sort(function (a, b) { return a.data < b.data ? -1 : 1; }).forEach(function (x) { saida.push(dataBr(x.data)); saida.push(horario(x)); });
+    lista.slice().sort(function (a, b) { return a.data < b.data ? -1 : 1; }).forEach(function (x) { saida.push(dataBr(x.data)); saida.push(comPelotoes(x, m.unidade_id, r.unidades)); });
     return saida;
   }
   function final(r, opc, c) {
@@ -223,7 +236,7 @@
       [{ titulo: C.militar, largura: '*' }, { titulo: C.era, largura: LARGURA.era }, { titulo: C.ficou, largura: LARGURA.ficou }, { titulo: C.ajustadoPor, largura: LARGURA.ajustadoPor }],
       function (m) {
         var x = mud[m.cpf], a = ajuste[m.cpf];
-        return [nome(m), datas(x.era, t.extraNova), datas(x.ficou, t.retirada), a ? [a.autor || '', a.em || ''] : ''];
+        return [nome(m), datas(r, m, x.era, t.extraNova), datas(r, m, x.ficou, t.retirada), a ? [a.autor || '', a.em || ''] : ''];
       },
       function (ms) { return { rotulo: t.totalAjustadas(ms.length), contas: [] }; },
       1, p.secao(t.secoes.mudou).concat([p.ajuda(t.ajudaMudou)])));
@@ -267,7 +280,7 @@
   }
 
   RW.extrajornadaRelatoriosPdf = {
-    arquivo: arquivo, nomeArquivo: nomeArquivo, trechos: trechos,
+    arquivo: arquivo, nomeArquivo: nomeArquivo, trechos: trechos, pelotoes: pelotoes,
     /* para as cópias da tela (extrajornada-tela-pdf.js): as tabelas por pelotão, os dados do mês e os textos de data,
        mês e horário */
     quadros: quadros, dados: dados, geradoAgora: geradoAgora, dataBr: dataBr, rotuloMes: rotuloMes,
