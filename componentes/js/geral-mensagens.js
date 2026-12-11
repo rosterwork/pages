@@ -1166,8 +1166,8 @@
           return motivo ? 'sai ' + doAfastamento(motivo).de : 'vai para outra guarnição';
         },
         /* o que mudou no período, embaixo das datas: m = { entra, chega: grupos, volta: { motivo: grupos }, muda: [{ nome,
-           de, para }], afasta: { motivo: grupos } (o afastamento que começa e não tira da guarnição), sai: { motivo:
-           grupos } }. "Voltam das férias: Vinícius e Tavares na B; Deividi na C." */
+           de, para }], sai: { motivo: grupos } }. "Voltam das férias: Vinícius e Tavares na B; Deividi na C." O
+           afastamento que não tira da guarnição não entra aqui: fica na faixa do período, com as datas */
         resumo: function (m) {
           function quantos(grupos) { return grupos.reduce(function (s, g) { return s + g.nomes.length; }, 0); }
           function na(grupos) { return grupos.map(function (g) { return juntarComE(g.nomes) + (g.letra ? ' na ' + g.letra : ''); }).join('; '); }
@@ -1184,12 +1184,6 @@
             frases.push((m.muda.length > 1 ? 'Mudam de guarnição: ' : 'Muda de guarnição: ')
               + m.muda.map(function (x) { return x.de && x.para ? x.nome + ', da ' + x.de + ' para a ' + x.para : x.nome; }).join('; '));
           }
-          /* "De atestado: Jeisse, da C" (continua na guarnição) */
-          Object.keys(m.afasta || {}).forEach(function (motivo) {
-            var de = doAfastamento(motivo).de;
-            de = de.charAt(0).toUpperCase() + de.slice(1) + ': ';
-            frase(m.afasta[motivo], de, de, da);
-          });
           Object.keys(m.sai).forEach(function (motivo) {
             if (motivo === 'transferencia' || motivo === 'saida') return;
             var de = doAfastamento(motivo).de;
@@ -1199,20 +1193,33 @@
           frase(m.sai.saida, 'Sai da escala: ', 'Saem da escala: ', da);
           return frases.length ? frases.join('. ') + '.' : '';
         },
-        /* a faixa de quem está afastado no período (uma por motivo): blocos = [{ ate: 'DD/MM', grupos }].
-           "até 30/11, Deividi e Ulysses, da C, e Vinícius, da B; até 26/12, Oliveira, da C." */
+        /* a faixa de quem está afastado no período (uma por motivo): blocos = [{ periodo, grupos }], o período inteiro
+           de cada afastamento (afastadosPeriodo). "23/11 a 15/12, Deividi e Ulysses, da C, e Vinícius, da B; 03/12 a
+           26/12, Oliveira, da C." */
         afastadosRotulo: { 'Férias': 'De férias:', 'Licença': 'De licença:', 'Atestado': 'De atestado:', 'Dispensa': 'De dispensa:' },
+        afastadosPeriodo: function (desde, ate) { return desde === ate ? ate : desde + ' a ' + ate; },
         afastados: function (blocos) {
           return blocos.map(function (b) {
             var gs = b.grupos.map(function (g) { return juntarComE(g.nomes) + (g.letra ? ', da ' + g.letra : ''); });
-            return 'até ' + b.ate + ', ' + (gs.length > 1 ? gs.slice(0, -1).join(', ') + ', e ' + gs[gs.length - 1] : gs[0]);
+            return b.periodo + ', ' + (gs.length > 1 ? gs.slice(0, -1).join(', ') + ', e ' + gs[gs.length - 1] : gs[0]);
           }).join('; ') + '.';
         },
-        /* o Fora da escala do dia aberto */
-        fora: function (n) { return 'Fora da escala (' + n + ')'; },
+        /* o Fora da escala do dia aberto (data = o dia aberto, "11/12"): cada um com o motivo de estar fora e a entrada
+           marcada, quando há. "Férias de 23/11 a 15/12, entra na C em 18/12" */
+        fora: function (data) { return 'Fora da escala em ' + data; },
         foraVazio: 'Todos os militares da unidade estão numa guarnição.',
-        foraDesde: function (data) { return 'Sem guarnição desde ' + data; },
-        foraEntra: function (letra, data) { return (letra ? 'Entra na ' + letra : 'Entra na escala') + ' em ' + data; }
+        foraAfastado: function (motivo, desde, ate) { return motivo + (desde === ate ? ' em ' + ate : ' de ' + desde + ' a ' + ate); },
+        foraEntra: function (letra, data) { return (letra ? 'entra na ' + letra : 'entra na escala') + ' em ' + data; },
+        foraInfo: function (motivo, entra) { return entra ? motivo + ', ' + entra : motivo; },
+        /* o motivo de quem está fora sem afastamento no dia: o mesmo da dica da grade (escalas-celula-dica.js ›
+           motivoFora), sem o "Fora da escala:" na frente, que já está no título */
+        foraMotivo: {
+          fora: 'Ainda sem guarnição',
+          foraUltimo: function (data) { return 'Último serviço na guarnição em ' + data; },
+          foraSaiu: function (data) { return 'Saiu da guarnição em ' + data; },
+          foraVoltou: function (data, ferias) { return 'Voltou ' + (ferias ? 'de férias' : 'de afastamento') + ' em ' + data; },
+          foraChegou: function (de, data) { return 'Chegou ' + (de ? 'd' + artigo(de) + ' ' + de + ' ' : '') + 'em ' + data; }
+        }
       },
       /* a volta de férias ou de afastamento (escalas-painel-volta.js): a nota no alto da Escala e a vista do painel do dia
          da volta, com a sugestão de guarnição (escala_volta_sugestao) */

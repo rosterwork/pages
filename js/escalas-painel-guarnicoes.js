@@ -2,10 +2,11 @@
    ESCALA — painel do dia › aba GUARNIÇÕES (a seção "continuos"; só
    admin). As guarnições da unidade a partir do dia aberto, em
    períodos iguais para todas (escala_guarnicoes_listar): um período
-   começa em todo dia em que alguém entra ou sai de uma guarnição (a
+   começa em todo dia em que muda quem está em cada guarnição (a
    entrada e a saída da escala, a mudança de guarnição, o começo e a
-   volta de férias, licença ou dispensa, e a transferência), até 90
-   dias à frente.
+   volta do afastamento que tira da guarnição, e a transferência), até
+   90 dias à frente. O afastamento que não tira da guarnição não abre
+   período: entra na faixa do período em que cai.
    - Cada período é uma caixa que abre e fecha. No título, as datas,
      o selo Hoje (o período do dia de serviço de hoje), o selo Novo (o
      período que o rascunho mexeu), quantos tem cada guarnição e,
@@ -13,11 +14,14 @@
      guarnições lado a lado (no primeiro período, a de serviço no dia
      aberto com a borda escura): em verde quem entra, volta ou vem de
      outra guarnição, riscado em vermelho quem sai, com a marca embaixo
-     do nome; e a faixa de quem está afastado, com a data da volta. O
-     primeiro período vem aberto e o mexido pelo rascunho abre sozinho;
-     o que o admin abriu ou fechou fica assim até outro dia.
-   - No fim, o Fora da escala do dia aberto (quem entra numa guarnição
-     entra pelo Adicionar militar, na guarnição do dia).
+     do nome; o ícone de afastamento no nome de quem continua na
+     guarnição com um afastamento no período; e a faixa dos afastados,
+     com o começo e o fim de cada afastamento. O primeiro período vem
+     aberto e o mexido pelo rascunho abre sozinho; o que o admin abriu
+     ou fechou fica assim até outro dia.
+   - No fim, o Fora da escala do dia aberto, com o motivo de estar
+     fora (o mesmo da dica da grade) e a entrada marcada (quem entra
+     numa guarnição entra pelo Adicionar militar, na guarnição do dia).
    Sem o dia da guarnição A da companhia, o aviso no topo e as colunas
    sem letra (no lugar dela, o primeiro dia de cada uma no período).
    A aba é só para ver, sem lápis: entrar, mudar de guarnição, sair e
@@ -77,19 +81,17 @@
     return '';
   }
 
-  /* o afastamento de quem continua na guarnição, em cada linha do período: { cpf: afastamento } */
-  function afastamentosDe(p) {
+  /* quem tem afastamento no período (a faixa dele): { cpf: true } */
+  function afastadosDe(p) {
     var r = {};
-    ((p && p.colunas) || []).forEach(function (col) {
-      col.militares.forEach(function (m) { if (m.afastamento) r[m.cpf] = m.afastamento; });
-    });
+    ((p && p.afastados) || []).forEach(function (f) { r[f.cpf] = true; });
     return r;
   }
 
-  /* o que mudou no período, por tipo e por guarnição, para o resumo do título */
+  /* o que mudou no período, por tipo e por guarnição, para o resumo do título (o afastamento que não tira da
+     guarnição fica só na faixa) */
   function marcas(d, p) {
-    var r = { entra: [], chega: [], volta: {}, muda: [], afasta: {}, sai: {} };
-    var lista = d.periodos || [], antes = afastamentosDe(lista[lista.indexOf(p) - 1]);
+    var r = { entra: [], chega: [], volta: {}, muda: [], sai: {} };
     function por(grupos, letra, nome) {
       var g = grupos.filter(function (x) { return x.letra === letra; })[0];
       if (!g) { g = { letra: letra, nomes: [] }; grupos.push(g); }
@@ -103,10 +105,6 @@
         else if (m.marca === 'vem') r.muda.push({ nome: m.nome, de: m.de, para: letra });
         /* quem vai para outra guarnição já está no "Muda de guarnição" */
         else if (m.marca === 'sai' && m.motivo) por(r.sai[m.motivo] = r.sai[m.motivo] || [], letra, m.nome);
-        /* quem continua na guarnição: o afastamento que começa neste período, e a volta dele no seguinte */
-        var af = m.afastamento, antesDele = antes[m.cpf];
-        if (af && af.desde >= p.inicio) por(r.afasta[af.motivo] = r.afasta[af.motivo] || [], letra, m.nome);
-        else if (!af && antesDele && !m.marca) por(r.volta[antesDele.motivo] = r.volta[antesDele.motivo] || [], letra, m.nome);
       });
     });
     return r;
@@ -119,15 +117,15 @@
     if (v) { v.textContent = texto; lugar.appendChild(v); }
   }
 
-  function linhaNome(m) {
+  function linhaNome(m, afastados) {
     var el = RosterWork.tpl('tpl-escala-guarnicoes-nome');
     if (!el) return null;
     el.querySelector('.escala-distribuicao-grad').textContent = m.grad || '';
     el.querySelector('.escala-distribuicao-nome').textContent = m.nome || '';
     if (m.marca) el.classList.add(m.marca === 'sai' ? 'escala-guarnicoes-nome--sai' : 'escala-guarnicoes-nome--entra');
-    /* afastado de um que não tira da guarnição: continua aqui, riscado, com o ícone de afastamento */
-    el.classList.toggle('escala-guarnicoes-nome--afastado', !!m.afastamento);
-    el.querySelector('.escala-guarnicoes-nome-afastado').classList.toggle('oculto', !m.afastamento);
+    /* afastado no período de um que não tira da guarnição: continua aqui, sem riscar, com o ícone de afastamento (as
+       datas estão na faixa) */
+    el.querySelector('.escala-guarnicoes-nome-afastado').classList.toggle('oculto', !(afastados[m.cpf] && m.marca !== 'sai'));
     var marca = el.querySelector('.escala-guarnicoes-marca'), texto = textoMarca(m);
     marca.textContent = texto;
     marca.classList.toggle('oculto', !texto);
@@ -146,23 +144,24 @@
     var doDia = i === 0 && col.indice === d.indice_do_dia;
     el.classList.toggle('escala-guarnicoes-coluna--dia', doDia);
     if (letra) el.setAttribute('data-letra', letra);
-    var lista = el.querySelector('.escala-guarnicoes-coluna-lista');
+    var lista = el.querySelector('.escala-guarnicoes-coluna-lista'), afastados = afastadosDe(p);
     if (!col.militares.length) vazio(lista, msg().colunaVazia);
     col.militares.forEach(function (m) {
-      var linha = linhaNome(m);
+      var linha = linhaNome(m, afastados);
       if (linha) lista.appendChild(linha);
     });
     return el;
   }
 
-  /* a faixa de quem está afastado, uma por motivo: por data da volta e, dentro dela, por guarnição */
+  /* a faixa de quem está afastado, uma por motivo: pelo período do afastamento (o começo e o fim) e, dentro dele, por
+     guarnição */
   function faixas(p) {
     var porMotivo = {}, ordem = [];
     (p.afastados || []).forEach(function (f) {
       if (!porMotivo[f.motivo]) { porMotivo[f.motivo] = []; ordem.push(f.motivo); }
-      var blocos = porMotivo[f.motivo], ate = diaMes(f.ate);
-      var b = blocos.filter(function (x) { return x.ate === ate; })[0];
-      if (!b) { b = { ate: ate, grupos: [] }; blocos.push(b); }
+      var blocos = porMotivo[f.motivo], periodo = msg().afastadosPeriodo(diaMes(f.desde), diaMes(f.ate));
+      var b = blocos.filter(function (x) { return x.periodo === periodo; })[0];
+      if (!b) { b = { periodo: periodo, grupos: [] }; blocos.push(b); }
       var g = b.grupos.filter(function (x) { return x.letra === f.guarnicao; })[0];
       if (!g) { g = { letra: f.guarnicao, nomes: [] }; b.grupos.push(g); }
       g.nomes.push(f.nome);
@@ -207,10 +206,18 @@
     return el;
   }
 
+  /* por que ele está fora: o afastamento do dia (o começo e o fim) ou o motivo da dica da grade; e a entrada marcada */
+  function infoFora(m) {
+    var M = msg(), af = m.afastamento;
+    var motivo = af ? M.foraAfastado(af.motivo, diaMes(af.desde), diaMes(af.ate))
+      : RosterWork.escalasCelulaDica.motivoFora(m, M.foraMotivo);
+    return M.foraInfo(motivo, m.entra_em ? M.foraEntra(m.entra_guarnicao, diaMes(m.entra_em)) : '');
+  }
+
   /* o Fora da escala do dia aberto: a situação de cada um (só para ver) */
   function fora(d) {
     var lista = d.fora || [];
-    var caixa = RosterWork.painel.criarCaixa(msg().fora(lista.length));
+    var caixa = RosterWork.painel.criarCaixa(msg().fora(diaMes(ctx.iso)));
     if (!caixa) return null;
     caixa.classList.add('escala-guarnicoes-fora');
     if (!lista.length) { vazio(caixa, msg().foraVazio); return caixa; }
@@ -220,9 +227,7 @@
       el.setAttribute('data-cpf', m.cpf);
       el.querySelector('.escala-distribuicao-grad').textContent = m.grad || '';
       el.querySelector('.escala-distribuicao-nome').textContent = m.nome || '';
-      el.querySelector('.escala-guarnicoes-fora-info').textContent = m.entra_em ? msg().foraEntra(m.entra_guarnicao, diaMes(m.entra_em))
-        : m.afastamento ? RosterWork.mensagens.escala.linha.infoAfastado(m.afastamento.motivo, diaMes(m.afastamento.ate))
-        : m.desde ? msg().foraDesde(diaMes(m.desde)) : '';
+      el.querySelector('.escala-guarnicoes-fora-info').textContent = infoFora(m);
       caixa.appendChild(el);
     });
     return caixa;

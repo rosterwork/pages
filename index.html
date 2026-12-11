@@ -3760,7 +3760,8 @@
   </template>
 
   <!-- um nome da guarnição: o grau e o nome e, embaixo, a marca do que mudou ("volta das férias", "vai para a A"; o texto
-       vem do JS). Em verde quem entra, volta ou vem de outra guarnição; riscado em vermelho quem sai. Só para ver -->
+       vem do JS). Em verde quem entra, volta ou vem de outra guarnição; riscado em vermelho quem sai; o ícone de
+       afastamento em quem continua na guarnição com um afastamento no período. Só para ver -->
   <template id="tpl-escala-guarnicoes-nome">
     <div class="escala-guarnicoes-nome">
       <span class="escala-guarnicoes-nome-texto"><svg class="icone escala-guarnicoes-nome-afastado oculto" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-afastamentos"/></svg><span class="escala-distribuicao-grad"></span><span class="escala-distribuicao-nome"></span></span>
@@ -3773,8 +3774,8 @@
     <span class="escala-guarnicoes-vazio"></span>
   </template>
 
-  <!-- a faixa de quem está afastado no período, uma por motivo ("De férias:" e "até 30/11, Deividi e Ulysses, da C"; os
-       textos vêm do JS) -->
+  <!-- a faixa de quem está afastado no período, uma por motivo ("De férias:" e "23/11 a 15/12, Deividi e Ulysses, da C";
+       os textos vêm do JS) -->
   <template id="tpl-escala-guarnicoes-afastados">
     <div class="escala-guarnicoes-afastados">
       <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-afastamentos"/></svg>
@@ -3782,8 +3783,8 @@
     </div>
   </template>
 
-  <!-- uma linha do Fora da escala, só para ver: o grau, o nome e a situação ("Sem guarnição desde 05/11", "Entra na A em
-       03/12"; o JS escreve) -->
+  <!-- uma linha do Fora da escala, só para ver: o grau, o nome e a situação ("Férias de 23/11 a 15/12, entra na C em
+       18/12", "Saiu da guarnição em 05/11"; o JS escreve) -->
   <template id="tpl-escala-guarnicoes-fora-item">
     <div class="escala-guarnicoes-fora-item">
       <span class="escala-distribuicao-grad"></span>

@@ -1,10 +1,8 @@
 /* ============================================================
    EXTRAJORNADA — o painel do dia (uma unidade num dia)
-   O mesmo na Distribuição, nos Ajustes e na aba Extrajornada do painel
-   do dia da Escala (na Distribuição e nos Ajustes, com as abas
-   Extrajornada · Funções, extrajornada-dia-funcoes.js): a Cobertura do
-   dia (as barras sem extra e com
-   extra, sempre à vista, e, aberta, o relatório do dia: quem foi
+   O mesmo na Distribuição e nos Ajustes, com as abas Extrajornada ·
+   Funções (extrajornada-dia-funcoes.js): a Cobertura do dia (as barras
+   sem extra e com extra, sempre à vista, e, aberta, o relatório do dia: quem foi
    colocado, o que ainda falta e quem ainda pode), a busca e a lista em
    grupos (Neste dia, Querem este dia, Sem preferência, Não querem e
    Indisponíveis; menos o Neste dia, cada grupo dividido por pelotão),
@@ -29,7 +27,6 @@
   var caixas = {};         // as caixas abertas do dia aberto { caixa: true }
   var fixos = {};          // o grupo de cada militar no dia aberto: cpf -> { nome, motivo }
   var buscaTermo = '', buscaModo = 'marcar';   // a busca do painel
-  var comAbas = false;     // o painel da Extrajornada, com as abas Extrajornada · Funções (o da Escala não tem)
 
   /* como as caixas começam ao abrir um dia, pela cor dele: com o que resolver (vermelho ou amarelo, da falta ou de outro
      erro da escala), a Cobertura aberta, com o relatório; sem (verde ou sem cor), fechada, só com os gráficos. O Neste
@@ -78,8 +75,7 @@
     RW.extrajornadaLista.recolherSeApertado();
     RW.extrajornadaPorDia.marcarAberto();
     /* as abas Extrajornada · Funções embaixo do título (extrajornada-dia-funcoes.js), na aba que estava aberta */
-    comAbas = !!RW.extrajornadaDiaFuncoes;
-    if (comAbas) RW.extrajornadaDiaFuncoes.ligar(uid, k, mostrarExtra);
+    if (RW.extrajornadaDiaFuncoes) RW.extrajornadaDiaFuncoes.ligar(uid, k, mostrarExtra);
     else mostrarExtra();
     /* o painel abriu e o calendário ficou mais estreito: o bloco do pelotão aberto vai à vista inteira */
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (RW.extrajornadaPorDia) RW.extrajornadaPorDia.mostrarAberto(true); }); });
@@ -91,15 +87,8 @@
     desenhar();
   }
 
-  /* no painel do dia da Escala, que já está aberto (a aba Extrajornada) */
-  function mostrarEm(uid, k) {
-    comAbas = false;
-    entrarNoDia(uid, k);
-    mostrarExtra();
-  }
-
   /* a aba Funções do painel da Extrajornada está aberta: a Extrajornada do dia não desenha por cima dela */
-  function naFuncoes() { return comAbas && RW.extrajornadaDiaFuncoes.naFuncoes(); }
+  function naFuncoes() { return !!RW.extrajornadaDiaFuncoes && RW.extrajornadaDiaFuncoes.naFuncoes(); }
 
   /* a busca do painel, no subcabeçalho */
   function montarBusca() {
@@ -399,15 +388,10 @@
 
   RW.extrajornadaDia = {
     abrir: abrir,
-    mostrarEm: mostrarEm,
     redesenhar: desenhar,
     reorganizar: reorganizar,
     aberto: function () { return aberto; },
-    /* o painel é o da Escala (a aba Extrajornada dele)? */
-    naEscala: function () { return !comAbas; },
     fechar: function () { if (aberto && RW.painel.estaAberto()) RW.painel.fechar(); aberto = null; },
-    /* a aba da Escala saiu da tela: o painel continua aberto, sem o dia */
-    soltar: function () { aberto = null; },
     /* o grupo do militar no dia (Neste dia, Querem, Sem preferência, Não querem, Indisponíveis): o do painel e o da lista
        do Adicionar militar na célula (extrajornada-celula.js) */
     grupoDe: grupoDe

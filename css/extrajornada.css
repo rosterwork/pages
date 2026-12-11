@@ -822,6 +822,13 @@
   color: var(--texto);
 }
 
+/* o recuo da árvore: o voluntário e o vazio de Faltam e Completos começam embaixo do texto da faixa (a margem dela,
+   12px, a seta, 12px, e o espaço dela, 8px), e a seta fica sozinha na frente */
+.extrajornada-esq-faixa + .extrajornada-esq-corpo .extrajornada-esq-item,
+.extrajornada-esq-faixa + .extrajornada-esq-corpo .extrajornada-esq-vazio {
+  padding-left: 32px;
+}
+
 .extrajornada-esq-quem {
   overflow: hidden;
   text-overflow: ellipsis;

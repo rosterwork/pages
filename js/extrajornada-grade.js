@@ -5,8 +5,8 @@
    do mês (a mesma leitura da Escala), a régua das barras e os erros que
    pintam o gráfico (escala_erros_mes: a dica e o relatório). Quem abre
    entrega o mês por iniciar: a Distribuição e os Ajustes
-   (extrajornada-montar.js) e a aba Extrajornada do painel do dia da
-   Escala (escalas-painel-extra.js). O calendário, a lista dos
+   (extrajornada-montar.js) e a caixa da extra da Escala
+   (escalas-painel-extra.js). O calendário, a lista dos
    voluntários e o painel do dia leem e mudam por aqui.
    Tudo fica no rascunho até o Salvar; quem estava salvo e ficou sem
    horário continua no dia, em cinza, até lá, e quem entrou no rascunho
@@ -34,7 +34,7 @@
   var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
   var d = null;
-  var modo = 'distribuicao';   // 'distribuicao' (passo 3) ou 'ajustes' (passo 4 e a aba da Escala)
+  var modo = 'distribuicao';   // 'distribuicao' (passo 3) ou 'ajustes' (passo 4 e a Escala)
   var aoMudar = null;      // quem abriu redesenha: aoMudar(dia que mudou)
   var aoPassar = null;     // quem abriu acerta o Desfazer: a caixa do horário fechou, e o que mudou nela virou um passo
   var mud = {};            // rascunho: 'cpf|data' -> { cpf, data, unidade, tambem, blocos, origem, porque, inicio } (blocos [] = sai ao salvar)

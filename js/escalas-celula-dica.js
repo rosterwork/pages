@@ -27,7 +27,8 @@
    Não cria HTML nem escreve estilo: só o data-dica (geral-dica) e as
    classes da cor (linha-escalado--erro e --alerta).
    RosterWork.escalasCelulaDica.{ ligada, marcar, celula, erros, icone,
-   alto }.
+   alto, motivoFora } (motivoFora também no Fora da escala da aba
+   Guarnições, com as frases dela).
    ============================================================ */
 (function () {
   'use strict';
@@ -49,7 +50,8 @@
   /* por que ele está fora da escala (o motivo que o banco manda, _escala_ausentes): a saída à mão (pelo último serviço,
      a data que a pergunta do Mudar a saída usa; sem ele, o dia da saída), a volta de um afastamento, a transferência para
      cá ou ainda sem guarnição; ainda sem guarnição e voltando de um afastamento há até 5 dias (um dos avisos amarelos;
-     o outro é a saída à mão há até 5 dias), de onde ele voltou */
+     o outro é a saída à mão há até 5 dias), de onde ele voltou. d = as frases (as da dica ou, no Fora da escala da aba
+     Guarnições, as dela, sem o "Fora da escala:" na frente) */
   function motivoFora(p, d) {
     var desde = diaMes(p.fora_desde);
     if (p.fora_motivo === 'saida') return p.fora_ultimo ? d.foraUltimo(diaMes(p.fora_ultimo)) : d.foraSaiu(desde);
@@ -255,5 +257,6 @@
     [].forEach.call(document.querySelectorAll('.escala-mes-celula[data-unidade-id="' + uid + '"][data-iso="' + iso + '"] .linha-escalado'), escrever);
   }
 
-  RW.escalasCelulaDica = { ligada: ligada, marcar: marcar, celula: celula, erros: erros, icone: icone, alto: alto };
+  RW.escalasCelulaDica = { ligada: ligada, marcar: marcar, celula: celula, erros: erros, icone: icone, alto: alto,
+    motivoFora: motivoFora };
 })();

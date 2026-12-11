@@ -1,11 +1,11 @@
 /* ============================================================
    EXTRAJORNADA — painel do dia: a linha do militar
-   O mesmo no painel da Distribuição e dos Ajustes e na aba Extrajornada
-   do painel da Escala. O horário escrito à direita:
+   O mesmo no painel da Distribuição e no dos Ajustes. O horário escrito
+   à direita:
    - quem tem extra no dia: o clique no horário abre a caixa da extra
-     dele (extrajornada-celula.js, as telas 'painel-extrajornada' e
-     'painel-escala'), já no Mudar o horário; o lápis e o resto da linha
-     abrem a mesma caixa, no menu;
+     dele (extrajornada-celula.js, a tela 'painel-extrajornada'), já no
+     Mudar o horário; o lápis e o resto da linha abrem a mesma caixa, no
+     menu;
    - quem não tem (menos os Indisponíveis): o clique na linha abre a
      lista de horários, para pôr;
    - nos outros dias dele (o clique nas cotas, extrajornada-dia-outros.js),
@@ -27,7 +27,6 @@
 
   function C() { return RW.extrajornadaCelula; }
   function G() { return RW.extrajornadaGrade; }
-  function u() { return RW.extrajornadaUtil; }
   function msg() { return RW.mensagens.extrajornada.org; }
   function L() { return RW.mensagens.escala.linha; }
   function nomeDe(m) { return ((m.grad || '') + ' ' + (m.nome || '')).trim(); }
@@ -48,28 +47,18 @@
     return lista.filter(function (e) { return grupoDe(e) === grupoClicado; })[0] || lista[0] || null;
   }
 
-  /* as duas telas da caixa; o Abrir o painel do dia, só no outro dia dele (o dia da linha já está aberto) */
+  /* a tela da caixa; o Abrir o painel do dia, só no outro dia dele (o dia da linha já está aberto) */
+  var TELA = 'painel-extrajornada';
   function semJunto() { return []; }
-  C().tela('painel-extrajornada', {
+  C().tela(TELA, {
     textos: 'extrajornada', topo: 0, peca: peca, junto: semJunto, semPainel: noPainel,
     painel: function (uid, k) { RW.extrajornadaDia.abrir(uid, k); }
   });
-  C().tela('painel-escala', {
-    textos: 'escala', topo: 0, peca: peca, junto: semJunto, semPainel: noPainel,
-    painel: function (uid, k) {
-      var un = u().unidade(uid) || {};
-      RW.escalasPainel.abrirDia({ unidadeId: uid, iso: k, unidadeNome: un.nome || '', unidadeCidade: un.cidade || '' }, 'extra');
-    },
-    extrajornada: function (uid, k) { if (RW.irParaPagina) RW.irParaPagina('extrajornada', 'organizar', k + '|' + uid); }
-  });
-
-  function tela() { return RW.extrajornadaDia.naEscala() ? 'painel-escala' : 'painel-extrajornada'; }
-
   /* a caixa dele no dia: a da extra (noHorario: já no Mudar o horário) ou, sem extra, a lista de horários */
   function abrir(el, m, uid, k, temExtra, noHorario) {
     grupoClicado = grupoDe(el);
-    if (temExtra) C().abrirNome(tela(), uid, k, m.cpf, nomeDe(m), null, noHorario);
-    else C().abrirLista(tela(), uid, k, m.cpf, nomeDe(m));
+    if (temExtra) C().abrirNome(TELA, uid, k, m.cpf, nomeDe(m), null, noHorario);
+    else C().abrirLista(TELA, uid, k, m.cpf, nomeDe(m));
   }
 
   /* o horário escrito ("20h → 08h"); com o que fazer, é o botão que abre a edição dele */
@@ -133,6 +122,6 @@
     /* um outro dia dele (extrajornada-dia-outros.js): a caixa daquele dia, já no horário */
     abrirDia: function (el, m, uid, k, temExtra) { abrir(el, m, uid, k, temExtra, true); },
     /* o painel se refez: a caixa aberta numa linha acha a linha nova */
-    procurar: function () { C().procurarNa(tela()); }
+    procurar: function () { C().procurarNa(TELA); }
   };
 })();

@@ -142,14 +142,8 @@
   color: var(--texto-fraco);
 }
 
-/* afastado de um que não tira da guarnição: continua na coluna, riscado, com o ícone de afastamento (sem o vermelho de
-   quem sai) */
-.escala-guarnicoes-nome--afastado .escala-distribuicao-grad,
-.escala-guarnicoes-nome--afastado .escala-distribuicao-nome {
-  text-decoration: line-through;
-  color: var(--texto-fraco);
-}
-
+/* afastado no período de um que não tira da guarnição: continua na coluna, sem riscar, com o ícone de afastamento (as
+   datas estão na faixa) */
 .escala-guarnicoes-nome-afastado {
   flex-shrink: 0;
   align-self: center;

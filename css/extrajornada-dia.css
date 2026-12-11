@@ -5,9 +5,9 @@
    militar: a preferência, o nome, os selos, o horário da extra e as
    cotas, que abrem os outros dias; quem não pode, com o motivo).
    Padrão de blocos: caixas (.grupo-caixa) e frases, sem linhas.
-   Vale na Distribuição, nos Ajustes e na aba Extrajornada do painel
-   do dia da Escala. No fim, a caixa da extra (o menu e, na caixa 2, o
-   horário e o campo de militar). A linha de um dia de extra
+   Vale na Distribuição e nos Ajustes. No fim, a caixa da extra (o menu
+   e, na caixa 2, o horário e o campo de militar), que vale também na
+   Escala. A linha de um dia de extra
    (.extrajornada-outro) vale também na lista dos voluntários e na
    caixa do horário.
    Montagem: js/extrajornada-dia.js, js/extrajornada-dia-linha.js,
@@ -406,6 +406,12 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
 .extrajornada-pel-linhas {
   display: flex;
   flex-direction: column;
+}
+
+/* o recuo da árvore: a linha de um militar começa embaixo do texto do título do pelotão (a margem do título, 4px, a
+   seta, 12px, e o espaço dela, 8px), e a seta fica sozinha na frente */
+.extrajornada-pel-linhas .extrajornada-painel-militar {
+  padding-left: 24px;
 }
 
 /* painel do dia: a Cobertura do dia; fechada, só os gráficos; aberta, o relatório do dia embaixo deles */

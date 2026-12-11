@@ -57,12 +57,11 @@
     if (andar(voltar) && RW.escalasRascunhoDias) RW.escalasRascunhoDias.andou('extra', null, voltar);
   }
 
-  /* o rascunho mudou: o painel e a caixa da célula na hora, e o rodapé e as telas pelo aviso dos rascunhos
+  /* o rascunho mudou: a caixa da célula na hora, e o rodapé e as telas pelo aviso dos rascunhos
      (escalas-painel-salvar.js) */
   function aoMudar() {
     acertarOrdem();
     G().calcularPicos(G().efetivas());
-    RW.extrajornadaDia.redesenhar();
     if (RW.extrajornadaCelula) RW.extrajornadaCelula.redesenhar();
     window.dispatchEvent(new CustomEvent('rosterwork_escala_rascunho'));
   }
@@ -123,7 +122,7 @@
     });
   }
 
-  /* o rascunho vazio; o mês é lido de novo na próxima vez que a aba abrir */
+  /* o rascunho vazio; o mês é lido de novo na próxima vez que a caixa abrir */
   function descartar() {
     if (mes) { G().limpar(); acertarOrdem(); }
     mes = null;

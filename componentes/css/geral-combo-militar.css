@@ -99,6 +99,12 @@
   font-weight: 400;
 }
 
+/* o recuo da árvore: o nome de um grupo começa embaixo do texto do título (a margem do título, 8px, a seta, 12px, e o
+   espaço dela, 4px), e a seta fica sozinha na frente */
+.combo-militar-titulo ~ .combo-militar-item {
+  padding-left: 24px;
+}
+
 .combo-militar-item.dropdown-item--inativo .combo-militar-guerra,
 .combo-militar-item.dropdown-item--inativo .combo-militar-grad {
   color: var(--texto-fraco);
