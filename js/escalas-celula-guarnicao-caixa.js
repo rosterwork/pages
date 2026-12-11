@@ -1,19 +1,15 @@
 /* ============================================================
-   ESCALAS — a lista da guarnição do dia (a caixa 2 do menu do dia)
-   O Editar a guarnição da caixa do pelotão (sem ninguém nela, Adicionar
-   à guarnição), o do Editar do painel e o Adicionar à guarnição do nome
-   do Fora da escala (já com ele) abrem quem está na guarnição do dia,
-   também quem está de folga nele (escalas-celula-lista.js). O que se
-   muda aqui vale deste dia em diante:
-   - a lixeira de cada um risca o nome e pergunta embaixo o último
-     serviço, com o que acontece com as trocas, as folgas e as extras
-     dele (a pergunta do Remover da guarnição, escalas-painel-ciclo.js);
-     a resposta fica à vista, para mudar, e ele volta pelo campo;
-   - o campo adiciona quem está fora da escala, com a nota de quando ele
-     entra (e a da autorização de viagem no dia).
-   Sem a lixeira: o dia de mais de 7 dias atrás, quem faz nele o último
-   ou o primeiro serviço (a saída e a entrada mudam pelo nome) e quem
-   está em outra unidade. Não cria HTML (clona os moldes) nem escreve
+   ESCALAS — o Adicionar militar à guarnição (a caixa 2 do menu do dia)
+   O Adicionar militar à guarnição do menu do dia (a caixa do pelotão e o
+   Editar do painel) e o Adicionar à guarnição do nome do Fora da escala
+   (já com ele) abrem só as perguntas de quem entra
+   (escalas-celula-lista.js, soNovos): o campo com quem está fora da
+   escala e, escolhido, ele embaixo, com a nota de quando entra (e a da
+   autorização de viagem no dia), e a lixeira, que o tira. Vale deste dia
+   em diante. Quem já está na guarnição se edita pelo nome (o Remover da
+   guarnição, escalas-painel-ciclo.js); quem saiu dela só no rascunho
+   está no campo, e escolhido volta (a lixeira o tira de novo, com a
+   resposta que ele tinha). Não cria HTML (clona os moldes) nem escreve
    estilo.
    RosterWork.escalasCelulaGuarnicaoCaixa.abrir(botao, contexto, cpf)
    ============================================================ */
@@ -32,15 +28,12 @@
 
   /* ---------- a lista ---------- */
 
-  /* quem está na guarnição do dia, como a leitura o traz (já com o rascunho): novo, quem entrou nela só no rascunho; fixo,
-     quem não sai por aqui. E quem sai dela só no rascunho (antes, a mudança dele), com a pergunta respondida */
+  /* quem está na guarnição do dia, como a leitura o traz (já com o rascunho): ele não entra pelo campo. E quem sai dela só
+     no rascunho (antes, a mudança dele), com a pergunta respondida: escolhido no campo, ele volta */
   function tirarBase(o, militares) {
-    var passou = o.iso < C().limite();
     function marcaDe(m, tipo) { var x = C().marcado(o.uid, o.iso, m.cpf); return x && x.tipo === tipo ? x : null; }
     o.base = militares.filter(function (m) { return marcaDe(m, 'sair') || (m.estado !== 'fora' && (m.serve_hoje || m.folga_hoje)); }).map(function (d) {
-      var cpf = d.cpf, mil = api().militarDoDia(cpf), novo = !!marcaDe(d, 'entrar'), antes = marcaDe(d, 'sair');
-      return { chave: cpf, cpf: cpf, grad: d.grad, nome: d.nome, novo: novo, antes: antes, sai: null,
-        fixo: passou || (!novo && !antes && (!!C().saidaMarcada(cpf) || !!RW.escalasPainelMudarEntrada.primeiro(cpf) || !!(mil && mil.remanejado))) };
+      return { chave: d.cpf, cpf: d.cpf, grad: d.grad, nome: d.nome, antes: marcaDe(d, 'sair'), sai: null };
     });
     o.base.forEach(function (m) { if (m.antes) perguntar(o, m, m.antes); });
   }
@@ -57,12 +50,11 @@
     }, function () { return !!o.a && o.a.lista === o && m.sai === s; }, atual));
   }
 
-  /* a lixeira: quem entrou só no rascunho sai dele; o outro responde o último serviço */
+  /* a lixeira: quem entrou só na caixa sai dela; quem tinha saído e voltou pelo campo sai de novo, com a resposta de antes */
   function tirar(o, chave) {
     var e = achar(o.entram, chave), m = e ? null : achar(o.base, chave);
     if (e) o.entram.splice(o.entram.indexOf(e), 1);
-    else if (m && m.novo) m.sai = { mudanca: null };
-    else if (m) perguntar(o, m, null);
+    else if (m && m.antes && !m.sai) perguntar(o, m, m.antes);
     CL().mudou(o);
   }
 
@@ -79,9 +71,10 @@
     CL().mudou(o);
   }
 
+  /* só quem entra pela caixa: o de fora da escala e quem tinha saído só no rascunho e voltou */
   function linhas(o) {
-    return o.base.filter(function (m) { return !m.sai || m.sai.pergunta; }).map(function (m) {
-      return { chave: m.chave, grad: m.grad, nome: m.nome, novo: m.novo, semTirar: m.fixo, sai: !!m.sai, abaixo: m.sai && m.sai.pergunta };
+    return o.base.filter(function (m) { return m.antes && !m.sai; }).map(function (m) {
+      return { chave: m.chave, grad: m.grad, nome: m.nome, novo: true };
     }).concat(o.entram.map(function (e) {
       return { chave: e.chave, grad: e.grad, nome: e.nome, novo: true, abaixo: e.notas };
     }));
@@ -135,7 +128,7 @@
       c.a.caixa.fecharSegunda();
       return;
     }
-    var o = { uid: uid, iso: iso, letra: api().dados().guarnicao || null, entram: [] };
+    var o = { uid: uid, iso: iso, letra: api().dados().guarnicao || null, entram: [], soNovos: true };
     tirarBase(o, militares);
     o.titulo = msg().listasDoDia.guarnicao(o.letra, diaMes(iso));
     o.leitura = function () { return Promise.resolve(militares); };

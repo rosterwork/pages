@@ -45,14 +45,28 @@
   color: var(--texto-fraco);
 }
 
-/* o ícone do painel dos itens que abrem uma tela do painel do dia, no lugar da setinha: na caixa e no menu da linha do
-   painel (lá, a sub-tela). A dica fica no span em volta (o ícone não tem ::after) */
+/* quantos há no dia, nos itens da parte Fora do serviço do menu do dia (Afastados, Autorizações de viagem): em cinza, antes
+   da setinha */
+.escala-edicao-menu-conta {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.escala-edicao-menu-conta:not(.oculto) + .escala-edicao-opcoes-seta,
+.escala-edicao-menu-conta:not(.oculto) + .escala-edicao-opcoes-painel {
+  margin-left: 0;
+}
+
+/* o ícone do painel dos itens que abrem uma tela do painel do dia, no lugar da setinha: na caixa, no menu da linha do
+   painel (lá, a sub-tela) e no Editar do painel. A dica fica no span em volta (o ícone não tem ::after) */
 .escala-edicao-opcoes-painel {
   display: none;
 }
 
 .caixa-flutuante .escala-edicao-opcoes-painel,
-.escala-edicao-opcoes-menu .escala-edicao-opcoes-painel {
+.escala-edicao-opcoes-menu .escala-edicao-opcoes-painel,
+.escala-edicao-menu-itens .escala-edicao-opcoes-painel {
   display: inline-flex;
   margin-left: auto;
   color: var(--texto-fraco);
@@ -257,6 +271,11 @@
 
   html[data-celular] .caixa-flutuante .escala-edicao-opcoes-cabecalho > .dropdown-cabecalho-detalhe {
     max-width: none;
+    font-size: var(--fonte-padrao-celular);
+  }
+
+  /* quantos há no dia (Fora do serviço), no tamanho do texto da folha */
+  html[data-celular] .escala-edicao-menu-conta {
     font-size: var(--fonte-padrao-celular);
   }
 

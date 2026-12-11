@@ -271,7 +271,7 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
   color: var(--alerta);
 }
 
-/* a aba Extrajornada do painel do dia, no mês ainda não lançado */
+/* o Adicionar extrajornada da Escala, na caixa 2, no mês ainda não lançado (escalas-celula-extra.js) */
 .extrajornada-painel-nao-lancada {
   display: flex;
   flex-direction: column;

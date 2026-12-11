@@ -1,32 +1,27 @@
 /* ============================================================
-   ESCALAS — as listas de quem está no dia, na caixa 2
-   O que elas têm em comum: as do serviço do dia da grade
-   (escalas-celula-servico-lista.js), o Adicionar neste dia
-   (escalas-celula-servico-caixa.js), os estagiários
-   (escalas-celula-estagiario-caixa.js) e a guarnição
-   (escalas-celula-guarnicao-caixa.js), as três no componente
-   geral-lista-dia, com o campo de adicionar no alto, na grade e ao lado
-   do menu do painel do dia. A caixa fica aberta depois de cada mudança:
+   ESCALAS — os Adicionar do menu do dia, na caixa 2
+   O que eles têm em comum: o Adicionar militar
+   (escalas-celula-servico-caixa.js), o Adicionar estagiário
+   (escalas-celula-estagiario-caixa.js) e o Adicionar militar à
+   guarnição (escalas-celula-guarnicao-caixa.js), os três no componente
+   geral-lista-dia, com o campo de adicionar no alto e só quem entra, um
+   por vez, com os nomes à vista até escolher, na grade e ao lado do
+   menu do painel do dia. A caixa fica aberta depois de cada mudança:
    o rascunho volta a como estava ao abrir e recebe tudo o que foi feito
    nela (um passo só do Desfazer); com pergunta sem resposta, o Salvar
    fica desligado e o clique fora não fecha; o X e o Esc desistem de
    tudo.
-   - abrir: a caixa 2 com a lista e o campo; abrirUm: só o que abre no
-     horário de um deles. Cada lista é um objeto o: { titulo, soNovos
-     (o Adicionar: só quem entra, um por vez, com os nomes à vista até
-     escolher), semCampo (só a lista), criarLista() (a lista no lugar da
-     geral-lista-dia: { el, refazer, abrir, aberta }), base (quem estava
-     ao abrir), entram, leitura() (a Promise dos nomes do campo),
-     nomes(), entrar(item), linhas(), tirar(chave), horario(chave,
-     lugar), agir(chave) (o botão escrito), passos() (o que vai ao
+   - abrir: a caixa 2 com a lista e o campo. Cada lista é um objeto o:
+     { titulo, soNovos, base (quem estava ao abrir), entram, leitura()
+     (a Promise dos nomes do campo), nomes(), entrar(item), linhas(),
+     tirar(chave), horario(chave, lugar), passos() (o que vai ao
      rascunho: { fns, travado }), pelaMetade(), abrirFalta(),
      postosEmFalta(), limpar(desistir) (o que ficou sem resposta sai),
-     repor() (as linhas de quem entra na célula), aoTerminar(modo) (a
-     caixa termina) }.
-   - doDia: o que o serviço e os estagiários fazem igual (quem entra nas
-     horas livres, quem sai, o horário embaixo do nome).
+     repor() (as linhas de quem entra na célula) }.
+   - doDia: o que o Adicionar militar e o Adicionar estagiário fazem
+     igual (quem entra nas horas livres, o horário embaixo do nome).
    Não cria HTML (clona os moldes) nem escreve estilo.
-   RosterWork.escalasCelulaLista.{ abrir, abrirUm, doDia, noDia, mudou, aplicar, viagem }
+   RosterWork.escalasCelulaLista.{ abrir, doDia, mudou, aplicar, viagem }
    ============================================================ */
 (function () {
   'use strict';
@@ -34,7 +29,6 @@
   var RW = window.RosterWork = window.RosterWork || {};
 
   var conta = 0;         // o id do campo de cada abertura
-  var entraram = {};     // quem entrou por uma das listas, pelo dia e pelo CPF: o item do campo
 
   function api() { return RW.escalasPainelEditar.sub; }
   function A() { return RW.escalasCelulaAcoes; }
@@ -47,15 +41,7 @@
 
   /* a caixa 2 com a lista o. cpf: quem já vem escolhido (o nome do Fora da escala); sem ele nos nomes do campo, o aviso */
   function abrir(botao, c, acao, o, cpf) {
-    var a = c.a, campo = o.semCampo ? null : RW.tpl('tpl-escala-celula-campo');
-    if (o.semCampo) {
-      o.a = a;
-      o.c = c;
-      o.lista = o.criarLista ? o.criarLista()
-        : RW.listaDia.criar({ titulo: o.titulo, linhas: o.linhas, aoRemover: o.tirar, aoHorario: o.horario, aoAcao: o.agir });
-      if (o.lista) naCaixa(botao, c, acao, o);
-      return;
-    }
+    var a = c.a, campo = RW.tpl('tpl-escala-celula-campo');
     if (!campo) return;
     var inp = campo.querySelector('input'), textos = RW.mensagens.geral.listaDia;
     inp.id = 'escala-celula-lista-campo-' + (++conta);
@@ -66,7 +52,7 @@
       aoEscolher: o.entrar,
       textos: { semNinguem: msg().linha.ninguemDisponivel, filtroVazio: msg().ninguemEncontrado, vazio: o.soNovos && !RW.celular() ? textos.pesquisar : textos.adicionar }
     });
-    o.lista = RW.listaDia.criar({ titulo: o.titulo, campo: campo, linhas: o.linhas, aoRemover: o.tirar, aoHorario: o.horario, aoAcao: o.agir,
+    o.lista = RW.listaDia.criar({ titulo: o.titulo, campo: campo, linhas: o.linhas, aoRemover: o.tirar, aoHorario: o.horario,
       umPorVez: !!o.soNovos });
     if (!o.combo || !o.lista) return;
     o.combo.habilitar(false);
@@ -84,17 +70,6 @@
       /* sem ninguém na lista, o cursor fica no campo e os nomes abrem no clique, ao digitar ou com a seta */
       RW.caixaFlutuante.quandoParada(o.lista.el, function () { if (a.lista === o) inp.focus(); });
     });
-  }
-
-  /* só o que abre no horário de um deles (chave), sem o campo e sem os outros */
-  function abrirUm(botao, c, acao, o, chave) {
-    var el = RW.tpl('tpl-escala-celula-perguntas');
-    if (!el) return;
-    o.a = c.a;
-    o.c = c;
-    o.lista = { el: el, refazer: function () {}, abrir: function () {}, aberta: function () { return chave; } };
-    naCaixa(botao, c, acao, o);
-    o.horario(chave, el);
   }
 
   /* a lista o na caixa 2 */
@@ -135,33 +110,21 @@
 
   /* a caixa termina (escalas-celula-editar-acoes.js › terminar, que cuida do rascunho): o que ficou sem resposta sai */
   function terminar(o, modo) {
-    if (o.aoTerminar) o.aoTerminar(modo);
     if (modo === 'largar' || !o.a.vivo) return;
     o.limpar(modo === 'desistir');
     if (modo !== 'desistir') aplicar(o);
   }
 
-  /* ---------- quem está de serviço no dia (o serviço e os estagiários) ---------- */
+  /* ---------- quem entra no dia (o serviço e os estagiários) ---------- */
 
-  /* a linha de mil (militarDoDia) na lista, como o dia está ao abrir, com tudo o que ela faz já pronto (a leitura muda com
-     a caixa aberta): o horário (sessao, escalas-painel-horario-dia.js; inicial: para voltar a ele) */
-  function noDia(mil, opcoes) {
-    var H = api().horas, sessao = RW.escalasPainelHorarioDia.criar(mil.cpf, opcoes);
-    return { chave: mil.cpf, cpf: mil.cpf, grad: mil.grad, nome: mil.nome, novo: mil.pontual && !api().pontualGravado(mil.cpf),
-      periodos: H.uniao(mil.janelas.filter(function (j) { return j.origem !== 'extra'; }).map(H.faixa)).map(H.periodo), sessao: sessao,
-      inicial: sessao ? { periodo: copiar(sessao.est.periodo), banco: sessao.est.banco, motivo: sessao.est.motivo } : null,
-      hora: null, sai: null };
-  }
-
-  /* o que as duas listas fazem igual, no o de cada uma. cfg = { estagio (só os estagiários, ou só os outros), novo(e) (quem
-     entra ganha o que é da lista), noHorario(x, lugar, desenhar) (o que abre no clique do horário), aoRascunho(x, fns)
-     (os passos a mais de cada um; devolve true quando falta resposta), sair(m) (a lixeira de quem estava; false: a do
-     pontual) } */
+  /* o que as duas listas fazem igual, no o de cada uma (base vazia: só quem entra). cfg = { estagio (só os estagiários, ou
+     só os outros), novo(e) (quem entra ganha o que é da lista), noHorario(x, lugar, desenhar) (o que abre no clique do
+     horário), aoRascunho(x, fns) (os passos a mais de cada um; devolve true quando falta resposta) } */
   function doDia(o, cfg) {
     o.uid = api().unidadeId();
     o.iso = api().iso();
     o.saem = [];      // quem tinha entrado e saiu na caixa: a linha dele fica fora da célula
-    o.leitura = function () { return RW.escalasDados.disponiveis(o.uid, o.iso, o.uid, null, false); };
+    o.leitura = function () { return RW.escalasDados.disponiveis(o.uid, o.iso, o.uid, null, false, false, true); };
 
     /* quem entra: nas horas livres dele, com o Contabilizar marcado, e o horário aberto embaixo */
     function novo(item) {
@@ -175,25 +138,9 @@
       if (cfg.novo) cfg.novo(e);
       return e;
     }
-    function chaveDe(cpf) { return o.uid + '|' + o.iso + '|' + cpf; }
-    /* quem já entrou pela lista e a leitura do dia ainda não traz (a caixa aberta de novo em seguida), pelo rascunho */
-    o.entram = (o.soNovos ? [] : api().rascunho().pontuais || []).filter(function (p) {
-      var item = entraram[chaveDe(p.cpf)], mil = api().militarDoDia(p.cpf);
-      return !!item && !!item.m.estagio === !!cfg.estagio && !(mil && mil.janelas.some(function (j) { return j.origem === 'pontual'; }));
-    }).map(function (p) {
-      var e = novo(entraram[chaveDe(p.cpf)]);
-      if (e.livres.length !== p.periodos.length) e.livres = p.periodos.map(copiar);
-      e.periodos = p.periodos.map(copiar);
-      e.valido = p.periodos.map(copiar);
-      if (e.banco) e.banco = p.contabilizar ? 'sim' : 'nao';
-      e.antes = true;
-      return e;
-    });
+    o.entram = [];
     o.entrar = function (item) {
-      var m = o.base.filter(function (x) { return x.cpf === item.cpf && x.sai; })[0];
-      if (m) { m.sai = null; mudou(o); return; }
       var e = novo(item);
-      entraram[chaveDe(item.cpf)] = item;
       o.saem = o.saem.filter(function (cpf) { return cpf !== item.cpf; });
       o.entram.push(e);
       mudou(o);
@@ -202,74 +149,33 @@
 
     /* a lixeira */
     o.tirar = function (chave) {
-      var e = achar(o.entram, chave), m = e ? null : achar(o.base, chave);
+      var e = achar(o.entram, chave);
       if (e) {
         o.entram.splice(o.entram.indexOf(e), 1);
         o.saem.push(e.cpf);
-      } else if (m) {
-        m.hora = null;
-        if (!cfg.sair || !cfg.sair(m)) sair(m);
       }
       mudou(o);
     };
-    /* o pontual (m.saida, a análise do Remover deste dia): sai, ou antes responde se as horas saem do banco */
-    function sair(m) {
-      var r = m.saida;
-      if (r.tipo !== 'pontual') { m.sai = { aplicar: r.aplicar }; return; }
-      var s = m.sai = { falta: true, pergunta: RW.tpl('tpl-escala-celula-pergunta') };
-      A().pergunta(s.pergunta, { texto: r.texto, sim: r.sim, nao: r.nao, naoPrimeiro: false, escolha: null }, function (v) {
-        s.falta = false;
-        s.aplicar = function () { r.aplicar(v); };
-        mudou(o);
-      });
-    }
 
-    /* o horário embaixo do nome: o de quem entra (os campos e o banco de horas) ou o do serviço de quem está (o do Mudar o
-       horário do serviço) */
+    /* o horário embaixo do nome: os campos e o banco de horas */
     o.horario = function (chave, lugar) {
-      var e = achar(o.entram, chave), x = e || achar(o.base, chave);
-      if (!x) return;
-      if (cfg.noHorario) cfg.noHorario(x, lugar, desenharHorario); else desenharHorario(x, lugar);
+      var e = achar(o.entram, chave);
+      if (!e) return;
+      if (cfg.noHorario) cfg.noHorario(e, lugar, desenharHorario); else desenharHorario(e, lugar);
     };
     function desenharHorario(x, lugar) {
-      var h = null;
-      if (!x.item) {
-        if (!x.sessao) return;
-        h = x.hora || comecarHora(x);
-      }
       function desenhar() {
-        var cartao = h ? RW.tpl('tpl-escala-celula-cartao') : A().cartaoDaEntrada(x, mudouHora);
+        var cartao = A().cartaoDaEntrada(x, mudouHora);
         if (!cartao) return;
-        if (h) {
-          A().horarioNoCartao(cartao, x.sessao, o.iso, mudouHora, { valor: x.sessao.est.motivo, aoEnter: function () { o.c.fecharTudo(); },
-            aoMudar: function (t) { x.sessao.est.motivo = t; aplicar(o); } });
-        }
         lugar.textContent = '';
         lugar.appendChild(cartao);
       }
       function mudouHora() {
-        if (!h) A().conferirEntrada(x);
-        else {
-          x.hora = h;
-          if (x.sessao.calcular().ok) h.valido = copiar(x.sessao.est.periodo);
-        }
+        A().conferirEntrada(x);
         mudou(o);
         desenhar();
       }
-      /* as horas livres chegam com os campos à vista */
-      if (h && !x.livres) {
-        x.livres = true;
-        x.sessao.lerLivres(function () { if (o.lista.aberta() === x.chave && lugar.isConnected) desenhar(); });
-      }
       desenhar();
-    }
-    /* o horário dele, como estava ao abrir a caixa */
-    function comecarHora(x) {
-      var i = x.inicial;
-      x.sessao.est.periodo = copiar(i.periodo);
-      x.sessao.est.banco = i.banco;
-      x.sessao.est.motivo = i.motivo;
-      return { valido: copiar(i.periodo) };
     }
 
     /* ---------- o rascunho ---------- */
@@ -278,18 +184,6 @@
       var fns = [], travado = false, r = api().rascunho;
       o.saem.forEach(function (cpf) {
         fns.push(function () { r().pontuais = r().pontuais.filter(function (p) { return p.cpf !== cpf; }); });
-      });
-      o.base.forEach(function (m) {
-        if (m.sai) {
-          if (m.sai.falta) travado = true; else fns.push(m.sai.aplicar);
-          return;
-        }
-        if (m.hora) {
-          var resp = m.sessao.resposta();
-          if (resp.travado) travado = true;
-          if (resp.fn) fns.push(resp.fn);
-        }
-        if (cfg.aoRascunho && cfg.aoRascunho(m, fns)) travado = true;
       });
       o.entram.forEach(function (e) {
         if (!e.ok) travado = true;
@@ -301,27 +195,18 @@
       return { fns: fns, travado: travado };
     };
 
-    /* falta responder alguma coisa? (o horário de quem está, fora de onde ele pode ficar; o de quem entra vale o último que
-       cabia) */
-    function faltaEm(x) {
-      return !!(x.sai && x.sai.falta) || (!!x.hora && !x.sai && x.sessao.resposta().travado) || !!(cfg.aoRascunho && !x.sai && cfg.aoRascunho(x, []));
-    }
-    o.pelaMetade = function () { return o.base.concat(o.entram).some(faltaEm); };
+    /* falta responder alguma coisa? (o horário de quem entra vale o último que cabia) */
+    function faltaEm(x) { return !!(cfg.aoRascunho && cfg.aoRascunho(x, [])); }
+    o.pelaMetade = function () { return o.entram.some(faltaEm); };
     o.postosEmFalta = function () { return []; };
-    /* o que falta e está fechado embaixo de um nome abre (a pergunta de quem sai já está à vista) */
+    /* o que falta e está fechado embaixo de um nome abre */
     o.abrirFalta = function () {
-      var x = o.base.concat(o.entram).filter(function (y) { return faltaEm(y) && !y.sai; })[0];
-      if (x && o.lista.aberta() !== (x.chaveAberta || x.chave)) o.lista.abrir(x.chaveAberta || x.chave);
+      var x = o.entram.filter(faltaEm)[0];
+      if (x && o.lista.aberta() !== x.chave) o.lista.abrir(x.chave);
     };
+    /* o X e o Esc: quem entrou sai da célula */
     o.limpar = function (desistir) {
-      if (desistir) {
-        if (!cfg.estagio) o.entram.forEach(function (e) { if (!e.antes) RW.escalasDiaNaGrade.tirarNova(o.uid, o.iso, e.cpf); });
-        return;
-      }
-      o.base.forEach(function (m) {
-        if (m.sai && m.sai.falta) m.sai = null;
-        if (m.hora && m.sessao.resposta().travado) m.hora = null;
-      });
+      if (desistir && !cfg.estagio) o.entram.forEach(function (e) { RW.escalasDiaNaGrade.tirarNova(o.uid, o.iso, e.cpf); });
     };
     /* a linha de quem entra na célula, com o horário do rascunho, até a leitura chegar (o estagiário aparece pela prévia do
        dia, já no posto dele) */
@@ -333,16 +218,18 @@
       });
     };
 
-    /* os nomes do campo: quem saiu na caixa, que volta como estava, e os que têm horas livres no dia, nos grupos dados
-       ([{ titulo, itens }]) */
+    /* os nomes do campo, nos grupos dados ([{ titulo, itens, aberto }]): quem pode entrar e, no fim do grupo, apagados,
+       quem não pode (as 24 h ocupadas ou já adicionado aqui); o número do grupo conta só quem pode */
     o.nomesDe = function (grupos) {
-      var lista = o.base.filter(function (m) { return m.sai; }).map(function (m) { return { cpf: m.cpf, grad: m.grad, nome: m.nome, info: '' }; });
+      var lista = [];
       grupos.forEach(function (g) {
         var itens = g.itens.filter(function (it) {
-          return !!it.m && !!it.m.estagio === !!cfg.estagio && !o.entram.some(function (e) { return e.cpf === it.cpf; })
-            && !o.base.some(function (m) { return m.cpf === it.cpf && m.sai; });
+          return !!it.m && !!it.m.estagio === !!cfg.estagio && !o.entram.some(function (e) { return e.cpf === it.cpf; });
         });
-        if (itens.length) lista = lista.concat([{ titulo: g.titulo }], itens);
+        var podem = itens.filter(function (it) { return !it.inativo; });
+        var titulo = { titulo: g.titulo, conta: podem.length };
+        if (typeof g.aberto === 'boolean') titulo.aberto = g.aberto;
+        if (itens.length) lista = lista.concat([titulo], podem, itens.filter(function (it) { return it.inativo; }));
       });
       return lista;
     };
@@ -357,5 +244,5 @@
     return nota;
   }
 
-  RW.escalasCelulaLista = { abrir: abrir, abrirUm: abrirUm, doDia: doDia, noDia: noDia, mudou: mudou, aplicar: aplicar, viagem: viagem };
+  RW.escalasCelulaLista = { abrir: abrir, doDia: doDia, mudou: mudou, aplicar: aplicar, viagem: viagem };
 })();

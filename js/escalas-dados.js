@@ -218,7 +218,7 @@
      { disponiveis (o serviço do dia e os estagiários), guarnicao (a guarnição) } */
   function adiantarListas(unidadeId, iso, quais) {
     if (!guardavel()) return;
-    if (quais.disponiveis) disponiveis(unidadeId, iso, unidadeId, null, false, true);
+    if (quais.disponiveis) disponiveis(unidadeId, iso, unidadeId, null, false, true, true);
     if (quais.guarnicao) continuosListar(unidadeId, iso, true);
   }
   window.addEventListener('rosterwork_escala_salva', esquecerGuardados);
@@ -628,18 +628,21 @@
   }
 
   /* quem pode entrar no dia como pontual (RPC escala_dia_disponiveis): de folga na área da unidade buscada
-     (pelotão = a companhia inteira), de qualquer setor, sem serviço e sem afastamento; vem por unidade, a buscada
-     primeiro; "assume" = vira o Chefe de Socorro / Oficial de Área. Com a vaga ({viatura_id, instalacao_id,
-     funcao, periodos, cpf}, o seletor do nome), também quem está de serviço, com o grupo, as funções e o
-     pode/motivo de cada um. oficial: só os subtenentes e oficiais (o Oficial de Área do título). null em falha */
-  function disponiveis(unidadeId, iso, unidadeBusca, vaga, oficial, adiantar) {
+     (pelotão = a companhia inteira), de qualquer setor, sem serviço e sem afastamento; vem por unidade, na ordem da
+     árvore (com a vaga, a buscada primeiro); "assume" = vira o Chefe de Socorro / Oficial de Área. Com a vaga
+     ({viatura_id, instalacao_id, funcao, periodos, cpf}, o seletor do nome), também quem está de serviço, com o grupo,
+     as funções e o pode/motivo de cada um. oficial: só os subtenentes e oficiais (o Oficial de Área do título).
+     ocupados (o Adicionar militar e o Adicionar estagiário do menu do dia): também quem não tem hora livre e quem já é
+     pontual nesta unidade ("aqui"), que a lista mostra apagados. null em falha */
+  function disponiveis(unidadeId, iso, unidadeBusca, vaga, oficial, adiantar, ocupados) {
     var corpo = { p_unidade_id: Number(unidadeId), p_data: iso, p_unidade_busca: Number(unidadeBusca) };
     if (vaga) corpo.p_vaga = vaga;
     if (oficial) corpo.p_oficial = true;
+    if (ocupados) corpo.p_ocupados = true;
     return comRascunho('escala_dia_disponiveis', corpo, iso, function () {
       /* sem a vaga, a lista fica guardada (as leituras guardadas, acima) */
       if (vaga) return emDados(buscarTexto('escala_dia_disponiveis', corpo));
-      return lerGuardado('disponiveis|' + [Number(unidadeId), iso, Number(unidadeBusca), oficial ? 1 : 0].join('|'), 'escala_dia_disponiveis', corpo);
+      return lerGuardado('disponiveis|' + [Number(unidadeId), iso, Number(unidadeBusca), oficial ? 1 : 0, ocupados ? 1 : 0].join('|'), 'escala_dia_disponiveis', corpo);
     }, { adiantar: !!adiantar });
   }
 

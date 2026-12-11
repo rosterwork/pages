@@ -150,13 +150,13 @@
   }
 
   /* clique numa célula: realça e abre o painel de detalhe do militar naquele dia. Na aba Estagiários (aba.estagiarios),
-     o dia sem nada, para quem administra a unidade, abre o painel do dia na aba Estagiários, no Adicionar estagiário, já
-     com ele */
+     o dia sem nada, para quem administra a unidade, abre o painel do dia na aba Funções, no Adicionar estagiário, já com
+     ele */
   function ligarCelula(celula, militar, coluna, iso, estado, aba) {
     function adicionar() {
       desmarcarCelula();
       RosterWork.escalasPainel.abrirDia({ unidadeId: coluna.id, iso: iso, unidadeNome: coluna.nomeCompleto || coluna.nome,
-        unidadeCidade: coluna.cidade }, 'estagiarios', { adicionar: militar.cpf });
+        unidadeCidade: coluna.cidade }, 'distribuicao', { adicionar: militar.cpf });
     }
     function abrir() {
       desmarcarCelula();

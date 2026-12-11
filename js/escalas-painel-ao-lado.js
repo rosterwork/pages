@@ -11,9 +11,7 @@
    escalas-painel-viatura-perguntas.js). Fora de um menu (o clique no
    nome da função, o Editar os militares só com ela), a caixa abre
    sozinha, ao lado do nome (à esquerda dele, fora do painel); no
-   celular, embaixo do bloco da função. Os botões da lista Editar os
-   militares do dia (escalas-painel-militares-dia.js) abrem a caixa
-   embaixo deles (embaixo). Aqui mora o abrir e o fechar
+   celular, embaixo do bloco da função. Aqui mora o abrir e o fechar
    de todos, com o mesmo código:
    - no computador, colado no menu da linha (cobre 4px da borda), com a
      primeira pergunta na altura do item, pelo geral-flutuante (à
@@ -38,8 +36,7 @@
      abrir(item, el, opcoes) -> true quando abriu (item = o do menu, ou
        o nome da função ou o botão, fora de um menu; el = o menu, do
        molde, ou a caixa 2). opcoes = { depois (fora de um menu: el
-       entra depois dele; sem ele, depois do item), embaixo (abre
-       embaixo do item, pela direita dele), alinhar (a peça que
+       entra depois dele; sem ele, depois do item), alinhar (a peça que
        fica na altura do item), montar() (depois de el entrar na tela e
        o rascunho ao vivo começar), ocupado() (true enquanto o banco
        confere), esc() (true quando o Esc fechou algo de dentro dele),
@@ -126,9 +123,7 @@
     });
     /* no computador, colado no menu da linha, com a primeira pergunta na altura do item (fora de um menu, à esquerda do
        item, a 8px); no celular, embaixo do item (fora de um menu, do bloco dele, pelo CSS) */
-    if (!celular() && RosterWork.flutuante && a.op.embaixo) {
-      a.desligar = RosterWork.flutuante.ancorar(item, el, { alinharDireita: true, aoSair: function () { if (aberto === a) fechar(); } });
-    } else if (!celular() && RosterWork.flutuante) {
+    if (!celular() && RosterWork.flutuante) {
       var alvo = a.op.alinhar || el;
       a.desligar = RosterWork.flutuante.ancorar(a.dd ? menu : item, el, {
         lado: 'direita', distancia: a.dd ? -4 : 8, preferirEsquerda: !a.dd, alinhar: item,

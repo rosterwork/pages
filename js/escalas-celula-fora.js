@@ -34,20 +34,28 @@
    Adicionar autorização de viagem (os do pelotão, já com ele,
    escalas-celula-editar-acoes.js › adicionarAfastamento) e Abrir o
    painel do dia.
+   O que a célula recebeu de cada dia fica guardado: a parte Fora do
+   serviço do menu do dia conta e lista os afastados e as autorizações de
+   viagem por ele (doDia; escalas-celula-fora-lista.js), sem outra
+   leitura, então com o rascunho, como a grade.
    Não cria HTML nem escreve estilo.
-   RosterWork.escalasCelulaFora.{ preencher, separar, menu }
+   RosterWork.escalasCelulaFora.{ preencher, separar, menu, doDia(unidadeId, iso) }
    ============================================================ */
 (function () {
   'use strict';
 
   var RW = window.RosterWork = window.RosterWork || {};
 
+  var doDiaGuardado = {};   // o fim da célula de cada dia, pela unidade e pelo dia: o que a grade mostra
+
   function api() { return RW.escalasPainelEditar.sub; }
   function diaMes(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
 
   /* os grupos no fim da célula (curto: o posto curto das células pequenas; D: a dica das linhas, escalas-celula-dica.js) */
   function preencher(celula, fora, curto, D) {
-    if (!(fora || []).length || !RW.escalasCelulaGrupos.naEscala(celula)) return;
+    if (!RW.escalasCelulaGrupos.naEscala(celula)) return;
+    doDiaGuardado[celula.dataset.unidadeId + '|' + celula.dataset.iso] = fora || [];
+    if (!(fora || []).length) return;
     separar(fora).forEach(function (g) { grupoDe(celula, g.grupo, g.lista, curto, D, g.tipo); });
   }
 
@@ -140,5 +148,12 @@
     }
   }
 
-  RW.escalasCelulaFora = { preencher: preencher, separar: separar, menu: menu };
+  /* o fim da célula do dia (afastados, autorizações de viagem e o Fora da escala), como a grade mostra; null: o dia não
+     está na grade */
+  function doDia(unidadeId, iso) {
+    var chave = unidadeId + '|' + iso;
+    return Object.prototype.hasOwnProperty.call(doDiaGuardado, chave) ? doDiaGuardado[chave] : null;
+  }
+
+  RW.escalasCelulaFora = { preencher: preencher, separar: separar, menu: menu, doDia: doDia };
 })();

@@ -22,7 +22,8 @@
      de Área; a vaga nova, quando o posto ainda cabe gente), cada uma
      só com o nome. Onde ele já está, marcada e com o horário, que abre
      o menu do horário dela (escalas-painel-funcoes-horario.js); a
-     mesma função em dois horários, com alguém no meio, vem duas vezes.
+     mesma função em dois horários, com alguém no meio, vem duas vezes
+     (os pedaços que se encostam, o fixado e o do sistema, numa só).
      As outras, desmarcadas e sem horário: marcada uma delas, o banco
      confere se ele pode (escala_dia_disponiveis, com os pontinhos no
      lugar do horário); se pode, ela fica marcada nas horas em que ele
@@ -499,14 +500,25 @@
 
   /* as funções de um militar numa leitura do dia, em grupos: no alto, as Funções especiais (as dele e as que a Central exibe
      com ele, o Cabo de Dia), uma vez cada; depois, um grupo por posto, na ordem do painel, com as funções dele (cada
-     linha da lista é uma: a mesma função em dois horários, com alguém no meio, vem duas vezes) e as que ele não tem,
-     desmarcadas. O Efetivo da viatura em que ele é o Chefe de Socorro ou o Oficial de Área é o lugar dele */
+     linha da lista é uma, com os pedaços que se encostam juntos: a mesma função em dois horários, com alguém no meio, vem
+     duas vezes) e as que ele não tem, desmarcadas. O Efetivo da viatura em que ele é o Chefe de Socorro ou o Oficial de
+     Área é o lugar dele */
   function gruposDe(a, dados) {
     var api = ed(), H = api.horas, cpf = a.cpf, grupos = [];
-    var dele = api.funcoesDoMilitar(cpf, dados).map(function (e) {
-      var periodos = (e.periodos || []).map(copiar);
-      return { posto: e.posto, funcao: e.funcao, m: e.m, original: periodos, periodos: periodos.map(copiar),
-        valido: periodos.map(copiar), marcada: true, fixa: PAPEL.test(e.funcao) };
+    /* os pedaços dele na mesma função que se encostam (o fixado e o do sistema) numa linha só, com o horário inteiro
+       (escalas-painel.js › juntarPedacos, o mesmo do painel) */
+    var lugares = [], porChave = {}, dele = [];
+    api.funcoesDoMilitar(cpf, dados).forEach(function (e) {
+      var k = e.posto.tipo + ':' + e.posto.id + '|' + e.funcao;
+      if (!porChave[k]) { porChave[k] = { posto: e.posto, funcao: e.funcao, ms: [] }; lugares.push(porChave[k]); }
+      porChave[k].ms.push(e.m);
+    });
+    lugares.forEach(function (g) {
+      P().juntarPedacos(g.ms).forEach(function (m) {
+        var periodos = (m.periodos || []).map(copiar);
+        dele.push({ posto: g.posto, funcao: g.funcao, m: m, original: periodos, periodos: periodos.map(copiar),
+          valido: periodos.map(copiar), marcada: true, fixa: PAPEL.test(g.funcao) });
+      });
     });
     var papeis = dele.filter(function (l) { return l.fixa; }), especiais = [];
     papeis.forEach(function (l) {

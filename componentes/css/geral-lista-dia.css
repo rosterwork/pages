@@ -5,9 +5,9 @@
    sobreaviso, o Oficial de Área, o Oficial de Praia e a
    extrajornada): o título na linha do alto, o campo de adicionar e,
    embaixo do traço, uma linha por pessoa, em grupos quando há: o
-   nome, o horário, que abre os campos embaixo dela, e a lixeira ou um
-   botão escrito. Só as linhas, no painel do dia da Escala
-   (escalas-painel-militares-dia.js).
+   nome, o horário, que abre os campos embaixo dela, e a lixeira; na
+   lista em que a linha abre o menu da pessoa (os afastados do dia),
+   o lápis no fim.
    ============================================================ */
 
 .lista-dia {
@@ -71,6 +71,40 @@
   gap: 4px;
   min-height: 30px;
   border-radius: var(--raio-pequeno);
+}
+
+/* a linha que abre o menu da pessoa: a área toda do clique, com a mão e o cinza, e o lápis no fim (aparece com o mouse
+   na linha e com o foco do teclado nele, como o lápis das linhas do painel do dia) */
+.lista-dia-linha--editar {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.lista-dia-linha--editar:hover {
+  background-color: var(--fundo-medio);
+}
+
+.lista-dia-editar {
+  flex-shrink: 0;
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: var(--raio-pequeno);
+  opacity: 0;
+  transition: opacity 0.08s ease, color 0.15s ease;
+}
+
+.lista-dia-linha--editar:hover .lista-dia-editar,
+.lista-dia-editar:focus-visible {
+  opacity: 1;
+  transition: opacity 0.1s ease-out, color 0.15s ease;
+}
+
+/* a lista sem ninguém (e sem o campo): a frase, em cinza */
+.lista-dia-vazio {
+  padding: 8px;
+  font-size: var(--fonte-padrao);
+  color: var(--texto-suave);
 }
 
 /* a pessoa com o horário (ou a caixa de um botão dela) aberto fica cinza, como o item escolhido */
@@ -148,21 +182,11 @@
   border-radius: var(--raio-pequeno);
 }
 
-/* a ponta da linha: a lixeira ou o botão escrito (o Dar folga e o Cancelar); na lista com o botão, uma largura só, para os
-   horários ficarem em coluna */
+/* a ponta da linha: a lixeira ou o lápis */
 .lista-dia-fim {
   display: flex;
   flex-shrink: 0;
   justify-content: flex-end;
-}
-
-.lista-dia--com-acao .lista-dia-fim {
-  min-width: 84px;
-}
-
-.lista-dia--com-acao .lista-dia-acao {
-  flex: 1;
-  justify-content: center;
 }
 
 /* o que abre embaixo da pessoa: os campos do horário e a pergunta dela */
@@ -178,6 +202,15 @@
    Na folha, a linha, o horário e a lixeira na altura do dedo; o
    título sai (a folha tem o dela).
    ============================================================ */
+/* quem pediu menos movimento no sistema vê o lápis aparecer sem esmaecer */
+@media (prefers-reduced-motion: reduce) {
+  .lista-dia-editar,
+  .lista-dia-linha--editar:hover .lista-dia-editar,
+  .lista-dia-editar:focus-visible {
+    transition: color 0.15s ease;
+  }
+}
+
 @media (max-width: 767px) {
   html[data-celular] .caixa-flutuante--folha .lista-dia-titulo {
     display: none;
@@ -191,5 +224,12 @@
 
   html[data-celular] .lista-dia-tirar {
     width: var(--toque-altura-celular);
+  }
+
+  /* no celular, sem o mouse por cima, o lápis fica sempre à vista */
+  html[data-celular] .lista-dia-editar {
+    width: var(--toque-altura-celular);
+    min-height: var(--toque-altura-celular);
+    opacity: 1;
   }
 }

@@ -310,7 +310,8 @@
   /* ---------- o painel ---------- */
 
   /* o painel do dia (cpf: na aba Funções, com o menu da primeira linha dele, ou, com opcoes.fazerAcao, já na tela do item;
-     sem cpf, opcoes.fazerAcao é do dia: o Registrar troca de serviço do pelotão; opcoes.secao: a aba); no mesmo dia, ele
+     sem cpf, opcoes.fazerAcao é do dia: o Registrar troca de serviço do pelotão ou a lista Militares do dia; opcoes.secao:
+     a aba); no mesmo dia, ele
      continua o que a célula mexeu */
   function abrirPainel(cpf, opcoes) {
     var d = dia;

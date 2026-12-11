@@ -52,7 +52,7 @@
   /* O estado mostrado fica no próprio input: value = o militar escolhido; placeholder = os estados.
      opcoes = { atual(), aoEscolher(item), aoPerder(), ignorar() -> [cpf], nome(item), criarItem(item),
      escolhivel(item), criarVazio(), limparErro(inp), textos: { semNinguem, filtroVazio, vazio } }.
-     Na lista, { titulo } é o título de um grupo */
+     Na lista, { titulo } é o título de um grupo ({ titulo, conta }: o número dele, no lugar de quantos nomes tem) */
   function criar(inp, menu, opcoes) {
     if (!inp || !menu) return null;
     var dropdown = inp.closest('.dropdown');
@@ -195,7 +195,7 @@
         if (m.titulo) {
           var quantos = 0;
           for (var i = indice + 1; i < lista.length && lista[i] && !lista[i].titulo; i++) if (ignorar.indexOf(lista[i].cpf) < 0) quantos++;
-          var t = criarTitulo(m, quantos, titulos++ === 0);
+          var t = criarTitulo(m, typeof m.conta === 'number' ? m.conta : quantos, titulos++ === 0);
           if (t) menu.appendChild(t);
           return;
         }

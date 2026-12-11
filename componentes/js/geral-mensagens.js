@@ -923,7 +923,7 @@
         outroAntigo: 'Mais de 7 dias atrás, não muda mais',
         outroFalta: 'Este dia fica com falta de gente',
         outroIdeal: 'Este dia fica abaixo do ideal',
-        /* a aba Extrajornada do painel do dia da Escala */
+        /* o Adicionar extrajornada da Escala, num mês que não é o da extrajornada aberta (escalas-celula-extra.js) */
         outraCompanhia: 'Esta unidade é de outra companhia.',
         salvarOutroMes: function (mes) { return 'Salve ou cancele as mudanças de ' + mes + ' antes de abrir outro mês.'; },
         so24: 'Só 24 h',
@@ -999,35 +999,19 @@
       /* o título da lista do Editar o Oficial de Área (escalas-celula-oficial-caixa.js) e, no alto do menu dele, embaixo do
          nome (escalas-celula-alto.js) */
       oficialNoDia: 'Oficial de Área',
-      /* os militares do dia: as listas e os Adicionar (escalas-celula-servico-caixa.js, -guarnicao-caixa.js e
-         -estagiario-caixa.js) e a lista do painel (escalas-painel-militares-dia.js): os títulos, os blocos do serviço, o Dar
-         folga e o Cancelar dela (o nome vai para quem ouve a tela) e os títulos das caixas de cada um */
+      /* o menu do dia: os títulos dos Adicionar (escalas-celula-servico-caixa.js, -guarnicao-caixa.js e
+         -estagiario-caixa.js) e as listas Afastados e Autorizações de viagem (o nome vai para quem ouve a tela) */
       listasDoDia: {
         adicionarDia: 'Adicionar neste dia',
         adicionarEstagiario: 'Adicionar estagiário',
         guarnicao: function (letra, data) { return 'Guarnição ' + (letra || 'do dia') + ', de ' + data + ' em diante'; },
-        /* os títulos das listas do serviço da grade (escalas-celula-servico-lista.js) */
-        guarnicaoDia: function (letra, data) { return 'Guarnição ' + (letra || 'do dia') + ' em ' + data; },
-        trocasDia: function (data) { return 'Trocas em ' + data; },
-        adicionadosDia: function (data) { return 'Adicionados em ' + data; },
-        /* as caixinhas das trocas do dia (escalas-trocas-do-dia.js): quem trabalha, o Adicionar do bloco Por troca do painel
-           e a lixeira de cada uma ("Cancelar a troca RW nº 12/2026") */
-        noLugarDo: function (nome) { return 'no lugar do ' + nome; },
-        registrarTroca: 'Registrar troca de serviço',
-        cancelarTroca: function (rw) { return 'Cancelar a troca' + (rw ? ' ' + rw : ''); },
-        estagiarios: 'Estagiários',
-        grupoGuarnicao: function (letra) { return letra ? 'Guarnição ' + letra : 'Guarnição'; },
-        grupoTroca: 'Por troca',
-        grupoDia: 'Só neste dia',
-        darFolga: 'Dar folga',
-        darFolgaDe: function (nome) { return 'Dar folga a ' + nome; },
-        deFolga: 'De folga',
-        mudarFolga: 'Mudar a folga',
-        folgaDo: function (nome) { return 'Folga do ' + nome; },
-        horarioDo: function (nome) { return 'Horário do ' + nome; },
-        cancelar: 'Cancelar',
-        cancelarFolga: 'Cancelar a folga',
-        cancelarFolgaDe: function (nome) { return 'Cancelar a folga de ' + nome; }
+        /* Fora do serviço (escalas-celula-fora-lista.js): o título, o vazio e a dica do lápis de cada um */
+        afastadosDia: function (data) { return 'Afastados em ' + data; },
+        viagensDia: function (data) { return 'Autorizações de viagem em ' + data; },
+        ninguemAfastado: function (data) { return 'Ninguém afastado em ' + data + '.'; },
+        ninguemViagem: function (data) { return 'Ninguém com autorização de viagem em ' + data + '.'; },
+        editarAfastamento: function (nome) { return 'Editar o afastamento do ' + nome; },
+        editarViagem: function (nome) { return 'Editar a autorização de viagem do ' + nome; }
       },
       /* Minha escala: o mês sem serviço (o botão leva à aba Mês) */
       minhaSemServico: function (mes) { return 'Você não tem serviço em ' + mes + '. A escala de todos fica na aba Mês.'; },
@@ -1042,8 +1026,6 @@
       /* o painel do dia, enquanto a fila refaz os dias (as etapas dele: etapas.diaNaFrente) */
       diaConsulta: 'Este dia ainda está sendo atualizado e pode mudar. Por enquanto, ele abre só para consulta.',
       diaPodeMudar: 'Este dia ainda está sendo atualizado e pode mudar.',
-      /* a nota da aba Extrajornada do painel do dia, enquanto o dia vem da cópia de antes (escalas-painel-extra.js) */
-      extraAtualizando: 'Os números da extrajornada deste dia ainda estão sendo atualizados e se ajustam sozinhos em instantes.',
       imprimirAtualizando: 'Atualizando a escala deste período. A impressão abre sozinha assim que ficar pronta.',
       imprimirAindaTitulo: 'A escala deste período ainda está sendo atualizada.',
       imprimirAindaDescricao: 'O PDF pode sair com dias que ainda vão mudar. Confira antes de usar.',
@@ -1296,17 +1278,26 @@
       saiuDaGuarnicao: function (data) { return 'Saiu da guarnição em ' + data; },
       /* a linha riscada de quem saiu à mão: o último serviço dele, a data que a pergunta do Mudar a saída usa */
       ultimoNaGuarnicao: function (data) { return 'Último serviço na guarnição em ' + data; },
-      /* a aba Estagiários (o dia por pessoa): embaixo do nome, as funções e o horário sem função */
-      militaresFuncoes: function (lugares) { return juntarComE(lugares); },
-      militaresSemFuncao: function (periodos, comFuncao) { return (comFuncao ? '; sem função' : 'Sem função') + (periodos ? ' ' + periodos : ''); },
-      /* a aba Estagiários do painel do dia: um grupo por estágio e o vazio */
-      estagiariosGrupo: function (nome, n) { return nome + ' (' + n + ')'; },
-      estagiariosVazio: 'Nenhum estagiário neste dia.',
-      estagiariosSemNome: 'Estagiários',
+      /* a lista Militares do dia do painel (escalas-painel-militares.js): o título de cada grupo, na ordem dos grupos da
+         célula da grade (o Sobreaviso tem o dele no molde), o jeito que cada um entrou, embaixo do nome, quando o grupo não
+         diz tudo (o Veio, o Foi e o Também são os da dica da grade), e o vazio */
+      militaresDia: {
+        guarnicao: function (letra) { return letra ? 'Guarnição ' + letra : 'Guarnição'; },
+        troca: 'Por troca',
+        pontual: 'Adicionados neste dia',
+        remanejado: 'Remanejados',
+        extra: 'Extrajornada',
+        estagio: 'Estagiários',
+        noLugarDe: function (nome, rw) { return 'No lugar do ' + nome + (rw ? ', RW nº ' + rw : ''); },
+        daUnidade: function (unidade) { return 'D' + artigo(unidade) + ' ' + unidade; },
+        vazio: 'Ninguém de serviço neste dia.'
+      },
       /* o Cabo de Dia sem ninguém na Central (só para quem administra) */
       semCaboDia: 'Sem cabo ou soldado de serviço',
-      /* a dica do cadeado do Fixado (a pessoa fixada ou a função vazia de propósito): quem fixou */
+      /* a dica do cadeado do Fixado (a pessoa fixada ou a função vazia de propósito): quem fixou; na linha em que só
+         uma parte do horário é fixada, as horas dela ("Fixado das 19h às 20h por 1ºSgt. Perecin") */
       fixadoPor: function (nome) { return 'Fixado por ' + nome; },
+      fixadoPorHoras: function (horas, nome) { return 'Fixado ' + horas + (nome ? ' por ' + nome : ''); },
       /* a lista Quem da vaga: quem é o mais antigo (assume o papel sozinho) e o motivo de quem não pode */
       seletorAssume: { chefe_socorro: 'Vai assumir o Chefe de Socorro', oficial_area: 'Vai assumir o Oficial de Área' },
       /* a edição da linha (o lápis e o menu dela), o campo de militar, o Adicionar militar e o Remover do dia, a nota O
@@ -3409,6 +3400,9 @@
         horarioDe: function (nome) { return 'Mudar o horário de ' + nome; },
         remover: function (nome) { return 'Remover ' + nome; }
       },
+      /* a seta de voltar dos níveis da caixa 2 (geral-caixa-flutuante.js): o nome de para onde volta fica à vista */
+      voltar: 'Voltar',
+      voltarPara: function (texto) { return texto ? 'Voltar para ' + texto : 'Voltar'; },
       /* o selo dos dias do período em datas (início e fim) */
       dias: function (n) { return n === 1 ? '1 dia' : n + ' dias'; },
       erroConexao: 'Erro de conexão. Tente novamente.',

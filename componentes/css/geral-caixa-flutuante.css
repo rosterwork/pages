@@ -62,6 +62,25 @@
   gap: 4px;
 }
 
+/* os níveis da caixa 2 (a lista e, nela, o menu de um militar e as perguntas dele): a seta de voltar no começo da linha do
+   alto, com o nome de para onde volta */
+.caixa-flutuante--segunda .caixa-flutuante-voltar:not(.oculto) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 24px;
+  padding: 0 8px 0 4px;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.caixa-flutuante-voltar-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* a espera da página na linha do alto (o Conferindo a mudança, que o JS traz do conteúdo da caixa 2): o resto da linha,
    com a barra à direita, antes do X (na folha, no fim da linha do título); a frase fica só para o leitor de tela */
 .caixa-flutuante-espera {
@@ -84,6 +103,11 @@
   position: absolute;
   top: 4px;
   right: 4px;
+}
+
+/* com a seta de voltar (os níveis), a linha do alto fica em cima do conteúdo que começa por um título */
+.caixa-flutuante--segunda.caixa-flutuante--nivel:has(> .caixa-flutuante-corpo > .caixa-flutuante-com-titulo) > .caixa-flutuante-cabeca {
+  position: static;
 }
 
 .caixa-flutuante-corpo {
@@ -266,6 +290,10 @@
     font-size: var(--fonte-padrao-celular);
     font-weight: 600;
     color: var(--texto-forte);
+  }
+
+  html[data-celular] .caixa-flutuante-voltar-texto {
+    display: none;
   }
 
   html[data-celular] .caixa-flutuante-voltar {

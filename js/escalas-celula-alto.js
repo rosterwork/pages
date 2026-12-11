@@ -12,7 +12,9 @@
    (escalas-celula-editar.css), e o menu do dia não tem o alto.
    O sobreaviso e a extra já trazem o alto no molde deles.
    Não cria HTML nem escreve estilo.
-   RosterWork.escalasCelulaAlto.{ por(a, dia), naLinha(menu, linha) }
+   No menu de um afastado da lista Afastados do menu do dia
+   (afastamentos-celula.js), ele e até quando, escritos pela página.
+   RosterWork.escalasCelulaAlto.{ por(a, dia), naLinha(menu, linha), escrever(menu, nome, detalhe) }
    ============================================================ */
 (function () {
   'use strict';
@@ -61,5 +63,5 @@
     naLinha(a.menu, a.caixa.peca());
   }
 
-  RW.escalasCelulaAlto = { por: por, naLinha: naLinha };
+  RW.escalasCelulaAlto = { por: por, naLinha: naLinha, escrever: escrever };
 })();

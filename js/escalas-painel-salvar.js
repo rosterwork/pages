@@ -261,10 +261,10 @@
     el.classList.add('oculto');
   }
 
-  /* o Desfazer e o Refazer da aba aberta: nas Funções e na Estagiários (e na célula da grade), os passos do Dia, do Ciclo
-     e do Sobreaviso de todos os dias, os dos afastamentos mexidos na grade e os da extra, numa ordem só
-     (escalas-rascunho-dias.js; com uma sub-tela aberta, esperam); as Guarnições e a Extrajornada, os delas. Devolve
-     { podeDesfazer(), podeRefazer(), desfazer(), refazer() }, ou null */
+  /* o Desfazer e o Refazer da aba aberta: nas Funções (e na célula da grade), os passos do Dia, do Ciclo e do Sobreaviso
+     de todos os dias, os dos afastamentos mexidos na grade e os da extra, numa ordem só (escalas-rascunho-dias.js; com uma
+     sub-tela aberta, esperam); as Guarnições, os delas. Devolve { podeDesfazer(), podeRefazer(), desfazer(), refazer() },
+     ou null */
   function daAba() {
     var c = contexto(), s = c && c.secao;
     var x = X() ? { podeDesfazer: X().podeDesfazer, podeRefazer: X().podeRefazer, desfazer: X().desfazer, refazer: X().refazer } : null;
@@ -273,12 +273,12 @@
     /* com o painel fechado (a célula da grade, a extra mexida nela, um afastamento, ou nada aberto, com o rascunho esperando
        o Salvar) ou com o painel da troca, os passos de todos; com uma sub-tela aberta, os da extra */
     if (!RW.painel.estaAberto() || comPainelDaTroca()) return anda(dosDias) ? dosDias : x;
-    if (s === 'distribuicao' || s === 'estagiarios') return dosDias;
+    if (s === 'distribuicao') return dosDias;
     if ((s === 'continuos' || s === 'volta') && C()) {
       return { podeDesfazer: function () { return C().podeDesfazer(c.unidadeId, c.iso); }, podeRefazer: function () { return C().podeRefazer(c.unidadeId, c.iso); },
         desfazer: C().desfazer, refazer: C().refazer };
     }
-    return s === 'extra' ? x : null;
+    return null;
   }
   /* o Desfazer (ou o Refazer) do rodapé e do teclado: um passo na aba aberta */
   function voltar(desfazer) {
@@ -461,12 +461,12 @@
     });
   }
 
-  /* a aba Ciclo ou Extrajornada aberta lê de novo (o Dia se redesenha sozinho); a volta de férias, que é a sugestão desse
-     rascunho, fecha (escalas-painel-volta.js) */
+  /* a aba Guarnições aberta lê de novo (o Dia se redesenha sozinho); a volta de férias, que é a sugestão desse rascunho,
+     fecha (escalas-painel-volta.js) */
   function redesenharAba() {
     var c = contexto();
     if (c && c.secao === 'volta' && RW.painel.estaAberto()) { RW.painel.fechar(); return; }
-    if (c && (c.secao === 'continuos' || c.secao === 'extra') && RW.escalasPainel.recarregarSecao) RW.escalasPainel.recarregarSecao();
+    if (c && c.secao === 'continuos' && RW.escalasPainel.recarregarSecao) RW.escalasPainel.recarregarSecao();
   }
 
   /* os registros das partes num resumo só: as mudanças de todas, com o autor e a hora do primeiro. Com vários dias, cada
@@ -540,7 +540,7 @@
   }
 
   /* os dias que o Salvar grava e a tela já mostra mudados: o dia de cada Dia e o outro dia da mudança de dia, e o dia da
-     extra mexida na célula (a da aba Extrajornada e o Ciclo mudam muitos dias e ficam de fora) */
+     extra mexida na célula ou no Editar do painel (o Ciclo muda muitos dias e fica de fora) */
   function diasSalvos(ds, extra) {
     var lista = [];
     ds.forEach(function (d) {

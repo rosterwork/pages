@@ -106,12 +106,12 @@
         var r = cartao.resposta();
         api.aoVivo(r.fn, r.travado);
       },
-      /* de folga, entra pela Extrajornada (pediu o dia): o que este cartão já tinha posto sai, ele fecha e a aba
-         Extrajornada do painel abre */
+      /* de folga, entra pela Extrajornada (pediu o dia): o que este cartão já tinha posto sai, ele fecha e o Adicionar
+         extrajornada do Editar abre ao lado do menu */
       sair: function () {
         if (meu && aberto === meu) api.aoVivo(null, false);
         fechar();
-        RosterWork.escalasPainel.abrirAba('extra');
+        api.adicionarExtra();
       }
     });
     var caixa = cartao && RosterWork.caixaFlutuante.solta(cartao.el);

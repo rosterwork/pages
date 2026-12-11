@@ -26,14 +26,19 @@
     return lista;
   }
 
-  /* no dia: quem tem horas livres na unidade escolhida, fora quem já entrou como pontual */
-  function dia(resp, unidadeId) {
+  /* no dia: quem tem horas livres na unidade escolhida, fora quem já entrou como pontual. comApagados (a leitura com o
+     ocupados, o Adicionar do menu do dia): também, apagados (inativo), quem não tem hora livre e quem já é pontual aqui */
+  function dia(resp, unidadeId, comApagados) {
     var api = ed(), H = api.horas, ja = {}, lista = [];
     (api.rascunho().pontuais || []).forEach(function (x) { ja[x.cpf] = true; });
     (resp || []).forEach(function (m) {
-      if (ja[m.cpf] || String(m.unidade_id) !== String(unidadeId)) return;
+      if (String(m.unidade_id) !== String(unidadeId)) return;
+      var apagado = ja[m.cpf] || (comApagados && (!!m.aqui || !(m.livres || []).length));
+      if (apagado && !comApagados) return;
       var ocupado = (m.ocupado || []).map(function (o) { return { hi: H.curta(o.hi), hf: H.curta(o.hf), tipo: o.tipo }; });
-      lista.push({ cpf: m.cpf, grad: m.grad, nome: m.nome, info: ocupado.length ? msg().ocupadoNoDia(ocupado) : L().infoLivre, m: m });
+      var item = { cpf: m.cpf, grad: m.grad, nome: m.nome, info: ocupado.length ? msg().ocupadoNoDia(ocupado) : L().infoLivre, m: m };
+      if (apagado) item.inativo = true;
+      lista.push(item);
     });
     return lista;
   }

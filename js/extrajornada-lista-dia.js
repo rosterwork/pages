@@ -13,15 +13,15 @@
      escolher outro nome ou abrir o horário de outro o tira. Quem foi
      tirado e volta pelo campo volta com o horário que estava salvo.
    - Com o pedido aberto, sem o campo: só dá para tirar e mudar.
-   - O Adicionar da lista Editar os militares do dia do painel da Escala
-     (escalas-painel-militares-dia.js): só quem entra, um por vez, com os
-     nomes à vista na caixa até escolher (soNovos).
+   - O Adicionar extrajornada do menu do dia da Escala (a caixa do
+     pelotão e o Editar do painel, escalas-celula-extra.js): só quem
+     entra, um por vez, com os nomes à vista na caixa até escolher
+     (soNovos).
    Tudo vai ao rascunho do mês (RosterWork.extrajornadaGrade); quem
    abre a caixa faz dela um passo só do Desfazer.
    Não cria HTML (clona moldes) nem escreve estilo (só classList).
    RosterWork.extrajornadaListaDia.criar(uid, k, soNovos) -> { el, refazer() (pelo rascunho de agora), podeFechar(alvo) (o
-   clique fora) }, .temAlguem(uid, k) (o item do menu diz Editar; sem ninguém, Adicionar) e .linhas(uid, k) (as de quem
-   está de extra, como a geral-lista-dia pede)
+   clique fora) } e .temAlguem(uid, k) (o item do menu diz Editar; sem ninguém, Adicionar)
    ============================================================ */
 (function () {
   'use strict';
@@ -185,5 +185,5 @@
     return { el: lista.el, refazer: refazer, podeFechar: podeFechar };
   }
 
-  RW.extrajornadaListaDia = { criar: criar, linhas: linhasDe, temAlguem: function (uid, k) { return deExtra(uid, k).length > 0; } };
+  RW.extrajornadaListaDia = { criar: criar, temAlguem: function (uid, k) { return deExtra(uid, k).length > 0; } };
 })();

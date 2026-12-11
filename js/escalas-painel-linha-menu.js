@@ -9,7 +9,7 @@
    os itens que valem, cada um com o ícone dele (o que tira alguém por
    último, em vermelho, no fim da parte dele). Na aba Funções, a parte
    do lugar e, depois do traço, a parte do dia da pessoa (os mesmos
-   itens da aba Estagiários e do nome na célula da grade):
+   itens da lista Militares do dia e do nome na célula da grade):
    - militar numa função ("Condutor da ABT-14935"): Editar onde fica (o
      menu das funções dele ao lado deste, escalas-painel-funcoes.js),
      Voltar ao automático (o fixado) e Remover desta função;
@@ -33,7 +33,7 @@
      administra a companhia: o Ver o dia na companhia ("Ver o dia na
      2ªCIBM") abre o dia da companhia na aba Funções, já com o menu
      dele aberto.
-   O dia da pessoa (na aba Estagiários, só ele) fica em duas partes:
+   O dia da pessoa (na lista Militares do dia, só ele) fica em duas partes:
    Neste dia, com o que muda só o dia (e, para quem está de extra no
    dia, a extrajornada), e Deste dia em diante, com a guarnição (o
    Mudar de guarnição, o Remover da guarnição, a saída e a entrada), o
@@ -130,12 +130,12 @@
    clique faz no lápis e no nome (o Sobreaviso usa a mesma).
    cfg = { tipo: 'funcao' | 'papel' | 'exibida' (as outras linhas dos blocos só
    para ver: só a parte do dia) | 'vaga' | 'sem' | 'folga' | 'militar'
-   (a linha da aba Estagiários; na célula, trocas = as trocas pelas quais ele está no dia, { troca_id, cpf de quem saiu,
+   (a linha da lista Militares do dia; na célula, trocas = as trocas pelas quais ele está no dia, { troca_id, cpf de quem saiu,
    entra }) | 'fora' (remanejado daqui para outra
    unidade: a linha riscada na célula da grade) | 'saida' (quem saiu da guarnição; saida = a data da saída; ultimo e dias = o último serviço e os dias do
    Mudar a saída, só na saída à mão) | 'trocado' (quem saiu numa troca, na célula; trocas = as trocas dele no dia, a lista
    trocados da leitura do dia) | 'companhia' (o Oficial de Área da companhia na Central do
-   pelotão), visao: 'funcoes' | 'militares' (a aba Estagiários: só o dia
+   pelotão), visao: 'funcoes' | 'militares' (a lista Militares do dia: só o dia
    da pessoa), exibida (a linha de um bloco só
    para ver), levado (no papel: a linha do papel que foi junto com
    ele para outra função do posto), posto, funcao, rotulo, militar,
@@ -233,8 +233,8 @@
     r['cancelar-saida'] = !!marcada;
   }
 
-  /* os itens que valem para a linha: { acao: true }. Na aba Funções, o que é do lugar e o dia da pessoa; na Estagiários
-     (visao 'militares'), só o dia da pessoa (e o Ver as funções) */
+  /* os itens que valem para a linha: { acao: true }. Na aba Funções, o que é do lugar e o dia da pessoa; na lista
+     Militares do dia (visao 'militares'), só o dia da pessoa (e o Ver as funções) */
   function itens(cfg) {
     /* a célula da grade: os do dia da pessoa (visao 'militares'), sem o Ver as funções, e o Abrir o painel do dia em todos.
        As funções só aparecem no painel e só se editam nele: sem o Editar onde fica e, fora da página Estágios, sem o Mudar
@@ -258,7 +258,7 @@
       return militares ? { 'remover-dia': true, 'ver-funcoes': true } : { 'remover-dia': true };
     }
     /* o estagiário no Efetivo da viatura não é lugar da guarnição: do lugar, só o horário (sem Editar onde fica e Voltar
-       ao automático); o dia dele, o mesmo da aba Estagiários (com o Mudar onde fica) */
+       ao automático); o dia dele, o mesmo da lista Militares do dia (com o Mudar onde fica) */
     if (cfg.tipo === 'funcao' && cfg.estagiario && m) {
       r['horario-funcao'] = true;
       itensDoDia(m.cpf, r);
@@ -475,7 +475,7 @@
     'por-funcao': editarFuncoes,
     'horario-funcao': aoLado(function (cfg, item) { cartao(cfg, 'horario', item); }),
     liberar: function (cfg) { ed().mudar(function () { A().liberar(cfg); }); },
-    'remover-funcao': function (cfg) { ed().mudar(function () { A().tirarDaFuncao(cfg, cfg.periodos.map(copiar)); }); },
+    'remover-funcao': function (cfg) { ed().mudar(function () { A().removerDaFuncao(cfg, cfg.periodos.map(copiar)); }); },
     'horario-dia': function (cfg) { RosterWork.escalasPainelHorarioDia.abrir({ cpf: cfg.militar.cpf }); },
     'onde-estagio': aoLado(function (cfg, item) { RosterWork.escalasEstagioPosto.abrirMudar(cfg.militar.cpf, item); }),
     'mudar-dia': function (cfg) { RosterWork.escalasPainelMudarDia.abrir({ cpf: cfg.militar.cpf }); },

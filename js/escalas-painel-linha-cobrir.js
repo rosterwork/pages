@@ -318,7 +318,7 @@
       var folga = est.jeito === 'folga', perguntaFolga = perguntaOutroDia(), livre = folga ? partes().livre : [];
       mostra(el.lendo, est.jeito === 'outra' && est.lendoOutra);
       mostra(el.folga, perguntaFolga);
-      mostra(el.folgaExtra, perguntaFolga && !!est.c && !!est.c.quer_extra && RosterWork.escalasPainel.temAba('extra'));
+      mostra(el.folgaExtra, perguntaFolga && !!est.c && !!est.c.quer_extra && RosterWork.escalasPainelEditar.sub.podeAdicionarExtra());
       mostra(el.diaFolga, perguntaFolga && est.folga === 'sim');
       mostra(el.banco, folga && livre.length > 0 && (!perguntaFolga || est.folga === 'nao'));
       el.contabilizar.textContent = L().bancoSim(H.horasTexto(minutos(livre)));

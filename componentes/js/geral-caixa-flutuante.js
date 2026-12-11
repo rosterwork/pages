@@ -52,6 +52,14 @@
    dela (o menu da linha do painel do dia), e trocarConteudo(caixa, el).
    quandoParada(el, fn): fn roda com a caixa de el já parada no lugar (o
    campo dela que abre a lista sozinho).
+   Os níveis da caixa 2 (a lista e, nela, o menu de um militar e as
+   perguntas dele): aprofundar troca o conteúdo pelo do nível de baixo,
+   e o de antes fica guardado; a seta de voltar, no alto, com o nome de
+   para onde volta (na folha do celular, a seta dela, com o título do
+   nível), o traz de volta e avisa a página (volta.aoVoltar, que desiste
+   do que o nível fez, como a seta da folha). Assim, nunca abre uma
+   terceira caixa. O conteúdo novo de um item (segunda, trocarConteudo)
+   começa sem níveis.
    API: RosterWork.caixaFlutuante.abrir(opcoes) -> caixa
         opcoes = { peca, junto (o que é marcado com ela), topo (o bloco: o topo da caixa, em px, abaixo do topo dele;
                    sem ele, o primeiro item no meio da peça), titulo (o da folha), conteudo, esperar (sem o conteúdo no
@@ -66,7 +74,11 @@
                    campos (a caixa 1 sem menu, já com os campos: a largura e o X da caixa 2) }
         caixa = { conteudo(el), faltaForma() (quantos ms a forma à vista ainda fica), segunda(item, el, titulo),
                   fecharSegunda(), trocarPeca(peca, junto), fechar(), aberta(), falha() (a leitura falhou: o aviso
-                  já, no lugar das faixas), esperar() (as faixas de novo, com a espera contada do zero) }
+                  já, no lugar das faixas), esperar() (as faixas de novo, com a espera contada do zero),
+                  aprofundar(el, volta), noNivel(el), voltarNivel() (os níveis da caixa 2) }
+        volta = { texto (o nome de para onde a seta volta), titulo (o do nível novo, na folha), aoVoltar() }
+        RosterWork.caixaFlutuante.aprofundar(caixa, el, volta), noNivel(caixa, el), voltarNivel(caixa): o mesmo na caixa 2
+        solta (a do painel do dia)
    ============================================================ */
 (function () {
   'use strict';
@@ -86,6 +98,8 @@
 
   var atual = null;    // a caixa aberta
   var ligado = false;  // o clique fora, o Esc e o Voltar, ligados uma vez
+  /* os níveis guardados de cada caixa 2 (a de baixo por último): { filhos, cabecalho, espera, titulo, volta } */
+  var niveis = new WeakMap();
 
   function celular() { return !!(RW.celular && RW.celular()); }
   function menosMovimento() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -146,13 +160,81 @@
     if (novo) cabeca.insertBefore(novo, cabeca.querySelector('.caixa-flutuante-espera'));
   }
 
-  /* o conteúdo da caixa 2, no computador, com o que é da linha do alto */
+  /* o conteúdo da caixa 2, no computador, com o que é da linha do alto (o de um item: sem os níveis de antes) */
   function porConteudo(caixa, el) {
+    esquecerNiveis(caixa);
+    colocar(caixa, el);
+  }
+  function colocar(caixa, el) {
     var corpo = caixa.querySelector('.caixa-flutuante-corpo');
     corpo.textContent = '';
     corpo.appendChild(el);
     subirEspera(caixa, el);
     subirCabecalho(caixa, el);
+  }
+
+  /* ---------- os níveis da caixa 2 ---------- */
+
+  function folhaDe(caixa) { return caixa.classList.contains('caixa-flutuante--folha'); }
+  function setaDe(caixa) { return caixa.querySelector('.caixa-flutuante-voltar'); }
+  function mostrarSeta(caixa, volta) {
+    var seta = setaDe(caixa), texto = seta.querySelector('.caixa-flutuante-voltar-texto');
+    caixa.classList.toggle('caixa-flutuante--nivel', !!volta);
+    if (folhaDe(caixa)) return;
+    seta.classList.toggle('oculto', !volta);
+    texto.textContent = volta ? volta.texto || '' : '';
+    if (volta) seta.setAttribute('aria-label', RW.mensagens.geral.voltarPara(volta.texto || ''));
+    else seta.setAttribute('aria-label', RW.mensagens.geral.voltar);
+  }
+  function esquecerNiveis(caixa) {
+    if (!niveis.has(caixa)) return;
+    niveis.delete(caixa);
+    mostrarSeta(caixa, null);
+  }
+  /* o nível de baixo: o de agora fica guardado (o corpo, o cabeçalho e a espera que subiram, e o título da folha) */
+  function aprofundar(caixa, el, volta) {
+    if (!caixa || !el) return;
+    var pilha = niveis.get(caixa) || [], corpo = caixa.querySelector('.caixa-flutuante-corpo');
+    var cabeca = caixa.querySelector('.caixa-flutuante-cabeca'), espera = caixa.querySelector('.caixa-flutuante-espera');
+    var titulo = caixa.querySelector('.caixa-flutuante-titulo');
+    var g = { filhos: [].slice.call(corpo.childNodes), cabecalho: cabeca.querySelector('.caixa-flutuante-cabecalho'),
+      espera: [].slice.call(espera.childNodes), titulo: titulo.textContent, volta: volta || {} };
+    g.filhos.concat(g.espera).forEach(function (f) { f.remove(); });
+    if (g.cabecalho) g.cabecalho.remove();
+    pilha.push(g);
+    niveis.set(caixa, pilha);
+    ligarSeta(caixa);
+    colocar(caixa, el);
+    if (folhaDe(caixa)) titulo.textContent = g.volta.titulo || '';
+    mostrarSeta(caixa, g.volta);
+  }
+  /* o conteúdo do nível de agora muda (a leitura chegou), com a seta como está */
+  function noNivel(caixa, el) { if (caixa && el) colocar(caixa, el); }
+  /* volta um nível: o guardado volta como estava, e a página desiste do que o de baixo fez. Devolve se havia nível */
+  function voltarNivel(caixa) {
+    var pilha = caixa && niveis.get(caixa);
+    if (!pilha || !pilha.length) return false;
+    var g = pilha.pop(), corpo = caixa.querySelector('.caixa-flutuante-corpo');
+    var cabeca = caixa.querySelector('.caixa-flutuante-cabeca'), espera = caixa.querySelector('.caixa-flutuante-espera');
+    var antes = cabeca.querySelector('.caixa-flutuante-cabecalho');
+    if (antes) antes.remove();
+    corpo.textContent = '';
+    espera.textContent = '';
+    g.filhos.forEach(function (f) { corpo.appendChild(f); });
+    g.espera.forEach(function (f) { espera.appendChild(f); });
+    if (g.cabecalho) cabeca.insertBefore(g.cabecalho, espera);
+    if (folhaDe(caixa)) caixa.querySelector('.caixa-flutuante-titulo').textContent = g.titulo;
+    if (!pilha.length) niveis.delete(caixa);
+    mostrarSeta(caixa, pilha.length ? pilha[pilha.length - 1].volta : null);
+    if (g.volta.aoVoltar) g.volta.aoVoltar();
+    return true;
+  }
+  /* a seta da caixa 2 do computador (a da folha já é ligada ao abrir: com nível, ela volta um; sem, ao menu) */
+  function ligarSeta(caixa) {
+    var seta = setaDe(caixa);
+    if (folhaDe(caixa) || seta.hasAttribute('data-ligada')) return;
+    seta.setAttribute('data-ligada', '');
+    seta.addEventListener('click', function () { voltarNivel(caixa); });
   }
 
   /* ---------- a peça escolhida ---------- */
@@ -230,7 +312,9 @@
     if (c.folha) {
       c.c1.classList.add('caixa-flutuante--folha');
       c.veu = RW.tpl('tpl-caixa-flutuante-veu');
-      c.c1.querySelector('.caixa-flutuante-voltar').addEventListener('click', function () { fecharSegunda(c, true); });
+      c.c1.querySelector('.caixa-flutuante-voltar').addEventListener('click', function () {
+        if (!voltarNivel(c.c1)) fecharSegunda(c, true);
+      });
       document.body.appendChild(c.c1);
       if (!c.esperando) porVeu(c);
     } else {
@@ -341,6 +425,7 @@
         c.guardado = { filhos: [].slice.call(corpoF.childNodes), titulo: c.c1.querySelector('.caixa-flutuante-titulo').textContent };
         c.guardado.filhos.forEach(function (f) { f.remove(); });
       }
+      esquecerNiveis(c.c1);
       corpoF.textContent = '';
       corpoF.appendChild(el);
       subirEspera(c.c1, el);
@@ -375,6 +460,7 @@
   function fecharSegunda(c, tocou) {
     if (c.folha) {
       if (!c.guardado) return;
+      esquecerNiveis(c.c1);
       var corpo = c.c1.querySelector('.caixa-flutuante-corpo');
       corpo.textContent = '';
       c.guardado.filhos.forEach(function (f) { corpo.appendChild(f); });
@@ -493,7 +579,11 @@
       /* a peça de agora (a página acha a linha nova por ela) */
       peca: function () { return c.peca; },
       item: function () { return c.item; },
-      folha: function () { return c.folha; }
+      folha: function () { return c.folha; },
+      /* os níveis da caixa 2 (na folha, a própria folha) */
+      aprofundar: function (el, volta) { if (atual === c) aprofundar(c.folha ? c.c1 : c.c2, el, volta); },
+      noNivel: function (el) { if (atual === c) noNivel(c.folha ? c.c1 : c.c2, el); },
+      voltarNivel: function () { return atual === c && voltarNivel(c.folha ? c.c1 : c.c2); }
     };
   }
 
@@ -536,5 +626,5 @@
   }
 
   RW.caixaFlutuante = { abrir: abrir, aviso: aviso, aberta: function () { return !!atual; }, solta: solta, trocarConteudo: porConteudo,
-    quandoParada: quandoParada };
+    quandoParada: quandoParada, aprofundar: aprofundar, noNivel: noNivel, voltarNivel: voltarNivel };
 })();

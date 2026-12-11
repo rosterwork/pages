@@ -19,22 +19,18 @@
    A resposta vai ao rascunho do Dia ao vivo, sem refazer a lista (ela
    se refaz ao fechar com mudança).
    Também os itens do pelotão (a caixa 2 da caixa do pelotão da grade):
-   as listas do dia e o Remanejar militar do menu Editar do painel
-   e as listas dos menus dos títulos (o Sobreaviso, a Extrajornada e os
-   Estagiários), ao lado do menu; e o Mudar o horário do lápis do
-   Sobreaviso (a caixa 2 do nome do sobreaviso da grade). E os botões da
-   lista Editar os militares do dia (escalas-painel-militares-dia.js):
-   a caixa abre embaixo do botão, com o título na linha do X.
+   os Adicionar, o Remanejar militar e as listas Afastados e
+   Autorizações de viagem do menu Editar do painel, com os níveis da
+   caixa 2 (o menu do afastado no lugar da lista, com a seta de voltar,
+   geral-caixa-flutuante.js), e os itens dos menus dos títulos (o
+   Sobreaviso, a Extrajornada e os Estagiários), ao lado do menu; e o
+   Mudar o horário do lápis do Sobreaviso (a caixa 2 do nome do
+   sobreaviso da grade).
    API: RosterWork.escalasPainelAoLadoCaixa
      fazer(cfg, acao, item): o item do menu da linha (o clique de novo
        no mesmo item fecha)
      fazerNoDia(acao, item): o item do Editar e dos títulos (o mesmo)
      fazerNoSobreaviso(cpf, item): o Mudar o horário do lápis dele (o mesmo)
-     naLista(botao, o, fazer): o botão da lista dos militares do dia. o
-       = { militar ({ cpf, grad, nome, periodos }; sem ele, o botão é
-       do dia), titulo (o da caixa, quando o conteúdo não traz o dele),
-       depois (a peça da linha: no celular, a caixa entra depois dela),
-       aoFechar(modo) }; fazer(c): o que o botão faz, no contexto c
    ============================================================ */
 (function () {
   'use strict';
@@ -54,40 +50,24 @@
     return !!RW.escalasPainelCiclo && RW.escalasPainelCiclo.perguntaMudou();
   }
 
-  /* na lista dos militares do dia, o título da caixa (c.lista.titulo) no lugar do que o conteúdo tem; ele sobe para a linha
-     do X */
-  function titular(c, el) {
-    if (!c.lista || !c.lista.titulo) return;
-    var antes = el.querySelector('.caixa-flutuante-cabecalho'), titulo = RW.tpl('tpl-escala-militares-titulo');
-    if (antes) antes.remove();
-    el.classList.remove('caixa-flutuante-com-titulo');
-    titulo.textContent = c.lista.titulo;
-    el.insertBefore(titulo, el.firstChild);
-  }
-
   /* o que a grade usa da caixa dela, no menu ao lado do painel. c = o contexto da ação (o mesmo da célula) */
   function caixaDe(c) {
     var host = null, item = null, fechada = false;
     return {
       segunda: function (botao, el) {
         if (fechada) return;
-        titular(c, el);
         /* o mesmo item: só o conteúdo muda */
         if (host && item === botao && AL().abertoEm(botao)) { RW.caixaFlutuante.trocarConteudo(host, el); return; }
         var nova = RW.caixaFlutuante.solta(el);
         if (!nova) return;
-        if (c.lista) nova.classList.add('escala-militares-caixa');
         var abriu = AL().abrir(botao, nova, {
           vivoProprio: true,
-          embaixo: !!c.lista,
-          depois: c.lista && c.lista.depois,
           alinhar: nova.querySelector('.caixa-flutuante-corpo'),
           /* o item termina: o concluído fica, o que está pela metade sai; 'desistir' (o X e o Esc), sai o que ele fez */
           aoFechar: function (modo) {
             fechada = true;
             host = null;
             A().fechar(c.a, modo);
-            if (c.lista && c.lista.aoFechar) c.lista.aoFechar(modo);
           },
           /* o menu do horário do Editar em quais unidades fica: o Esc fecha só ele */
           esc: function () { return A().escDentro(c); },
@@ -100,6 +80,10 @@
       },
       /* o item já terminou: a caixa fecha */
       fecharSegunda: function () { if (host && AL().abertoEm(item)) AL().fechar(); },
+      /* os níveis da caixa 2 (o menu do afastado no lugar da lista) */
+      aprofundar: function (el, volta) { if (host) RW.caixaFlutuante.aprofundar(host, el, volta); },
+      noNivel: function (el) { if (host) RW.caixaFlutuante.noNivel(host, el); },
+      voltarNivel: function () { return !!host && RW.caixaFlutuante.voltarNivel(host); },
       aberta: function () { return !fechada; },
       fechar: function () { if (host && AL().abertoEm(item)) AL().fechar(); }
     };
@@ -127,11 +111,10 @@
     var c = { a: a, dia: { unidadeId: a.unidadeId, iso: a.iso, unidadeNome: p.unidadeNome || '', unidadeCidade: p.unidadeCidade || '' } };
     a.noPainel = true;
     c.fecharTudo = function (modo) { fecharTudo(c, modo); };
-    /* o que não cabe na caixa: a sub-tela do painel, já com ele (a caixa já fechou, guardando), ou a aba Extrajornada */
+    /* o que não cabe na caixa: a sub-tela do painel, já com ele (a caixa já fechou, guardando) */
     c.abrirPainel = function (cpf, opcoes) {
       var pedido = opcoes && opcoes.fazerAcao;
       if (pedido && cfg) RW.escalasPainelLinhaMenu.naSubtela(cfg, pedido.acao || pedido, pedido.trocaId || null);
-      else if (opcoes && opcoes.secao === 'extra') RW.escalasPainel.abrirAba('extra');
     };
     a.caixa = caixaDe(c);
     return c;
@@ -143,8 +126,9 @@
     A().fazer(acao, item, contexto({ tipo: 'nome', unidadeId: api.unidadeId(), iso: api.iso(), cpf: m.cpf, cfg: cfg }, cfg));
   }
 
-  /* o item do menu Editar do painel e dos menus dos títulos da lista (as listas do dia e o Remanejar militar): a caixa
-     2 do pelotão da grade, ao lado do menu (escalas-celula-editar-acoes.js › fazerNoPelotao) */
+  /* o item do menu Editar do painel e dos menus dos títulos da lista (os Adicionar, o Remanejar militar e as listas
+     Afastados e Autorizações de viagem): a caixa 2 do pelotão da grade, ao lado do menu
+     (escalas-celula-editar-acoes.js › fazerNoPelotao) */
   function fazerNoDia(acao, item) {
     var api = ed();
     if (!comecar(item)) return;
@@ -158,15 +142,5 @@
     RW.escalasCelulaSobreavisoCaixa.horario(item, contexto({ tipo: 'sobreaviso', unidadeId: api.unidadeId(), iso: api.iso(), cpf: cpf }, null));
   }
 
-  /* um botão da lista dos militares do dia (o de novo no mesmo botão fecha) */
-  function naLista(botao, o, fazer) {
-    var api = ed(), m = o.militar || null;
-    if (!comecar(botao)) return;
-    var cfg = m ? { tipo: 'militar', militar: m, periodos: m.periodos || [] } : null;
-    var c = contexto({ tipo: m ? 'nome' : 'pelotao', unidadeId: api.unidadeId(), iso: api.iso(), cpf: m ? m.cpf : null, cfg: cfg }, cfg);
-    c.lista = o;
-    fazer(c);
-  }
-
-  RW.escalasPainelAoLadoCaixa = { fazer: fazer, fazerNoDia: fazerNoDia, fazerNoSobreaviso: fazerNoSobreaviso, naLista: naLista };
+  RW.escalasPainelAoLadoCaixa = { fazer: fazer, fazerNoDia: fazerNoDia, fazerNoSobreaviso: fazerNoSobreaviso };
 })();

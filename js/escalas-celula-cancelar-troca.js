@@ -1,11 +1,8 @@
 /* ============================================================
    ESCALAS — o Cancelar a troca da linha riscada de quem saiu numa
    troca e da linha de quem entrou por troca, na caixa 2 da célula da
-   grade (escalas-celula-editar-acoes.js chama), e a lixeira da
-   caixinha de cada troca do dia (escalas-trocas-do-dia.js): na grade,
-   embaixo da caixinha (escalas-celula-servico-lista.js, que põe a
-   escolha no rascunho quando a caixa dela fecha); no painel, na caixa
-   embaixo da lixeira (escalas-painel-militares-dia.js). Sem botão, como toda
+   grade (escalas-celula-editar-acoes.js chama; no painel do dia, ao
+   lado do menu da linha, com o mesmo código). Sem botão, como toda
    caixa ao lado: os dias marcados ficam guardados na caixa (a grade e
    o rodapé ficam como estão enquanto ela está aberta); o clique fora,
    outro item do menu ou o painel que abre põem o documento com eles
@@ -34,8 +31,7 @@
    O Editar a troca, no menu das mesmas linhas, abre o painel da troca
    sem cancelar nada: com uma troca, ela é lida (os pontinhos no item)
    e o painel abre; com mais, a caixa 2 só com o Qual troca (uma
-   bolinha por documento), e a resposta abre o painel. A caixinha de
-   cada troca tem o Editar a troca dela (editar). O painel abre pelo
+   bolinha por documento), e a resposta abre o painel. O painel abre pelo
    escalas-editar-troca.js: o registro de várias trocas, sem uma
    alteração esperando, direto no Editar, e cada mudança nele vai para
    o rascunho da Escala (o mesmo das trocas canceladas na caixa); o
@@ -49,14 +45,9 @@
      abrirEditar(botao, c) (o Editar a troca do menu), fechar(a, modo)
      (a caixa fechou: o documento com os dias marcados entra no
      rascunho, menos no 'desistir', o X e o Esc, e no 'largar', o
-     rascunho que já foi gravado ou descartado), por(escolhida) (a troca
-     escolhida entra no rascunho), podeEditar(esta), editar(esta) (o
-     Editar a troca da caixinha: o painel da troca no Editar) }
+     rascunho que já foi gravado ou descartado) }
      c = o contexto da caixa da célula (escalas-celula-editar.js)
-     op = { trocas e militar (sem eles, os da linha, c.a.cfg), lugar (a
-     caixa vai nele, e não na caixa 2), aoEscolher(escolhida) (a troca
-     escolhida vai para quem abriu, e não para a caixa), editar (o
-     Qual troca do Editar a troca) }
+     op = { editar (o Qual troca do Editar a troca) }
    ============================================================ */
 (function () {
   'use strict';
@@ -183,8 +174,8 @@
      documento; a resposta abre o painel da troca); sem nada no rascunho */
   function abrir(botao, c, op) {
     op = op || {};
-    var a = c.a, cfg = a.cfg || {}, trocas = op.trocas || cfg.trocas || [], militar = op.militar || cfg.militar;
-    var el = RW.tpl('tpl-escala-celula-cancelar-troca'), lugar = op.lugar || null, editarTroca = !!op.editar;
+    var a = c.a, cfg = a.cfg || {}, trocas = cfg.trocas || [], militar = cfg.militar;
+    var el = RW.tpl('tpl-escala-celula-cancelar-troca'), editarTroca = !!op.editar;
     if (!trocas.length || !militar || !el || !T()) return;
     var q = function (s) { return el.querySelector(s); };
     var p = {
@@ -196,15 +187,13 @@
        fechar (fechar) */
     var iso = api().iso(), cpf = militar.cpf;
     var onde = { unidadeId: String(api().unidadeId()), iso: iso, unidadeNome: (RW.escalasCelulaEditar.contexto() || {}).unidadeNome || '' };
-    if (!lugar) {
-      a.acao = editarTroca ? 'editar-troca' : 'cancelar-troca';
-      a.botao = botao;
-      a.el2 = el;
-    }
+    a.acao = editarTroca ? 'editar-troca' : 'cancelar-troca';
+    a.botao = botao;
+    a.el2 = el;
     escolher(null);
-    function vale() { return c.a === a && (lugar ? el.isConnected : a.el2 === el); }
-    /* a troca que entra no rascunho quando a caixa fechar (fechar), ou a de quem abriu (op.aoEscolher) */
-    function escolher(x) { if (op.aoEscolher) op.aoEscolher(x); else a.trocaEscolhida = x; }
+    function vale() { return c.a === a && a.el2 === el; }
+    /* a troca que entra no rascunho quando a caixa fechar (fechar) */
+    function escolher(x) { a.trocaEscolhida = x; }
 
     function mostrarErro(texto) {
       p.qual.classList.add('oculto');
@@ -220,12 +209,7 @@
       p.caixa.classList.add('oculto');
     }
     RW.etapas.frase(trocas.length > 1 ? p.qualLista : p.grupos, 'trocaDias');
-    if (lugar) {
-      el.classList.remove('caixa-flutuante-com-titulo');
-      lugar.textContent = '';
-      lugar.appendChild(el);
-      lugar.classList.remove('oculto');
-    } else a.caixa.segunda(botao, el, textoDo(botao));
+    a.caixa.segunda(botao, el, textoDo(botao));
 
     /* as trocas dele no dia que ainda valem; no Editar a troca, uma por documento (com uma só, o painel dela na hora) */
     function ler() {
@@ -402,11 +386,6 @@
     por(escolhida);
   }
   function por(escolhida) { if (escolhida && T()) T().por(escolhida.troca, escolhida.onde); }
-
-  /* a troca (esta, a da lista das trocas) tem o Editar a troca? Só o registro de várias trocas */
-  function podeEditar(esta) { return !!esta && !!esta.registro_varias && !!RW.trocasPainelVarias && !!RW.trocasVariasEditar; }
-  /* o Editar a troca da caixinha de cada troca: o painel da troca (no Editar, quando ela abre nele), sem cancelar nada */
-  function editar(esta) { RW.escalasEditarTroca.abrir(esta, ondeAgora()); }
   /* o Editar a troca: a caixa da célula fecha e o painel da troca abre; sem troca que valha, o aviso */
   function irAoPainel(c, esta) {
     var onde = ondeAgora();
@@ -414,5 +393,5 @@
     if (esta) RW.escalasEditarTroca.abrir(esta, onde); else RW.avisar({ tipo: 'erro', mensagem: L().cancelarTrocaNaoVale });
   }
 
-  RW.escalasCelulaCancelarTroca = { abrir: abrir, abrirEditar: abrirEditar, fechar: fechar, por: por, podeEditar: podeEditar, editar: editar };
+  RW.escalasCelulaCancelarTroca = { abrir: abrir, abrirEditar: abrirEditar, fechar: fechar };
 })();

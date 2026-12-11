@@ -7,14 +7,10 @@
    (componente geral-painel): título = unidade (o pelotão mostra a
    companhia acima), complemento = " - cidade", subtítulo = data
    por extenso (com a guarnição de serviço, quando a leitura do dia ou a
-   aba Guarnições a traz), abas Funções/Estagiários/Guarnições/Extrajornada
-   (só para quem edita o dia ou tem a extra; as Estagiários e as
-   Guarnições só para o administrador; por dentro, as seções
-   distribuicao/estagiarios/continuos/extra).
+   aba Guarnições a traz), abas Funções/Guarnições (só para quem
+   administra o dia; por dentro, as seções distribuicao/continuos).
    A aba Funções (escalas-painel-editar.js) é a mesma lista para
-   todos: o admin já edita nela; quem não é admin só lê. A Estagiários
-   (escalas-painel-militares.js) é o mesmo dia, só os estagiários, por
-   pessoa.
+   todos: o admin já edita nela; quem não é admin só lê.
    ============================================================ */
 (function () {
   'use strict';
@@ -885,12 +881,11 @@
     if (RosterWork.escalasPainelEditar) RosterWork.escalasPainelEditar.reset();
     if (RosterWork.escalasPainelGuarnicoes) RosterWork.escalasPainelGuarnicoes.reset();
     if (RosterWork.escalasPainelVolta) RosterWork.escalasPainelVolta.reset();
-    if (RosterWork.escalasPainelExtra) RosterWork.escalasPainelExtra.reset();
   }
   /* o formulário da troca preenchido (o Solicitar troca ou o Registrar troca de serviço, escalas-painel-troca.js): ele não
      fica guardado com o dia */
   function trocaSuja() { return !!(RosterWork.escalasPainelTroca && RosterWork.escalasPainelTroca.temDados()); }
-  /* o painel do dia fechou: o rascunho de todos os dias fica, e o da Extrajornada (do mês) também */
+  /* o painel do dia fechou: o rascunho de todos os dias fica, e o da extrajornada (do mês) também */
   function aoFecharDia() { desmarcar(); }
 
   /* ---------- guarda de descarte: só o formulário da troca preenchido, que não fica guardado ---------- */
@@ -973,6 +968,61 @@
   }
   function rotuloDe(f) { return soEstagiarios(f) ? RosterWork.mensagens.escala.rotuloEstagiario : ((f && f.nome) || ''); }
   function antiguidadeDe(m) { return Number(m && m.antiguidade) || 0; }
+
+  /* os pedaços da mesma pessoa na mesma função que se encostam (o que o administrador fixou e o que o sistema pôs, um ao
+     lado do outro: a leitura do dia os separa) numa entrada só, com o horário inteiro: fixado se alguma parte é, e
+     fixadoPeriodos = as horas fixadas, quando só uma parte é. Com alguém no meio, continuam separados. Copia (não muta
+     o leitor) */
+  function juntarPedacos(militares) {
+    var H = RosterWork.horario, lista = militares || [], dono = lista.map(function (m, i) { return i; });
+    function raiz(i) { while (dono[i] !== i) i = dono[i]; return i; }
+    function faixas(m) { return (m.periodos || []).map(H.faixa); }
+    function mesma(a, b) {
+      return a.cpf === b.cpf && (a.origem || '') === (b.origem || '') && !!a.estagio === !!b.estagio
+        && (a.funcaoDoLugar || '') === (b.funcaoDoLugar || '');
+    }
+    function encostam(a, b) {
+      return faixas(a).some(function (x) { return faixas(b).some(function (y) { return x[0] <= y[1] && y[0] <= x[1]; }); });
+    }
+    lista.forEach(function (a, i) {
+      lista.forEach(function (b, j) { if (j > i && mesma(a, b) && encostam(a, b)) dono[raiz(j)] = raiz(i); });
+    });
+    var grupos = [], porRaiz = {};
+    lista.forEach(function (m, i) {
+      var r = raiz(i);
+      if (!porRaiz[r]) { porRaiz[r] = []; grupos.push(porRaiz[r]); }
+      porRaiz[r].push(m);
+    });
+    return grupos.map(function (ps) {
+      if (ps.length === 1) return ps[0];
+      function todas(xs) { return xs.reduce(function (fs, m) { return fs.concat(faixas(m)); }, []); }
+      var primeiro = ps.slice().sort(function (a, b) { return (faixas(a)[0] || [0])[0] - (faixas(b)[0] || [0])[0]; })[0];
+      var fixos = ps.filter(function (m) { return m.fixado; });
+      var avisos = [], regras = [], vistas = {};
+      ps.forEach(function (m) {
+        String(m.aviso || '').split(',').forEach(function (a) { if (a && avisos.indexOf(a) < 0) avisos.push(a); });
+        (m.regras || []).forEach(function (r) { var k = JSON.stringify(r); if (!vistas[k]) { vistas[k] = true; regras.push(r); } });
+      });
+      var junto = Object.assign({}, primeiro, {
+        periodos: H.uniao(todas(ps)).map(H.periodo),
+        fixado: fixos.length > 0,
+        automatico: ps.every(function (m) { return !!m.automatico; }),
+        bloqueado: ps.some(function (m) { return !!m.bloqueado; }),
+        incompativel: ps.some(function (m) { return !!m.incompativel; }),
+        novo: ps.some(function (m) { return !!m.novo; }),
+        mudou: ps.some(function (m) { return !!m.mudou; }),
+        saiAoSalvar: ps.every(function (m) { return !!m.saiAoSalvar; }),
+        aviso: avisos.length ? avisos.join(',') : null,
+        regras: regras
+      });
+      if (fixos.length) {
+        junto.fixado_por = fixos[0].fixado_por;
+        junto.substitui = fixos[0].substitui;
+        if (fixos.length < ps.length) junto.fixadoPeriodos = H.uniao(todas(fixos)).map(H.periodo);
+      }
+      return junto;
+    });
+  }
   /* a função de vários lugares (o Efetivo da viatura e o Rádio Operador da Central): quem entra nela fica junto com quem
      já está, e só sai quem a ação diz (a pessoa da linha, ou quem ele substitui) */
   function variosLugares(nome) { return nome === 'Efetivo' || nome === 'Rádio Operador'; }
@@ -1034,10 +1084,13 @@
      entradas, e sem nenhuma hora em que ele seja os dois ao mesmo tempo, nenhuma junção (separarChefeQueDirige). O estagiário é marcado pela pessoa (separarEstagiarios). Depois, as entradas com
      o mesmo nome na tela num grupo só ("Efetivo": quem está nele, as vagas sem ninguém e as abertas; "Estagiário"):
      partes = as entradas do grupo (o lápis de cada linha age na função guardada dela); militares = as pessoas de todas,
-     na ordem de antiguidade, cada uma com a funcaoDoLugar (a guardada). Copia (não muta o leitor) */
+     na ordem de antiguidade, cada uma com a funcaoDoLugar (a guardada). Antes de tudo, os pedaços da mesma pessoa que se
+     encostam viram uma linha (juntarPedacos). Copia (não muta o leitor) */
   function mesclarFuncoesViatura(posto) {
     var lista = ((posto && posto.funcoes) || []).map(function (f) {
-      var c = {}; for (var k in f) c[k] = f[k]; return c;   // cópia rasa
+      var c = {}; for (var k in f) c[k] = f[k];   // cópia rasa
+      c.militares = juntarPedacos(f.militares);
+      return c;
     });
     if (!posto) return lista;
     lista.sort(function (a, b) { return (Number(a.ordem) || 0) - (Number(b.ordem) || 0); });
@@ -1078,6 +1131,7 @@
         (p.militares || []).forEach(function (m) { militares.push(Object.assign({}, m, { funcaoDoLugar: p.nome })); });
         (p.ghosts || []).forEach(function (m) { ghosts.push(Object.assign({}, m, { funcaoDoLugar: p.nome })); });
       });
+      militares = juntarPedacos(militares);
       militares.sort(function (a, b) { return antiguidadeDe(a) - antiguidadeDe(b); });
       return Object.assign({}, partes[0], {
         nomes: [x.rotulo], partes: partes, militares: militares, ghosts: ghosts, vao: [],
@@ -1205,9 +1259,8 @@
     corpo.parentNode.insertBefore(nota, corpo);
   }
 
-  /* troca o conteúdo do corpo e o rodapé conforme a aba de seção: Funções e Estagiários são a lista do dia que o admin
-     edita (e os outros só leem), por posto e, só os estagiários, por pessoa; as Guarnições (só admin) são sempre edição e a Extrajornada é a do
-     mês lançado */
+  /* troca o conteúdo do corpo e o rodapé conforme a aba de seção: Funções é a lista do dia que o admin edita (e os outros
+     só leem), por posto; as Guarnições (só admin) são sempre edição */
   function mostrarSecao(secao) {
     if (!pCtx) return;
     pCtx.secao = secao;
@@ -1218,10 +1271,9 @@
     var sub = RosterWork.painel.subcabecalho();
     if (sub) { sub.textContent = ''; sub.classList.add('oculto'); }
     /* ao entrar numa seção, as outras param de desenhar (os rascunhos delas ficam até o Salvar do rodapé) */
-    if (secao !== 'distribuicao' && secao !== 'estagiarios' && RosterWork.escalasPainelEditar) RosterWork.escalasPainelEditar.reset();
+    if (secao !== 'distribuicao' && RosterWork.escalasPainelEditar) RosterWork.escalasPainelEditar.reset();
     if (secao !== 'continuos' && RosterWork.escalasPainelGuarnicoes) RosterWork.escalasPainelGuarnicoes.reset();
     if (secao !== 'volta' && RosterWork.escalasPainelVolta) RosterWork.escalasPainelVolta.reset();
-    if (secao !== 'extra' && RosterWork.escalasPainelExtra) RosterWork.escalasPainelExtra.reset();
     /* o dia que a fila do recálculo ainda vai refazer passa na frente dela: as caixas do painel e, passando de 1,5 s, as
        etapas da conta no meio do painel, até ele ficar pronto (ninguém mexe num dia que vai mudar); passando do limite, o
        Dia abre só para consulta, com a nota, e volta ao normal quando ficar pronto */
@@ -1249,7 +1301,7 @@
         if (pCtx === esperado) mostrarSecao(pCtx.secao);
       });
     }
-    if (naFila && !(esperado.consulta && (secao === 'distribuicao' || secao === 'estagiarios'))) {
+    if (naFila && !(esperado.consulta && secao === 'distribuicao')) {
       corpo.textContent = '';
       corpo.appendChild(RosterWork.painel.criarCarregando());
       if (rodape) { rodape.textContent = ''; rodape.classList.add('oculto'); }
@@ -1258,10 +1310,9 @@
       return;
     }
     if (naFila) notaConsulta(true);
-    if ((secao === 'distribuicao' || secao === 'estagiarios') && RosterWork.escalasPainelEditar) {
-      /* o dia é de quem tem a unidade na área do papel; as abas Funções e Estagiários são o mesmo dia, por posto e, só os
-         estagiários, por pessoa. O dia de mais de 7 dias atrás não muda mais: abre só para ver, e quem administra a
-         unidade vê a nota (antigo).
+    if (secao === 'distribuicao' && RosterWork.escalasPainelEditar) {
+      /* o dia é de quem tem a unidade na área do papel. O dia de mais de 7 dias atrás não muda mais: abre só para ver, e
+         quem administra a unidade vê a nota (antigo).
          O menu pedido na abertura (o Oficial de Área, vindo do pelotão) abre quando a lista chegar, uma vez só */
       var menuDe = pCtx.abrirMenuDe || null, fazerDe = pCtx.fazerAcao || null, adicionarDe = pCtx.adicionar || null;
       pCtx.abrirMenuDe = null;
@@ -1273,7 +1324,6 @@
         admin: administra && !antigo,
         antigo: administra && antigo,
         consulta: naFila,
-        visao: secao === 'estagiarios' ? secao : 'funcoes',
         abrirMenuDe: menuDe,
         fazerAcao: fazerDe,
         adicionar: adicionarDe
@@ -1282,8 +1332,6 @@
       RosterWork.escalasPainelGuarnicoes.montar(corpo, rodape, pCtx.unidadeId, pCtx.iso);
     } else if (secao === 'volta' && RosterWork.escalasPainelVolta) {
       RosterWork.escalasPainelVolta.montar(corpo, rodape, pCtx.unidadeId, pCtx.iso);
-    } else if (secao === 'extra' && RosterWork.escalasPainelExtra) {
-      RosterWork.escalasPainelExtra.montar(corpo, rodape, pCtx.unidadeId, pCtx.iso);
     } else {
       corpo.textContent = '';
       if (rodape) { rodape.textContent = ''; rodape.classList.add('oculto'); }
@@ -1293,8 +1341,7 @@
   }
 
   /* abrir outra célula: o rascunho do dia de agora fica guardado (escalas-rascunho-dias.js) e volta com ele, sem
-     pergunta; só o formulário da troca preenchido pergunta antes. secao = a aba que abre primeiro (o padrão é o Dia; quem
-     está na Extrajornada continua nela) */
+     pergunta; só o formulário da troca preenchido pergunta antes. secao = a aba que abre primeiro (o padrão é o Dia) */
   function abrirParaCelula(celula, secao) {
     if (trocaSuja()) { confirmarDescarte(function () { abrirParaCelulaAgora(celula, secao); }, 0); return; }
     abrirParaCelulaAgora(celula, secao);
@@ -1308,8 +1355,9 @@
   /* o dia de uma unidade sem a célula (a companhia do Oficial de Área, que pode não estar na tela; o lápis dele no
      pelotão), como abrir outra célula (só o formulário da troca preenchido pergunta). opcoes.abrirMenuDe: o cpf de quem fica
      com o menu aberto quando a lista chegar; opcoes.fazerAcao: em vez do menu, o item dele já feito (a célula da grade;
-     { acao, trocaId } no Cancelar a troca da linha riscada, o Remover deste dia já na parte da troca);
-     opcoes.adicionar: o cpf de quem já vem escolhido no Adicionar estagiário (o dia vazio da grade dos estagiários) */
+     { acao, trocaId } no Cancelar a troca da linha riscada, o Remover deste dia já na parte da troca; 'militares-dia': a
+     lista Militares do dia); opcoes.adicionar: o cpf de quem já vem escolhido no Adicionar estagiário (o dia vazio da grade
+     dos estagiários) */
   function abrirDia(dia, secao, opcoes) {
     if (trocaSuja()) { confirmarDescarte(function () { abrirDiaAgora(dia, secao, null, opcoes); }, 0); return; }
     abrirDiaAgora(dia, secao, null, opcoes);
@@ -1317,7 +1365,6 @@
 
   /* dia = { unidadeId, iso, unidadeNome, unidadeCidade }; a célula (quando há) fica marcada na grade */
   function abrirDiaAgora(dia, secao, celula, opcoes) {
-    var naExtra = !!pCtx && pCtx.secao === 'extra';
     /* a célula da grade deixa o dia: o que ela mexia continua (neste dia, no painel; em outro dia, guardado na gaveta), e o
        Ciclo deste dia, se estava guardado, volta */
     if (RosterWork.escalasCelulaEditar) RosterWork.escalasCelulaEditar.passarAoPainel();
@@ -1332,15 +1379,9 @@
     var unidadeId = dia.unidadeId;
     var iso = dia.iso;
     var cidade = dia.unidadeCidade;
-    /* o Dia e o Ciclo para quem tem a unidade na área do papel; a Extrajornada, que é da companhia, para quem administra
-       alguma unidade (escalas-painel-extra.js confere se esta é da companhia dele) */
+    /* o Dia e as Guarnições para quem tem a unidade na área do papel; as Guarnições e a volta de férias só para ele */
     var admin = RosterWork.sessao.podeAdministrar('pelotao', unidadeId);
-    var comExtra = RosterWork.sessao.temPapel('pelotao');
-    var inicial = secao || (naExtra ? 'extra' : 'distribuicao');
-    /* a aba Estagiários: para quem administra a unidade, quando ela tem estágio */
-    var comEstagio = admin && RosterWork.sessao.estagioUnidades().map(String).indexOf(String(unidadeId)) >= 0;
-    if (((inicial === 'continuos' || inicial === 'volta') && !admin) || (inicial === 'extra' && !comExtra)
-        || (inicial === 'estagiarios' && !comEstagio)) inicial = 'distribuicao';
+    var inicial = (secao === 'continuos' || secao === 'volta') && admin ? secao : 'distribuicao';
     pCtx = { unidadeId: unidadeId, iso: iso, secao: inicial, unidadeNome: dia.unidadeNome, semCelula: !marcada,
       abrirMenuDe: (opcoes && opcoes.abrirMenuDe) || null, fazerAcao: (opcoes && opcoes.fazerAcao) || null,
       adicionar: (opcoes && opcoes.adicionar) || null };
@@ -1361,11 +1402,8 @@
        escolhida */
     var linha = RosterWork.painel.linhaAbas();
     var tpl = document.getElementById('tpl-escala-painel-secoes');
-    if (linha && tpl && (admin || comExtra) && inicial !== 'volta') {
+    if (linha && tpl && admin && inicial !== 'volta') {
       linha.appendChild(tpl.content.cloneNode(true));
-      if (!admin) linha.querySelectorAll('[data-so-admin]').forEach(function (a) { a.remove(); });
-      if (!comExtra) linha.querySelectorAll('[data-secao="extra"]').forEach(function (a) { a.remove(); });
-      if (!comEstagio) linha.querySelectorAll('[data-so-estagio]').forEach(function (a) { a.remove(); });
       linha.classList.remove('oculto');
       var trilho = linha.querySelector('.abas');
       if (trilho) {
@@ -1662,16 +1700,6 @@
        quantas: quantas alterações saem (sem ela, todas) */
     confirmarDescarte: confirmarDescarte,
     recarregarSecao: function () { if (pCtx) mostrarSecao(pCtx.secao); },
-    /* a aba do painel existe (secao = 'distribuicao' | 'estagiarios' | 'continuos' | 'extra') e a abre como o clique nela (o Mudar a
-       extrajornada do menu da linha; o Ver o dia da aba Guarnições, com opcoes.abrirMenuDe: o cpf de quem fica com o menu
-       aberto quando a lista chegar) */
-    temAba: function (secao) { var l = RosterWork.painel.linhaAbas(); return !!(l && l.querySelector('.aba[data-secao="' + secao + '"]')); },
-    abrirAba: function (secao, opcoes) {
-      var l = RosterWork.painel.linhaAbas(), aba = l && l.querySelector('.aba[data-secao="' + secao + '"]');
-      if (!aba) return;
-      if (pCtx && opcoes && opcoes.abrirMenuDe) pCtx.abrirMenuDe = opcoes.abrirMenuDe;
-      aba.click();
-    },
     /* a guarnição de serviço no dia aberto, quando a leitura do dia ou a aba Guarnições a traz: vai ao subtítulo
        ("Terça-feira, 24 de novembro de 2026 · Guarnição C") */
     mostrarGuarnicao: function (unidadeId, iso, letra) {
@@ -1694,6 +1722,7 @@
       linha: montarLinhaEscalado,
       grupo: montarGrupoFuncao,
       mesclarFuncoes: mesclarFuncoesViatura,
+      juntarPedacos: juntarPedacos,
       rotuloDaFuncao: rotuloDaFuncao,
       variosLugares: variosLugares,
       exibidas: exibidas,

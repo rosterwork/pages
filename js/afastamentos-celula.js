@@ -36,7 +36,13 @@
    caixa do pelotão, escalas-celula-editar-acoes.js), com o Militar
    primeiro, o efetivo da unidade (buscar_efetivo, lido uma vez); no
    nome de serviço e no do Fora da escala, os mesmos dois, já com ele,
-   sem a pergunta Militar. No painel do dia, os do Editar e os do
+   sem a pergunta Militar. E a pessoa das listas Afastados e
+   Autorizações de viagem do menu do dia (abrirNaLista,
+   escalas-celula-fora-lista.js): o menu do afastamento dela no lugar da
+   lista, na mesma caixa 2, e as perguntas de cada item também (os
+   níveis da caixa, com a seta de voltar, que desiste do nível, como a
+   da folha do celular); o Remover o afastamento fecha a caixa. No painel
+   do dia, os do Editar e os do
    nome abrem ao lado do menu, na mesma caixa 2
    (escalas-painel-ao-lado-caixa.js). O rascunho é o da Escala
    (afastamentos-rascunho.js › naEscala).
@@ -79,7 +85,7 @@
     aberto = null;
     if (!a) return;
     terminar(a, desistir === true);
-    if (a.caixa && a.caixa.aberta() && a.tipo !== 'pelotao') a.caixa.fechar();
+    if (a.caixa && a.tipo !== 'pelotao' && a.tipo !== 'lista' && a.caixa.aberta()) a.caixa.fechar();
   }
   /* o item aberto termina: o que foi respondido fica no rascunho e o novo em branco sai; desistir, sai tudo o que ele mudou */
   function terminar(a, desistir) {
@@ -265,10 +271,11 @@
       return;
     }
     if (acao === 'remover') {
-      var chave = a.chave;
+      var chave = a.chave, depois = a.aoRemover;
       a.chave = null;
       fechar();
       R().remover(a.cpf, chave, 'celula');
+      if (depois) depois();
       return;
     }
     if (!PARTES[acao]) return;
@@ -367,7 +374,7 @@
     var a = aberto;
     if (!a) return;
     /* o pelotão da Escala: a caixa é dela, e ela acha a peça nova (escalas-celula-editar.js) */
-    if (a.tipo === 'pelotao') { if (a.campos) a.campos.pintar(); return; }
+    if (a.tipo === 'pelotao' || a.tipo === 'lista') { if (a.campos) a.campos.pintar(); return; }
     var p = pecaDe(a);
     if (!p) { fechar(); return; }
     a.caixa.trocarPeca(p.peca, p.junto);
@@ -381,7 +388,7 @@
     if (origem === 'gravou') escala.lidos = {};
     if (origem !== 'celula' && aberto) fechar();
     /* na Escala, a grade só se redesenha com a prévia: as perguntas mostram a resposta na hora (os dias, o erro) */
-    else if (aberto && aberto.campos && (aberto.tipo === 'escala' || aberto.tipo === 'pelotao')) aberto.campos.pintar();
+    else if (aberto && aberto.campos && (aberto.tipo === 'escala' || aberto.tipo === 'pelotao' || aberto.tipo === 'lista')) aberto.campos.pintar();
   }
 
   /* ---------- na Escala ---------- */
@@ -472,7 +479,9 @@
     var doDia = R().lista(a.cpf).filter(function (x) {
       return x.inicio && x.fim && x.inicio <= a.dia && a.dia <= x.fim && (x.padrao === 'viagem') === a.viagem;
     });
-    var af = doDia.filter(function (x) { return a.texto.indexOf(RW.data.isoParaBR(x.fim).slice(0, 5)) >= 0; })[0] || doDia[0] || null;
+    var af = doDia.filter(function (x) {
+      return a.tipo === 'lista' ? x.fim === a.ate : a.texto.indexOf(RW.data.isoParaBR(x.fim).slice(0, 5)) >= 0;
+    })[0] || doDia[0] || null;
     if (!af) {
       var aoPainel = a.aoPainel;
       fechar();
@@ -484,9 +493,13 @@
     if (!menu) return;
     var doMilitar = menu.querySelector('[data-acao="painel"]'), doDiaItem = menu.querySelector('[data-acao="painel-dia"]');
     if (doMilitar) doMilitar.classList.add('oculto');
-    if (doDiaItem) doDiaItem.classList.remove('oculto');
+    if (doDiaItem) doDiaItem.classList.toggle('oculto', a.tipo === 'lista');
+    /* na lista, sem os painéis, o traço de antes deles também sai */
+    var traco = a.tipo === 'lista' && doMilitar ? doMilitar.previousElementSibling : null;
+    if (traco && traco.classList.contains('dropdown-divisor')) traco.classList.add('oculto');
     a.menu = menu;
     altoNaEscala(a);
+    if (a.tipo === 'lista') RW.escalasCelulaAlto.escrever(menu, nomeDe(a.pessoa), a.detalhe);
     a.caixa.conteudo(menu);
     ligarMenu(a, menu);
   }
@@ -537,6 +550,45 @@
     adicionarNoBloco(a, item, acao);
     lerEfetivo(a);
   }
+  /* a pessoa da lista Afastados ou Autorizações de viagem do menu do dia (escalas-celula-fora-lista.js): o menu do
+     afastamento dela num nível novo da caixa 2 (caixa, a do pelotão: aprofundar, noNivel), primeiro com as faixas, até os
+     afastamentos dela chegarem; as perguntas de cada item, num nível abaixo dele. p = { cpf, grad, nome, viagem, ate (o fim
+     do que cobre o dia), detalhe ("Férias até 28/12") }; d = { unidadeId, iso, unidadeNome }; volta = { texto (o da
+     lista), aoRemover() (o Remover o afastamento fecha a caixa) } */
+  function abrirNaLista(caixa, p, d, volta) {
+    entrarNaEscala();
+    fechar();
+    var a = { tipo: 'lista', cpf: String(p.cpf), dia: d.iso, unidadeId: String(d.unidadeId), unidadeNome: d.unidadeNome || '',
+      chave: null, viagem: !!p.viagem, ate: p.ate, detalhe: p.detalhe || '', aoRemover: volta.aoRemover,
+      pessoa: { usuario_id: String(p.cpf), grau_abreviacao: p.grad || '', nome_de_guerra: p.nome || '' } };
+    a.caixa = nivelDaLista(a, caixa);
+    marcarNaEscala(a);
+    a.campos = null;
+    aberto = a;
+    var forma = RW.tpl('tpl-caixa-flutuante-forma');
+    caixa.aprofundar(forma, { texto: volta.texto, titulo: nomeDe(a.pessoa), aoVoltar: function () { if (aberto === a) fechar(true); } });
+    lerMilitar(a);
+  }
+  /* o que o menu e as perguntas usam da caixa, nos níveis da caixa 2 da lista: o conteúdo é o do nível de agora; as
+     perguntas, um nível abaixo (a seta volta ao menu e desiste do item, como a da folha do celular) */
+  function nivelDaLista(a, caixa) {
+    return {
+      conteudo: function (el) { if (aberto === a) caixa.noNivel(el); },
+      faltaForma: function () { return 0; },
+      falha: function () {
+        var bloco = RW.falha && RW.falha.bloco(RW.mensagens.geral.falhaCarregar, function () {
+          if (aberto === a) { caixa.noNivel(RW.tpl('tpl-caixa-flutuante-forma')); lerMilitar(a); }
+        });
+        if (bloco && aberto === a) caixa.noNivel(bloco);
+      },
+      segunda: function (item, el, titulo) {
+        if (aberto !== a) return;
+        caixa.aprofundar(el, { texto: nomeDe(a.pessoa), titulo: titulo, aoVoltar: function () { if (aberto === a) voltarAoMenu(a); } });
+      },
+      trocarPeca: function () {},
+      peca: function () { return null; }
+    };
+  }
   function lerEfetivo(a) {
     a.lendo = true;
     popularMilitares(a);
@@ -559,7 +611,7 @@
   /* a caixa do pelotão pode fechar? (o erro de uma pergunta do afastamento segura o clique fora, como aqui) */
   function podeFecharNaEscala(alvo) {
     var a = aberto;
-    return !a || a.tipo !== 'pelotao' || podeFechar(a, alvo);
+    return !a || (a.tipo !== 'pelotao' && a.tipo !== 'lista') || podeFechar(a, alvo);
   }
 
   function iniciar(opcoes) {
@@ -581,6 +633,7 @@
        da linha? */
     abrirNaEscala: abrirNaEscala, adicionarNaEscala: adicionarNaEscala,
     adiantarEfetivo: function (unidadeId) { entrarNaEscala(); efetivoDe(unidadeId); }, podeFecharNaEscala: podeFecharNaEscala,
-    abertaNaEscala: function () { return !!aberto && (aberto.tipo === 'escala' || aberto.tipo === 'pelotao'); }
+    abrirNaLista: abrirNaLista,
+    abertaNaEscala: function () { return !!aberto && (aberto.tipo === 'escala' || aberto.tipo === 'pelotao' || aberto.tipo === 'lista'); }
   };
 })();

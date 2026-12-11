@@ -7,26 +7,24 @@
      extrajornada, Editar a extra do dia (a lista de quem está de extra,
      extrajornada-lista-dia.js), Editar em quais unidades fica, Remover
      da extrajornada neste dia, Abrir na Extrajornada (os Ajustes do mês,
-     com o painel daquele dia aberto) e Abrir o painel do dia (na aba
-     Extrajornada).
+     com o painel daquele dia aberto) e Abrir o painel do dia.
    - O Editar a extrajornada do menu de quem está de extra no dia, na
      célula e no painel (escalas-painel-linha-menu.js): os quatro
      primeiros itens dessa caixa, ao lado do menu dele. Nos dois, o
      Mudar o horário traz embaixo os outros dias de extra dele, com a
      caixa de marcar (extrajornada-dia-outros.js).
-   - A caixa do pelotão (escalas-celula-editar-acoes.js) tem o Editar
-     a extra do dia (sem ninguém de extra, Adicionar extra): na caixa 2,
-     a mesma lista.
-   - O título Extrajornada do painel do dia abre a mesma lista, ao lado
-     dele, e a lista Editar os militares do dia do painel
-     (escalas-painel-militares-dia.js) tem o bloco de quem está de extra
-     (doDia), com o Adicionar (adicionarUm).
+   - O menu do dia (a caixa do pelotão, escalas-celula-editar-acoes.js,
+     e o Editar do painel) e o título Extrajornada do painel do dia têm
+     o Adicionar extrajornada: na caixa 2, a mesma lista, só com quem
+     entra (soNovos).
    O mês é lido no clique, só da cópia guardada (no pelotão, junto com
    o dia; escalas-painel-extra.js › carregar, que lê de novo quando um
    dia dele fica pronto): a caixa do pelotão espera por ele só na
    1ª vez no mês, e depois o item vem certo na hora, pelo que ficou
-   guardado do mês (sabido), mesmo depois do Salvar e do Cancelar. O
-   rascunho é o do mês, o mesmo da aba Extrajornada do
+   guardado do mês (sabido), mesmo depois do Salvar e do Cancelar. Onde
+   a extra não se mexe, a caixa 2 diz por quê (o mês não lançado e a
+   leitura que falhou; a mudança não salva em outro mês, no aviso). O
+   rascunho é o do mês (escalas-painel-extra.js), o mesmo na grade e no
    painel: a grade mostra a prévia com ele e o Salvar do rodapé largo
    grava junto com o Dia. Não cria HTML (clona moldes) nem escreve
    estilo (só classList). RosterWork.escalasCelulaExtra.
@@ -65,7 +63,7 @@
       return cel ? cel.querySelector('.linha-escalado[data-situacao="extra"][data-cpf="' + cpf + '"]') : null;
     },
     junto: function (uid, k) { var cel = celula(uid, k); return cel ? [cel.closest('.escala-calendario-unidade') || cel] : []; },
-    painel: function (uid, k) { var cel = celula(uid, k); if (cel) RW.escalasPainel.abrirDia(diaDe(cel), 'extra'); },
+    painel: function (uid, k) { var cel = celula(uid, k); if (cel) RW.escalasPainel.abrirDia(diaDe(cel)); },
     /* os Ajustes do mês, com o painel do dia aberto (extrajornada.js lê o dia pedido) */
     extrajornada: function (uid, k) { if (RW.irParaPagina) RW.irParaPagina('extrajornada', 'organizar', k + '|' + uid); }
   });
@@ -89,7 +87,7 @@
     });
   }
 
-  /* a caixa do pelotão desta página tem o Editar a extra do dia? (a da página Estágios não tem;
+  /* a caixa do pelotão desta página tem o Adicionar extrajornada? (a da página Estágios não tem;
      escalas-celula-editar-acoes.js) */
   function temItem() {
     var A = RW.escalasCelulaAcoes;
@@ -172,7 +170,7 @@
     });
   }
 
-  /* o item Editar a extra do dia da caixa do pelotão: já vem certo, pelo que se sabe do mês (na 1ª vez no mês, a
+  /* o item Adicionar extrajornada da caixa do pelotão: já vem certo, pelo que se sabe do mês (na 1ª vez no mês, a
      caixa espera a leitura dele, escalas-celula-editar.js). Quando o mês chega, o dia fica para o rodapé, e o item só
      muda se o mês mudou entre uma leitura e outra */
   function prepararItem(item, d) {
@@ -182,37 +180,8 @@
     preparar(d).then(function (pode) { item.classList.toggle('oculto', !pode); });
   }
 
-  /* alguém de extra no dia? Pelo rascunho do mês lido; sem ele, pela leitura do dia (dados) */
-  function temAlguem(uid, iso, dados) {
-    if (X().lido(iso)) return RW.extrajornadaListaDia.temAlguem(uid, iso);
-    return ((dados || {}).picker || []).some(function (u) {
-      return (u.militares || []).some(function (m) { return (m.disp || []).some(function (j) { return j.origem === 'extra'; }); });
-    });
-  }
-
-  /* quem está de extra no dia, na lista Editar os militares do dia do painel: { linhas (como a geral-lista-dia pede),
-     adiciona (o Adicionar vale) }. Pelo rascunho do mês lido, quando a extra se mexe ali; senão, pela leitura do dia
-     (dados), só para ler. Enquanto nada se sabe do mês, os botões já aparecem: o clique espera por ele */
-  function doDia(d, dados) {
-    var mexe = RW.escalasPainel.temAba('extra') && seMexe(d) !== false, lido = mexe && X().lido(d.iso);
-    return { adiciona: mexe && (!lido || C().podePor(d.iso)),
-      linhas: lido ? RW.extrajornadaListaDia.linhas(d.unidadeId, d.iso) : daLeitura(dados, !mexe) };
-  }
-  function daLeitura(dados, soLer) {
-    var H = RW.escalasPainelEditar.sub.horas, lista = [];
-    ((dados || {}).picker || []).forEach(function (u) {
-      (u.militares || []).forEach(function (m) {
-        var extra = (m.disp || []).filter(function (j) { return j.origem === 'extra'; });
-        if (!extra.length || lista.some(function (x) { return x.chave === m.cpf; })) return;
-        lista.push({ chave: m.cpf, grad: m.grad, nome: m.nome, horas: H.uniao(extra.map(H.faixa)).map(H.periodo), horarioFixo: soLer, semTirar: soLer });
-      });
-    });
-    return lista;
-  }
-
   /* o item que precisa do mês: ele ainda vindo, passando de 0,2 s a caixa 2 abre com as faixas até o conteúdo chegar (elas
-     ficam o mínimo na tela); se a extra não se mexe mais ali (o mês reaberto, a leitura que falhou), o painel do dia na
-     aba Extrajornada, que diz por quê */
+     ficam o mínimo na tela); se a extra não se mexe ali, o porquê (semExtra) */
   function comMes(botao, c, abrir) {
     var a = c.a;
     if (!a) return;
@@ -230,7 +199,7 @@
       clearTimeout(relogio);
       function seguir() {
         if (!vale()) return;
-        if (!pode) { c.fecharTudo('guardar'); c.abrirPainel(null, { secao: 'extra' }); return; }
+        if (!pode) { semExtra(botao, c, abrir); return; }
         abrir();
       }
       var falta = formaEm != null && RW.etapas ? RW.etapas.faltaCaixa(formaEm) : 0;
@@ -238,7 +207,25 @@
     });
   }
 
-  /* Editar a extra do dia: a lista de quem está de extra, com o campo de adicionar (soNovos: só quem entra) */
+  /* a extra não se mexe ali: o mês não lançado e a leitura que falhou (com o Tentar de novo, que lê o mês de novo) na caixa
+     2; a mudança não salva em outro mês e a unidade de outra companhia, no aviso; o dia antigo, nada (o item some na
+     próxima vez) */
+  function semExtra(botao, c, abrir) {
+    var a = c.a, d = c.dia, s = X().semExtra(d.unidadeId, d.iso), M = RW.mensagens.extrajornada.org, el = null;
+    if (s && s.tipo === 'naoLancada') {
+      el = RW.tpl('tpl-extrajornada-painel-nao-lancada');
+      if (el) el.querySelector('.extrajornada-painel-nao-lancada-mes').textContent = s.mes;
+    } else if (s && s.tipo === 'falha') {
+      el = RW.falha.bloco(M.falhaMes, function () { comMes(botao, c, abrir); });
+    }
+    if (el) { a.caixa.segunda(botao, el, textoDo(botao)); return; }
+    c.fecharTudo('guardar');
+    if (s && s.tipo === 'outroMes') RW.avisar({ tipo: 'aviso', mensagem: M.salvarOutroMes(s.mes) });
+    else if (s && s.tipo === 'outraCompanhia') RW.avisar({ tipo: 'aviso', mensagem: M.outraCompanhia });
+  }
+
+  /* a lista de quem está de extra, com o campo de adicionar (soNovos: o Adicionar extrajornada do menu do dia, só quem
+     entra) */
   function adicionar(botao, c, soNovos) {
     comMes(botao, c, function () { comecar(botao, c, RW.extrajornadaListaDia.criar(c.a.unidadeId, c.a.iso, soNovos)); });
   }
@@ -253,8 +240,7 @@
   }
   C().aoRedesenhar(desenharNova);
 
-  RW.escalasCelulaExtra = { clique: clique, prepararItem: prepararItem, temAlguem: temAlguem, doDia: doDia, adicionar: adicionar, adiantar: adiantar, falta: falta,
-    adicionarUm: function (botao, c) { adicionar(botao, c, true); },
+  RW.escalasCelulaExtra = { clique: clique, prepararItem: prepararItem, adicionar: adicionar, adiantar: adiantar, falta: falta,
     itens: itens, fazer: fazer, mudou: mudou, terminar: terminar, podeFechar: podeFechar,
     /* o mês do dia ainda não foi lido, e a extra dele talvez se mexa (o menu da linha do painel lê e se refaz) */
     semMes: function (d) { return !!d && temItem() && daCompanhia(d.unidadeId) && !X().lido(d.iso) && seMexe(d) !== false; } };

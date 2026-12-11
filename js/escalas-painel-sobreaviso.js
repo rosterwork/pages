@@ -27,10 +27,13 @@
    rascunho (escalas-celula-sobreaviso.js › rascunho). Quem o
    administrador pôs ou mudou fica fixado (o sistema não o muda), como
    a função fixada: o selo Fixado para quem mexe, o cadeado para os
-   outros e na grade.
+   outros e na grade. Na lista Militares do dia do painel
+   (escalas-painel-militares.js), o mesmo bloco é o grupo Sobreaviso
+   (naLista): as mesmas linhas e o mesmo lápis, sem o nome da função,
+   sem o Editar do título e sem a linha do que falta, e só com alguém.
    Não cria HTML nem escreve estilo.
-   API: RosterWork.escalasPainelSobreaviso.{ montar(corpo, dados, ctx),
-   clique(evento), contar(), envio(), descartar(), aposGravar(),
+   API: RosterWork.escalasPainelSobreaviso.{ montar(corpo, dados, ctx, naLista),
+   clique(evento), contar(), doDia(s, iso), envio(), descartar(), aposGravar(),
    podeDesfazer(), podeRefazer(), desfazer(), refazer(), naCaixa }
    ============================================================ */
 (function () {
@@ -220,8 +223,8 @@
       antes: copia(s.militares), agora: copia(s.militares) };
   }
 
-  /* o bloco no corpo da aba Funções (escalas-painel-editar.js › renderLista) */
-  function montar(corpo, dados, ctx) {
+  /* o bloco no corpo da aba Funções (escalas-painel-editar.js › renderLista); naLista: o grupo da lista Militares do dia */
+  function montar(corpo, dados, ctx, naLista) {
     tela = null;
     var s = dados && dados.sobreaviso;
     if (!s || !naEscala()) return;
@@ -232,10 +235,10 @@
     var editavel = !!ctx.admin && !!(RW.sessao && RW.sessao.podeAdministrar(quem[0], quem[1])) && noLimite(ctx.iso);
     /* para quem edita o sobreaviso do dia, o nome do título tem o Editar o sobreaviso */
     var P = RW.escalasPainel && RW.escalasPainel.pecas;
-    var item = editavel && P ? RW.escalasPainelEditar.sub.lista.itemAoLado(P.menuNoTitulo(bloco, null, RW.mensagens.escala.titulo.sobreaviso),
+    var item = editavel && P && !naLista ? RW.escalasPainelEditar.sub.lista.itemAoLado(P.menuNoTitulo(bloco, null, RW.mensagens.escala.titulo.sobreaviso),
       'tpl-escala-titulo-sobreaviso', 'sobreaviso') : null;
     corpo.appendChild(bloco);
-    tela = { bloco: bloco, editavel: editavel, item: item };
+    tela = { bloco: bloco, editavel: editavel, item: item, naLista: !!naLista };
     desenhar();
     abrirMenuPedido();
   }
@@ -244,11 +247,13 @@
     if (!tela || !dia || !tela.bloco.isConnected) return;
     var lista = tela.bloco.querySelector('.escala-sobreaviso-bloco-lista');
     lista.textContent = '';
-    var falta = Math.max(0, dia.falta + dia.antes.length - dia.agora.length);
+    var falta = tela.naLista ? 0 : Math.max(0, dia.falta + dia.antes.length - dia.agora.length);
+    tela.bloco.classList.toggle('oculto', tela.naLista && !dia.agora.length);
     if (dia.agora.length || falta) {
       var grupo = RW.tpl('tpl-escala-edicao-grupo'), rotulo = RW.tpl('tpl-escala-edicao-funcao-rotulo');
       rotulo.textContent = msg().dica;
       grupo.querySelector('.escala-edicao-funcao').appendChild(rotulo);
+      if (tela.naLista) grupo.classList.add('escala-edicao-grupo--militares');
       var linhas = grupo.querySelector('.escala-edicao-linhas');
       dia.agora.forEach(function (m) { linhas.appendChild(linhaDe(m)); });
       if (falta) linhas.appendChild(linhaFalta(falta));
@@ -263,13 +268,14 @@
     if (ic) { ic.querySelector('use').setAttribute('href', 'icones/todos.svg#' + nome); el.querySelector('.escala-distribuicao-icones').appendChild(ic); }
   }
 
-  /* a linha de quem está de sobreaviso: o telefone, o nome, o horário e o lápis; "Novo" no que ainda não foi salvo; o nome
+  /* a linha de quem está de sobreaviso: o telefone (fora da lista Militares do dia, em que o grupo já diz), o nome, o
+     horário e o lápis; "Novo" no que ainda não foi salvo; o nome
      em amarelo no dia em que ele não está livre, com o porquê na dica. O que o administrador pôs ou mudou, como a função
      fixada: o cadeado na ponta direita, antes do lápis, para quem mexe e para quem só lê (na linha com "Novo", não) */
   function linhaDe(m) {
     var el = RW.tpl('tpl-escala-edicao-linha');
     el.setAttribute('data-cpf', m.cpf);
-    icone(el, 'icone-sobreaviso');
+    if (!tela.naLista) icone(el, 'icone-sobreaviso');
     el.querySelector('.escala-distribuicao-grad').textContent = m.grad || '';
     el.querySelector('.escala-distribuicao-nome').textContent = m.nome || '';
     var pessoa = el.querySelector('.escala-edicao-pessoa');
@@ -444,9 +450,16 @@
     }, 0);
   }
 
+  /* quem está de sobreaviso no dia (s: o do ler_distribuicao_dia), sem mexer no rascunho: o do rascunho, com o dia dele
+     aberto; senão, o lido (o número do Militares do dia, escalas-painel-militares.js) */
+  function doDia(s, iso) {
+    if (!s || !naEscala()) return [];
+    return dia && dia.chave === chaveDe(s, iso) ? dia.agora : (s.militares || []);
+  }
+
   RW.escalasPainelSobreaviso = {
     montar: montar, clique: clique, contar: contar, envio: envio, descartar: descartar, aposGravar: aposGravar,
-    podeDesfazer: podeDesfazer, podeRefazer: podeRefazer, desfazer: desfazer, refazer: refazer, naCaixa: naCaixa,
+    podeDesfazer: podeDesfazer, podeRefazer: podeRefazer, desfazer: desfazer, refazer: refazer, naCaixa: naCaixa, doDia: doDia,
     /* para a gaveta dos dias (escalas-rascunho-dias.js) */
     gaveta: {
       vivo: function () {

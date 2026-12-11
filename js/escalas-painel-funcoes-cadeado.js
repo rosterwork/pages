@@ -12,10 +12,14 @@
      fez com o militar naquela função sai, o sistema refaz o dia mexendo
      o mínimo, e, com os pontinhos no lugar do horário, o menu espera a
      prévia e mostra onde o militar ficou.
-   O cadeado segue o rascunho (o fixado, o tirar e o impedir dele
-   naquele lugar; o que cada um faz, escalas-painel-linha-aplicar.js ›
-   aplicarFuncoes): a mudança que fixa outra função dele fecha também o
-   cadeado dela.
+   O cadeado segue o rascunho (o fixado e o "não pode neste dia" dele
+   naquele lugar; na função de que ele saiu, também o tirar nas horas
+   que eram dele ali, o que fica no dia que já começou e com a caixa
+   Automático desmarcada; o que cada um faz,
+   escalas-painel-linha-aplicar.js › aplicarFuncoes e deixou): a mudança
+   que fixa outra função dele fecha também o cadeado dela. Desmarcar a
+   função em que ele estava também espera a prévia, que diz onde ele
+   ficou.
    a = o menu aberto (escalas-painel-funcoes.js), com o que é daqui:
    foto (os ajustes dele quando o menu abriu), soltos (os lugares de
    que o cadeado foi aberto: a chave e { posto, funcao }), livres (as
@@ -52,12 +56,15 @@
 
   /* ---------- o desenho ---------- */
 
-  /* fechado: na função marcada, ele está fixado nela; na desmarcada, o administrador o tirou dela ou não o deixa nela */
+  /* fechado: na função marcada, ele está fixado nela (em alguma parte das horas); na desmarcada, ele não pode nela neste
+     dia, ou o administrador o tirou dela nas horas que eram dele ali (o tirar de outras horas, em que ele nunca esteve
+     na função, não conta) */
   function fechado(a, l) {
     var H = ed().horas;
+    function nas(x, periodos) { return periodos.some(function (p) { return !!H.cruza(H.faixa(x), H.faixa(p)); }); }
     return ed().rascunho().ajustes.filter(daLinha(a, l)).some(function (x) {
-      if (!l.marcada) return x.acao === 'tirar' || x.acao === 'impedir';
-      return x.acao === 'colocar' && l.valido.some(function (p) { return !!H.cruza(H.faixa(x), H.faixa(p)); });
+      if (!l.marcada) return x.acao === 'impedir' || (x.acao === 'tirar' && nas(x, l.original));
+      return x.acao === 'colocar' && nas(x, l.valido);
     });
   }
 
@@ -124,10 +131,11 @@
   }
 
   /* a caixa ou o horário da função mudou: o cadeado deixa de estar aberto pelo administrador; a caixa vale mais que o
-     cadeado que ele fechou (soHorario: ele fica como está). A função fixada que a caixa tira espera a prévia */
+     cadeado que ele fechou (soHorario: ele fica como está). A função em que ele estava que a caixa tira espera a prévia
+     (o sistema o põe em outro lugar) */
   function mexeu(a, l, soHorario) {
     delete a.livres[chave(l)];
-    l.esperando = !soHorario && !l.marcada && !!l.m && !!l.m.fixado;
+    l.esperando = !soHorario && !l.marcada && !!l.m;
     if (l.esperando) a.refaz = true;
     if (!soHorario) l.trava = '';
   }

@@ -47,20 +47,23 @@
    - o Editar a extrajornada de quem está de extra no dia: os quatro
      itens da caixa da extra (escalas-celula-extra.js);
    - o pelotão (o menu do dia, o mesmo molde e os mesmos itens do
-     Editar o dia do painel, escalas-painel-editar › menuDoDia): em
-     Neste dia, as listas do serviço do dia (escalas-celula-servico-lista.js:
-     a guarnição, as trocas e os adicionados; sem troca no dia, o
-     Registrar troca de serviço: o formulário da troca no painel do dia,
-     sem militar, com o dia escolhido), Editar os estagiários
-     (escalas-celula-estagiario-caixa.js) e Editar a extra do dia
-     (escalas-celula-extra.js); em Deste dia em diante, Editar a
-     guarnição (escalas-celula-guarnicao-caixa.js; também no nome em
-     vermelho do Fora da escala, já com ele, escalas-celula-fora.js); Remanejar
-     militar (escalas-painel-remanejar › criar, na caixa 2), Adicionar afastamento e Adicionar
-     autorização de viagem (a caixa 2 da página Afastamentos,
-     afastamentos-celula.js › adicionarNaEscala: o Militar primeiro e,
-     escolhido ele, as outras perguntas, no rascunho dos afastamentos;
-     o efetivo começa a ser lido quando a caixa 1 aparece) e Abrir o
+     Editar o dia do painel, escalas-painel-editar › menuDoDia), que só
+     adiciona: em Neste dia, Adicionar militar (escalas-celula-servico-
+     caixa.js), Remanejar militar (escalas-painel-remanejar › criar, na
+     caixa 2), Registrar troca de serviço (o formulário da troca no
+     painel do dia, sem militar, com o dia escolhido), Adicionar
+     extrajornada (escalas-celula-extra.js) e Adicionar estagiário
+     (escalas-celula-estagiario-caixa.js), só com as perguntas de quem
+     entra; em Deste dia em diante, Adicionar militar à guarnição
+     (escalas-celula-guarnicao-caixa.js; também no nome em vermelho do
+     Fora da escala, já com ele, escalas-celula-fora.js), Adicionar
+     afastamento e Adicionar autorização de viagem (a caixa 2 da página
+     Afastamentos, afastamentos-celula.js › adicionarNaEscala: o Militar
+     primeiro e, escolhido ele, as outras perguntas, no rascunho dos
+     afastamentos; o efetivo começa a ser lido quando a caixa 1
+     aparece); em Fora do serviço, Afastados e Autorizações de viagem
+     (escalas-celula-fora-lista.js: a lista e, nela, o menu do
+     afastamento de cada um); e Abrir o
      painel do dia. O Oficial de Área do título (escalas-celula-
      oficial.js) usa o Remover, o horário e a pergunta, e o
      Pôr como Oficial de Área do nome vai para ele. As listas do campo
@@ -377,8 +380,7 @@
     if (r.tipo === 'sai') { api().mudar(r.aplicar); c.fecharTudo(); if (a.aoTirarDoDia) a.aoTirarDoDia(); return; }
     perguntarSaida(botao, c, r, folga);
   }
-  /* as perguntas de quem sai (r, a análise; comHorario: a folga com o Horário dela): a folga já vale com o Não descontar.
-     Também o Dar folga da lista dos militares do dia do painel (escalas-painel-militares-dia.js) */
+  /* as perguntas de quem sai (r, a análise; comHorario: a folga com o Horário dela): a folga já vale com o Não descontar */
   function perguntarSaida(botao, c, r, comHorario) {
     var a = c.a;
     vivo(a);
@@ -792,8 +794,8 @@
 
   /* ---------- o pelotão ---------- */
 
-  /* a página Estágios (a página filtrada dos estagiários, RosterWork.paginaFiltrada): a caixa do pelotão só com o Editar
-     os estagiários e o Abrir o painel do dia */
+  /* a página Estágios (a página filtrada dos estagiários, RosterWork.paginaFiltrada): a caixa do pelotão só com o Adicionar
+     estagiário e o Abrir o painel do dia */
   function soEstagiarios() {
     var pf = RW.paginaFiltrada && RW.paginaFiltrada();
     return !!pf && pf.situacao === 'estagio';
@@ -807,11 +809,11 @@
     /* as listas da caixa 2 dos itens à vista já começam a ser lidas (escalas-dados.js guarda): quase sempre chegam antes do
        clique no item */
     var aVista = function (s) { var b = el.querySelector(s); return !!b && !b.classList.contains('oculto'); };
-    /* o Editar a extra do dia: para o administrador da companhia, no mês lançado */
+    /* o Adicionar extrajornada: para o administrador da companhia, no mês lançado */
     var extra = el.querySelector('[data-acao="extra"]');
     if (extra && !extra.classList.contains('oculto')) RW.escalasCelulaExtra.prepararItem(extra, c.dia);
     if (RW.escalasDados && c.a) {
-      RW.escalasDados.adiantarListas(c.a.unidadeId, c.a.iso, { disponiveis: aVista('[data-acao="adicionados"]') || aVista('[data-acao="estagiario"]'),
+      RW.escalasDados.adiantarListas(c.a.unidadeId, c.a.iso, { disponiveis: aVista('[data-acao="neste-dia"]') || aVista('[data-acao="estagiario"]'),
         guarnicao: aVista('[data-acao="guarnicao"]') });
     }
     /* o efetivo da unidade (o Militar do Adicionar afastamento) */
@@ -830,17 +832,20 @@
     if (a.botao === botao && a.acao) return;
     encerrar(c);
     if (acao === 'painel') { c.fecharTudo('guardar'); c.abrirPainel(null); }
+    /* os Adicionar: só as perguntas de quem entra (quem já está no dia se edita pelo nome) */
+    else if (acao === 'neste-dia') RW.escalasCelulaServicoCaixa.adicionar(botao, c);
     else if (acao === 'trazer') trazer(botao, c);
-    else if (acao === 'estagiario') RW.escalasCelulaEstagiarioCaixa.abrir(botao, c);
-    else if (acao === 'guarnicao-dia') RW.escalasCelulaServicoLista.abrir(botao, c, 'guarnicao');
-    else if (acao === 'trocas') RW.escalasCelulaServicoLista.abrir(botao, c, 'troca');
-    else if (acao === 'adicionados') RW.escalasCelulaServicoLista.abrir(botao, c, 'dia');
+    else if (acao === 'extra') RW.escalasCelulaExtra.adicionar(botao, c, true);
+    else if (acao === 'estagiario') RW.escalasCelulaEstagiarioCaixa.adicionar(botao, c);
     else if (acao === 'guarnicao') RW.escalasCelulaGuarnicaoCaixa.abrir(botao, c);
     else if (acao === 'sobreaviso') RW.escalasCelulaSobreavisoCaixa.editar(botao, c);
-    else if (acao === 'extra') RW.escalasCelulaExtra.adicionar(botao, c);
     else if (acao === 'afastamento' || acao === 'viagem') adicionarAfastamento(botao, c, acao);
+    /* Fora do serviço: quem não aparece na grade (escalas-celula-fora-lista.js) */
+    else if (acao === 'afastados' || acao === 'viagens') RW.escalasCelulaForaLista.abrir(botao, c, acao);
     /* o formulário da troca no painel do dia, sem militar, com o dia escolhido (o mesmo Registrar troca de serviço do nome) */
     else if (acao === 'registrar-troca') { c.fecharTudo('guardar'); c.abrirPainel(null, { fazerAcao: 'registrar-troca' }); }
+    /* No serviço: a lista de quem está no dia e como entrou, no painel do dia (escalas-painel-militares.js) */
+    else if (acao === 'militares-dia') { c.fecharTudo('guardar'); c.abrirPainel(null, { fazerAcao: 'militares-dia' }); }
   }
 
   /* o Adicionar afastamento e o Adicionar autorização de viagem: a caixa 2 da página Afastamentos (afastamentos-celula.js).
@@ -927,9 +932,6 @@
     podeAfastar: podeAfastar, temAfastamento: temAfastamento, adicionarAfastamento: adicionarAfastamento,
     /* e o que as listas de quem está no dia usam (escalas-celula-oficial.js e -caixa.js e escalas-celula-lista.js) */
     pergunta: pergunta, vivo: vivo, limparFalta: limparFalta, entradaDe: entradaDe, conferirEntrada: conferirEntrada,
-    cartaoDaEntrada: cartaoDaEntrada, horarioNoCartao: horarioNoCartao, comecarFolga: comecarFolga,
-    horarioDaFolga: horarioDaFolga, folgaNoCartao: folgaNoCartao,
-    /* o Dar folga da lista dos militares do dia do painel (escalas-painel-militares-dia.js) */
-    perguntarSaida: perguntarSaida
+    cartaoDaEntrada: cartaoDaEntrada, horarioNoCartao: horarioNoCartao
   };
 })();

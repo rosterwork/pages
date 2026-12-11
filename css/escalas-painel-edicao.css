@@ -414,8 +414,8 @@
   color: var(--texto-fraco);
 }
 
-/* a aba Estagiários (escalas-painel-militares.js): as linhas na largura toda, sem a coluna do nome da função, e embaixo do
-   nome as funções dele no dia e, em vermelho, o horário sem função */
+/* a lista Militares do dia (escalas-painel-militares.js): as linhas na largura toda, sem a coluna do nome da função e
+   sem traço entre elas, e embaixo do nome, em cinza, o jeito que ele entrou */
 .escala-edicao-grupo--militares {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -430,10 +430,6 @@
   padding-bottom: 4px;
 }
 
-.escala-edicao-grupo--militares .escala-edicao-linha + .escala-edicao-linha {
-  border-top: 1px solid var(--borda);
-}
-
 .escala-militares-funcoes {
   grid-column: 1 / 3;
   padding-left: 16px;
@@ -441,8 +437,14 @@
   color: var(--texto-suave);
 }
 
-.escala-militares-sem-funcao {
-  color: var(--erro);
+/* sem o ícone de origem na lista Militares do dia: o nome e o texto embaixo dele começam no mesmo ponto (os ícones de
+   regra e de CNH, quando há, continuam na frente do nome) */
+.escala-edicao-grupo--militares .escala-militares-funcoes {
+  padding-left: 0;
+}
+
+.escala-edicao-grupo--militares .escala-distribuicao-icones:empty {
+  display: none;
 }
 
 /* de folga pela mudança de dia: no lugar do período, o dia para onde o serviço passou ("Passou para 13/11") */
@@ -792,98 +794,6 @@
   display: none;
 }
 
-/* o Editar os militares do dia (escalas-painel-militares-dia.js): um bloco por grupo, com o título e o Adicionar na mesma
-   linha (a altura é a mesma sem o botão, e ele tem a largura do Dar folga das linhas) */
-.escala-militares-cabeca {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: var(--botao-altura-pequeno);
-}
-
-.escala-militares-adicionar {
-  justify-content: center;
-  min-width: 84px;
-}
-
-/* o que é só para ler no lugar do horário (o De folga) */
-.escala-militares-bloco .lista-dia-hora:disabled {
-  color: var(--texto-fraco);
-}
-
-/* a caixa que abre embaixo de um botão dele: o conteúdo na linha do título */
-.escala-militares-caixa .escala-celula-cartao,
-.escala-militares-caixa .escala-celula-perguntas {
-  padding: 4px 8px 8px;
-}
-
-.escala-militares-caixa .lista-dia .escala-celula-cartao {
-  padding: 0;
-}
-
-/* as trocas do dia (escalas-trocas-do-dia.js), no Editar as trocas da grade e no bloco Por troca do painel: o Registrar
-   troca de serviço no alto (só na grade) e uma caixinha branca por troca, com o RW, o Editar a troca e a lixeira na linha
-   de cima, e embaixo quem trabalha por ela e as perguntas do Cancelar a troca */
-.escala-trocas-dia {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.escala-trocas-dia-registrar {
-  align-self: flex-start;
-  margin: 0 4px;
-}
-
-.escala-trocas-dia-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.escala-troca-dia {
-  display: flex;
-  flex-direction: column;
-  padding: 4px;
-  background-color: var(--fundo-superficie);
-  border-radius: var(--raio-pequeno);
-  box-shadow: var(--sombra-bloco);
-}
-
-.escala-troca-dia-cabeca {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  padding-left: 8px;
-}
-
-.escala-troca-dia-rw {
-  flex: 1;
-  min-width: 0;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--texto-suave);
-}
-
-.escala-troca-dia-cancelar {
-  flex-shrink: 0;
-  width: 30px;
-  min-height: 30px;
-  padding: 0;
-  border-radius: var(--raio-pequeno);
-}
-
-.escala-troca-dia-cancelar[aria-expanded="true"] {
-  background-color: var(--fundo-medio);
-}
-
-.escala-troca-dia-pergunta {
-  padding: 4px 4px 0;
-}
-
 /* o menu da linha rola só para baixo: a dica escondida do ícone do painel passa da borda direita e criaria a barra para
    o lado */
 .escala-edicao-opcoes-menu {
@@ -1142,12 +1052,11 @@
   }
 
   /* a caixa 2 num menu do painel do dia: embaixo do item, recuada com a linha-guia, como o menu das funções; a do nome
-     da função, embaixo do bloco dela; a da lista dos militares do dia, embaixo da linha */
+     da função, embaixo do bloco dela */
   html[data-celular] .escala-edicao-opcoes-menu .caixa-flutuante,
   html[data-celular] .escala-funcao-menu .caixa-flutuante,
   html[data-celular] .painel-lateral .escala-edicao-menu-itens .caixa-flutuante,
-  html[data-celular] .escala-edicao-grupo + .caixa-flutuante,
-  html[data-celular] .escala-militares-caixa {
+  html[data-celular] .escala-edicao-grupo + .caixa-flutuante {
     width: auto;
     min-width: 0;
     margin-left: 16px;
@@ -1174,8 +1083,7 @@
   html[data-celular] .escala-edicao-opcoes-menu .caixa-flutuante .caixa-flutuante-fechar,
   html[data-celular] .escala-funcao-menu .caixa-flutuante .caixa-flutuante-fechar,
   html[data-celular] .painel-lateral .escala-edicao-menu-itens .caixa-flutuante .caixa-flutuante-fechar,
-  html[data-celular] .escala-edicao-grupo + .caixa-flutuante .caixa-flutuante-fechar,
-  html[data-celular] .escala-militares-caixa .caixa-flutuante-fechar {
+  html[data-celular] .escala-edicao-grupo + .caixa-flutuante .caixa-flutuante-fechar {
     display: none;
   }
 
@@ -1214,19 +1122,5 @@
   html[data-celular] .conteudo:has(> .painel-lateral--aberto) .escala-rodape-lista,
   html[data-celular] .conteudo:has(> .painel-lateral--aberto) .escala-rodape-lista-botao {
     min-width: 0;
-  }
-
-  /* as trocas do dia: na folha, o título sai (a folha tem o dela); a linha de cima e a lixeira na altura do dedo */
-  html[data-celular] .caixa-flutuante--folha .escala-trocas-dia-titulo {
-    display: none;
-  }
-
-  html[data-celular] .escala-troca-dia-cabeca,
-  html[data-celular] .escala-troca-dia-cancelar {
-    min-height: var(--toque-altura-celular);
-  }
-
-  html[data-celular] .escala-troca-dia-cancelar {
-    width: var(--toque-altura-celular);
   }
 }

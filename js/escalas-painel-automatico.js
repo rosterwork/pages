@@ -8,8 +8,9 @@
      de quem sai fica sem ninguém, e quem é posto numa função ocupada
      fica junto com quem está nela, em vermelho). É gravada no Salvar e
      vale para todos e em todas as páginas;
-   - o Soltar fixados: tira todos os cadeados do dia. Com a caixa
-     desmarcada, só solta;
+   - o Soltar fixados: tira todos os cadeados do dia (os estagiários com
+     o posto escolhido voltam ao rodízio). Com a caixa desmarcada, só
+     solta;
    - o Calcular automático: com a caixa desmarcada, o sistema arruma os
      outros em volta dos fixados só esta vez. Desligado quando não
      mudaria ninguém (o banco diz: o "calcular_muda" da leitura do dia).

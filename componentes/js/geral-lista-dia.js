@@ -7,25 +7,23 @@
    geral-combo-militar); embaixo, quem está no dia, uma linha por
    pessoa, em grupos quando a página os diz: o nome (com o selo Novo
    em quem ainda não foi salvo), o horário, que abre os campos embaixo
-   dela, e a lixeira ou um botão escrito (o Dar folga e o Cancelar do
-   serviço). A lista não guarda nada: cada clique avisa a página, que
+   dela, e a lixeira. A lista não guarda nada: cada clique avisa a página, que
    muda o rascunho dela e chama o refazer. A linha de cada um fica a
    mesma enquanto ele está no dia, então os campos abertos continuam
-   abertos. No painel do dia da Escala (escalas-painel-militares-dia),
-   a lista é só as linhas, e o horário, a lixeira e o botão abrem a
-   caixa embaixo deles.
+   abertos. Na lista em que a pessoa tem o menu dela (os afastados do
+   dia, escalas-celula-fora-lista.js), a linha toda abre o menu, com o
+   lápis no fim, e sem ninguém, a frase do vazio.
    Clona os moldes do index.html (#tpl-lista-dia, -grupo, -linha).
    API: RosterWork.listaDia.criar(opcoes) -> lista
         opcoes = { titulo, campo (a peça do alto; sem ela, só a lista), linhas(), aoRemover(chave), aoHorario(chave, lugar)
-                   (os campos do horário dele, no lugar), aoAcao(chave) (o botão escrito), soLinhas (só as linhas, sem o
-                   título, o campo e o traço), aoAbrirHorario(chave, botao) (o horário abre fora da lista, no lugar do
-                   aoHorario), umPorVez (o Adicionar: sem ninguém na lista, a busca e os nomes à vista na caixa; com
-                   alguém, sem o campo) }. O aoRemover e o aoAcao recebem também o botão clicado
-        linhas() -> [{ chave, grad, nome, novo, detalhe (embaixo do nome, em cinza: "no lugar do Sd. Borges"), horas: [{ hi, hf }], horarioFixo (o horário só para ler), semTirar (sem a
+                   (os campos do horário dele, no lugar), umPorVez (o Adicionar: sem ninguém na lista, a busca e os nomes
+                   à vista na caixa; com alguém, sem o campo), aoEditar(chave, botao) (a linha toda abre o menu da pessoa,
+                   com o lápis no fim), vazio (a frase da lista sem ninguém e sem o campo) }. O aoRemover recebe também o
+                   botão clicado
+        linhas() -> [{ chave, grad, nome, novo, detalhe (embaixo do nome, em cinza: "Férias até 28/12"), horas: [{ hi, hf }], horarioFixo (o horário só para ler), semTirar (sem a
                    lixeira), sai (o nome riscado, sem o horário e sem a lixeira), grupo (o título em cima do primeiro de cada
-                   grupo; as linhas vêm juntas por ele), acao ({ texto, nome (para quem ouve a tela), dica }: o botão escrito
-                   no lugar da lixeira), situacao ({ texto, dica (sem ela, só para ler) }: no lugar do horário, e abre os
-                   campos embaixo como ele), abaixo (a peça que fica embaixo dele: a pergunta) }]
+                   grupo; as linhas vêm juntas por ele), abaixo (a peça que fica embaixo dele: a pergunta), editar (a dica do lápis e o
+                   nome dele para quem ouve a tela: "Editar o afastamento do Cb. Vinícius") }]
         lista = { el, refazer(), abrir(chave) (o horário dele), fechar(), aberta() (a chave do que está aberto) }
         RosterWork.listaDia.nomearItem(item, temAlguem): o item do menu que abre a lista diz Editar ou Adicionar
    ============================================================ */
@@ -45,13 +43,11 @@
     var grupos = {};      // o título de cada grupo, pelo texto
     var aberta = null;    // a chave de quem está com o horário aberto
     el.querySelector('.lista-dia-titulo').textContent = opcoes.titulo || '';
+    var vazio = el.querySelector('.lista-dia-vazio');
+    vazio.textContent = opcoes.vazio || '';
     var lugarDoCampo = el.querySelector('.lista-dia-campo');
     if (opcoes.campo) lugarDoCampo.appendChild(opcoes.campo);
     else lugarDoCampo.classList.add('oculto');
-    if (opcoes.soLinhas) {
-      el.querySelector('.lista-dia-titulo').remove();
-      el.querySelector('.lista-dia-quem > .dropdown-divisor').remove();
-    }
     /* com os nomes à vista na caixa, o clique neles não tira o cursor da busca (o que foi digitado continua) */
     if (opcoes.umPorVez) {
       lugarDoCampo.addEventListener('mousedown', function (e) { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
@@ -83,14 +79,19 @@
 
     function novaLinha(chave) {
       var it = RW.tpl('tpl-lista-dia-linha');
-      var hora = it.querySelector('.lista-dia-hora'), tirar = it.querySelector('.lista-dia-tirar'), acao = it.querySelector('.lista-dia-acao');
+      var hora = it.querySelector('.lista-dia-hora'), tirar = it.querySelector('.lista-dia-tirar');
       hora.addEventListener('click', function () {
-        if (opcoes.aoAbrirHorario) opcoes.aoAbrirHorario(chave, hora);
-        else if (aberta === chave) fechar();
+        if (aberta === chave) fechar();
         else abrir(chave);
       });
       tirar.addEventListener('click', function () { opcoes.aoRemover(chave, tirar); });
-      acao.addEventListener('click', function () { opcoes.aoAcao(chave, acao); });
+      /* a linha toda abre o menu da pessoa (o lápis é o botão do teclado) */
+      if (opcoes.aoEditar) {
+        var editar = it.querySelector('.lista-dia-editar'), linha = it.querySelector('.lista-dia-linha');
+        editar.classList.remove('oculto');
+        linha.classList.add('lista-dia-linha--editar');
+        linha.addEventListener('click', function () { opcoes.aoEditar(chave, editar); });
+      }
       return it;
     }
 
@@ -105,22 +106,23 @@
       else if (!x.novo && selo) selo.remove();
       detalhe.textContent = x.detalhe || '';
       detalhe.classList.toggle('oculto', !x.detalhe);
-      var hora = it.querySelector('.lista-dia-hora'), st = x.situacao || null, horas = st || x.sai ? [] : x.horas || [];
-      var fixo = !(opcoes.aoHorario || opcoes.aoAbrirHorario) || (st ? !st.dica : !!x.horarioFixo);
-      hora.textContent = st ? st.texto : '';
+      var hora = it.querySelector('.lista-dia-hora'), horas = x.sai ? [] : x.horas || [];
+      var fixo = !opcoes.aoHorario || !!x.horarioFixo;
+      hora.textContent = '';
       horas.forEach(function (h) { var t = RW.horario.leitura(h.hi, h.hf); if (t) hora.appendChild(t); });
-      hora.classList.toggle('oculto', !st && !horas.length);
+      hora.classList.toggle('oculto', !horas.length);
       hora.disabled = fixo;
       if (fixo) { hora.removeAttribute('data-dica'); hora.removeAttribute('aria-label'); }
-      else { hora.setAttribute('data-dica', st ? st.dica : M.horario); hora.setAttribute('aria-label', st ? st.dica : M.horarioDe(nome)); }
-      var tirar = it.querySelector('.lista-dia-tirar'), acao = it.querySelector('.lista-dia-acao');
-      tirar.classList.toggle('oculto', !!x.sai || !!x.semTirar || !!x.acao);
+      else { hora.setAttribute('data-dica', M.horario); hora.setAttribute('aria-label', M.horarioDe(nome)); }
+      var tirar = it.querySelector('.lista-dia-tirar');
+      tirar.classList.toggle('oculto', !!x.sai || !!x.semTirar);
       tirar.setAttribute('data-dica', M.remover(nome));
       tirar.setAttribute('aria-label', M.remover(nome));
-      acao.classList.toggle('oculto', !x.acao);
-      acao.textContent = x.acao ? x.acao.texto : '';
-      acao.setAttribute('aria-label', x.acao ? x.acao.nome : '');
-      if (x.acao && x.acao.dica) acao.setAttribute('data-dica', x.acao.dica); else acao.removeAttribute('data-dica');
+      if (opcoes.aoEditar) {
+        var editar = it.querySelector('.lista-dia-editar');
+        editar.setAttribute('data-dica', x.editar || '');
+        editar.setAttribute('aria-label', x.editar || '');
+      }
       var pergunta = it.querySelector('.lista-dia-pergunta');
       if (pergunta.firstChild !== (x.abaixo || null)) {
         pergunta.textContent = '';
@@ -162,12 +164,12 @@
         por(it);
         if (aberta === x.chave && it.querySelector('.lista-dia-hora').classList.contains('oculto')) fechar();
       });
-      el.classList.toggle('lista-dia--com-acao', !!opcoes.soLinhas || linhas.some(function (x) { return !!x.acao; }));
       if (opcoes.umPorVez) {
         el.classList.toggle('lista-dia--escolher', !linhas.length && !RW.celular());
         lugarDoCampo.classList.toggle('oculto', linhas.length > 0);
       }
       el.querySelector('.lista-dia-quem').classList.toggle('oculto', !linhas.length);
+      vazio.classList.toggle('oculto', linhas.length > 0 || !opcoes.vazio);
     }
 
     refazer();
