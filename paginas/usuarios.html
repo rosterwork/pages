@@ -191,7 +191,7 @@
      o título recolhe/expande a lista (chevron à direita) -->
 <template id="tpl-antiguidade-posto">
   <div class="bloquinho bloquinho--com-titulo antiguidade-posto">
-    <button type="button" class="bloquinho-titulo antiguidade-posto-titulo" aria-expanded="true">
+    <button type="button" class="bloquinho-titulo antiguidade-posto-titulo" aria-expanded="true" data-dica="Recolher" data-dica-recolhido="Expandir">
       <span class="rotulo-secao" data-posto-titulo></span>
       <svg class="icone bloquinho-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
     </button>
@@ -298,7 +298,7 @@
 <!-- molde: bloco que recolhe (começa fechado; abre e fecha pelo chevron) -->
 <template id="tpl-ficha-bloco-recolhivel">
   <div class="grupo-caixa">
-    <button type="button" class="ficha-bloco-cab ficha-bloco-cab--recolhivel" aria-expanded="false">
+    <button type="button" class="ficha-bloco-cab ficha-bloco-cab--recolhivel" aria-expanded="false" data-dica="Recolher" data-dica-recolhido="Expandir">
       <span class="rotulo-secao"></span>
       <svg class="icone ficha-bloco-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
     </button>

@@ -12,8 +12,9 @@
    Aqui fica também a ordem dos passos do Dia, do Ciclo e do Sobreaviso
    de todos os dias, dos afastamentos mexidos na grade (o rascunho dos
    afastamentos, afastamentos-rascunho.js), das trocas canceladas na
-   grade (escalas-rascunho-trocas.js) e da extrajornada do mês
-   (escalas-painel-extra.js), os três um só e sempre carregados, fora
+   grade (escalas-rascunho-trocas.js), da extrajornada do mês
+   (escalas-painel-extra.js) e da Operação Verão mexida no painel do
+   dia (op-verao-rascunho.js), os quatro um só e sempre carregados, fora
    dos dias: o Desfazer volta o último, em qualquer dia, e o Refazer o
    último desfeito (a aba Guarnições anda pelos passos do Ciclo, a
    Extrajornada pelos dela, e a ordem acompanha, andou; a caixa da
@@ -26,7 +27,7 @@
    { chave, unidadeId, iso, estado }. Os de fora dos dias dão só pode,
    andar e limparRefazer (o passo de outra parte zera o Refazer deles),
    e o passo deles é passou('afastamentos', null), passou('trocas',
-   null) ou passou('extra', null).
+   null), passou('extra', null) ou passou('op-verao', null).
    API: RosterWork.escalasRascunhoDias.{ guardar(parte, item),
    tirar(parte, chave), doDia(parte, iso) (os itens guardados daquele
    dia), porDia() ([{ unidadeId, iso, dia, ciclo,
@@ -42,7 +43,7 @@
   var RW = window.RosterWork = window.RosterWork || {};
 
   var PARTES = ['dia', 'ciclo', 'sobreaviso'];
-  var FORA = ['afastamentos', 'trocas', 'extra'];   // as partes de fora dos dias: só os passos delas entram aqui
+  var FORA = ['afastamentos', 'trocas', 'extra', 'op-verao'];   // as partes de fora dos dias: só os passos delas entram aqui
   var guardados = { dia: {}, ciclo: {}, sobreaviso: {} };   // chave -> o item guardado
   var ordem = [];      // os passos dados, do mais antigo ao último: { parte, chave }
   var refeitos = [];   // os passos desfeitos (o Refazer volta o último)
@@ -62,6 +63,10 @@
     if (nome === 'extra') {
       var X = RW.escalasPainelExtra;
       return X && X.gaveta ? X.gaveta : null;
+    }
+    if (nome === 'op-verao') {
+      var O = RW.opVeraoRascunho;
+      return O && O.naEscala && O.naEscala() && O.gaveta ? O.gaveta : null;
     }
     var m = nome === 'dia' ? RW.escalasPainelEditar : nome === 'ciclo' ? RW.escalasPainelCiclo : RW.escalasPainelSobreaviso;
     return m && m.gaveta ? m.gaveta : null;

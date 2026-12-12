@@ -9,7 +9,7 @@
    da companhia para outra, ou deixá-lo em mais de uma, só naquele
    dia. O serviço continua sendo dele, com a mesma origem (ciclo,
    troca ou pontual): não é folga nem mexe no banco de horas; a extra
-   muda pelo Editar em quais unidades fica a extrajornada.
+   muda pelo Editar em quais unidades fica a extra.
    Duas perguntas (Guia visual › Ações e perguntas): Militar (quem
    está de serviço nas unidades da companhia que você administra, um
    grupo por unidade, aberto só o da unidade clicada, com o ícone de

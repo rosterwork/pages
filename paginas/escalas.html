@@ -589,7 +589,7 @@
 <template id="tpl-escala-mil-unidade">
   <div class="escala-mil-unidade">
     <div class="escala-mil-linha escala-mil-unidade-titulo">
-      <button type="button" class="escala-mil-unidade-cab" aria-expanded="true">
+      <button type="button" class="escala-mil-unidade-cab" aria-expanded="true" data-dica="Recolher" data-dica-recolhido="Expandir">
         <svg class="icone escala-mil-unidade-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
         <span class="escala-mil-unidade-nome"></span>
         <span class="escala-mil-unidade-cidade"></span>
@@ -789,21 +789,22 @@
 <!-- a caixa 1 de quem está fora da escala, em vermelho ou amarelo, ou com a entrada marcada (escalas-celula-fora.js): o
      Adicionar neste dia e o Adicionar à guarnição do dia (os mesmos do pelotão, já com ele, com a setinha da caixa 2), o
      Cancelar a saída da guarnição (só quando a saída foi à mão e é dos últimos 7 dias; o mesmo do menu da linha) e o
-     Abrir o painel do dia. Com a entrada marcada ("Entra em"), o Mudar a entrada na guarnição (a setinha da caixa 2) e o
+     Abrir o painel do dia (sem ele com o painel já aberto no dia, como em todas as caixas da grade). Com a entrada marcada ("Entra em"), o Mudar a entrada na guarnição (a setinha da caixa 2) e o
      Cancelar a entrada na guarnição, por último, no lugar do Adicionar à guarnição (os mesmos do primeiro serviço). Depois
      de uma linha, o Adicionar afastamento e o Adicionar autorização de viagem (os do pelotão, já com ele). A letra é a da
-     guarnição do dia -->
+     guarnição do dia. Os mesmos itens no lápis da caixa Fora da escala da aba Funções do painel do dia
+     (#tpl-escala-fora-opcoes, sem o Abrir o painel do dia), onde os com a setinha abrem ao lado do menu -->
 <template id="tpl-escala-celula-fora">
   <div class="escala-celula-fora">
-    <button type="button" class="dropdown-item" data-acao="neste-dia"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar militar neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
-    <button type="button" class="dropdown-item" data-acao="guarnicao"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span>Adicionar militar à guarnição <span class="escala-celula-letra"></span><span class="escala-celula-sem-letra oculto">do dia</span></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
-    <button type="button" class="dropdown-item oculto" data-acao="mudar-entrada"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-base"/></svg><span>Mudar a entrada na guarnição</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="neste-dia" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar militar neste dia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="guarnicao" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span>Adicionar militar à guarnição <span class="escala-celula-letra"></span><span class="escala-celula-sem-letra oculto">do dia</span></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <button type="button" class="dropdown-item dropdown-item--ao-lado oculto" data-acao="mudar-entrada" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-base"/></svg><span>Mudar a entrada na guarnição</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <button type="button" class="dropdown-item oculto" data-acao="cancelar-saida"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-restaurar"/></svg><span>Cancelar a saída da guarnição</span></button>
     <button type="button" class="dropdown-item dropdown-item--perigo oculto" data-acao="cancelar-entrada"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-saida"/></svg><span>Cancelar a entrada na guarnição</span></button>
     <div class="escala-celula-fora-afastamento">
       <div class="dropdown-divisor"></div>
-      <button type="button" class="dropdown-item" data-acao="afastamento"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-afastamentos"/></svg><span>Adicionar afastamento</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
-      <button type="button" class="dropdown-item" data-acao="viagem"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mapa-pin"/></svg><span>Adicionar autorização de viagem</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+      <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="afastamento" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-afastamentos"/></svg><span>Adicionar afastamento</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+      <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="viagem" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mapa-pin"/></svg><span>Adicionar autorização de viagem</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     </div>
     <div class="dropdown-divisor"></div>
     <button type="button" class="dropdown-item dropdown-item--forte" data-acao="painel"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-painel-lateral"/></svg><span>Abrir o painel do dia</span></button>
@@ -852,7 +853,8 @@
 <!-- a caixa 1 do Oficial de Área no título do dia (escalas-celula-oficial.js): com Oficial, Editar o Oficial de Área (a
      lista de quem está no dia), o Mudar o horário do serviço (o mesmo da célula, de quem tem um horário só no dia) e, o
      pontual, Remover deste dia, ou, o que veio de um pelotão, o Devolver (o texto vem do JS); sem Oficial (o dia todo ou a
-     linha vermelha de um pedaço do dia), Adicionar o Oficial de Área; e sempre o Abrir o painel do dia da companhia -->
+     linha vermelha de um pedaço do dia), Adicionar o Oficial de Área; e o Abrir o painel do dia da companhia (sem ele
+     com o painel já aberto nesse dia) -->
 <template id="tpl-escala-celula-oficial">
   <div class="escala-celula-oficial">
     <button type="button" class="dropdown-item oculto" data-acao="editar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg><span>Editar o Oficial de Área</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
@@ -942,10 +944,11 @@
 <template id="tpl-op-verao-item-personalizado">
   <button type="button" class="dropdown-item" data-turno="personalizado"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Horário personalizado</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
 </template>
-<!-- a caixa 1 do clique no nome: do guarda-vidas e do Oficial de Praia; e a do "Sem Oficial de Praia" -->
+<!-- a caixa 1 do clique no nome: do guarda-vidas e do Oficial de Praia; e a do "Sem Oficial de Praia" (os itens também no
+     lápis da linha e no menu do título do quadro da Operação Verão do painel do dia, escalas-painel-op-verao.js) -->
 <template id="tpl-op-verao-caixa-nome">
   <div class="op-verao-caixa">
-    <button type="button" class="dropdown-item" data-acao="posto"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mapa-pin"/></svg><span>Pôr num posto</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    <button type="button" class="dropdown-item" data-acao="onde"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-funcao"/></svg><span>Mudar onde fica</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <button type="button" class="dropdown-item" data-acao="horario"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     <button type="button" class="dropdown-item dropdown-item--perigo" data-acao="remover"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remover-usuario"/></svg><span>Remover do dia</span></button>
   </div>
@@ -970,16 +973,33 @@
     <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Oficiais da companhia"></div>
   </div>
 </template>
-<!-- a caixa 2 em lista: os postos (o Sem posto por último) ou os turnos (também embaixo do nome, na lista do Oficial de
-     Praia) -->
+<!-- a caixa 2 em lista: os turnos (também embaixo do nome, na lista do Oficial de Praia) -->
 <template id="tpl-op-verao-lista">
   <div class="op-verao-caixa op-verao-caixa-itens"></div>
 </template>
-<template id="tpl-op-verao-item-posto">
-  <button type="button" class="dropdown-item"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mapa-pin"/></svg><span class="op-verao-item-texto"></span></button>
+<!-- a caixa 2 do Mudar onde fica (op-verao-onde-fica.js), a mesma do Editar em quais unidades fica (#tpl-escala-unidades do
+     index.html, com as mesmas classes): o título na linha do X da caixa, uma linha por posto dos Ajustes
+     (#tpl-op-verao-onde-fica-linha); no fim, depois do traço (#tpl-escala-funcoes-grupo, sem o título), as horas do dia
+     dele sem posto (#tpl-escala-funcoes-fixa) e, embaixo, o aviso dos dois postos no mesmo horário -->
+<template id="tpl-op-verao-onde-fica">
+  <div class="escala-funcoes escala-unidades caixa-flutuante-com-titulo">
+    <div class="escala-ao-lado-cabeca">
+      <div class="dropdown-titulo">Onde fica</div>
+    </div>
+    <div class="escala-unidades-lista"></div>
+    <div class="escala-funcoes-aviso escala-funcoes-aviso--erro escala-unidades-aviso oculto"></div>
+  </div>
 </template>
-<template id="tpl-op-verao-item-sem-posto">
-  <button type="button" class="dropdown-item" data-posto=""><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mapa-pin"/></svg><span>Sem posto</span></button>
+<!-- um posto no Mudar onde fica: a caixa de marcar (o molde #tpl-escala-marcar entra no lugar dela, com o nome do posto e o
+     selo Sai quando o que era dele fica desmarcado) e o horário dele ali, que abre o menu do horário (vazio no posto que
+     ele não tem) -->
+<template id="tpl-op-verao-onde-fica-linha">
+  <div class="escala-funcoes-item">
+    <div class="escala-funcoes-linha">
+      <span class="escala-funcoes-caixa"></span>
+      <button type="button" class="botao-discreto escala-funcoes-hora" aria-haspopup="true" aria-expanded="false"></button>
+    </div>
+  </div>
 </template>
 <!-- a caixa 2 de quem trabalha: o horário (no personalizado), o campo com a lista (componente geral-combo-militar) e o
      Adicionar guarda-vidas civil (o painel direito) -->

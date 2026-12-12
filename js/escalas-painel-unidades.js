@@ -19,7 +19,7 @@
    mais de três unidades ao mesmo tempo: o Salvar e o clique fora
    esperam. Cada mudança vai na hora ao rascunho do Dia
    (escalas-painel-editar.js › mudarUnidades). Só o serviço: a extra
-   muda pelo Editar em quais unidades fica a extrajornada.
+   muda pelo Editar em quais unidades fica a extra.
    API: RosterWork.escalasPainelUnidades
      pode(cpf, dados): ele está de serviço no dia e você administra
        todas as unidades dele e mais alguma da companhia (dados = a

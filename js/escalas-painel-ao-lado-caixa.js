@@ -25,12 +25,18 @@
    geral-caixa-flutuante.js), e os itens dos menus dos títulos (o
    Sobreaviso, a Extrajornada e os Estagiários), ao lado do menu; e o
    Mudar o horário do lápis do Sobreaviso (a caixa 2 do nome do
-   sobreaviso da grade).
+   sobreaviso da grade); e os itens do quadro da Operação Verão (o
+   menu do título e o lápis de cada linha, escalas-painel-op-verao.js),
+   com as caixas 2 da página Op. Verão (op-verao-caixa.js › noPainel).
    API: RosterWork.escalasPainelAoLadoCaixa
      fazer(cfg, acao, item): o item do menu da linha (o clique de novo
        no mesmo item fecha)
      fazerNoDia(acao, item): o item do Editar e dos títulos (o mesmo)
      fazerNoSobreaviso(cpf, item): o Mudar o horário do lápis dele (o mesmo)
+     fazerNoFora(cpf, saida, acao, item): o item do lápis de quem está fora da escala (o mesmo da caixa do nome dele na
+       grade)
+     fazerNaOpVerao(acao, item, o): o item do quadro da Operação Verão (o = o dia e a linha, op-verao-caixa.js ›
+       noPainel; o.fechou(modo), quando a caixa fecha). Devolve se abriu ao lado
    ============================================================ */
 (function () {
   'use strict';
@@ -41,10 +47,11 @@
   function A() { return RW.escalasCelulaAcoes; }
   function AL() { return RW.escalasPainelAoLado; }
 
-  /* a caixa mudou um rascunho que não é o do Dia: o da extra, o do sobreaviso, o dos afastamentos ou o das guarnições (o
-     clique fora só fecha) */
+  /* a caixa mudou um rascunho que não é o do Dia: o da extra, o do sobreaviso, o dos afastamentos, o das trocas (os dias
+     marcados no Cancelar a troca, que entram quando ela fecha) ou o das guarnições (o clique fora só fecha) */
   function mudou(a) {
     if (a.acao === 'extra') return !!RW.escalasCelulaExtra && RW.escalasCelulaExtra.mudou(a);
+    if (a.acao === 'cancelar-troca') return !!a.trocaEscolhida;
     if (a.acao === 'sobreaviso') return RW.escalasPainelSobreaviso.naCaixa.mudou();
     if (a.acao === 'afastamento') return !!RW.afastamentosRascunho && RW.afastamentosRascunho.caixaMudou();
     return !!RW.escalasPainelCiclo && RW.escalasPainelCiclo.perguntaMudou();
@@ -142,5 +149,55 @@
     RW.escalasCelulaSobreavisoCaixa.horario(item, contexto({ tipo: 'sobreaviso', unidadeId: api.unidadeId(), iso: api.iso(), cpf: cpf }, null));
   }
 
-  RW.escalasPainelAoLadoCaixa = { fazer: fazer, fazerNoDia: fazerNoDia, fazerNoSobreaviso: fazerNoSobreaviso };
+  /* o item do lápis de quem está fora da escala (a caixa Fora da escala da aba Funções; saida: a data da saída à mão): o
+     mesmo da caixa do nome do Fora da escala da grade (escalas-celula-fora.js › fazer) */
+  function fazerNoFora(cpf, saida, acao, item) {
+    var api = ed();
+    if (!comecar(item)) return;
+    RW.escalasCelulaFora.fazer(acao, item, contexto({ tipo: 'nome', linha: 'fora-escala', unidadeId: api.unidadeId(), iso: api.iso(),
+      cpf: cpf, saida: saida }, null));
+  }
+
+  /* o item do menu do título e do lápis do quadro da Operação Verão: a caixa 2 da página Op. Verão ao lado do menu; o
+     clique fora guarda (com dois postos no mesmo horário no Mudar onde fica, ele espera), e o X e o Esc desistem */
+  function fazerNaOpVerao(acao, item, o) {
+    var K = RW.opVeraoCaixa;
+    if (!K || !comecar(item)) return false;
+    var host = null, de = null, fechada = false;
+    K.noPainel(acao, item, {
+      segunda: function (botao, el) {
+        if (fechada) return;
+        /* o mesmo item (o Horário personalizado do Mudar o horário): só o conteúdo muda */
+        if (host && de === botao && AL().abertoEm(botao)) { RW.caixaFlutuante.trocarConteudo(host, el); return; }
+        var nova = RW.caixaFlutuante.solta(el);
+        if (!nova) return;
+        var abriu = AL().abrir(botao, nova, {
+          vivoProprio: true,
+          alinhar: nova.querySelector('.caixa-flutuante-corpo'),
+          aoFechar: function (modo) {
+            fechada = true;
+            host = null;
+            K.terminouNoPainel(modo === 'desistir');
+            if (o.fechou) o.fechou(modo);
+          },
+          esc: function () { return K.escDentro(); },
+          podeFechar: function (alvo) { return K.podeFechar(alvo); },
+          mudou: function () { return K.mudouNaCaixa(); }
+        });
+        if (!abriu) { fechada = true; K.terminouNoPainel(false); return; }
+        host = nova;
+        de = botao;
+      },
+      /* o item terminou (escolheu um nome ou um turno): a caixa e o menu fecham */
+      fechar: function () {
+        if (host && AL().abertoEm(de)) AL().fechar();
+        if (RW.fecharDropdowns) RW.fecharDropdowns();
+      },
+      trocarPeca: function () {}
+    }, o);
+    return AL().abertoEm(item);
+  }
+
+  RW.escalasPainelAoLadoCaixa = { fazer: fazer, fazerNoDia: fazerNoDia, fazerNoSobreaviso: fazerNoSobreaviso, fazerNoFora: fazerNoFora,
+    fazerNaOpVerao: fazerNaOpVerao };
 })();

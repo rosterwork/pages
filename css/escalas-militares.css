@@ -125,7 +125,8 @@
   background-color: var(--fundo-pagina);
 }
 
-/* botão do título na 1ª coluna, fixo à esquerda na rolagem horizontal */
+/* botão do título na 1ª coluna, fixo à esquerda na rolagem horizontal. Vai até o fim do texto (o nome e a cidade
+   passam da 1ª coluna): o cinza do mouse pega o título inteiro */
 .escala-mil-unidade-cab {
   grid-column: 1;
   position: sticky;
@@ -133,9 +134,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  width: max-content;
+  min-width: 100%;
   min-height: 28px;
   padding: 0 8px;
   border: none;
+  border-radius: var(--raio-pequeno);
   background-color: var(--fundo-pagina);
   font: inherit;
   color: inherit;
@@ -143,6 +147,17 @@
   text-align: left;
   white-space: nowrap;
   overflow: visible;
+  transition: background-color 0.15s ease;
+}
+
+/* o cinza do mouse no botão do título. Com o mouse (e com a dica do toque), a linha do título passa à frente do
+   cabeçalho dos dias e dos outros títulos (5, abaixo só do canto): a dica não fica por baixo deles */
+.escala-mil-unidade-cab:hover {
+  background-color: var(--fundo-medio);
+}
+
+.escala-mil-unidade-titulo:has(> .escala-mil-unidade-cab:is(:hover, .dica--toque)) {
+  z-index: 5;
 }
 
 .escala-mil-unidade-nome {
@@ -470,5 +485,10 @@
 
   html[data-celular] .escala-mil-avatar {
     display: none;
+  }
+
+  /* no toque o :hover fica preso depois do toque: o título da unidade não muda por ele */
+  html[data-celular] .escala-mil-unidade-cab:hover {
+    background-color: var(--fundo-pagina);
   }
 }

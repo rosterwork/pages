@@ -88,15 +88,15 @@
      Afastamentos); sem o medidor, null */
   function medirTexto(texto, tamanho, negrito) { return medidor ? larguraTexto(texto, tamanho, !!negrito) : null; }
 
-  /* as cores das grades, os ícones de origem (e o cadeado), no traço do tema, o certo da Falta de gente (verde) e a fonte
-     de medida; uma vez por PDF */
+  /* as cores das grades, os ícones de origem (e o cadeado e o escudo), no traço do tema, o certo da Falta de gente (verde) e
+     a fonte de medida; uma vez por PDF */
   function preparar(c) {
     var pdf = RW.escalasImpressaoPdf;
     c.sucesso = pdf.cor('--impressao-sucesso');
     c.alerta = pdf.cor('--impressao-alerta');
     c.erro = pdf.cor('--impressao-erro');
     var nomes = escalasCelula().iconesDasOrigens ? escalasCelula().iconesDasOrigens() : [];
-    if (nomes.indexOf('icone-cadeado') < 0) nomes.push('icone-cadeado');
+    ['icone-cadeado', 'icone-regra'].forEach(function (n) { if (nomes.indexOf(n) < 0) nomes.push(n); });
     return Promise.all([Promise.all(nomes.map(pdf.buscarIcone)), pdf.buscarIcone('icone-check'), carregarFontesMedida()]).then(function (r) {
       c.icones = {};
       nomes.forEach(function (nome, i) { c.icones[nome] = pdf.svgDeTraco(r[0][i], c.suave); });
@@ -232,13 +232,15 @@
     return maior;
   }
 
-  /* os ícones de uma pessoa na célula: a origem de base (por baixo de uma troca), a origem (a extra do sistema, na
-     Extrajornada, fica sem), o cadeado e o remanejado */
+  /* os ícones de uma pessoa na célula, como na tela: a origem de base (por baixo de uma troca), a origem (a extra do
+     sistema, na Extrajornada, fica sem), o cadeado (só no sobreaviso fixado), o escudo de quem tem regra no dia
+     (pessoasDoDia) e o remanejado */
   function iconesDaPessoa(p) {
     var nomes = [];
     if (p.origem_base) nomes.push(escalasCelula().iconeDaOrigem(p.origem_base));
     nomes.push(escalasCelula().iconeDaOrigem(escalasCelula().origemDoIcone(p)));
-    if (p.fixado) nomes.push('icone-cadeado');
+    if (p.fixado && p.origem === 'sobreaviso') nomes.push('icone-cadeado');
+    if (p.regra) nomes.push('icone-regra');
     if (p.remanejado) nomes.push('icone-remanejado');
     return nomes.filter(Boolean);
   }
@@ -256,7 +258,11 @@
     var opVerao = comSobreaviso && RW.opVeraoCelula ? RW.opVeraoCelula.naFolha(uid, dia) : [];
     var lista = ((dados.militares[uid] || {})[dia] || []).concat(noGrupo(sobreaviso, 'sobreaviso'), opVerao,
       fimDaCelula(((dados.fora || {})[uid] || {})[dia] || [], noGrupo));
-    return lista.filter(passa);
+    /* quem tem regra no dia leva o escudo, como na tela (escalas-celula.js) */
+    var C = escalasCelula();
+    return lista.filter(passa).map(function (p) {
+      return C.regrasDaLinha && C.regrasDaLinha(p, dia) ? Object.assign({}, p, { regra: true }) : p;
+    });
   }
 
   /* o fim da célula nos grupos da tela (escalas-celula-fora.js › separar): a autorização de viagem, o Fora da escala e os

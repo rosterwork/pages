@@ -492,10 +492,12 @@
     var menu = menuDe(af);
     if (!menu) return;
     var doMilitar = menu.querySelector('[data-acao="painel"]'), doDiaItem = menu.querySelector('[data-acao="painel-dia"]');
+    /* o painel do dia: nem na lista nem com ele já aberto naquele dia */
+    var semPainelDia = a.tipo === 'lista' || (!!RW.escalasPainel && RW.escalasPainel.abertoNoDia(a.unidadeId, a.dia));
     if (doMilitar) doMilitar.classList.add('oculto');
-    if (doDiaItem) doDiaItem.classList.toggle('oculto', a.tipo === 'lista');
-    /* na lista, sem os painéis, o traço de antes deles também sai */
-    var traco = a.tipo === 'lista' && doMilitar ? doMilitar.previousElementSibling : null;
+    if (doDiaItem) doDiaItem.classList.toggle('oculto', semPainelDia);
+    /* sem os painéis, o traço de antes deles também sai */
+    var traco = semPainelDia && doMilitar ? doMilitar.previousElementSibling : null;
     if (traco && traco.classList.contains('dropdown-divisor')) traco.classList.add('oculto');
     a.menu = menu;
     altoNaEscala(a);

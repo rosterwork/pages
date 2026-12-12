@@ -21,18 +21,36 @@
     var ids = (unidadesIds || []).map(Number);
     /* com mudança do painel do dia esperando o Salvar, o mês como vai ficar */
     var previa = lerPrevia('ler_escala_mes', { p_unidade_ids: ids, p_inicio: inicio, p_fim: fim }, !!(opcoes && opcoes.daTela && !opcoes.semAviso));
-    if (previa) return previa.then(function (grade) { if (!grade) throw new Error('falha'); return reorganizar(grade); });
+    if (previa) return comRegras(previa.then(function (grade) { if (!grade) throw new Error('falha'); return reorganizar(grade); }), lerRegras(inicio, fim));
     /* as grades pedem com daTela: o dia que ainda vai mudar vem da cópia guardada, marcado, e a tela sai na hora; quem
-       não pede (a célula depois do Salvar, a impressão) lê o dado real */
+       não pede (a célula depois do Salvar, a impressão) lê o dado real. A leitura antecipada (o deslize) já vem com as
+       regras */
     var daTela = !!(opcoes && opcoes.daTela);
     var antecipada = daTela && RosterWork.deslizar && RosterWork.deslizar.usarAntecipada(chaveMes(ids, inicio, fim));
-    return antecipada || buscarMes(ids, inicio, fim, daTela, !!(opcoes && opcoes.semAviso));
+    return antecipada || comRegras(buscarMes(ids, inicio, fim, daTela, !!(opcoes && opcoes.semAviso)), lerRegras(inicio, fim));
   }
 
-  /* o deslize do mês (geral-deslizar.js): o dedo passou do ponto, a leitura do mês vizinho já começa */
+  /* as regras do militar nos dias do período (RPC ler_escala_regras: o escudo e a dica da linha, só na Escala), lidas junto
+     com a grade; a que falha deixa a grade sair sem o escudo */
+  function lerRegras(inicio, fim) {
+    var C = RosterWork.escalasCelula, D = RosterWork.escalasCelulaDica;
+    if (!C || !D || !D.ligada()) return null;
+    return RosterWork.apiFetch('/rest/v1/rpc/ler_escala_regras', { metodo: 'POST', corpo: { p_inicio: inicio, p_fim: fim } })
+      .then(function (r) { if (!r.ok) throw new Error('falha'); return r.json(); })
+      .then(function (lista) { C.guardarRegras(inicio, fim, lista); }, function () { C.guardarRegras(inicio, fim, []); });
+  }
+
+  /* a grade sai com as regras do período já guardadas: o escudo aparece junto com ela */
+  function comRegras(leitura, regras) {
+    return regras ? Promise.all([leitura, regras]).then(function (r) { return r[0]; }) : leitura;
+  }
+
+  /* o deslize do mês (geral-deslizar.js): o dedo passou do ponto, a leitura do mês vizinho (com as regras) já começa */
   function antecipar(unidadesIds, inicio, fim) {
     var ids = (unidadesIds || []).map(Number);
-    if (RosterWork.deslizar) RosterWork.deslizar.antecipar(chaveMes(ids, inicio, fim), function () { return buscarMes(ids, inicio, fim, true); });
+    if (RosterWork.deslizar) RosterWork.deslizar.antecipar(chaveMes(ids, inicio, fim), function () {
+      return comRegras(buscarMes(ids, inicio, fim, true), lerRegras(inicio, fim));
+    });
   }
 
   function chaveMes(ids, inicio, fim) { return 'ler_escala_mes|' + ids.join(',') + '|' + inicio + '|' + fim; }
@@ -560,15 +578,17 @@
   }
   /* o Salvar de vários dias (RPC escala_painel_salvar_dias): dias = [{ unidade_id, data, dia, ciclo, sobreaviso, ler }], a
      Extrajornada do mês, os afastamentos mexidos na grade (o pedido da afastamentos_salvar, com confirmar: o aviso dela
-     já confirmado) e as trocas canceladas na grade ([{troca_id} | {registro_id}]), tudo ou nada. Resolve como o
+     já confirmado), as trocas canceladas na grade ([{troca_id} | {registro_id}]) e a Operação Verão mexida no painel do
+     dia ([{ unidade (a companhia), dias: [{ dia, linhas }] }], o mesmo do op_verao_salvar), tudo ou nada. Resolve como o
      painelSalvar ({success, logs, dias: [{unidade_id, data, mudou, dia?}]}, ou {success:false, error, parte, unidade_id,
      data, desatualizado}, ou {success:false, precisa_confirmar, militares} dos afastamentos, ou {success:false, error,
      parte:'trocas', troca_id, registro_id} da troca que não pode mais ser cancelada, ou o marcador de falha) */
-  function painelSalvarDias(dias, extra, afastamentos, confirmar, trocas) {
+  function painelSalvarDias(dias, extra, afastamentos, confirmar, trocas, opVerao) {
     var corpo = { p_dias: dias };
     if (extra) corpo.p_extra = extra;
     if (afastamentos && afastamentos.length) { corpo.p_afastamentos = afastamentos; corpo.p_confirmar = !!confirmar; }
     if (trocas && trocas.length) corpo.p_trocas = trocas;
+    if (opVerao && opVerao.length) corpo.p_op_verao = opVerao;
     return gravarNoBanco('escala_painel_salvar_dias', corpo);
   }
   /* a gravação: as leituras guardadas saem ao gravar e de novo com a resposta (o que quem chama lê depois já vem do banco) */

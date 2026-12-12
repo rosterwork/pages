@@ -14,8 +14,8 @@
      prévia e mostra onde o militar ficou.
    O cadeado segue o rascunho (o fixado e o "não pode neste dia" dele
    naquele lugar; na função de que ele saiu, também o tirar nas horas
-   que eram dele ali, o que fica no dia que já começou e com a caixa
-   Automático desmarcada; o que cada um faz,
+   que eram dele ali, o que fica com a caixa Automático desmarcada; o
+   que cada um faz,
    escalas-painel-linha-aplicar.js › aplicarFuncoes e deixou): a mudança
    que fixa outra função dele fecha também o cadeado dela. Desmarcar a
    função em que ele estava também espera a prévia, que diz onde ele

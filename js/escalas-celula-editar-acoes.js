@@ -733,7 +733,6 @@
     devolver: function (botao, c) { remanejado(botao, c, true); },
     /* a extra dele no dia: os itens da caixa da extra (escalas-celula-extra.js) */
     'extra-horario': function (botao, c) { RW.escalasCelulaExtra.fazer('horario', botao, c); },
-    'extra-editar': function (botao, c) { RW.escalasCelulaExtra.fazer('editar', botao, c); },
     'extra-unidade': function (botao, c) { RW.escalasCelulaExtra.fazer('unidade', botao, c); },
     'extra-remover': function (botao, c) { RW.escalasCelulaExtra.fazer('remover', botao, c); },
     /* os dois Adicionar do pelotão, já com ele */
@@ -764,22 +763,23 @@
 
   /* o sinal do Remover deste dia: a setinha quando ele abre a caixa 2 (o Dar folga sempre abre; o remanejado e quem veio
      de outro dia, a caixa deles), o ícone do painel quando vai ao painel (quem entrou de mais de um jeito e a troca) e
-     nenhum quando sai na hora. Também no menu da linha do painel (escalas-painel-linha-menu.js). O do Editar a troca, só
-     na célula: com uma troca, o ícone do painel (o painel da troca); com mais, a setinha (o Qual troca, na caixa 2) */
+     nenhum quando sai na hora. O do Editar a troca (trocas: as da linha): com uma troca, o ícone do painel (o painel da
+     troca); com mais, a setinha (o Qual troca, na caixa 2). Os dois também no menu da linha do painel
+     (escalas-painel-linha-menu.js) */
   function prepararMenu(c, menu) {
     var a = c.a;
     if (!a || !menu) return;
-    sinais(menu, a.cpf);
-    var trocas = (a.cfg && a.cfg.trocas) || [];
-    sinal(menu, 'editar-troca', trocas.length > 1, trocas.length === 1);
+    sinais(menu, a.cpf, (a.cfg && a.cfg.trocas) || []);
   }
-  function sinais(menu, cpf) {
+  function sinais(menu, cpf, trocas) {
     var mil = api().militarDoDia(cpf), P = RW.escalasPainelRemover;
     var reman = !!mil && !!P.analisarRemanejado(cpf);
     /* quem veio de outro dia: a caixa 2 das três respostas */
     var mud = !!mil && !reman && !!P.analisarMudanca(cpf);
     var r = mil && !reman && !mud ? P.analisarDoDia({ cpf: cpf, periodos: mil.janelas.map(copiar) }) : null;
     sinal(menu, 'remover-dia', reman || mud || (!!r && r.tipo !== 'sai' && r.tipo !== 'subtela'), !!r && r.tipo === 'subtela');
+    trocas = trocas || [];
+    sinal(menu, 'editar-troca', trocas.length > 1, trocas.length === 1);
   }
   /* o sinal à direita do item: a setinha (abre a caixa) ou o ícone do painel */
   function sinal(menu, acao, seta, painel) {
@@ -844,8 +844,9 @@
     else if (acao === 'afastados' || acao === 'viagens') RW.escalasCelulaForaLista.abrir(botao, c, acao);
     /* o formulário da troca no painel do dia, sem militar, com o dia escolhido (o mesmo Registrar troca de serviço do nome) */
     else if (acao === 'registrar-troca') { c.fecharTudo('guardar'); c.abrirPainel(null, { fazerAcao: 'registrar-troca' }); }
-    /* No serviço: a lista de quem está no dia e como entrou, no painel do dia (escalas-painel-militares.js) */
-    else if (acao === 'militares-dia') { c.fecharTudo('guardar'); c.abrirPainel(null, { fazerAcao: 'militares-dia' }); }
+    /* No serviço: o painel do dia na aba Militares, a lista de quem está no dia e como entrou (escalas-painel-militares.js);
+       com o painel já aberto neste dia, só troca para a aba */
+    else if (acao === 'militares-dia') { c.fecharTudo('guardar'); c.abrirPainel(null, { secao: 'militares' }); }
   }
 
   /* o Adicionar afastamento e o Adicionar autorização de viagem: a caixa 2 da página Afastamentos (afastamentos-celula.js).

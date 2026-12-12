@@ -790,6 +790,10 @@
 .extrajornada-esq-faixa[aria-expanded="false"] .extrajornada-esq-seta { transform: rotate(-90deg); }
 .extrajornada-esq-faixa[aria-expanded="false"] + .extrajornada-esq-corpo { display: none; }
 
+/* com o mouse (e com a dica do toque), a faixa passa à frente da outra, que também gruda: a dica, embaixo dela, não fica
+   por baixo da seguinte. A faixa já é cinza: o mouse não muda a cor dela */
+.extrajornada-esq-faixa:is(:hover, .dica--toque) { z-index: 2; }
+
 .extrajornada-esq-conta {
   margin-left: auto;
   font-size: 12px;

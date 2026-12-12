@@ -18,16 +18,26 @@
     return r;
   }
 
-  /* escolhe o lado da dica pelo espaço que há: sem espaço em cima, embaixo; perto da borda direita, alinhada pela direita;
-     perto da esquerda, pela esquerda. A dica de várias linhas (a altura medida dela, com o vão até o elemento) só desce
-     quando embaixo há mais espaço que em cima */
+  /* a largura da dica com o recheio (o ::after não pega o border-box do geral-base); 0 quando ela não é desenhada */
+  function largura(estilo) {
+    var w = parseFloat(estilo.width);
+    if (isNaN(w)) return 0;
+    if (estilo.boxSizing === 'border-box') return w;
+    return w + (parseFloat(estilo.paddingLeft) || 0) + (parseFloat(estilo.paddingRight) || 0);
+  }
+
+  /* escolhe o lado da dica pelo espaço que há: sem espaço em cima, embaixo; perto da borda direita, ou quando a dica no
+     meio do elemento passaria dela (a largura medida), alinhada pela direita; perto da esquerda, ou quando passaria dela,
+     pela esquerda. A dica de várias linhas (a altura medida dela, com o vão até o elemento) só desce quando embaixo há
+     mais espaço que em cima */
   function posicionar(elemento) {
-    var rect = elemento.getBoundingClientRect(), lim = limite(elemento);
-    var direita = lim.right - rect.right < espacoMinimoDireita;
-    var acima = rect.top - lim.top, altura = (parseFloat(getComputedStyle(elemento, '::after').height) || 0) + 8;
+    var rect = elemento.getBoundingClientRect(), lim = limite(elemento), dica = getComputedStyle(elemento, '::after');
+    var meio = rect.left + rect.width / 2, metade = largura(dica) / 2;
+    var direita = lim.right - rect.right < espacoMinimoDireita || meio + metade > lim.right;
+    var acima = rect.top - lim.top, altura = (parseFloat(dica.height) || 0) + 8;
     elemento.classList.toggle('dica--baixo', acima < espacoMinimoAcima || (acima < altura && lim.bottom - rect.bottom > acima));
     elemento.classList.toggle('dica--esquerda', direita);
-    elemento.classList.toggle('dica--comeco', !direita && rect.left - lim.left < espacoMinimoEsquerda);
+    elemento.classList.toggle('dica--comeco', !direita && (rect.left - lim.left < espacoMinimoEsquerda || meio - metade < lim.left));
   }
 
   document.addEventListener('mouseover', function (e) {

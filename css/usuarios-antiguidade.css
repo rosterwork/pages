@@ -16,6 +16,35 @@
 .antiguidade-lista--buscando .bloquinho-lista { display: flex; }
 .antiguidade-lista--buscando .bloquinho--recolhido .bloquinho-titulo { padding-bottom: 4px; }
 
+/* o cinza do mouse no título do posto: uma camada atrás do texto (o título gruda e já tem a camada dele), 4px além do
+   texto em cima, embaixo e nos lados, sem mexer no lugar de nada. O respiro de cima do título é de 8px e o de baixo, de
+   4px; fechado, sem a lista, o de baixo é o do bloquinho */
+.antiguidade-posto-titulo::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: -4px;
+  bottom: 0;
+  left: -4px;
+  z-index: -1;
+  border-radius: var(--raio-pequeno);
+  background-color: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.bloquinho--recolhido > .antiguidade-posto-titulo::before { bottom: -4px; }
+.antiguidade-lista--buscando .bloquinho--recolhido > .antiguidade-posto-titulo::before { bottom: 0; }
+
+.antiguidade-posto-titulo:hover::before {
+  background-color: var(--fundo-medio);
+}
+
+/* com o mouse (e com a dica do toque), o título do posto passa à frente do título da companhia: a dica não fica por
+   baixo dele */
+.antiguidade-posto-titulo:is(:hover, .dica--toque) {
+  z-index: 2;
+}
+
 /* mexida e ainda não salva: a canaleta lateral da linha alterada (Guia visual › Raios, bordas e sombras) */
 .antiguidade-linha--alterada {
   box-shadow: inset 2px 0 0 var(--borda-forte);
@@ -69,5 +98,10 @@
   html[data-celular] .antiguidade-setas .botao {
     min-width: var(--botao-altura);
     min-height: var(--botao-altura);
+  }
+
+  /* no toque o :hover fica preso depois do toque: o título do posto não muda por ele */
+  html[data-celular] .antiguidade-posto-titulo:hover::before {
+    background-color: transparent;
   }
 }

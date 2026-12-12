@@ -647,6 +647,11 @@
     /* clicar numa célula da grade abre a gaveta de detalhes (ou, para quem administra o dia, a edição na própria célula,
        que começa limpa a cada entrada na Escala) */
     if (window.RosterWork.escalasCelulaEditar) RosterWork.escalasCelulaEditar.largar();
+    /* o rascunho da Operação Verão do painel do dia também começa limpo, sem o rodapé próprio (op-verao-rascunho.js; na
+       página Op. Verão, o op-verao.js já o ligou com o rodapé dela) */
+    if (window.RosterWork.opVeraoRascunho && !RosterWork.opVeraoCelula.ativa()) {
+      RosterWork.opVeraoRascunho.ligar(conteudo.querySelector('.pagina'), { naEscala: true });
+    }
     if (window.RosterWork.escalasPainel) RosterWork.escalasPainel.ligar(conteudo);
 
     /* celular: o seletor de unidade da Agenda (componente geral-seletor-unidade.js) */

@@ -47,7 +47,13 @@
    (escalas-rascunho-trocas.js) também: entram na prévia, na conta, na
    lista, no Desfazer e no Salvar de vários dias, antes de tudo (o mesmo
    código da página Trocas), e o período é lido de novo; a que o banco
-   recusa sai do rascunho. Com o painel da troca aberto (o Editar a troca,
+   recusa sai do rascunho. A Operação Verão mexida no quadro dela do
+   painel do dia (op-verao-rascunho.js) também: entra na conta, na
+   lista, no Desfazer e no Salvar de vários dias (o p_op_verao, pelo
+   mesmo op_verao_salvar da página Op. Verão), sem a prévia (a grade
+   mostra o grupo dela com o rascunho e a borda do dia); com dois
+   postos no mesmo horário no Onde fica, o Salvar fica desligado.
+   Com o painel da troca aberto (o Editar a troca,
    escalas-editar-troca.js), o Desfazer e o Refazer andam nos passos de
    todos, como com o painel fechado. Enquanto há mudança,
    as telas da Escala mostram o rascunho
@@ -69,7 +75,7 @@
    esconde o rodapé do painel ao entrar numa aba;
    .atualizar() redesenha o rodapé da página; .contar() soma as
    mudanças de todos os dias e da Extrajornada; .partes() dá cada
-   parte da conta ({ dias, extra, afastamentos, trocas }); .pendente() diz se há
+   parte da conta ({ dias, extra, afastamentos, trocas, opVerao }); .pendente() diz se há
    mudança em algum dia; .descartar() tira o rascunho carregado em cada
    parte; .descartarTudo() tira também o dos dias guardados;
    .paraPrevia(ate) dá o rascunho para a prévia das
@@ -100,14 +106,17 @@
   function F() { var R = RW.afastamentosRascunho; return R && R.naEscala && R.naEscala() ? R : null; }
   /* as trocas canceladas na grade e as alteradas no painel da troca (escalas-rascunho-trocas.js) */
   function T() { return RW.escalasRascunhoTrocas || null; }
+  /* a Operação Verão mexida no quadro dela do painel do dia (op-verao-rascunho.js, quando o rascunho dela é o da Escala) */
+  function O() { var R = RW.opVeraoRascunho; return R && R.naEscala && R.naEscala() ? R : null; }
   /* o painel da troca aberto pelo Editar a troca (escalas-editar-troca.js) */
   function comPainelDaTroca() { return !!(RW.escalasEditarTroca && RW.escalasEditarTroca.aberto()); }
   /* o dia do rodapé: o do painel aberto ou, com ele fechado, o da célula da grade (escalas-celula-editar.js), o da que
-     mexeu na extra (escalas-celula-extra.js), o da que mexeu num afastamento ou o da que cancelou uma troca */
+     mexeu na extra (escalas-celula-extra.js), o da que mexeu num afastamento, o da que cancelou uma troca ou o do painel
+     que mexeu na Operação Verão */
   function contexto() {
     var p = RW.escalasPainel && RW.escalasPainel.contexto ? RW.escalasPainel.contexto() : null;
     return p || (RW.escalasCelulaEditar ? RW.escalasCelulaEditar.contexto() : null) || (X() ? X().naCelula() : null)
-      || (F() ? F().naCelula() : null) || (T() ? T().naCelula() : null);
+      || (F() ? F().naCelula() : null) || (T() ? T().naCelula() : null) || (O() ? O().naCelula() : null);
   }
   function celula() { return RW.escalasCelulaEditar || null; }
 
@@ -146,28 +155,33 @@
   }
 
   function contar() {
-    return (G() ? G().contar() : 0) + (contexto() && X() ? X().contar() : 0) + (F() ? F().contar() : 0) + (T() ? T().contar() : 0);
+    return (G() ? G().contar() : 0) + (contexto() && X() ? X().contar() : 0) + (F() ? F().contar() : 0) + (T() ? T().contar() : 0)
+      + (O() ? O().contar() : 0);
   }
   /* as partes da conta, para a lista do rodapé (escalas-rodape-alteracoes.js): os dias com mudança (dias()), as contas da
-     Extrajornada e dos afastamentos e as frases das trocas canceladas */
+     Extrajornada, dos afastamentos e da Operação Verão e as frases das trocas canceladas */
   function partes() {
-    return { dias: dias(), extra: contexto() && X() ? X().contar() : 0, afastamentos: F() ? F().contar() : 0, trocas: T() ? T().frases() : [] };
+    return { dias: dias(), extra: contexto() && X() ? X().contar() : 0, afastamentos: F() ? F().contar() : 0, trocas: T() ? T().frases() : [],
+      opVerao: O() ? O().contar() : 0 };
   }
-  /* o Dia, o Ciclo e o Sobreaviso de todos os dias, os afastamentos e as trocas (trocar de dia não perde nada; trocar de
-     mês e sair da página perguntam antes); a Extrajornada é do mês */
-  function pendente() { return (!!G() && G().contar() > 0) || (!!F() && F().contar() > 0) || (!!T() && T().contar() > 0); }
+  /* o Dia, o Ciclo e o Sobreaviso de todos os dias, os afastamentos, as trocas e a Operação Verão (trocar de dia não perde
+     nada; trocar de mês e sair da página perguntam antes); a Extrajornada é do mês */
+  function pendente() {
+    return (!!G() && G().contar() > 0) || (!!F() && F().contar() > 0) || (!!T() && T().contar() > 0) || (!!O() && O().contar() > 0);
+  }
   /* o rascunho carregado em cada parte sai (o dia mudou no banco); o Salvar e o Cancelar tiram também os guardados */
   function descartar() {
     if (E()) E().descartar();
     if (S()) S().descartar();
     if (C()) C().limpar();
   }
-  /* o Cancelar e trocar de mês: todos os dias, os afastamentos e as trocas */
+  /* o Cancelar e trocar de mês: todos os dias, os afastamentos, as trocas e a Operação Verão */
   function descartarTudo() {
     if (G()) G().descartar(false);
     descartar();
     if (F() && F().contar()) F().limpar();
     if (T() && T().contar()) T().limpar();
+    if (O()) O().limpar();
   }
   /* as trocas canceladas para a prévia, para a marca dela e para o Salvar: o p_trocas, ou null sem nenhuma */
   function trocasDaPrevia() { return T() && T().contar() ? T().pedido() : null; }
@@ -225,9 +239,13 @@
   }
   /* a borda tracejada: cada dia com mudança, o outro dia da mudança de dia, os dias da unidade que o rascunho das
      guarnições muda (da primeira data dele em diante), os dias do rascunho da Extrajornada, os dias dos afastamentos
-     mudados, na unidade de quem foi mexido, e os dias das trocas canceladas, no pelotão em que foram canceladas; sem a
-     unidade (null), em qualquer unidade (a Minha escala) */
+     mudados, na unidade de quem foi mexido, os dias das trocas canceladas, no pelotão em que foram canceladas, e os dias
+     da Operação Verão mudada, na unidade que a mostra; sem a unidade (null), em qualquer unidade (a Minha escala) */
   function marcado(unidadeId, iso) {
+    return marcadoNaPrevia(unidadeId, iso) || !!(O() && O().marcado(unidadeId, iso));
+  }
+  /* a borda do que vai na prévia (a Operação Verão não vai) */
+  function marcadoNaPrevia(unidadeId, iso) {
     var achou = dias().some(function (d) {
       if (unidadeId != null && String(d.unidadeId) !== String(unidadeId)) return false;
       if (d.iso === iso) return true;
@@ -243,7 +261,7 @@
      de qualquer unidade com data até ele e a extra mexida nele. No dia que ela não toca, quem está de serviço é o mesmo do
      dia gravado, que é o que a grade mostra nele */
   function tocaODia(iso) {
-    if (marcado(null, iso)) return true;
+    if (marcadoNaPrevia(null, iso)) return true;
     /* o afastamento muda o rodízio do primeiro dia dele em diante */
     if (mexidos().some(function (m) { return iso >= m.inicio; })) return true;
     return dias().some(function (d) {
@@ -273,7 +291,7 @@
     /* com o painel fechado (a célula da grade, a extra mexida nela, um afastamento, ou nada aberto, com o rascunho esperando
        o Salvar) ou com o painel da troca, os passos de todos; com uma sub-tela aberta, os da extra */
     if (!RW.painel.estaAberto() || comPainelDaTroca()) return anda(dosDias) ? dosDias : x;
-    if (s === 'distribuicao') return dosDias;
+    if (s === 'distribuicao' || s === 'militares') return dosDias;
     if ((s === 'continuos' || s === 'volta') && C()) {
       return { podeDesfazer: function () { return C().podeDesfazer(c.unidadeId, c.iso); }, podeRefazer: function () { return C().podeRefazer(c.unidadeId, c.iso); },
         desfazer: C().desfazer, refazer: C().refazer };
@@ -355,7 +373,7 @@
     botao.disabled = salvando || !!linhaNoRodape;
     acender(botao, n);
     el.querySelector('.escala-painel-cancelar').disabled = salvando;
-    el.querySelector('.escala-painel-salvar').disabled = salvando || !!(E() && E().travado()) || afTravado;
+    el.querySelector('.escala-painel-salvar').disabled = salvando || !!(E() && E().travado()) || afTravado || !!(O() && O().travado());
     /* a lista aberta acompanha a conta */
     if (RW.escalasRodapeAlteracoes) RW.escalasRodapeAlteracoes.atualizar();
   }
@@ -583,6 +601,7 @@
     if (X()) X().descartar();   // gravou: a extra é lida de novo, com o que mudou
     if (F()) F().esquecer();    // e os afastamentos, quando forem clicados
     if (T()) T().esquecer(trocas);    // as trocas já estão canceladas ou alteradas no banco (e o painel da troca reabre)
+    if (O()) O().esquecer();          // a Operação Verão fica na tela até a leitura nova
   }
   /* o dia que mudou no banco depois da leitura: o rascunho dele sai (o carregado lê o dia de novo); os outros dias ficam */
   function tirarDia(unidadeId, iso) {
@@ -618,13 +637,15 @@
      período lido de novo. ds = os dias (dias()), lista = o que vai ao banco (paraGravar). O clique fica travado até as
      telas lerem (iniciarCarregando). afastamentos = o pedido dos afastamentos mexidos (vão sempre pelo
      escala_painel_salvar_dias, antes dos dias, e o período é lido de novo), confirmar = o aviso deles já confirmado.
-     trocas = as trocas canceladas na grade (também sempre pelo escala_painel_salvar_dias, antes de tudo).
+     trocas = as trocas canceladas na grade (também sempre pelo escala_painel_salvar_dias, antes de tudo). opVerao = os
+     dias da Operação Verão mexidos no painel (também pelo escala_painel_salvar_dias, depois dos afastamentos).
      Devolve uma Promise com { ok, r }, { ok: false, erro, desatualizado } (quem chama avisa) ou { ok: false, confirmar,
      militares } (o banco pede a confirmação dos afastamentos). O dia que mudou depois da leitura (outro administrador ou o
      sistema) tira o rascunho daquele dia e lê de novo; a troca que não pode mais ser cancelada sai do rascunho */
-  function enviar(c, ds, lista, extra, botao, afastamentos, confirmar, trocas) {
+  function enviar(c, ds, lista, extra, botao, afastamentos, confirmar, trocas, opVerao) {
     var comAfastamentos = !!afastamentos && afastamentos.length > 0, comTrocas = !!trocas && trocas.length > 0;
-    var umDia = lista.length <= 1 && !comAfastamentos && !comTrocas, e = lista[0] || null, d = ds[0] || null;
+    var comOpVerao = !!opVerao && opVerao.length > 0;
+    var umDia = lista.length <= 1 && !comAfastamentos && !comTrocas && !comOpVerao, e = lista[0] || null, d = ds[0] || null;
     var alvo = e ? diaDoItem(e, c) : c;
     var dia = e && e.dia, ciclo = e && e.ciclo, sobreaviso = e && e.sobreaviso;
     /* o Dia que muda a escala: o banco põe também os dias seguintes na fila (o rodízio conta o que cada um fez no dia),
@@ -641,12 +662,15 @@
     salvando = true;
     if (comAfastamentos) F().marcarSalvando(true);
     if (comTrocas) T().marcarSalvando(true);
+    if (comOpVerao) O().marcarSalvando(true);
     /* só os afastamentos: as etapas da página Afastamentos (a caixa na hora quando refazem a escala); só as trocas, as do
-       Cancelar a troca (com uma alterada, as do Editar a troca) */
+       Cancelar a troca (com uma alterada, as do Editar a troca); só a Operação Verão, as da página Op. Verão */
     var refazAfastamentos = comAfastamentos && F().refazEscala();
-    var etapas = comTrocas && !lista.length && !comAfastamentos
+    var etapas = comOpVerao && !lista.length && !comAfastamentos && !comTrocas
+      ? RW.etapas.acao('opVeraoSalvar', {}, { doServidor: 1, atraso: true })
+      : comTrocas && !lista.length && !comAfastamentos && !comOpVerao
       ? RW.etapas.acao(T().alterando() ? 'trocaEditarEscala' : 'trocaCancelarEscala', null, { doServidor: 2 })
-      : comAfastamentos && !lista.length && !comTrocas
+      : comAfastamentos && !lista.length && !comTrocas && !comOpVerao
       ? RW.etapas.acao('afastamentosSalvar', { refaz: refazAfastamentos }, refazAfastamentos ? { doServidor: 2 } : { doServidor: 1, atraso: true })
       : umDia ? mostrarEtapas(alvo, !!ciclo, naLinha, extra, !!dia && noDia(d.dia, E().refazDistribuicao))
       : mostrarEtapasDias(ds, comTrocas || refazAfastamentos || lista.some(function (x) { return x.ciclo || x.sobreaviso; })
@@ -659,6 +683,7 @@
       salvando = false;
       if (comAfastamentos && F()) F().marcarSalvando(false);
       if (comTrocas && T()) T().marcarSalvando(false);
+      if (comOpVerao && O()) O().marcarSalvando(false);
       etapas.parar();
       if (naLinha) {
         linhaNoRodape = null;
@@ -667,7 +692,8 @@
       if (botao) RW.pararCarregando(botao);
     }
     var pedido = umDia ? RW.escalasDados.painelSalvar(alvo.unidadeId, alvo.iso, dia, ciclo, extra, sobreaviso)
-      : RW.escalasDados.painelSalvarDias(lista, extra, comAfastamentos ? afastamentos : null, confirmar, comTrocas ? trocas : null);
+      : RW.escalasDados.painelSalvarDias(lista, extra, comAfastamentos ? afastamentos : null, confirmar, comTrocas ? trocas : null,
+        comOpVerao ? opVerao : null);
     return pedido.then(function (r) {
       var geral = RW.mensagens.geral;
       if (r && r._falha) { terminar(); mudou(); return { ok: false, erro: r._falha === 'conexao' ? geral.semConexao : geral.falhaServidor }; }
@@ -713,19 +739,21 @@
   /* confirmar: o aviso dos afastamentos já confirmado (o Continuar da confirmação grava de novo, com ele) */
   function gravar(botao, confirmar) {
     var c = contexto();
-    if (salvando || (E() && E().travado())) return;
+    if (salvando || (E() && E().travado()) || (O() && O().travado())) return;
     var ds = dias(), lista = paraGravar(ds), extra = X() ? X().envio() : null;
     var afastamentos = F() && F().contar() ? F().pedido() : [];
     var trocas = trocasDaPrevia() || [];
+    var opVerao = O() && O().contar() ? O().pedido() : [];
     if (afastamentos.length && F().problema()) return;
-    if (!lista.length && !afastamentos.length && !trocas.length && (!extra || !c)) return;   // a extra sozinha vai pelo dia aberto
+    if (!lista.length && !afastamentos.length && !trocas.length && !opVerao.length && (!extra || !c)) return;   // a extra sozinha vai pelo dia aberto
     var datas = G() ? G().datas() : 0;
-    enviar(c, ds, lista, extra, botao, afastamentos, confirmar, trocas).then(function (res) {
+    enviar(c, ds, lista, extra, botao, afastamentos, confirmar, trocas, opVerao).then(function (res) {
       if (res.confirmar) { F().confirmarAvisos(res.militares, function () { gravar(botao, true); }); return; }
       if (!res.ok) { avisarFalha(res); return; }
-      /* com mais de uma parte (as trocas, os afastamentos e os dias), cada bloco leva o título do registro dele (Troca
-         cancelada, Afastamentos, Escala de 20/11) */
-      var partesGravadas = (trocas.length > 0 ? 1 : 0) + (afastamentos.length > 0 ? 1 : 0) + (lista.length > 0 ? 1 : 0);
+      /* com mais de uma parte (as trocas, os afastamentos, os dias e a Operação Verão), cada bloco leva o título do registro
+         dele (Troca cancelada, Afastamentos, Escala de 20/11, Op. Verão da 2ªCIBM) */
+      var partesGravadas = (trocas.length > 0 ? 1 : 0) + (afastamentos.length > 0 ? 1 : 0) + (lista.length > 0 ? 1 : 0)
+        + (opVerao.length > 0 ? 1 : 0);
       var log = juntarLogs(res.r.logs || [], datas > 1 || partesGravadas > 1 || trocas.length > 1);
       if (log && RW.resumo) RW.resumo.abrirModal(log, { pagina: 'Escala' });
     });

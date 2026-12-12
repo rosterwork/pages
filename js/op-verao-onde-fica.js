@@ -1,0 +1,294 @@
+/* ============================================================
+   OP. VERÃO — o Mudar onde fica do guarda-vidas (só admin)
+   O item do menu do nome do guarda-vidas (op-verao-caixa.js: na caixa
+   da célula da página Op. Verão e no lápis da linha do quadro da
+   Operação Verão do painel do dia da Escala) abre, na caixa 2, a mesma
+   caixa do Editar em quais unidades fica (escalas-painel-unidades.js,
+   os mesmos moldes e o mesmo visual): os postos dos Ajustes, cada um
+   com a caixa de marcar e o horário dele ali. Já vem marcado onde ele
+   está.
+   Marcar põe ele no posto, nas horas do dia dele que ainda não têm
+   posto; sem nenhuma, no dia todo dele, junto com os outros (dois
+   postos no mesmo horário: o vermelho). Desmarcar tira (o selo Sai no
+   que era dele); sem nenhum marcado, ele fica no Sem posto. O horário
+   do marcado abre o menu do horário (escalas-painel-funcoes-horario.js,
+   no relógio do dia: a Operação Verão vai de 00h a 23h, com o fim
+   depois do início), que muda as horas só daquele posto, dentro do dia
+   dele. No fim, as horas do dia dele sem posto (Sem posto, mais
+   apagado, como o Sem função do Editar onde fica).
+   Dois postos no mesmo horário: o aviso em vermelho embaixo, e o Salvar
+   e o clique fora esperam até corrigir (o X e o Esc desistem). Cada
+   escolha que vale vai na hora ao rascunho (aoMudar: as linhas do dia,
+   cada uma aproveitando uma linha dele, que guarda o lançamento); a
+   caixa que a abriu faz dela um passo só.
+   Não cria HTML (clona os moldes) nem escreve estilo.
+   API: RosterWork.opVeraoOndeFica.criar(o) -> { el, pelaMetade(), marcarFalta(), esc(), fechar() } ou null
+     o = { linhas (as do dia, com o rascunho), chave (a linha dele clicada), s (o dia: os postos dos Ajustes),
+           aoMudar(linhas), travar(sim) (o Salvar espera) }
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var RW = window.RosterWork = window.RosterWork || {};
+
+  function H() { return RW.horario; }
+  function FH() { return RW.escalasPainelFuncoesHorario; }
+  function L() { return RW.mensagens.escala.linha; }
+  function msg() { return RW.mensagens.opVerao; }
+  function copiar(p) { return { hi: p.hi, hf: p.hf }; }
+  function minutos(fs) { return fs.reduce(function (s, f) { return s + f[1] - f[0]; }, 0); }
+
+  /* ---------- o relógio do dia (a Operação Verão: de 00h a 23h, o fim depois do início) ---------- */
+
+  function emMin(t) { var p = String(t || '00:00').split(':'); return parseInt(p[0], 10) * 60 + parseInt(p[1] || '0', 10); }
+  function hhmm(m) { return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); }
+  var relogio = {
+    faixa: function (p) { return [emMin(p.hi), emMin(p.hf)]; },
+    periodo: function (f) { return { hi: hhmm(f[0]), hf: hhmm(f[1]) }; },
+    invalido: function (p) { return emMin(p.hf) <= emMin(p.hi); }
+  };
+  /* as faixas dos horários que valem, juntas */
+  function faixas(periodos) {
+    return H().uniao((periodos || []).filter(function (p) { return !relogio.invalido(p); }).map(relogio.faixa));
+  }
+  /* os horários se cruzam entre si, ou um tem o fim antes do início */
+  function sobrepostos(periodos) {
+    var js = periodos.map(relogio.faixa);
+    return periodos.some(relogio.invalido) || minutos(H().uniao(js)) !== minutos(js);
+  }
+  /* as horas cheias dos campos, na ordem do dia: as do dia dele (o início nunca na última hora, o fim nunca na primeira) */
+  function opcoes(servico) {
+    var inicios = [], fins = [];
+    servico.forEach(function (f) {
+      for (var m = Math.ceil(f[0] / 60) * 60; m <= f[1]; m += 60) {
+        var h = hhmm(m).slice(0, 2);
+        if (m < f[1] && inicios.indexOf(h) < 0) inicios.push(h);
+        if (m > f[0] && fins.indexOf(h) < 0) fins.push(h);
+      }
+    });
+    return { inicios: inicios.sort(), fins: fins.sort() };
+  }
+  function periodoDa(l) { return { hi: String(l.inicio || '').slice(0, 5), hf: String(l.fim || '').slice(0, 5) }; }
+
+  /* a mesma pessoa: o militar pelo CPF, o guarda-vidas civil pelo cadastro (a linha de Oficial de Praia fica de fora) */
+  function daPessoa(l, p) { return !l.oficial && (p.cpf ? l.cpf === p.cpf : !!p.civil_id && l.civil_id === p.civil_id); }
+
+  /* ---------- as contas ---------- */
+
+  function marcados(a) { return a.postos.filter(function (p) { return p.marcado; }); }
+  /* as horas dele no posto, dentro do dia dele (o último horário do posto que valia) */
+  function horasDo(a, p) {
+    var r = [];
+    faixas(p.valido).forEach(function (f) {
+      a.servico.forEach(function (s) { var x = H().cruza(f, s); if (x) r.push(x); });
+    });
+    return r;
+  }
+  /* as horas do dia dele sem posto */
+  function semPosto(a) {
+    var fs = [];
+    marcados(a).forEach(function (p) { fs = fs.concat(horasDo(a, p)); });
+    return H().menos(a.servico, H().uniao(fs));
+  }
+  /* dois postos no mesmo horário, em algum momento */
+  function cruzam(a) {
+    var das = marcados(a).map(function (p) { return horasDo(a, p); });
+    return das.some(function (fs, i) {
+      return das.some(function (outras, j) {
+        return j > i && fs.some(function (f) { return outras.some(function (x) { return !!H().cruza(f, x); }); });
+      });
+    });
+  }
+
+  /* ---------- as linhas do dia ---------- */
+
+  /* a linha dele que serve para o posto (null: o Sem posto) e as horas f: a igual, a do mesmo posto, a clicada ou qualquer
+     uma, na ordem */
+  var ESCOLHAS = [
+    function (a, l, posto, f) { return (l.posto_id || null) === posto && emMin(l.inicio) === f[0] && emMin(l.fim) === f[1]; },
+    function (a, l, posto) { return (l.posto_id || null) === posto; },
+    function (a, l) { return l.chave === a.chave; },
+    function () { return true; }
+  ];
+  function primeira(a, lista, teste, posto, f) {
+    for (var i = 0; i < lista.length; i++) { if (teste(a, lista[i], posto, f)) return lista[i]; }
+    return null;
+  }
+
+  /* as linhas do dia com a escolha de agora: as dele saem e entram as dos postos marcados e as das horas sem posto; cada
+     uma aproveita uma linha dele, que guarda o lançamento (sem nenhuma, a linha nova) */
+  function linhasNovas(a) {
+    var sobra = a.dele.slice(), novas = [];
+    function pegar(posto, f) {
+      for (var i = 0; i < ESCOLHAS.length; i++) {
+        var achou = primeira(a, sobra, ESCOLHAS[i], posto, f);
+        if (achou) { sobra.splice(sobra.indexOf(achou), 1); return Object.assign({}, achou); }
+      }
+      return RW.opVeraoRascunho.nova({ cpf: a.pessoa.cpf || null, civil_id: a.pessoa.civil_id || null, grad: a.pessoa.grad,
+        nome: a.pessoa.nome, nome_completo: a.pessoa.nome_completo });
+    }
+    function por(p, f) {
+      var l = pegar(p ? p.id : null, f);
+      l.posto_id = p ? p.id : null;
+      l.posto_nome = p ? p.nome : null;
+      if (!l.inicio || emMin(l.inicio) !== f[0]) l.inicio = hhmm(f[0]);
+      if (!l.fim || emMin(l.fim) !== f[1]) l.fim = hhmm(f[1]);
+      novas.push(l);
+    }
+    marcados(a).forEach(function (p) { horasDo(a, p).forEach(function (f) { por(p, f); }); });
+    semPosto(a).forEach(function (f) { por(null, f); });
+    return a.outras.concat(novas);
+  }
+
+  /* a escolha de agora vai ao rascunho; dois postos no mesmo horário não vão (fica a última que valia), e o Salvar espera,
+     também com um horário pela metade no menu do horário */
+  function aplicar(a) {
+    var dois = cruzam(a);
+    a.o.travar(dois || marcados(a).some(function (p) { return sobrepostos(p.periodos); }));
+    if (!dois) a.o.aoMudar(linhasNovas(a));
+  }
+
+  /* ---------- o desenho ---------- */
+
+  function pintarHora(botao, periodos) {
+    botao.textContent = '';
+    periodos.forEach(function (p) { var h = RW.escalasPainel.pecas.hora(p); if (h) botao.appendChild(h); });
+  }
+
+  /* um posto: a caixa de marcar com o nome e o horário (vazio no que ele não tem; no que era dele e foi desmarcado, o de
+     antes, apagado) */
+  function montarLinha(a, p) {
+    var it = RW.tpl('tpl-op-verao-onde-fica-linha');
+    if (!it) return null;
+    RW.escalasPainelQuem.marcar(it.querySelector('.escala-funcoes-caixa'), [{ texto: p.nome, marcado: p.marcado }], function (sim) {
+      marcar(a, p, sim.length > 0);
+    });
+    var hora = it.querySelector('.escala-funcoes-hora');
+    pintarHora(hora, p.periodos);
+    hora.setAttribute('aria-label', L().unidadesHorario(p.nome));
+    if (p.marcado) hora.setAttribute('data-dica', L().funcoesHorarioDica);
+    hora.disabled = !p.marcado;
+    hora.addEventListener('click', function () { abrirHorario(a, p); });
+    it.classList.toggle('escala-funcoes-item--dele', p.original.length > 0);
+    p.el = it;
+    return it;
+  }
+
+  /* o fim da lista: depois do traço, as horas sem posto (mais apagado); embaixo, em vermelho, os dois postos no mesmo
+     horário */
+  function desenharFim(a) {
+    var sem = semPosto(a), aviso = a.el.querySelector('.escala-unidades-aviso');
+    a.fim.forEach(function (e) { e.remove(); });
+    a.fim = [];
+    if (sem.length) {
+      var traco = RW.tpl('tpl-escala-funcoes-grupo'), it = RW.tpl('tpl-escala-funcoes-fixa');
+      if (traco) { traco.querySelector('.escala-funcoes-grupo-titulo').classList.add('oculto'); a.fim.push(traco); }
+      if (it) {
+        it.classList.add('escala-funcoes-fixa--sem');
+        it.querySelector('.escala-funcoes-fixa-texto').textContent = msg().semPostoRotulo;
+        pintarHora(it.querySelector('.escala-funcoes-fixa-horas'), sem.map(relogio.periodo));
+        a.fim.push(it);
+      }
+    }
+    a.fim.forEach(function (e) { a.lista.appendChild(e); });
+    var dois = cruzam(a);
+    aviso.textContent = dois ? msg().doisPostos : '';
+    aviso.classList.toggle('oculto', !dois);
+    if (a.nota && !dois) { a.nota.remove(); a.nota = null; }
+  }
+
+  /* a lista inteira; o menu do horário aberto fecha e o foco volta ao mesmo posto */
+  function desenhar(a) {
+    if (FH()) FH().fechar();
+    var foco = a.postos.filter(function (p) { return p.el && p.el.contains(document.activeElement); })[0];
+    a.lista.textContent = '';
+    a.fim = [];
+    a.postos.forEach(function (p) {
+      var it = montarLinha(a, p);
+      if (it) a.lista.appendChild(it);
+    });
+    desenharFim(a);
+    if (foco && foco.el) foco.el.querySelector('.escala-marcar').focus();
+  }
+
+  /* ---------- as escolhas ---------- */
+
+  /* marcado: as horas do dia dele que ainda não têm posto; sem nenhuma, o dia todo dele. Desmarcado: o que era dele mostra o
+     horário de antes, apagado */
+  function marcar(a, p, sim) {
+    var sobra = sim ? semPosto(a) : [];
+    p.marcado = sim;
+    p.periodos = sim ? (sobra.length ? sobra : a.servico).map(relogio.periodo) : p.original.map(copiar);
+    p.valido = p.periodos.map(copiar);
+    aplicar(a);
+    desenhar(a);
+  }
+
+  /* o horário de um posto: o menu do horário ao lado, no relógio do dia (o clique de novo no horário fecha, guardando) */
+  function abrirHorario(a, p) {
+    var F = FH(), botao = p.el && p.el.querySelector('.escala-funcoes-hora');
+    if (!F || !botao) return;
+    if (F.abertoEm(botao)) { F.fecharGuardando(); return; }
+    F.abrir({
+      botao: botao, linha: p.el, caixa: a.el.closest('.caixa-flutuante') || a.el,
+      titulo: p.nome, periodos: p.periodos, servico: a.servico, opcoes: opcoes(a.servico), relogio: relogio,
+      aoMudar: function (periodos) {
+        p.periodos = periodos.map(copiar);
+        if (!sobrepostos(periodos)) p.valido = periodos.map(copiar);
+        pintarHora(botao, p.periodos);
+        aplicar(a);
+        desenharFim(a);
+      }
+    });
+  }
+
+  /* ---------- abrir e fechar ---------- */
+
+  function criar(o) {
+    var el = RW.tpl('tpl-op-verao-onde-fica'), linhas = (o && o.linhas) || [];
+    var clicada = linhas.filter(function (l) { return l.chave === o.chave; })[0];
+    if (!el || !clicada || clicada.oficial) return null;
+    var deles = linhas.filter(function (l) { return daPessoa(l, clicada); });
+    var a = { el: el, lista: el.querySelector('.escala-unidades-lista'), o: o, chave: o.chave, pessoa: clicada, dele: deles,
+      outras: linhas.filter(function (l) { return deles.indexOf(l) < 0; }), servico: faixas(deles.map(periodoDa)),
+      postos: [], fim: [], nota: null };
+    /* os postos dos Ajustes, na ordem deles, e um posto que saiu dos Ajustes e ainda tem ele no dia */
+    var postos = ((o.s || {}).postos || []).map(function (p) { return { id: p.id, nome: p.nome || '' }; });
+    deles.forEach(function (l) {
+      if (l.posto_id && !postos.some(function (p) { return p.id === l.posto_id; })) postos.push({ id: l.posto_id, nome: l.posto_nome || '' });
+    });
+    a.postos = postos.map(function (p) {
+      var periodos = faixas(deles.filter(function (l) { return l.posto_id === p.id; }).map(periodoDa)).map(relogio.periodo);
+      return { id: p.id, nome: p.nome, marcado: periodos.length > 0, original: periodos, periodos: periodos.map(copiar),
+        valido: periodos.map(copiar) };
+    });
+    desenhar(a);
+    return {
+      el: el,
+      pelaMetade: function () { return cruzam(a); },
+      marcarFalta: function () { marcarFalta(a); },
+      esc: escMenuHorario,
+      /* a caixa fechou: o menu do horário fecha junto (o rascunho já tem a última escolha que valia) */
+      fechar: function () { if (FH() && FH().aberto() && a.el.contains(FH().botao())) FH().fechar(); }
+    };
+  }
+
+  /* o clique fora com o vermelho na tela: a frase de responder ou fechar embaixo (sai quando o vermelho sai) */
+  function marcarFalta(a) {
+    if (a.nota || !cruzam(a)) return;
+    a.nota = RW.tpl('tpl-escala-nota');
+    if (!a.nota) return;
+    a.nota.classList.add('nota--erro');
+    a.nota.querySelector('.nota-texto').textContent = RW.mensagens.escala.responderOuDesistir;
+    a.el.appendChild(a.nota);
+  }
+
+  /* o Esc com o menu do horário aberto fecha só ele */
+  function escMenuHorario() {
+    if (!FH() || !FH().aberto()) return false;
+    FH().desistir();
+    return true;
+  }
+
+  RW.opVeraoOndeFica = { criar: criar };
+})();

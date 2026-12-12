@@ -3,7 +3,7 @@
    O sobreaviso da companhia no dia (ler_distribuicao_dia ›
    sobreaviso: { companhia_id, unidade_id, falta, militares }; com
    unidade_id, as regras da companhia dizem "de cada pelotão" e é o
-   desse pelotão), depois dos Estagiários e antes das viaturas, para
+   desse pelotão), no grupo Geral, depois dos Estagiários, para
    todos (na Escala e, só para ver, na aba Funções do painel do dia da
    Extrajornada; o "Como fica a escala" das Pendências não o mostra). Quem administra
    a companhia (ou o pelotão, no sobreaviso de cada pelotão) tem o
@@ -29,8 +29,9 @@
    a função fixada: o selo Fixado para quem mexe, o cadeado para os
    outros e na grade. Na lista Militares do dia do painel
    (escalas-painel-militares.js), o mesmo bloco é o grupo Sobreaviso
-   (naLista): as mesmas linhas e o mesmo lápis, sem o nome da função,
-   sem o Editar do título e sem a linha do que falta, e só com alguém.
+   (naLista): as mesmas linhas, o mesmo lápis e o mesmo Editar do
+   título, sem o nome da função e sem a linha do que falta, e só com
+   alguém (com a caixa aberta, até ela fechar).
    Não cria HTML nem escreve estilo.
    API: RosterWork.escalasPainelSobreaviso.{ montar(corpo, dados, ctx, naLista),
    clique(evento), contar(), doDia(s, iso), envio(), descartar(), aposGravar(),
@@ -235,7 +236,7 @@
     var editavel = !!ctx.admin && !!(RW.sessao && RW.sessao.podeAdministrar(quem[0], quem[1])) && noLimite(ctx.iso);
     /* para quem edita o sobreaviso do dia, o nome do título tem o Editar o sobreaviso */
     var P = RW.escalasPainel && RW.escalasPainel.pecas;
-    var item = editavel && P && !naLista ? RW.escalasPainelEditar.sub.lista.itemAoLado(P.menuNoTitulo(bloco, null, RW.mensagens.escala.titulo.sobreaviso),
+    var item = editavel && P ? RW.escalasPainelEditar.sub.lista.itemAoLado(P.menuNoTitulo(bloco, null, RW.mensagens.escala.titulo.sobreaviso),
       'tpl-escala-titulo-sobreaviso', 'sobreaviso') : null;
     corpo.appendChild(bloco);
     tela = { bloco: bloco, editavel: editavel, item: item, naLista: !!naLista };
@@ -248,7 +249,8 @@
     var lista = tela.bloco.querySelector('.escala-sobreaviso-bloco-lista');
     lista.textContent = '';
     var falta = tela.naLista ? 0 : Math.max(0, dia.falta + dia.antes.length - dia.agora.length);
-    tela.bloco.classList.toggle('oculto', tela.naLista && !dia.agora.length);
+    /* na lista Militares do dia, sem ninguém, o bloco some; com a caixa aberta, só quando ela fechar (ela abriu do título) */
+    tela.bloco.classList.toggle('oculto', tela.naLista && !dia.agora.length && !naCaixaAberta());
     if (dia.agora.length || falta) {
       var grupo = RW.tpl('tpl-escala-edicao-grupo'), rotulo = RW.tpl('tpl-escala-edicao-funcao-rotulo');
       rotulo.textContent = msg().dica;
@@ -435,8 +437,8 @@
     pedirBloco: function (cpf) { menuPedido = { cpf: cpf || null }; }
   };
 
-  /* o bloco pedido pelo clique na célula fica à vista, com o lápis dele aberto; o lápis abre depois do clique que o pediu
-     (o clique ainda chega ao document e fecharia o menu) */
+  /* o bloco pedido pelo clique na célula fica à vista (com o grupo Geral aberto, se estava fechado), com o lápis dele
+     aberto; o lápis abre depois do clique que o pediu (o clique ainda chega ao document e fecharia o menu) */
   function abrirMenuPedido() {
     var pedido = menuPedido, bloco = tela && tela.bloco;
     menuPedido = null;
@@ -444,6 +446,7 @@
     var cpf = pedido.cpf;
     setTimeout(function () {
       if (!bloco.isConnected) return;
+      if (RW.escalasPainelEditar) RW.escalasPainelEditar.sub.lista.abrirGrupoDe(bloco);
       bloco.scrollIntoView({ block: 'nearest' });
       var dd = cpf ? bloco.querySelector('.escala-edicao-linha[data-cpf="' + cpf + '"] .escala-edicao-opcoes') : null;
       if (dd && RW.abrirDropdown) RW.abrirDropdown(dd);

@@ -16,15 +16,24 @@
   min-height: 24px;
 }
 
-/* o bloco que recolhe: o título inteiro é o botão, com o chevron à direita */
+/* o bloco que recolhe: o título inteiro é o botão, com o chevron à direita. O cinza do mouse passa 4px do texto, como
+   no título da caixa que abre e fecha do painel: o respiro que a margem negativa devolve, sem mexer no lugar de nada */
 .ficha-bloco-cab--recolhivel {
-  width: 100%;
-  padding: 0;
+  width: calc(100% + 8px);
+  min-height: 32px;
+  margin: -4px;
+  padding: 4px;
   border: none;
+  border-radius: var(--raio-pequeno);
   background: none;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.ficha-bloco-cab--recolhivel:hover {
+  background-color: var(--fundo-medio);
 }
 
 .ficha-bloco-seta {
@@ -119,10 +128,19 @@
 
 /* ============================================================
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
-   O título do bloco que recolhe (o botão inteiro) na altura do toque.
+   O título do bloco que recolhe (o botão inteiro) na altura do toque,
+   sem o cinza do mouse (no toque o :hover fica preso) e sem o respiro
+   dele, como era.
    ============================================================ */
 @media (max-width: 767px) {
   html[data-celular] .ficha-bloco-cab--recolhivel {
+    width: 100%;
     min-height: var(--toque-altura-celular);
+    margin: 0;
+    padding: 0;
+  }
+
+  html[data-celular] .ficha-bloco-cab--recolhivel:hover {
+    background: none;
   }
 }

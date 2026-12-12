@@ -11,7 +11,10 @@
    nome em vermelho de quem está afastado ou de serviço no mesmo
    horário, a caixa 2 de quem trabalha, o Adicionar guarda-vidas civil
    da barra (só na aba Guarda-vidas) e a mão só onde o clique abre algo.
-   Montagem: js/op-verao*.js
+   Carrega com a Escala (index-navegacao.js): a caixa 2 de quem
+   trabalha abre também ao lado do quadro da Operação Verão do painel
+   do dia; o resto só vale com a marca da página.
+   Montagem: js/op-verao*.js e js/escalas-painel-op-verao.js
    ============================================================ */
 
 /* os textos da página (o título, a aba Guarda-vidas e o total dela) */

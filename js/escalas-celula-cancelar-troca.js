@@ -241,7 +241,7 @@
        ou, no Editar a troca, o painel dela */
     function montarQual(valem) {
       var nome = 'escala-cancelar-troca-qual-' + (++conta);
-      p.qualAjuda.textContent = L().cancelarTrocaVezes(nomeDe(militar.grad, militar.nome), valem.length, cfg.tipo === 'militar');
+      p.qualAjuda.textContent = L().cancelarTrocaVezes(nomeDe(militar.grad, militar.nome), valem.length, cfg.tipo !== 'trocado');
       p.qualLista.textContent = '';
       valem.forEach(function (v) {
         var op = RW.tpl('tpl-escala-remover-parte');

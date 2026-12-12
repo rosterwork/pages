@@ -5,7 +5,8 @@
    folga e o motivo dela, o pontual, a extrajornada, o remanejado, a
    mudança de dia, a saída da guarnição, o serviço e a extra no mesmo
    horário, o afastamento, a autorização de viagem com os destinos e,
-   no Fora da escala, o motivo de estar fora e a entrada marcada).
+   no Fora da escala, o motivo de estar fora e a entrada marcada) e,
+   embaixo, a regra do militar no dia, a do escudo da linha.
    A grade (ler_escala_mes) traz a origem de cada linha; o resto vem
    da leitura escala_motivos (a letra da guarnição, as trocas, o
    motivo da folga e a unidade do remanejado), feita depois que as
@@ -175,6 +176,9 @@
     linha.classList.toggle('linha-escalado--erro', vermelho);
     linha.classList.toggle('linha-escalado--alerta', !vermelho && !extra && erros.length > 0);
     var frases = [texto(p, motivos[cel.dataset.iso], cel.dataset.unidadeId)];
+    /* a regra dele no dia, a do escudo da linha (escalas-celula.js) */
+    var regras = RW.escalasCelula.regrasDaLinha(p, cel.dataset.iso);
+    if (regras) frases.push(RW.mensagens.escala.regra.texto(regras));
     if (erros.length) RW.escalasCelulaErros.textos(erros).forEach(function (e) { frases.push(e.texto); });
     var t = frases.filter(Boolean).join('\n');
     if (t) linha.setAttribute('data-dica', t);

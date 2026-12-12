@@ -3,20 +3,23 @@
    Semana), para o administrador da companhia, com o painel do dia
    fechado, no mês lançado, de hoje − 7 em diante: a mesma caixa da
    Extrajornada (extrajornada-celula.js, aqui a tela 'escala').
-   - O clique na linha da extra abre a caixa dela: Mudar o horário da
-     extrajornada, Editar a extra do dia (a lista de quem está de extra,
-     extrajornada-lista-dia.js), Editar em quais unidades fica, Remover
-     da extrajornada neste dia, Abrir na Extrajornada (os Ajustes do mês,
-     com o painel daquele dia aberto) e Abrir o painel do dia.
-   - O Editar a extrajornada do menu de quem está de extra no dia, na
-     célula e no painel (escalas-painel-linha-menu.js): os quatro
-     primeiros itens dessa caixa, ao lado do menu dele. Nos dois, o
-     Mudar o horário traz embaixo os outros dias de extra dele, com a
-     caixa de marcar (extrajornada-dia-outros.js).
+   - O clique na linha da extra abre a caixa dela, só com o que é dele:
+     Editar os dias e horários da extra, Editar em quais unidades fica
+     a extra, Remover da extra neste dia, Abrir na
+     Extrajornada (os Ajustes do mês, com o painel daquele dia aberto) e
+     Abrir o painel do dia (sem ele quando o painel já está aberto
+     naquele dia).
+   - Os itens da extrajornada do menu de quem está de serviço e de extra
+     no dia, na célula e no painel (escalas-painel-linha-menu.js): os
+     três primeiros dessa caixa, ao lado do menu dele. Nos dois, o
+     Editar os dias e horários traz embaixo os próximos dias de extra
+     dele, com a caixa de marcar e o horário de cada um
+     (extrajornada-dia-outros.js).
    - O menu do dia (a caixa do pelotão, escalas-celula-editar-acoes.js,
      e o Editar do painel) e o título Extrajornada do painel do dia têm
-     o Adicionar extrajornada: na caixa 2, a mesma lista, só com quem
-     entra (soNovos).
+     o Adicionar extrajornada: na caixa 2, a lista de quem está de
+     extra no dia (extrajornada-lista-dia.js), só com quem entra
+     (soNovos).
    O mês é lido no clique, só da cópia guardada (no pelotão, junto com
    o dia; escalas-painel-extra.js › carregar, que lê de novo quando um
    dia dele fica pronto): a caixa do pelotão espera por ele só na
@@ -34,7 +37,7 @@
 
   var RW = window.RosterWork = window.RosterWork || {};
   /* a caixa 2 do menu do nome ou da lista do dia: { c (o contexto da caixa), a (a caixa), dentro (o horário, a lista do
-     dia ou as unidades: { el, refazer, podeFechar (a lista e as unidades), unidades (só as unidades) }) }. O que muda nela
+     dia ou as unidades: { el, refazer, podeFechar (a lista e as unidades) }) }. O que muda nela
      é um passo só do Desfazer, quando ela termina (a.passoExtra: ela começou) */
   var nova = null;
 
@@ -64,6 +67,8 @@
     },
     junto: function (uid, k) { var cel = celula(uid, k); return cel ? [cel.closest('.escala-calendario-unidade') || cel] : []; },
     painel: function (uid, k) { var cel = celula(uid, k); if (cel) RW.escalasPainel.abrirDia(diaDe(cel)); },
+    /* o painel já aberto naquele dia: sem o Abrir o painel do dia */
+    semPainel: function (uid, k) { return RW.escalasPainel.abertoNoDia(uid, k); },
     /* os Ajustes do mês, com o painel do dia aberto (extrajornada.js lê o dia pedido) */
     extrajornada: function (uid, k) { if (RW.irParaPagina) RW.irParaPagina('extrajornada', 'organizar', k + '|' + uid); }
   });
@@ -115,26 +120,25 @@
     return true;
   }
 
-  /* os itens do Editar a extrajornada que valem para ele no dia ({ 'extra-horario': true, ... }), no menu do nome: com o
+  /* os itens da extra que valem para ele no dia ({ 'extra-horario': true, ... }), no menu do nome: com o
      mês lido, o que se faz com a extra dele; sem ele, todos, pelo que ficou guardado do mês; nada quando a extra não se
      mexe ali ou nada se sabe do mês */
   function itens(d, cpf) {
     var r = {};
     if (!d || !seMexe(d)) return r;
-    var vale = X().lido(d.iso) ? C().vale(d.unidadeId, d.iso, cpf) : { horario: true, editar: true, unidade: true, remover: true };
+    var vale = X().lido(d.iso) ? C().vale(d.unidadeId, d.iso, cpf) : { horario: true, unidade: true, remover: true };
     Object.keys(vale).forEach(function (qual) { r['extra-' + qual] = vale[qual]; });
     return r;
   }
 
-  /* um desses itens (escalas-celula-editar-acoes.js, na célula e no menu da linha do painel): os três primeiros abrem na
+  /* um desses itens (escalas-celula-editar-acoes.js, na célula e no menu da linha do painel): os dois primeiros abrem na
      caixa 2; o Remover sai na hora */
   function fazer(qual, botao, c) {
     comMes(botao, c, function () {
       var a = c.a, uid = +a.unidadeId, k = a.iso, cpf = a.cpf;
       if (!C().vale(uid, k, cpf)[qual]) { c.fecharTudo(); return; }
       if (qual === 'remover') { c.fecharTudo(); C().tirar(uid, k, cpf); return; }
-      comecar(botao, c, qual === 'editar' ? RW.extrajornadaListaDia.criar(uid, k)
-        : qual === 'unidade' ? C().montarUnidades(cpf, uid, k) : C().montarHorario(cpf, uid, k, { outros: true }));
+      comecar(botao, c, qual === 'unidade' ? C().montarUnidades(cpf, uid, k) : C().montarHorario(cpf, uid, k, { outros: true }));
     });
   }
 
@@ -155,20 +159,9 @@
     nova = null;
     if (!comecou) return;
     RW.extrajornadaGrade.terminarCaixa(desistir);
-    ligarDoNome(a, false);
   }
   /* o clique fora espera o horário de quem foi escolhido na lista do dia e a unidade da extra */
   function podeFechar(a, alvo) { return !nova || nova.a !== a || !nova.dentro.podeFechar || nova.dentro.podeFechar(alvo); }
-
-  /* no menu do nome, os itens da extra dele: desligados enquanto ele está fora do dia com a lista aberta (tirado nela) */
-  function ligarDoNome(a, naLista) {
-    if (!a.cpf || !a.botao) return;
-    var tem = !naLista || C().vale(a.unidadeId, a.iso, a.cpf).horario;
-    ['extra-horario', 'extra-unidade', 'extra-remover'].forEach(function (acao) {
-      var item = a.botao.parentNode && a.botao.parentNode.querySelector('[data-acao="' + acao + '"]');
-      if (item) item.disabled = !tem;
-    });
-  }
 
   /* o item Adicionar extrajornada da caixa do pelotão: já vem certo, pelo que se sabe do mês (na 1ª vez no mês, a
      caixa espera a leitura dele, escalas-celula-editar.js). Quando o mês chega, o dia fica para o rodapé, e o item só
@@ -236,7 +229,6 @@
     if (!n) return;
     if (n.c.a !== n.a || n.a.acao !== 'extra' || !n.dentro.el.isConnected) { nova = null; return; }
     n.dentro.refazer();
-    ligarDoNome(n.a, !!n.dentro.podeFechar && !n.dentro.unidades);
   }
   C().aoRedesenhar(desenharNova);
 

@@ -388,10 +388,17 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
   min-height: 32px;
   padding: 4px;
   border: none;
+  border-radius: var(--raio-pequeno);
   background: none;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+/* o cinza do mouse na linha toda do título */
+.extrajornada-pel-titulo:hover {
+  background-color: var(--fundo-medio);
 }
 
 .extrajornada-pel-seta {
@@ -498,7 +505,7 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
   font-size: 11px;
 }
 
-/* os outros dias de extra dele: o traço, o título e uma linha por dia */
+/* os próximos dias de extra dele: o traço, o título e uma linha por dia */
 .extrajornada-caixa-outros {
   display: flex;
   flex-direction: column;
@@ -507,7 +514,9 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
 .extrajornada-caixa-outros-titulo { padding: 4px 8px; }
 
 /* cada dia (molde #tpl-extrajornada-caixa-outro): a caixa de marcar com a data e o pelotão, mais apagado, e, à direita,
-   o horário só para ver; desmarcado, o horário fica apagado */
+   o horário, o botão que abre embaixo a lista de horários daquele dia (o cinza do mouse na área toda, como o horário do
+   Editar onde fica; aberto, a linha fica cinza, escalas-painel-edicao.css); desmarcado, o horário fica apagado e não
+   clica */
 .extrajornada-caixa-outros .extrajornada-outro-unidade { margin-left: 4px; }
 
 .extrajornada-outro-horario {
@@ -521,7 +530,12 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
   color: var(--texto);
 }
 
+.extrajornada-outro-horario:hover { color: var(--texto); }
+
 .extrajornada-outro--sai .extrajornada-outro-hora { color: var(--texto-debil); }
+
+/* a lista de horários aberta embaixo do dia, recuada até o texto da caixa de marcar */
+.extrajornada-caixa-outros .extrajornada-outro-aberto { padding: 0 0 8px 24px; }
 
 /* a lista de horários (extrajornada-horarios.js): a bolinha, as horas e, à direita, o nome do horário; no Personalizado,
    os dois campos no lugar das horas */
@@ -607,11 +621,16 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
     font-size: var(--fonte-padrao-celular);
   }
 
-  /* os outros dias da caixa do horário: a caixa de marcar na altura do dedo; o horário na letra do celular */
+  /* os próximos dias da caixa do horário: a caixa de marcar na altura do dedo; o horário na letra do celular */
   html[data-celular] .extrajornada-caixa-outros .escala-marcar {
     min-height: var(--toque-altura-celular);
     font-size: var(--fonte-padrao-celular);
   }
 
   html[data-celular] .extrajornada-outro-horario { font-size: var(--fonte-padrao-celular); }
+
+  /* no toque o :hover fica preso depois do toque: o título do pelotão não muda por ele */
+  html[data-celular] .extrajornada-pel-titulo:hover {
+    background: none;
+  }
 }

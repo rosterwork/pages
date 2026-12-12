@@ -414,6 +414,10 @@
       falhaLista: 'Não foi possível carregar a lista. Feche e tente de novo.',
       fimAntes: 'O fim tem que ser depois do início.',
       diaAntigo: function (data) { return 'Os dias antes de ' + data + ' não mudam mais.'; },
+      /* o Mudar onde fica (op-verao-onde-fica.js): as horas do dia dele sem posto, no fim, e o vermelho de dois postos ao
+         mesmo tempo */
+      semPostoRotulo: 'Sem posto',
+      doisPostos: 'Escolha um posto só em cada horário.',
       /* o rodapé (op-verao-rascunho.js) */
       descartar: function (n) { return n === 1 ? 'Descartar a alteração não salva?' : 'Descartar as ' + n + ' alterações não salvas?'; },
       /* a aba Guarda-vidas (op-verao-militares.js): os dois blocos de cada companhia */
@@ -1127,6 +1131,15 @@
       regra: {
         exclusivo: 'Exclusivo: {funcao}',
         proibido:  'Proibido: {funcao}',
+        /* as regras do militar, uma por linha, no escudo do painel do dia e na dica da linha da grade (regras = [{ tipo,
+           alvo }]; o alvo vem escrito do banco: "Rádio Operador", "Condutor, em qualquer unidade") */
+        texto: function (regras) {
+          var r = RosterWork.mensagens.escala.regra;
+          return (regras || []).map(function (x) {
+            var alvo = x.alvo || x.funcao || '';
+            return (x.tipo === 'exclusivo' ? r.exclusivo : r.proibido).replace(/\{funcao\}/g, function () { return alvo; });
+          }).join('\n');
+        },
         /* o motivo do militar exclusivo fora da função, na dica da linha dele ({alvo} = "AA-0020 · Condutor"; {quem} = grad + nome) */
         motivoFora: {
           fora: 'Só pode {alvo}, que não está na escala neste horário.',
@@ -1212,7 +1225,8 @@
         foraEntra: function (letra, data) { return (letra ? 'entra na ' + letra : 'entra na escala') + ' em ' + data; },
         foraInfo: function (motivo, entra) { return entra ? motivo + ', ' + entra : motivo; },
         /* o motivo de quem está fora sem afastamento no dia: o mesmo da dica da grade (escalas-celula-dica.js ›
-           motivoFora), sem o "Fora da escala:" na frente, que já está no título */
+           motivoFora), sem o "Fora da escala:" na frente, que já está no título (também na caixa Fora da escala da aba
+           Funções, escalas-painel-militares.js) */
         foraMotivo: {
           fora: 'Ainda sem guarnição',
           foraUltimo: function (data) { return 'Último serviço na guarnição em ' + data; },
@@ -1271,13 +1285,13 @@
       semFuncaoRotulo: 'Sem função',
       semUnidadeRotulo: 'Sem unidade',
       semNinguemTexto: 'Sem ninguém',
-      /* os blocos só para ver, antes das viaturas (painel e impressão): o que a Central exibe e os estagiários, que
-         continuam no posto deles; o rótulo da função de cada estagiário no bloco */
+      /* os blocos só para ver, antes das instalações e das viaturas (painel e impressão): o que a Central exibe e os
+         estagiários, que continuam no posto deles; o rótulo da função de cada estagiário no bloco */
       blocoEspeciais: 'Funções especiais',
       blocoExtra: 'Extrajornada',
       blocoEstagiarios: 'Estagiários',
       rotuloEstagiario: 'Estagiário',
-      /* a Operação Verão do dia, depois das viaturas (escalas-painel-editar.js › caixaOpVerao) */
+      /* a Operação Verão do dia, no grupo dela, depois do Instalações e viaturas (escalas-painel-editar.js › caixaOpVerao) */
       blocoOpVerao: 'Operação Verão',
       /* a caixa da aba Funções depois do De folga: quem saiu da guarnição (a linha riscada, com o Cancelar a saída; o
          texto embaixo do nome também é a dica na grade) */
@@ -1285,6 +1299,12 @@
       saiuDaGuarnicao: function (data) { return 'Saiu da guarnição em ' + data; },
       /* a linha riscada de quem saiu à mão: o último serviço dele, a data que a pergunta do Mudar a saída usa */
       ultimoNaGuarnicao: function (data) { return 'Último serviço na guarnição em ' + data; },
+      /* as caixas da aba Funções depois do Saiu da guarnição, com as linhas que a célula da grade também mostra
+         (escalas-painel-militares.js): quem saiu numa troca e quem foi para outra unidade (riscados; embaixo do nome, quem
+         entrou no lugar dele e o RW, militaresDia.noLugarDele, ou o Foi da dica da grade) e quem está fora da escala */
+      blocoSaiuPorTroca: 'Saiu por troca',
+      blocoEmOutraUnidade: 'Em outra unidade',
+      blocoForaDaEscala: 'Fora da escala',
       /* a lista Militares do dia do painel (escalas-painel-militares.js): o título de cada grupo, na ordem dos grupos da
          célula da grade (o Sobreaviso tem o dele no molde), o jeito que cada um entrou, embaixo do nome, quando o grupo não
          diz tudo (o Veio, o Foi e o Também são os da dica da grade), e o vazio */
@@ -1296,6 +1316,7 @@
         extra: 'Extrajornada',
         estagio: 'Estagiários',
         noLugarDe: function (nome, rw) { return 'No lugar do ' + nome + (rw ? ', RW nº ' + rw : ''); },
+        noLugarDele: function (nome, rw) { return nome + ' no lugar dele' + (rw ? ', RW nº ' + rw : ''); },
         daUnidade: function (unidade) { return 'D' + artigo(unidade) + ' ' + unidade; },
         vazio: 'Ninguém de serviço neste dia.'
       },
@@ -1656,6 +1677,7 @@
         sobreaviso: 'Sobreaviso',
         extrajornada: 'Extrajornada',
         afastamentos: 'Afastamentos',
+        opVerao: 'Operação Verão',
         semMudarNinguem: function (n) { return (n === 1 ? '1 alteração' : n + ' alterações') + ', e todos continuam nas mesmas funções.'; },
         abrirDia: function (n) { return (n === 1 ? '1 alteração' : n + ' alterações') + '. Abra o dia para ver as mudanças.'; },
         diaAberto: function (n) { return (n === 1 ? '1 alteração' : n + ' alterações') + '. As mudanças aparecem aqui quando a lista do dia ficar pronta.'; }
@@ -1814,15 +1836,21 @@
         periodoAte: 'de {inicio} a {fim}',
         periodoSem: 'desde {inicio}, sem data marcada'
       },
-      /* o título que abre o menu do bloco no painel do dia (escalas-painel.js › menuNoTitulo): o que o menu edita, na dica
+      /* o título que abre o menu do bloco no painel do dia (escalas-painel.js › menuNoTitulo): o que o menu faz, na dica
          do nome e do lápis e no nome lido pelo leitor de tela */
       titulo: {
         viatura: function (nome) { return 'Editar a viatura ' + nome; },
         posto: function (nome) { return 'Editar o posto ' + nome; },
         sobreaviso: 'Editar o sobreaviso',
+        opVerao: 'Editar a Operação Verão',
         observacoes: 'Editar as observações',
-        extra: 'Editar a extrajornada',
-        estagiarios: 'Editar os estagiários'
+        extra: 'Adicionar extrajornada',
+        estagiarios: 'Adicionar estagiário',
+        /* os grupos da lista Militares do dia (escalas-painel-militares.js), os mesmos itens do Editar */
+        guarnicao: function (letra) { return 'Adicionar militar à guarnição ' + (letra || 'do dia'); },
+        troca: 'Registrar troca de serviço',
+        pontual: 'Adicionar militar',
+        remanejado: 'Remanejar militar'
       },
       /* o nome da função no painel do dia, para quem edita (escalas-painel-editar.js › nomeQueEdita): a dica diz o que o
          clique faz (abrir o Editar os militares ou, na viatura nova, tirar o lugar vazio da função) */

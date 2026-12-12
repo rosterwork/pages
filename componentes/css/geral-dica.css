@@ -43,14 +43,21 @@
   transition: none;
 }
 /* o botão com o menu dele aberto, o item com a caixa ao lado aberta e o nome com a caixa flutuante aberta (com os ícones
-   dele) não mostram a dica: ela cobriria o que abriu */
+   dele) não mostram a dica: ela cobriria o que abriu. O título que recolhe aberto mostra, porque o que ele abre fica
+   embaixo dele */
 .dropdown--aberto > [data-dica]::after,
-[data-dica][aria-expanded="true"]::after,
+[data-dica][aria-expanded="true"]:not([data-dica-recolhido])::after,
 .caixa-flutuante-escolhida[data-dica]::after,
 .caixa-flutuante-escolhida[data-dica] [data-dica]::after {
   opacity: 0;
   visibility: hidden;
   transition: none;
+}
+
+/* o título que recolhe (a seção, a caixa, o grupo e a faixa que abrem e fecham): o data-dica traz a dica dele aberto
+   ("Recolher") e o data-dica-recolhido, a dele fechado ("Expandir"); troca pelo aria-expanded, na hora do clique */
+[data-dica-recolhido][aria-expanded="false"]::after {
+  content: attr(data-dica-recolhido);
 }
 
 /* Quando não há espaço acima — JS adiciona essa classe */

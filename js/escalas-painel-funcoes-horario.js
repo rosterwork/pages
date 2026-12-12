@@ -26,7 +26,12 @@
    funções), caixa (o menu das funções, ou a caixa 2 da célula em que
    ele está), titulo, periodos, servico (as
    faixas do serviço dele), opcoes (as horas dos campos),
-   efeito(periodos) (o texto do que acontece), aoMudar(periodos) }
+   efeito(periodos) (o texto do que acontece), aoMudar(periodos),
+   relogio (as contas das horas de quem não usa o dia de serviço, das
+   08h às 08h: a Operação Verão, no dia do calendário, com o fim
+   depois do início, op-verao-onde-fica.js: { faixa(periodo),
+   periodo(faixa), invalido(periodo) }; as faixas do servico também
+   nele) }
    ============================================================ */
 (function () {
   'use strict';
@@ -41,14 +46,16 @@
   function copiar(p) { return { hi: p.hi, hf: p.hf }; }
   function celular() { return document.documentElement.hasAttribute('data-celular'); }
   function minutos(fs) { return fs.reduce(function (s, f) { return s + f[1] - f[0]; }, 0); }
-  function faixas(periodos) { return H().uniao(periodos.map(H().faixa)); }
-  /* os horários se cruzam entre si */
-  function sobrepostos(periodos) {
-    var js = periodos.map(H().faixa);
-    return minutos(H().uniao(js)) !== minutos(js);
+  /* as contas das horas: as do dia de serviço (desde as 08h) ou as do relógio de quem abriu (cfg.relogio) */
+  function relogio(a) { return a.cfg.relogio || H(); }
+  function faixas(a, periodos) { return H().uniao(periodos.map(relogio(a).faixa)); }
+  /* os horários se cruzam entre si (no relógio de quem abriu, também o fim antes do início) */
+  function sobrepostos(a, periodos) {
+    var js = periodos.map(relogio(a).faixa), invalido = a.cfg.relogio && a.cfg.relogio.invalido;
+    return minutos(H().uniao(js)) !== minutos(js) || (!!invalido && periodos.some(invalido));
   }
   /* as horas do serviço dele ainda fora do horário (onde cabe mais um) */
-  function livres(a) { return H().menos(a.cfg.servico, faixas(a.periodos)); }
+  function livres(a) { return H().menos(a.cfg.servico, faixas(a, a.periodos)); }
 
   /* a peça do menu que tinha o foco (o campo da hora, também pela lista dele, o ✕ ou o Adicionar horário), para voltar a
      ela depois de os campos se refazerem */
@@ -66,8 +73,8 @@
   function desenhar(a) {
     var lugar = a.el.querySelector('.escala-funcoes-horario-periodos');
     lugar.textContent = '';
-    var erro = sobrepostos(a.periodos), sobra = livres(a).length > 0;
-    var diaTodo = minutos(faixas(a.periodos)) >= 1440;
+    var erro = sobrepostos(a, a.periodos), sobra = livres(a).length > 0;
+    var diaTodo = minutos(faixas(a, a.periodos)) >= 1440;
     a.periodos.forEach(function (per, i) {
       var linha = H().linha({
         hi: per.hi, hf: per.hf, opcoes: a.cfg.opcoes, erro: erro,
@@ -89,16 +96,16 @@
   function adicionar(a) {
     var sobra = livres(a);
     if (!sobra.length) return;
-    var fimUltimo = H().faixa(a.periodos[a.periodos.length - 1])[1];
+    var fimUltimo = relogio(a).faixa(a.periodos[a.periodos.length - 1])[1];
     var g = sobra.filter(function (x) { return x[0] >= fimUltimo; })[0] || sobra[0];
-    a.periodos.push(H().periodo([g[0], Math.min(g[0] + 60, g[1])]));
+    a.periodos.push(relogio(a).periodo([g[0], Math.min(g[0] + 60, g[1])]));
     mudou(a);
   }
 
   /* o horário mudou: o menu das funções leva ao rascunho e os campos se refazem com o que acontece */
   function mudou(a) {
     if (aberto !== a) return;
-    if (!sobrepostos(a.periodos)) a.valido = a.periodos.map(copiar);
+    if (!sobrepostos(a, a.periodos)) a.valido = a.periodos.map(copiar);
     var foco = focoNoMenu(a);
     if (a.cfg.aoMudar) a.cfg.aoMudar(a.periodos.map(copiar));
     desenhar(a);
@@ -148,7 +155,7 @@
   function fecharGuardando() {
     var a = aberto;
     if (!a) return;
-    if (sobrepostos(a.periodos) && a.cfg.aoMudar) a.cfg.aoMudar(a.valido.map(copiar));
+    if (sobrepostos(a, a.periodos) && a.cfg.aoMudar) a.cfg.aoMudar(a.valido.map(copiar));
     fechar();
   }
 

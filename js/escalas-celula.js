@@ -26,7 +26,7 @@
   var OPACIDADE_PROBLEMA = 0.4;   // corpo da barra com ressalva (amarelo) ou militar sem função (vermelho)
   var OPACIDADE_HOVER = 0.75;     // corpo da barra da hora com o mouse em cima
 
-  /* origem -> nome do arquivo de ícone (o cadeado é à parte, quando fixado) */
+  /* origem -> nome do arquivo de ícone (o cadeado do sobreaviso fixado e o escudo da regra são à parte) */
   var ICONE_ORIGEM = {
     base: 'icone-origem-base',
     saida: 'icone-origem-saida',
@@ -312,9 +312,46 @@
     return el;
   }
 
-  /* uma linha de militar: ícone de origem (+ cadeado se fixado) + grad + nome + horário (curto: o posto curto). D = a dica
-     da linha (escalas-celula-dica.js, só com a Escala na tela): ela guarda o militar, e as dicas daqui vão nela */
-  function montarPessoa(p, curto, D) {
+  /* ---------- a regra do militar (o escudo) ----------
+     as regras de cada militar em cada dia, da leitura ler_escala_regras, feita junto com a grade da Escala
+     (escalas-dados.js): cpf -> { 'AAAA-MM-DD': [{ tipo, alvo }] }. Fora da Escala (a Extrajornada usa a mesma célula),
+     sem o escudo */
+  var regrasLidas = {};
+
+  function diaSeguinte(iso) {
+    var d = new Date(iso + 'T12:00:00');
+    d.setDate(d.getDate() + 1);
+    return RosterWork.data.paraIsoDeData(d);
+  }
+
+  /* as regras do período lido (lista = [{ cpf, inicio, fim, regras }]; vazia quando a leitura falhou): os dias dele que já
+     estavam guardados saem antes, e a regra tirada some */
+  function guardarRegras(inicio, fim, lista) {
+    Object.keys(regrasLidas).forEach(function (cpf) {
+      Object.keys(regrasLidas[cpf]).forEach(function (iso) { if (iso >= inicio && iso <= fim) delete regrasLidas[cpf][iso]; });
+    });
+    (lista || []).forEach(function (r) {
+      var dias = regrasLidas[r.cpf] = regrasLidas[r.cpf] || {};
+      for (var iso = r.inicio; iso && iso <= r.fim; iso = diaSeguinte(iso)) dias[iso] = r.regras || [];
+    });
+  }
+
+  /* as regras dele no dia (null: sem regra, ou fora da Escala) */
+  function regrasDoDia(cpf, iso) {
+    var r = cpf && iso ? (regrasLidas[cpf] || {})[iso] : null;
+    return r && r.length && RosterWork.escalasCelulaDica && RosterWork.escalasCelulaDica.ligada() ? r : null;
+  }
+
+  /* o escudo vai só na linha em que ele está de serviço na célula: nem na riscada, nem no sobreaviso, no Fora da escala,
+     na viagem, no afastado ou no guarda-vidas */
+  var SEM_ESCUDO = ['folga', 'troca_saida', 'remanejado_saida', 'mudanca_saida', 'saida_guarnicao', 'sobreaviso', 'fora',
+    'viagem', 'afastamento', 'op-verao'];
+  function regrasDaLinha(p, iso) { return p && SEM_ESCUDO.indexOf(p.origem) < 0 ? regrasDoDia(p.cpf, iso) : null; }
+
+  /* uma linha de militar: ícone de origem (+ o escudo de quem tem regra no dia; o cadeado só no sobreaviso fixado) + grad +
+     nome + horário (curto: o posto curto). D = a dica da linha (escalas-celula-dica.js, só com a Escala na tela): ela
+     guarda o militar, e as dicas daqui vão nela. iso = o dia da célula (o escudo) */
+  function montarPessoa(p, curto, D, iso) {
     var linha = RosterWork.tpl('tpl-escala-mes-pessoa');
     if (!linha) return null;
     if (D) D.marcar(linha, p);
@@ -345,9 +382,15 @@
     var origem = iconeDaMudanca(p, D) || iconeDaSaida(p, D);
     if (!origem) { origem = RosterWork.tpl('tpl-escala-mes-origem'); if (origem) definirIcone(origem, iconeDaOrigem(origemDoIcone(p))); }
     if (origem) icones.appendChild(origem);
-    if (p.fixado) {
+    /* o cadeado, na grade, só no sobreaviso (quem o administrador pôs nele): a função fixada fica no painel do dia, que
+       mostra as funções. No lugar dele, o escudo de quem tem regra no dia */
+    if (p.fixado && p.origem === 'sobreaviso') {
       var cadeado = RosterWork.tpl('tpl-escala-mes-origem');
       if (cadeado) { definirIcone(cadeado, 'icone-cadeado'); icones.appendChild(cadeado); }
+    }
+    if (regrasDaLinha(p, iso)) {
+      var escudo = RosterWork.tpl('tpl-escala-mes-origem');
+      if (escudo) { definirIcone(escudo, 'icone-regra'); icones.appendChild(escudo); }
     }
     /* remanejado (só neste dia): o marcador ao lado da origem */
     if (p.remanejado) {
@@ -568,6 +611,10 @@
     preencherCelula: preencherCelula,
     /* a linha de um militar (o sobreaviso, escalas-celula-sobreaviso.js, desenha as dele com ela) */
     montarPessoa: montarPessoa,
+    /* a regra do militar no dia (o escudo): o que a leitura da grade trouxe (escalas-dados.js) e as da linha (a dica e o
+       PDF das grades; o texto delas é o RosterWork.mensagens.escala.regra.texto, o mesmo do escudo do painel do dia) */
+    guardarRegras: guardarRegras,
+    regrasDaLinha: regrasDaLinha,
     /* o Oficial de Área no título do dia das grades: as linhas dele (também no PDF) e o da última leitura de cada dia
        (undefined: o dia não foi lido) */
     preencherOficial: preencherOficial,

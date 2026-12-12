@@ -98,7 +98,7 @@
     var escala = naEscala(celula), atual = null, nome = null;
     var estagios = escala && !!(RW.paginaAtual && RW.paginaAtual() === 'estagios');
     (estagios ? comPostos(pessoas || []) : (pessoas || [])).forEach(function (p) {
-      var linha = p.titulo ? tituloPosto(p.titulo, p.sem) : RW.escalasCelula.montarPessoa(p, curto, D);
+      var linha = p.titulo ? tituloPosto(p.titulo, p.sem) : RW.escalasCelula.montarPessoa(p, curto, D, celula.dataset.iso);
       if (!linha) return;
       if (!escala) { celula.appendChild(linha); return; }
       var grupo = p.grupo || '';

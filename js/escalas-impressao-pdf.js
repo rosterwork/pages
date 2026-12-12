@@ -4,9 +4,10 @@
    formato dos relatórios (geral-relatorio-pdf.js): cada unidade de
    cada dia começa numa folha nova, com o alto ("ESCALA DE SERVIÇO",
    o Dia, a Unidade e quantos estão de serviço), e o conteúdo do
-   painel do dia na mesma ordem (Funções especiais, as instalações,
-   Extrajornada, Estagiários, Sobreaviso, as viaturas, sem função,
-   observações), cada parte uma seção numerada com o traço embaixo.
+   painel do dia na mesma ordem, sem os títulos dos grupos dele
+   (Funções especiais, Extrajornada, Estagiários, Sobreaviso, as
+   instalações, as viaturas, sem função, observações), cada parte
+   uma seção numerada com o traço embaixo.
    As tabelas não têm os títulos das colunas: a função (que ocupa as
    linhas dela), o militar e o horário (encostado na direita);
    Extrajornada, Estagiários, Sobreaviso e Sem função com a coluna da
@@ -289,8 +290,8 @@
   }
 
   /* o Dia de uma unidade: o alto (o título, o Dia, a Unidade e quantos estão de serviço) e as seções na ordem do painel
-     do dia (Funções especiais, as instalações, Extrajornada, Estagiários, Sobreaviso, as viaturas, sem função,
-     observações); quebra = começa numa folha nova */
+     do dia, sem os títulos dos grupos dele (Funções especiais, Extrajornada, Estagiários, Sobreaviso, as instalações, as
+     viaturas, sem função, observações); quebra = começa numa folha nova */
   function conteudoDaUnidade(u, item, iso, c, quebra) {
     var t = txt(), M = RW.mensagens.escala, p = relatorio().pecas(c), conteudo = [], alguem = false;
     var unidade = (u.tipo === 'PEL' && u.pai ? u.pai + ' / ' : '') + u.nome + (u.cidade ? ' · ' + u.cidade : '');
@@ -308,10 +309,10 @@
     function postos(lista) { lista.filter(temAlguem).forEach(function (po) { deServico(po.nome, tabelaComFuncao(mesclar(po), c)); }); }
     var blocos = blocosDoItem(item);
     deServico(M.blocoEspeciais, tabelaComFuncao(blocos.especiais, c));
-    postos(blocos.instalacoes);
     deServico(M.blocoExtra, tabelaSoNomes([].concat.apply([], blocos.extra.map(function (f) { return f.militares || []; })), c));
     deServico(M.blocoEstagiarios, tabelaSoNomes(blocos.estagiarios, c));
     secao(p, M.sobreaviso.dica, tabelaSoNomes(sobreavisoDoItem(item), c), conteudo, c);
+    postos(blocos.instalacoes);
     postos(blocos.viaturas);
     deServico(t.semFuncao, tabelaSoNomes(item.sem_funcao || [], c));
     if (!alguem) conteudo.push(p.ajuda(t.semDistribuicao));

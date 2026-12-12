@@ -20,11 +20,14 @@
    grupo da Operação Verão embaixo do Sobreaviso (grupo), só na
    unidade marcada no Ajustes › Op. Verão › Onde aparece (o "exibe"
    do banco): só os nomes, com a boia; a folha da grade leva o mesmo
-   (naFolha). Não cria HTML (clona os moldes do escalas.html) nem
-   escreve estilo.
-   RosterWork.opVeraoCelula.{ ativa, guardar, preencher, grupo, naFolha,
+   (naFolha). Com a mudança ainda não salva no quadro da Operação Verão
+   do painel do dia (escalas-painel-op-verao.js), o grupo mostra o
+   rascunho, com a borda tracejada do dia. O painel guarda aqui o dia
+   que ele leu (guardarDia). Não cria HTML (clona os moldes do
+   escalas.html) nem escreve estilo.
+   RosterWork.opVeraoCelula.{ ativa, guardar, guardarDia, preencher, grupo, naFolha,
    preencherTitulo, paraImpressao, doDia, companhia, linhasDoDia, gravadas, rascunho, temRascunho,
-   colunas, pode, limite, limpar, diasComRascunho, gravou, esperarLeitura }
+   colunas, pode, limite, limpar, diasComRascunho, gravou, esperarLeitura, postosDoDia }
    ============================================================ */
 (function () {
   'use strict';
@@ -32,6 +35,7 @@
   var RW = window.RosterWork = window.RosterWork || {};
 
   var guardado = {};            // 'unidade|dia' -> o dia da Op. Verão, como o banco manda
+  var recente = {};             // 'companhia|dia' -> o dia lido por último (da grade ou do painel do dia)
   var rascunhos = {};           // 'companhia|dia' -> as linhas do dia ainda não salvas
   var pendentes = {};           // 'companhia|dia' já gravados: o rascunho fica na tela até a leitura nova chegar
   var esperas = [];             // quem espera a próxima leitura do mês (o Salvar)
@@ -64,10 +68,7 @@
         var s = dias[iso] && dias[iso].op_verao;
         if (!s) { delete guardado[uid + '|' + iso]; return; }
         mostra[uid] = s.companhia_id;
-        (s.linhas || []).forEach(function (l) { l.chave = l.id; });
-        guardado[uid + '|' + iso] = s;
-        var k = s.companhia_id + '|' + iso;
-        if (pendentes[k]) { delete pendentes[k]; delete rascunhos[k]; }
+        guardarDia(uid, iso, s);
       });
     });
     var e = esperas;
@@ -75,13 +76,24 @@
     e.forEach(function (fn) { fn(); });
   }
 
+  /* um dia lido (o da leitura do mês ou o do painel do dia, ler_distribuicao_dia › op_verao): o gravado que já saiu do
+     rodapé (gravou) dá lugar a ele */
+  function guardarDia(uid, iso, s) {
+    (s.linhas || []).forEach(function (l) { l.chave = l.id; });
+    guardado[uid + '|' + iso] = s;
+    var k = s.companhia_id + '|' + iso;
+    recente[k] = s;
+    if (pendentes[k]) { delete pendentes[k]; delete rascunhos[k]; }
+  }
+
   function doDia(uid, iso) { return guardado[uid + '|' + iso] || null; }
 
   /* a companhia da Operação Verão que a unidade mostra no mês lido por último; null: nenhuma */
   function companhia(uid) { return mostra[uid] == null ? null : mostra[uid]; }
 
-  /* o dia guardado da companhia (de qualquer unidade dela) */
+  /* o dia guardado da companhia: o lido por último (de qualquer unidade dela) */
   function daCompanhia(cia, iso) {
+    if (recente[cia + '|' + iso]) return recente[cia + '|' + iso];
     var chave = Object.keys(guardado).filter(function (k) {
       return k.split('|')[1] === iso && String(guardado[k].companhia_id) === String(cia);
     })[0];
@@ -229,12 +241,13 @@
   /* ---------- a Escala: o grupo da Operação Verão ---------- */
 
   /* quem aparece no dia da Escala, na ordem da célula: os Oficiais de Praia e os guarda-vidas na ordem dos postos (o Sem
-     posto por último), cada um com o lugar dele (o posto ou o Oficial de Praia). Só na unidade marcada no Ajustes › Op.
-     Verão › Onde aparece (o "exibe" do banco); fora dela ou do período, []. [{ l (a linha do banco), lugar }] */
+     posto por último), cada um com o lugar dele (o posto ou o Oficial de Praia), com a mudança ainda não salva. Só na
+     unidade marcada no Ajustes › Op. Verão › Onde aparece (o "exibe" do banco); fora dela ou do período, [].
+     [{ l (a linha), lugar }] */
   function naEscala(uid, iso) {
     var s = doDia(uid, iso);
     if (!s || !s.exibe) return [];
-    var linhas = s.linhas || [];
+    var linhas = linhasDoDia(s.companhia_id, iso);
     var saida = linhas.filter(function (l) { return l.oficial; }).map(function (l) { return { l: l, lugar: msg().oficialDica }; });
     postosDoDia(s, linhas).forEach(function (p) {
       p.linhas.forEach(function (l) { saida.push({ l: l, lugar: p.nome }); });
@@ -248,6 +261,7 @@
      (escalas-filtros.js). Fora da Escala e nas páginas filtradas (Sobreaviso, Estágios e a própria Op. Verão), nada */
   function grupo(celula, curto) {
     if (ativa() || !RW.escalasCelulaGrupos.naEscala(celula) || (RW.paginaFiltrada && RW.paginaFiltrada())) return;
+    curtoDa.set(celula, !!curto);
     var lista = naEscala(celula.dataset.unidadeId, celula.dataset.iso);
     if (!lista.length) return;
     var caixa = RW.escalasCelulaGrupos.caixa('op-verao');
@@ -258,7 +272,8 @@
       el.setAttribute('data-dica', x.l.conflito ? x.lugar + '\n' + dicaConflito(x.l.conflito) : x.lugar);
       caixa.appendChild(el);
     });
-    celula.appendChild(caixa);
+    /* sempre antes do Fora da escala e dos afastados, também quando o rascunho refaz o grupo */
+    celula.insertBefore(caixa, celula.querySelector(':scope > .escala-grupo[data-grupo="fora"], :scope > .escala-grupo[data-grupo="afastamento"]'));
   }
 
   /* ---------- a folha (o Imprimir das grades, escalas-impressao-grade.js) ---------- */
@@ -330,15 +345,25 @@
 
   /* ---------- o rascunho ---------- */
 
-  /* o rascunho do dia da companhia mudou (linhas: as de agora; null: volta o gravado): refaz as células e o título do dia */
+  /* o rascunho do dia da companhia mudou (linhas: as de agora; null: volta o gravado): na página Op. Verão, refaz as
+     células e o título do dia; na Escala, o grupo da Operação Verão das células do dia, com a borda tracejada do dia
+     mudado (escalas-painel-salvar.js › marcado) */
   function rascunho(cia, iso, linhas) {
     delete pendentes[cia + '|' + iso];
     if (linhas) rascunhos[cia + '|' + iso] = linhas;
     else delete rascunhos[cia + '|' + iso];
+    var naPagina = ativa(), S = RW.escalasPainelSalvar;
     Array.prototype.forEach.call(document.querySelectorAll('.conteudo .escala-mes-celula[data-iso="' + iso + '"]'), function (cel) {
       var s = doDia(cel.dataset.unidadeId, iso);
-      if (s && String(s.companhia_id) === String(cia)) preencher(cel, curtoDa.get(cel));
+      if (!s || String(s.companhia_id) !== String(cia)) return;
+      if (naPagina) { preencher(cel, curtoDa.get(cel)); return; }
+      if (!curtoDa.has(cel)) return;   // a célula que o grupo não desenhou (fora da Escala)
+      var velho = cel.querySelector(':scope > .escala-grupo[data-grupo="op-verao"]');
+      if (velho) velho.remove();
+      grupo(cel, curtoDa.get(cel));
+      cel.classList.toggle('escala-celula--nao-salvo', !!(S && S.marcado(cel.dataset.unidadeId, iso)));
     });
+    if (!naPagina) return;
     Array.prototype.forEach.call(document.querySelectorAll('.conteudo [data-op-verao-iso="' + iso + '"]'), function (lugar) {
       preencherTitulo(lugar, iso);
     });
@@ -350,5 +375,6 @@
   RW.opVeraoCelula = { ativa: ativa, guardar: guardar, preencher: preencher, preencherTitulo: preencherTitulo, paraImpressao: paraImpressao, doDia: doDia,
     grupo: grupo, naFolha: naFolha,
     companhia: companhia, linhasDoDia: linhasDoDia, gravadas: gravadas, rascunho: rascunho, temRascunho: temRascunho, colunas: colunas, pode: pode,
-    limite: limite, limpar: limpar, diasComRascunho: diasComRascunho, gravou: gravou, esperarLeitura: esperarLeitura };
+    limite: limite, limpar: limpar, diasComRascunho: diasComRascunho, gravou: gravou, esperarLeitura: esperarLeitura,
+    guardarDia: guardarDia, postosDoDia: postosDoDia };
 })();

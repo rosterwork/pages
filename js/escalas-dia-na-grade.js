@@ -117,7 +117,7 @@
     tirarNova(unidadeId, iso, p.cpf);
     var Cal = RosterWork.escalasCalendario;
     var curto = !!celula.closest('.geral-calendario-mes') && !!(Cal && Cal.opcoesCelula && Cal.opcoesCelula().postoCurto);
-    var linha = RosterWork.escalasCelula.montarPessoa(Object.assign({ grupo: 'pontual', origem: 'pontual' }, p), curto, null);
+    var linha = RosterWork.escalasCelula.montarPessoa(Object.assign({ grupo: 'pontual', origem: 'pontual' }, p), curto, null, iso);
     if (!linha) return;
     linha.classList.add('linha-escalado--nova');
     var grupo = celula.querySelector('.escala-grupo[data-grupo="pontual"]');

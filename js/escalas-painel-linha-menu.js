@@ -73,22 +73,24 @@
    também o Mudar o dia do serviço (a mudança vai para outra data, o
    Mudar o dia com ela, sem outra folga dele no dia) e o Dar folga
    (ele não trabalha em nenhum dos dois dias, a pergunta do
-   banco de horas ao lado). Na linha riscada da célula de quem
-   saiu numa troca: o Editar a troca (o painel da troca) e o Cancelar a
-   troca (a caixa 2 dele), escalas-celula-cancelar-troca.js, como quer
-   que esteja quem entrou; com mais de uma troca, os dois perguntam
-   Qual troca; os mesmos itens também na linha de quem entrou por
-   troca, na célula; e este dia como o
+   banco de horas ao lado). Na linha riscada de quem saiu numa troca (a
+   da célula e a da caixa Saiu por troca da aba Funções): o Editar a
+   troca (o painel da troca) e o Cancelar a troca (a caixa 2 dele),
+   escalas-celula-cancelar-troca.js, como quer que esteja quem entrou;
+   com mais de uma troca, os dois perguntam Qual troca; os mesmos itens
+   também no dia de quem entrou por troca (no painel e na célula); e
+   este dia como o
    último serviço dele: o Mudar e o Remover da guarnição ou, com a
    saída marcada depois dele, o Mudar e o Cancelar a saída; no dia da
    entrada dele, o Mudar e o Cancelar a entrada no lugar do Remover e
    do Mudar de guarnição.
    Os itens da extrajornada (no Neste dia, antes do que tira), de quem está de extra no dia e para quem
-   mexe nela (o administrador da companhia, no mês lançado): Mudar o
-   horário da extrajornada, Editar a extra do dia, Mudar a
-   extrajornada de unidade e Remover da extrajornada, os
-   mesmos da caixa da extra na célula (escalas-celula-extra.js); quem
-   está só de extra não tem o Editar em quais unidades fica.
+   mexe nela (o administrador da companhia, no mês lançado): Editar os
+   dias e horários da extra, Editar em quais unidades fica a extra e
+   Remover da extra neste dia, os mesmos da
+   caixa da extra na célula (escalas-celula-extra.js), só com o que é
+   dele (a lista de quem está de extra no dia fica no menu do dia);
+   quem está só de extra não tem o Editar em quais unidades fica.
    Na Estagiários, embaixo do traço, o Ver as funções troca de aba já
    com o menu da linha dele aberto. No nome da célula, só o dia da pessoa
    (com os títulos quando há as duas partes): as funções só se editam no painel.
@@ -104,8 +106,9 @@
    Mudar o horário do serviço, Mudar o dia do serviço, Editar em quais unidades
    fica, Pôr como Oficial de Área, Dar folga, Remover
    deste dia, as guarnições, o horário da folga, a linha da mudança, o
-   Devolver, os três primeiros da extrajornada e os dois Adicionar do
-   afastamento, com o Mudar para afastamento). O que abre uma tela no
+   Devolver, os três primeiros da extrajornada, os dois Adicionar do
+   afastamento, com o Mudar para afastamento, e o Editar e o Cancelar
+   a troca, com as trocas da linha lidas na hora). O que abre uma tela no
    painel leva o ícone do painel à direita: o Registrar troca de
    serviço e o Remover deste dia da troca e de quem entrou de
    mais de um jeito (a sub-tela, já com ele). Na hora, com o Desfazer,
@@ -127,13 +130,17 @@
    sentido, senao) larga a mudança de dia do rascunho; cancelarFolga(cfg),
    desfazerMudanca(cfg), cancelarSaida(cfg) e mudarSaida(cfg, opcoes)
    (a célula usa as mesmas); dica(linha, lapis, acao) põe a dica do que o
-   clique faz no lápis e no nome (o Sobreaviso usa a mesma).
+   clique faz no lápis e no nome (o Sobreaviso usa a mesma);
+   trocasDeQuemEntrou(cpf) (as trocas pelas quais ele está no dia),
+   linhaDoTrocado(cpf) e linhaDoRemanejado(cpf) (o cfg das linhas
+   riscadas de quem saiu numa troca e de quem foi para outra unidade,
+   ou null): os mesmos na célula e no painel.
    cfg = { tipo: 'funcao' | 'papel' | 'exibida' (as outras linhas dos blocos só
    para ver: só a parte do dia) | 'vaga' | 'sem' | 'folga' | 'militar'
    (a linha da lista Militares do dia; na célula, trocas = as trocas pelas quais ele está no dia, { troca_id, cpf de quem saiu,
    entra }) | 'fora' (remanejado daqui para outra
-   unidade: a linha riscada na célula da grade) | 'saida' (quem saiu da guarnição; saida = a data da saída; ultimo e dias = o último serviço e os dias do
-   Mudar a saída, só na saída à mão) | 'trocado' (quem saiu numa troca, na célula; trocas = as trocas dele no dia, a lista
+   unidade: a linha riscada na célula da grade e na caixa Em outra unidade; para = para onde foi) | 'saida' (quem saiu da guarnição; saida = a data da saída; ultimo e dias = o último serviço e os dias do
+   Mudar a saída, só na saída à mão) | 'trocado' (quem saiu numa troca, na célula e na caixa Saiu por troca; trocas = as trocas dele no dia, a lista
    trocados da leitura do dia) | 'companhia' (o Oficial de Área da companhia na Central do
    pelotão), visao: 'funcoes' | 'militares' (a lista Militares do dia: só o dia
    da pessoa), exibida (a linha de um bloco só
@@ -164,6 +171,44 @@
   function deServico(mil) { return !!mil && mil.janelas.some(function (j) { return j.origem !== 'extra'; }); }
   function diaAberto() { return { unidadeId: ed().unidadeId(), iso: ed().iso() }; }
 
+  /* as trocas pelas quais ele está no dia, com quem saiu (a leitura do dia, trocados): [{ troca_id, cpf (quem saiu),
+     entra }]; o Editar a troca e o Cancelar a troca da linha dele, no painel e na célula da grade */
+  function trocasDeQuemEntrou(cpf) {
+    var mil = ed().militarDoDia(cpf), trocados = (ed().dados() || {}).trocados || [], trocas = [];
+    ((mil && mil.janelas) || []).forEach(function (j) {
+      if (j.origem !== 'troca' || !j.troca_id || trocas.some(function (x) { return x.troca_id === j.troca_id; })) return;
+      var saiu = trocados.filter(function (x) { return x.troca_id === j.troca_id; })[0];
+      trocas.push({ troca_id: j.troca_id, cpf: saiu ? saiu.cpf : null, entra: cpf });
+    });
+    return trocas;
+  }
+  /* as trocas da linha: as de quem saiu (a linha riscada, cfg.trocas) ou as de quem entrou */
+  function trocasDaLinha(cfg) {
+    if (cfg.tipo === 'trocado') return cfg.trocas || [];
+    return cfg.militar ? trocasDeQuemEntrou(cfg.militar.cpf) : [];
+  }
+
+  /* as linhas riscadas de quem saiu do dia (na célula da grade e nas caixas Saiu por troca e Em outra unidade do painel):
+     o que o menu precisa saber delas. Quem saiu numa troca: as trocas dele no dia (a leitura do dia, trocados); quem foi
+     daqui para outra unidade (fora quem fica nas duas): o horário da parte que foi (vazio no dia todo), o nome desta
+     unidade (o Devolver) e para onde foi. null: ele não está assim na leitura do dia */
+  function linhaDoTrocado(cpf) {
+    var t = ((ed().dados() || {}).trocados || []).filter(function (x) { return x.cpf === cpf; });
+    return t.length ? { tipo: 'trocado', militar: { cpf: cpf, grad: t[0].grad, nome: t[0].nome, periodos: [] }, trocas: t } : null;
+  }
+  function linhaDoRemanejado(cpf) {
+    var uid = String(ed().unidadeId()), pm = null;
+    ((ed().dados() || {}).picker || []).forEach(function (u) {
+      (u.militares || []).forEach(function (x) {
+        if (!pm && x.cpf === cpf && x.remanejado && !x.remanejado.fica && String(x.remanejado.de) === uid) pm = x;
+      });
+    });
+    if (!pm) return null;
+    var parte = pm.remanejado.parte;
+    return { tipo: 'fora', militar: { cpf: cpf, grad: pm.grad, nome: pm.nome, periodos: parte ? [{ hi: parte.hi, hf: parte.hf }] : [] },
+      origem: pm.remanejado.de_nome || '', para: pm.remanejado.para_nome || '' };
+  }
+
   /* a parte do dia: o que se faz com o serviço dele no dia (cada sub-tela diz quem ela aceita); e a da extrajornada, de
      quem está de extra (escalas-celula-extra.js diz o que vale) */
   function itensDoDia(cpf, r) {
@@ -174,6 +219,9 @@
     r['oficial-area'] = !!RW.escalasCelulaOficial && RW.escalasCelulaOficial.podeSer(cpf);
     /* a troca: quem está de serviço aqui (fora só a extra); no Registrar, o administrador não entra */
     r['registrar-troca'] = deServico(mil) && mil.daUnidade && cpf !== RW.sessao.cpf();
+    /* quem entrou por troca: o Editar a troca e o Cancelar a troca, os mesmos da linha riscada de quem saiu
+       (escalas-celula-cancelar-troca.js) */
+    r['editar-troca'] = r['cancelar-troca'] = !!RW.escalasCelulaCancelarTroca && trocasDeQuemEntrou(cpf).length > 0;
     if (deExtra(mil) && RW.escalasCelulaExtra) Object.assign(r, RW.escalasCelulaExtra.itens(diaAberto(), cpf));
     /* sair do dia: pelo ciclo é a folga (Dar folga); o pontual e o resto, o Remover deste dia (o mesmo caminho);
        por troca, os dois: a folga dele, com a troca valendo, e o Remover deste dia com as perguntas da troca */
@@ -236,20 +284,15 @@
   /* os itens que valem para a linha: { acao: true }. Na aba Funções, o que é do lugar e o dia da pessoa; na lista
      Militares do dia (visao 'militares'), só o dia da pessoa (e o Ver as funções) */
   function itens(cfg) {
-    /* a célula da grade: os do dia da pessoa (visao 'militares'), sem o Ver as funções, e o Abrir o painel do dia em todos.
-       As funções só aparecem no painel e só se editam nele: sem o Editar onde fica e, fora da página Estágios, sem o Mudar
-       onde fica do estagiário */
+    /* a célula da grade: os do dia da pessoa (visao 'militares'), sem o Ver as funções, e o Abrir o painel do dia em todos
+       (fora com o painel já aberto naquele dia). As funções só aparecem no painel e só se editam nele: sem o Editar onde
+       fica e, fora da página Estágios, sem o Mudar onde fica do estagiário */
     if (cfg.visao === 'celula') {
       var c = itens(Object.assign({}, cfg, { visao: 'militares' }));
       delete c['ver-funcoes'];
       delete c['outra-funcao'];
       if (!RosterWork.escalasCelulaAcoes || !RosterWork.escalasCelulaAcoes.soEstagiarios()) delete c['onde-estagio'];
-      c['abrir-painel'] = true;
-      var m = cfg.militar;
-      /* quem entrou por troca (cfg.trocas, as trocas pelas quais ele está no dia): o mesmo Editar a troca e o mesmo
-         Cancelar a troca da linha riscada de quem saiu (escalas-celula-cancelar-troca.js) */
-      if (cfg.tipo === 'militar' && m && (cfg.trocas || []).length && RosterWork.escalasCelulaCancelarTroca
-          && ed().mudancaNoRascunho(m.cpf) !== 'vem') c['cancelar-troca'] = c['editar-troca'] = true;
+      c['abrir-painel'] = !RosterWork.escalasPainel.abertoNoDia(ed().unidadeId(), ed().iso());
       return c;
     }
     var r = {}, m = cfg.militar, militares = cfg.visao === 'militares';
@@ -364,8 +407,9 @@
     dd.querySelector('.escala-edicao-opcoes-traco-em-diante').classList.toggle('oculto', !(tem['em-diante'] && emCima));
     dd.querySelector('.escala-edicao-opcoes-traco').classList.toggle('oculto', !(tem.ver && (emCima || tem['em-diante'])));
     /* o sinal à direita do Remover deste dia (a setinha da caixa ao lado, o ícone do painel da sub-tela ou nada, quando ele
-       sai na hora), pelo mesmo código da célula; na célula, quem põe é ela (escalas-celula-editar-acoes.js › prepararMenu) */
-    if (cfg.visao !== 'celula' && m && RosterWork.escalasCelulaAcoes) RosterWork.escalasCelulaAcoes.sinais(dd, m.cpf);
+       sai na hora) e do Editar a troca (a setinha do Qual troca ou o ícone do painel da troca), pelo mesmo código da célula;
+       na célula, quem põe é ela (escalas-celula-editar-acoes.js › prepararMenu) */
+    if (cfg.visao !== 'celula' && m && RosterWork.escalasCelulaAcoes) RosterWork.escalasCelulaAcoes.sinais(dd, m.cpf, trocasDaLinha(cfg));
     /* a parte da extrajornada depende do mês dela (lido uma vez): chegando com o menu aberto, ele se refaz */
     var X = RosterWork.escalasCelulaExtra;
     if (X && m && X.semMes(diaAberto()) && deExtra(ed().militarDoDia(m.cpf))) {
@@ -507,7 +551,10 @@
   var NA_CAIXA = { 'horario-dia': true, 'mudar-dia': true, 'mudar-unidade': true, 'oficial-area': true, 'remover-dia': true,
     'folga-dia': true, 'remover-guarnicao': true, 'mudar-guarnicao': true, 'mudar-saida': true, 'mudar-entrada': true,
     'horario-folga': true, 'mudar-mudanca': true, 'folga-mudanca': true, devolver: true, afastamento: true, viagem: true,
-    'afastamento-folga': true, 'extra-horario': true, 'extra-editar': true, 'extra-unidade': true, 'extra-remover': true };
+    'afastamento-folga': true, 'extra-horario': true, 'extra-unidade': true, 'extra-remover': true,
+    'editar-troca': true, 'cancelar-troca': true };
+  /* os dois da troca levam as trocas da linha, lidas na hora (escalas-celula-cancelar-troca.js lê cfg.trocas) */
+  var DA_TROCA = { 'editar-troca': true, 'cancelar-troca': true };
 
   /* um item da linha (o clique no menu, ou por código; opcoes: { trocaId } no Remover deste dia pedido pelo Cancelar a
      troca da célula; { botao } no item clicado) */
@@ -517,7 +564,8 @@
     if (AO_LADO[acao] && !botao) { aoLadoPorCodigo(linha, acao); return; }
     if (AO_LADO[acao]) { ACOES[acao](cfg, opcoes || null); return; }
     if (botao && NA_CAIXA[acao]) {
-      if (RosterWork.escalasPainelAoLadoCaixa) RosterWork.escalasPainelAoLadoCaixa.fazer(cfg, acao, botao);
+      var cfgDoItem = DA_TROCA[acao] ? Object.assign({}, cfg, { trocas: trocasDaLinha(cfg) }) : cfg;
+      if (RosterWork.escalasPainelAoLadoCaixa) RosterWork.escalasPainelAoLadoCaixa.fazer(cfgDoItem, acao, botao);
       return;
     }
     if (!ACOES[acao]) return;
@@ -627,5 +675,6 @@
 
   window.RosterWork.escalasPainelLinhaMenu = { na: na, fazer: fazer, abrir: abrir, menuDaCelula: menuDaCelula, naSubtela: naSubtela,
     largarMudanca: largarMudanca, cancelarFolga: cancelarFolga, confirmarCancelarFolga: confirmarCancelarFolga, desfazerMudanca: desfazerMudanca,
-    cancelarSaida: cancelarSaida, mudarSaida: mudarSaida, dica: dicaDaAcao };
+    cancelarSaida: cancelarSaida, mudarSaida: mudarSaida, dica: dicaDaAcao, trocasDeQuemEntrou: trocasDeQuemEntrou,
+    linhaDoTrocado: linhaDoTrocado, linhaDoRemanejado: linhaDoRemanejado };
 })();

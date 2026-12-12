@@ -1,12 +1,12 @@
 /* ============================================================
    ESCALAS — o Dia do painel (aba Funções): a lista do dia, a mesma para
-   todos, só de leitura, por posto e função; para o admin, no lugar dela,
-   também a lista Militares do dia, por pessoa e pelo jeito que cada um
-   entrou (o No serviço do menu do dia; escalas-painel-militares.js, com
-   as peças daqui, .sub.lista, que também monta a caixa Saiu da
-   guarnição da Funções). As duas usam o mesmo dia lido, o mesmo
-   rascunho e o mesmo desfazer: trocar de uma para a outra só refaz a
-   lista (ctx.militares). O admin edita a partir dela: o menu Editar
+   todos, só de leitura, por posto e função; para o admin, na aba
+   Militares, a lista por pessoa e pelo jeito que cada um entrou
+   (escalas-painel-militares.js, com as peças daqui, .sub.lista, que
+   também monta a caixa Saiu da guarnição da Funções). As duas abas
+   usam o mesmo dia lido, o mesmo rascunho e o mesmo desfazer: trocar
+   de uma para a outra só refaz a lista (ctx.militares). O admin edita
+   a partir dela: o menu Editar
    (só o que é do dia todo, o mesmo molde da caixa do pelotão na
    grade, prepararMenuDoDia, que só adiciona: Adicionar militar,
    Remanejar militar, Registrar troca de serviço, Adicionar
@@ -16,14 +16,15 @@
    Autorizações de viagem; as viaturas só no painel, à esquerda)
    fica no subcabeçalho, com a linha do Automático embaixo
    (escalas-painel-automatico.js: a caixa Automático, o Soltar fixados
-   e o Calcular automático); o nome do posto
+   e o Calcular automático); na aba Militares, só o Editar, sem o selo
+   ADM (o Militares do dia do menu é só da grade); o nome do posto
    abre o menu dele (Neste dia; na viatura, o Temporariamente e, na da
    unidade, o Para sempre, que leva à Distribuição;
    escalas-painel-viatura.js, que também põe as viaturas fora da
    escala, numa caixa fechada, no fim das viaturas);
    cada linha que ele edita tem o lápis, que abre o menu da linha
    (escalas-painel-linha-menu.js: na Funções, o que é do lugar e o dia
-   da pessoa; na Militares do dia, o dia da pessoa), e a linha inteira também abre; quem o
+   da pessoa; na aba Militares, o dia da pessoa), e a linha inteira também abre; quem o
    admin fixou ganha o selo Fixado; as observações também se editam
    aqui.
    Quem não é admin só lê (os postos mudam na Distribuição). Na
@@ -1296,24 +1297,27 @@
     var sub = RosterWork.painel.subcabecalho();
     if (!sub) return;
     sub.textContent = '';
-    /* só para consulta (o dia ainda vai mudar) ou na lista Militares do dia: nenhuma ação */
-    if (ctx.consulta || ctx.militares) { sub.classList.add('oculto'); return; }
-    var imprimir = !ctx.emSub && !ctx.comparar && RosterWork.escalasImpressao
+    /* só para consulta (o dia ainda vai mudar): nenhuma ação */
+    if (ctx.consulta) { sub.classList.add('oculto'); return; }
+    /* na aba Militares (só quem edita o dia a vê): só o Editar, sem o selo ADM */
+    var naListaMilitares = !!ctx.militares;
+    var imprimir = !naListaMilitares && !ctx.emSub && !ctx.comparar && RosterWork.escalasImpressao
       ? RosterWork.escalasImpressao.botaoDoDia(abrirImpressao) : null;
-    var como = !ctx.emSub && !ctx.comparar && RosterWork.escalasPainelComo
+    var como = !naListaMilitares && !ctx.emSub && !ctx.comparar && RosterWork.escalasPainelComo
       ? RosterWork.escalasPainelComo.botaoDoDia(abrirComo) : null;
     /* o Solicitar troca só de amanhã em diante: o pedido não aceita o dia de hoje nem os que já passaram */
-    var solicitar = !ctx.emSub && !ctx.comparar && ctx.iso > RosterWork.data.paraIsoDeData(new Date())
+    var solicitar = !naListaMilitares && !ctx.emSub && !ctx.comparar && ctx.iso > RosterWork.data.paraIsoDeData(new Date())
       && RosterWork.escalasPainelTroca ? RosterWork.tpl('tpl-escala-dia-solicitar') : null;
     var editar = ctx.admin;
     if (ctx.emSub || (!editar && !imprimir && !como && !solicitar)) { sub.classList.add('oculto'); return; }
     /* o menu Editar, só com o que é do dia todo (o mesmo molde da caixa do pelotão na grade): os Adicionar, o Remanejar
        militar e as listas Afastados e Autorizações de viagem abrem ao lado do menu, as mesmas da caixa 2 do pelotão na grade
-       (naCaixaDoDia); o Registrar troca de serviço abre o formulário da troca no painel, e o Militares do dia, a lista no
-       lugar das funções. O que é de um militar fica no lápis dele, na parte do dia */
+       (naCaixaDoDia); o Registrar troca de serviço abre o formulário da troca no painel (o Militares do dia não: no painel,
+       é a aba Militares). O que é de um militar fica no lápis dele, na parte do dia */
     var menu = editar ? RosterWork.tpl('tpl-escala-edicao-acoes') : null;
     if (menu) {
       var botaoMenu = menu.querySelector('.botao'), lista = menu.querySelector('.escala-edicao-menu-itens');
+      if (naListaMilitares) menu.querySelector('.etiqueta-adm').classList.add('oculto');
       botaoMenu.disabled = !!ctx.salvando || !!ctx.carregando;
       prepararMenuDoDia(lista, 'painel');
       /* o clique no botão chega aqui antes do ouvinte do document, que abre o menu: os itens valem agora? */
@@ -1321,7 +1325,6 @@
         if (!menu.classList.contains('dropdown--aberto')) prepararMenuDoDia(lista, 'painel');
       });
       var acoes = {
-        'militares-dia': function () { mostrarMilitares(true); },
         'neste-dia': naCaixaDoDia('neste-dia'),
         trazer: naCaixaDoDia('trazer'),
         'registrar-troca': function () { abrirTroca(true, null, true); },
@@ -1348,8 +1351,8 @@
     }
     if (como) sub.appendChild(como);
     if (imprimir) sub.appendChild(imprimir);
-    /* a linha do Automático, embaixo, só na aba Funções de quem edita o dia */
-    if (editar && !ctx.comparar && RosterWork.escalasPainelAutomatico) RosterWork.escalasPainelAutomatico.montar(sub);
+    /* a linha do Automático, embaixo, só na lista das funções de quem edita o dia */
+    if (editar && !naListaMilitares && !ctx.comparar && RosterWork.escalasPainelAutomatico) RosterWork.escalasPainelAutomatico.montar(sub);
     sub.classList.remove('oculto');
   }
 
@@ -1771,7 +1774,7 @@
     return caixa;
   }
 
-  /* um bloco só para ver, antes das viaturas: as Funções especiais e a Extrajornada (o que a Central exibe) ou os
+  /* um bloco só para ver, no grupo Geral: as Funções especiais e a Extrajornada (o que a Central exibe) ou os
      Estagiários; cada pessoa continua no posto dela. Sem ninguém, o bloco não aparece */
   function caixaExibida(titulo, funcoes) {
     if (!funcoes.length) return null;
@@ -1780,21 +1783,6 @@
     var antes = caixa.children.length;
     funcoes.forEach(function (f) { linhasExibida(caixa, f); });
     return caixa.children.length > antes ? caixa : null;
-  }
-
-  /* a Operação Verão do dia (ler_distribuicao_dia › op_verao: só na unidade marcada no Ajustes › Op. Verão › Onde
-     aparece), depois das viaturas, só para ver (quem lança é a página Op. Verão): o Oficial de Praia e cada posto, na ordem
-     do banco (os Oficiais de Praia, os postos na ordem dos Ajustes e o Sem posto), com o nome e o horário */
-  function caixaOpVerao(op) {
-    var linhas = (op && op.linhas) || [], funcoes = [], de = {};
-    var semPosto = linhas.filter(function (l) { return !l.oficial && !l.posto_id; }).length;
-    linhas.forEach(function (l) {
-      var nome = l.oficial ? RosterWork.mensagens.opVerao.oficialDica : l.posto_id ? (l.posto_nome || '') : msg().semPosto(semPosto);
-      if (!de[nome]) { de[nome] = { nome: nome, militares: [], semNinguem: [], soVer: true }; funcoes.push(de[nome]); }
-      de[nome].militares.push({ cpf: l.cpf || null, grad: l.grad, nome: l.nome, nome_completo: l.nome_completo, origem: 'op-verao',
-        periodos: [{ hi: l.inicio, hf: l.fim }] });
-    });
-    return caixaExibida(msg().blocoOpVerao, funcoes);
   }
 
   /* uma função de um bloco só para ver (o Oficial de Área, o Chefe de Socorro, o Cabo de Dia, a Extrajornada, o
@@ -1812,11 +1800,6 @@
     var papel = /^(chefe de socorro|chef\. soc\.|oficial de área|of\. área)$/i.test(f.nome || '');
     f.militares.forEach(function (m) {
       var linha = linhaMilitar(m, {});
-      /* f.soVer (a Operação Verão): sem lápis */
-      if (f.soVer) {
-        if (linha) grupo.linhas.appendChild(linha);
-        return;
-      }
       if (linha && (funcoesDoMilitar(m.cpf).length || semFuncao.indexOf(m.cpf) >= 0)) {
         menuNaLinha(linha, { tipo: papel ? 'papel' : 'exibida', exibida: true, militar: m, periodos: m.periodos || [], lugar: f.nome });
       } else if (linha && cia && String(cia.id) !== String(ctx.unidadeId)) {
@@ -2026,18 +2009,20 @@
   /* o menu do dia (o molde tpl-escala-edicao-acoes): o Editar do painel (onde 'painel') e a caixa do pelotão na célula
      da grade (onde 'celula'), com as mesmas partes, na mesma ordem e com os mesmos nomes. Ele só adiciona: Neste dia e Deste
      dia em diante têm os Adicionar (as viaturas, só no painel); Fora do serviço, as listas de quem não aparece na grade,
-     com quantos há no dia (sem o dia na grade, ela não aparece); No serviço, o Militares do dia, com quantos há (na grade,
-     a última parte, e no painel, a primeira); e, na grade, o Abrir o painel do dia. soEstagiarios: a página Estágios (só o
-     Adicionar estagiário e o Abrir o painel do dia). Os títulos ficam só com duas partes com título à vista, e o traço só
+     com quantos há no dia (sem o dia na grade, ela não aparece); No serviço, o Militares do dia, com quantos há, que abre
+     o painel na aba Militares (só na grade, a última parte: no painel, é a aba); e, na grade, o Abrir o painel do dia (sem
+     ele com o painel já aberto neste dia). soEstagiarios: a página Estágios (só o Adicionar estagiário e o Abrir o painel do dia). Os títulos ficam só com duas partes com título à vista, e o traço só
      entre partes à vista */
   function prepararMenuDoDia(lista, onde, soEstagiarios) {
     var d = ctx.dados || {}, celula = onde === 'celula', R = RosterWork.escalasPainelRemanejar;
     var estagio = (d.estagios_unidade || []).length > 0, afastamentos = !!RosterWork.afastamentosCelula;
     var FL = RosterWork.escalasCelulaForaLista, fora = afastamentos && FL ? FL.contar(ctx.unidadeId, ctx.iso) : null;
-    var MD = RosterWork.escalasPainelMilitares, noServico = !soEstagiarios && MD ? MD.contar() : 0;
+    var MD = RosterWork.escalasPainelMilitares, noServico = celula && !soEstagiarios && MD ? MD.contar() : 0;
     /* a extra é da companhia: na grade, o item ainda se acerta pelo mês (escalas-celula-extra.js › prepararItem) */
     var extra = celula || podeAdicionarExtra();
-    var vale = soEstagiarios ? { estagiario: estagio, painel: celula } : {
+    /* o Abrir o painel do dia: só na grade, e não com o painel já aberto neste dia */
+    var painel = celula && !RosterWork.escalasPainel.abertoNoDia(ctx.unidadeId, ctx.iso);
+    var vale = soEstagiarios ? { estagiario: estagio, painel: painel } : {
       'neste-dia': true,
       trazer: !!R && R.podeTrazer(),
       'registrar-troca': true,
@@ -2050,8 +2035,8 @@
       'viatura-distribuicao': !celula,
       afastados: !!fora,
       viagens: !!fora,
-      'militares-dia': !!MD,
-      painel: celula
+      'militares-dia': celula && !!MD,
+      painel: painel
     };
     var letra = d.guarnicao || null;
     [].forEach.call(lista.querySelectorAll('.escala-celula-letra'), function (s) { s.textContent = letra || ''; });
@@ -2063,14 +2048,6 @@
       conta.textContent = x[1] ? String(x[1]) : '';
       conta.classList.toggle('oculto', !x[1]);
     });
-    /* o No serviço vai para o alto no painel (uma vez: depois, o traço dele já fica entre ele e o Neste dia) */
-    var parteNoServico = lista.querySelector('.escala-edicao-menu-parte[data-parte="no-servico"]');
-    var parteDia = lista.querySelector('.escala-edicao-menu-parte[data-parte="dia"]');
-    if (!celula && parteNoServico && parteDia && parteNoServico.nextElementSibling !== parteDia.previousElementSibling) {
-      var tracoDele = parteNoServico.previousElementSibling;
-      lista.insertBefore(parteNoServico, parteDia);
-      if (tracoDele && tracoDele.classList.contains('escala-edicao-menu-traco')) lista.insertBefore(tracoDele, parteDia);
-    }
     var antes = false, aVista = {};
     [].forEach.call(lista.children, function (filho) {
       if (!filho.classList.contains('escala-edicao-menu-parte')) return;
@@ -2176,21 +2153,61 @@
     if (linha && A && editavel()) A.marcarMudou(linha, m, posto, funcoes);
   }
 
-  /* a lista Militares do dia no lugar das funções (o No serviço do menu do dia), e a volta a elas: o mesmo dia, então o
-     rascunho, o Desfazer e o Salvar são os mesmos */
+  /* a aba Militares (a lista por pessoa) ou a Funções, no mesmo dia: o rascunho, o Desfazer e o Salvar são os mesmos.
+     Trocar de uma para a outra fecha o lápis e o menu abertos (guardando o que já foi respondido) e volta ao alto */
   function mostrarMilitares(sim) {
-    if (!ctx || ctx.semLista || ctx.salvando || !editavel()) return;
-    fecharLinha('guardar');
-    if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
+    var trocou = ctx.militares !== !!sim;
+    if (trocou) {
+      fecharLinha('guardar');
+      if (RosterWork.fecharDropdowns) RosterWork.fecharDropdowns();
+    }
     ctx.militares = !!sim;
     refazerLista();
-    if (ctx.corpo) ctx.corpo.scrollTop = 0;
+    if (trocou && ctx.corpo) ctx.corpo.scrollTop = 0;
   }
   /* a lista de novo, com o dia que já está na tela; com a prévia para refazer (ou uma sub-tela aberta), o caminho de sempre */
   function refazerLista() {
     if (ctx.emSub || ctx.carregando || !ctx.dados || ctx.chaveDados !== JSON.stringify(paraPrevia())) { desenhar(); return; }
     montarSubcabecalho();
     renderLista(ctx.dados);
+  }
+
+  /* ---------- os grupos da lista: o Geral, o Instalações e viaturas, o Operação Verão e o Outros ----------
+     Cada um abre e fecha pelo título (a seção que recolhe do painel; o clique é o do geral-painel.js). O que a pessoa
+     fechou fica fechado quando a lista se refaz (o Salvar, o Desfazer, outro dia ou outra unidade) até ela sair da
+     página: a .pagina do conteúdo é outra a cada tela que abre */
+  var gruposFechados = new WeakMap();   // a .pagina → { geral, postos, 'op-verao', outros }: true no grupo fechado
+  function fechadosNaPagina() {
+    var pagina = document.querySelector('.conteudo .pagina') || document.body;
+    if (!gruposFechados.has(pagina)) gruposFechados.set(pagina, {});
+    return gruposFechados.get(pagina);
+  }
+  /* o grupo entra no fim da lista, aberto ou fechado como a pessoa deixou; devolve o corpo dele, onde vão as caixas */
+  function porGrupo(lista, chave) {
+    var secao = RosterWork.tpl('tpl-escala-painel-grupo-' + chave);
+    if (!secao) return lista;
+    var cabecalho = secao.querySelector('.painel-secao-cabecalho');
+    cabecalho.setAttribute('aria-expanded', fechadosNaPagina()[chave] ? 'false' : 'true');
+    /* este clique chega antes do que abre e fecha a seção (delegado no painel): "true" aqui = está fechando */
+    cabecalho.addEventListener('click', function () {
+      fechadosNaPagina()[chave] = cabecalho.getAttribute('aria-expanded') === 'true';
+    });
+    lista.appendChild(secao);
+    return secao.querySelector('.painel-secao-corpo');
+  }
+  /* o grupo sem nenhuma caixa sai da lista */
+  function tirarGruposVazios(lista) {
+    Array.prototype.forEach.call(lista.querySelectorAll(':scope > [data-grupo-dia]'), function (secao) {
+      if (!secao.querySelector('.painel-secao-corpo').children.length) lista.removeChild(secao);
+    });
+  }
+  /* o que a grade pede para mostrar (o menu de alguém, o bloco Sobreaviso) dentro de um grupo fechado: o grupo abre, e
+     fica aberto quando a lista se refaz */
+  function abrirGrupoDe(el) {
+    var secao = el && el.closest('[data-grupo-dia]');
+    if (!secao) return;
+    secao.querySelector('.painel-secao-cabecalho').setAttribute('aria-expanded', 'true');
+    fechadosNaPagina()[secao.getAttribute('data-grupo-dia')] = false;
   }
 
   function renderLista(dados) {
@@ -2204,10 +2221,10 @@
     pintarAutomatico();
     if (ctx.antigo) notaAntigo(corpo);
     if (editavel()) atalhoDaTroca(corpo);
-    /* a lista Militares do dia no lugar das funções, com o Voltar para as funções no alto (escalas-painel-militares.js) */
+    /* a aba Militares: a lista por pessoa no lugar das funções (escalas-painel-militares.js) */
     var M = RosterWork.escalasPainelMilitares;
     if (ctx.militares && M) {
-      M.doDia(corpo, dados, ctx, function () { mostrarMilitares(false); });
+      M.doDia(corpo, dados, ctx);
       ctx.listaNaTela = true;
       abrirMenuPedido();
       return;
@@ -2215,56 +2232,79 @@
     var problemas = problemasComRascunho(dados.problemas);
     var aviso = p.montarAvisoProblemas(problemas, dados.postos, dados.faltam_modelos, dados.modelos_com_erro, ctx.admin);
     if (aviso) corpo.appendChild(aviso);
-    var alguem = false;
-    function por(caixa) { if (caixa) { corpo.appendChild(caixa); alguem = true; } }
+    var alguem = false, destino = corpo;
+    function por(caixa) { if (caixa) { destino.appendChild(caixa); alguem = true; } }
     /* o posto sem ninguém (só para quem edita) entra na lista, mas não tira o "Sem distribuição" do dia vazio */
     function porPosto(posto) {
       var caixa = caixaPosto(posto);
-      if (caixa && !(posto.funcoes || []).length) corpo.appendChild(caixa);
+      if (caixa && !(posto.funcoes || []).length) destino.appendChild(caixa);
       else por(caixa);
     }
-    /* a ordem: Funções especiais, as instalações (Central, Rancho, Almoxarifado e as outras), Extrajornada,
-       Estagiários, Sobreaviso, as viaturas, Operação Verão, Sem função, De folga e Saiu da guarnição */
+    /* a ordem: o grupo Geral (Funções especiais, Extrajornada, Estagiários e Sobreaviso), o grupo Instalações e viaturas
+       (as instalações: Central, Rancho, Almoxarifado e as outras; depois as viaturas), o grupo Operação Verão (o quadro
+       dela) e o grupo Outros (Sem função, De folga, Saiu da guarnição, Saiu por troca, Em outra unidade, Fora da escala,
+       Observações e Lançar no SYSBM); as Alterações manuais, fora dos grupos, no fim */
     var blocos = p.blocosDoDia(dados.postos, ctx.admin);
+    destino = porGrupo(corpo, 'geral');
     por(caixaExibida(msg().blocoEspeciais, blocos.especiais));
-    blocos.instalacoes.forEach(porPosto);
     por(menuDaExtra(caixaExibida(msg().blocoExtra, blocos.extra)));
     por(menuDosEstagiarios(caixaExibida(msg().blocoEstagiarios, blocos.estagiarios.length
       ? [{ nome: msg().rotuloEstagiario, militares: blocos.estagiarios, semNinguem: [] }] : []), dados));
     /* o sobreaviso da companhia (escalas-painel-sobreaviso.js) */
-    if (RosterWork.escalasPainelSobreaviso && !ctx.comparar) RosterWork.escalasPainelSobreaviso.montar(corpo, dados, ctx);
+    if (RosterWork.escalasPainelSobreaviso && !ctx.comparar) RosterWork.escalasPainelSobreaviso.montar(destino, dados, ctx);
+    destino = porGrupo(corpo, 'postos');
+    blocos.instalacoes.forEach(porPosto);
     blocos.viaturas.forEach(porPosto);
-    if (RosterWork.escalasPainelViatura) RosterWork.escalasPainelViatura.caixasFora(dados).forEach(function (c) { corpo.appendChild(c); });
-    /* a Operação Verão, como o sobreaviso, não tira o "Sem distribuição" do dia vazio */
-    var opVerao = ctx.comparar ? null : caixaOpVerao(dados.op_verao);
-    if (opVerao) corpo.appendChild(opVerao);
+    if (RosterWork.escalasPainelViatura) RosterWork.escalasPainelViatura.caixasFora(dados).forEach(function (c) { destino.appendChild(c); });
+    /* o quadro da Operação Verão (escalas-painel-op-verao.js), que, como o sobreaviso, não tira o "Sem distribuição" do
+       dia vazio */
+    destino = porGrupo(corpo, 'op-verao');
+    var grupoOpVerao = destino;
+    if (RosterWork.escalasPainelOpVerao) RosterWork.escalasPainelOpVerao.montar(destino, dados, ctx);
+    destino = porGrupo(corpo, 'outros');
+    var outros = destino;
     por(caixaSemFuncao(dados.sem_funcao || []));
     por(caixaFolgas(dados.folgas || [], dados.afastados_guarnicao || []));
-    /* quem saiu da guarnição (escalas-painel-militares.js), com o lápis de cada um; quem foi remanejado daqui fica nas
-       Observações (Remanejados) e na linha riscada da célula, com o Devolver */
-    if (M) por(M.caixaSaidas(dados));
-    /* dia sem ninguém: o estado vazio, nunca a tela em branco */
-    if (!alguem) {
-      var vazio = RosterWork.tpl('tpl-escala-distribuicao-estado');
-      if (vazio) { vazio.textContent = msg().semDistribuicao; corpo.appendChild(vazio); }
+    /* quem saiu da guarnição, quem saiu numa troca e quem foi daqui para outra unidade (riscados) e quem está fora da
+       escala, as mesmas linhas da célula da grade, com o menu dela no lápis (escalas-painel-militares.js); o Fora da
+       escala, como a Operação Verão, não tira o "Sem distribuição" do dia vazio */
+    if (M) {
+      por(M.caixaSaidas(dados));
+      por(M.caixaSaiuPorTroca(dados));
+      por(M.caixaEmOutraUnidade(dados));
+      var foraDaEscala = M.caixaForaDaEscala();
+      if (foraDaEscala) destino.appendChild(foraDaEscala);
     }
     var obs = caixaObservacoes(dados);
-    if (obs) corpo.appendChild(obs);
+    if (obs) destino.appendChild(obs);
     /* Lançar no SYSBM: o último bloco do Dia gravado, para quem administra o pelotão, no dia com escala (escalas-sysbm.js) */
     if (ctx.admin && !ctx.comparar && RosterWork.escalasSysbm) {
-      RosterWork.escalasSysbm.montar(corpo, ctx.unidadeId, ctx.iso, { desligado: diaComMudanca(), comEscala: alguem });
+      RosterWork.escalasSysbm.montar(destino, ctx.unidadeId, ctx.iso, { desligado: diaComMudanca(), comEscala: alguem });
+    }
+    destino = corpo;
+    tirarGruposVazios(corpo);
+    /* dia sem ninguém: o estado vazio, nunca a tela em branco; fora dos grupos, logo depois do Instalações e viaturas
+       (antes do Operação Verão ou do Outros; no fim, quando nenhum dos dois tem caixa) */
+    if (!alguem) {
+      var vazio = RosterWork.tpl('tpl-escala-distribuicao-estado');
+      var seguinte = [grupoOpVerao, outros].map(function (c) { return c.closest('[data-grupo-dia]'); })
+        .filter(function (g) { return g && g.parentNode === corpo; })[0] || null;
+      if (vazio) {
+        vazio.textContent = msg().semDistribuicao;
+        corpo.insertBefore(vazio, seguinte);
+      }
     }
     mostrarHistorico();
     ctx.listaNaTela = true;
     abrirMenuPedido();
   }
 
-  /* o Ver as funções (da lista Militares do dia): as funções voltam e, quando a lista delas chega, o menu da primeira linha
-     dele */
+  /* o Ver as funções (da aba Militares): a aba Funções, com o traço junto, e, quando a lista dela chega, o menu da primeira
+     linha dele */
   function verMilitar(cpf) {
     if (!ctx || !cpf) return;
     ctx.abrirMenuDe = cpf;
-    mostrarMilitares(false);
+    RosterWork.escalasPainel.mostrarAba('distribuicao');
   }
   /* o menu abre depois do clique que o pediu: o clique no item ainda chega ao document, e o geral-dropdown fecharia o
      menu recém-aberto */
@@ -2288,6 +2328,7 @@
       /* a linha do lápis do Dia (data-linha), não a do Sobreaviso, que também tem o menu na linha */
       var linha = corpo.querySelector('.escala-edicao-linha--menu[data-linha][data-cpf="' + cpf + '"]');
       if (!linha) return;
+      abrirGrupoDe(linha);
       /* o item pedido pela célula da grade (o Devolver, o Remover deste dia e o que não cabe na caixa): a sub-tela dele, já
          com ele; { acao, trocaId }: o Remover deste dia já na parte da troca (o Cancelar a troca da linha riscada) */
       if (acao && acao.acao) RosterWork.escalasPainelLinhaMenu.fazer(linha, acao.acao, { trocaId: acao.trocaId });
@@ -2315,7 +2356,7 @@
   function recarregar() {
     if (!ctx) return;
     montar(ctx.corpo, ctx.rodape, ctx.unidadeId, ctx.iso, { admin: ctx.admin, antigo: ctx.antigo, semLista: ctx.semLista, aoMostrar: ctx.aoMostrar,
-      fazerAcao: ctx.militares ? 'militares-dia' : null });
+      militares: ctx.militares });
   }
 
   /* ---------- sub-telas (Adicionar militar, Remover do dia e a folga no dia) ---------- */
@@ -2433,27 +2474,27 @@
 
   /* ---------- ciclo de vida ---------- */
 
-  /* opcoes = { admin, antigo, comparar, consulta, semLista, aoMostrar(dados), fazerAcao }: o admin edita o dia; os outros
-     só leem. fazerAcao 'militares-dia': já na lista Militares do dia. antigo: quem administra a unidade num dia de mais de 7
-     dias atrás (só lê, com a nota). Sem rodape, o rodapé não é usado. semLista: o dia da célula (corpo nulo), sem a lista */
+  /* opcoes = { admin, antigo, comparar, consulta, militares, semLista, aoMostrar(dados), fazerAcao }: o admin edita o dia;
+     os outros só leem. militares: a aba Militares (a lista por pessoa; só quem edita o dia). antigo: quem administra a
+     unidade num dia de mais de 7 dias atrás (só lê, com a nota). Sem rodape, o rodapé não é usado. semLista: o dia da
+     célula (corpo nulo), sem a lista */
   function montar(corpo, rodape, unidadeId, iso, opcoes) {
     opcoes = opcoes || {};
-    var militares = opcoes.fazerAcao === 'militares-dia' && !!opcoes.admin && !opcoes.comparar && !opcoes.semLista;
-    /* o mesmo dia de novo (a volta da aba Guarnições, a célula da grade com o painel aberto): só a lista se refaz, com o dia
-       que já está na tela; o rascunho e o desfazer ficam. Com a prévia para refazer (ou uma sub-tela aberta), o caminho de
-       sempre */
+    var militares = !!opcoes.militares && !!opcoes.admin && !opcoes.comparar && !opcoes.semLista;
+    /* o mesmo dia de novo (a troca entre as abas Funções e Militares, a volta da aba Guarnições, a célula da grade com o
+       painel aberto): só a lista se refaz, com o dia que já está na tela; o rascunho e o desfazer ficam. Com a prévia para
+       refazer (ou uma sub-tela aberta), o caminho de sempre */
     if (corpo && ctx && ctx.corpo === corpo && ctx.unidadeId === unidadeId && ctx.iso === iso && !ctx.comparar && !opcoes.comparar
         && ctx.admin === !!opcoes.admin && ctx.consulta === !!opcoes.consulta && base && ctx.dados) {
-      ctx.militares = militares;
       if (opcoes.adicionar) ctx.adicionar = opcoes.adicionar;
-      refazerLista();
+      mostrarMilitares(militares);
       return;
     }
     acenderLista();
     ctx = { corpo: corpo, rodape: rodape, unidadeId: unidadeId, iso: iso, admin: !!opcoes.admin, antigo: !!opcoes.antigo,
       comparar: !!opcoes.comparar, consulta: !!opcoes.consulta, militares: militares,
       dados: null, chaveDados: null, emSub: false, comHistorico: false, salvando: false,
-      sugestao: null, atalho: null, abrirMenuDe: opcoes.abrirMenuDe || null, fazerAcao: militares ? null : opcoes.fazerAcao || null,
+      sugestao: null, atalho: null, abrirMenuDe: opcoes.abrirMenuDe || null, fazerAcao: opcoes.fazerAcao || null,
       adicionar: opcoes.adicionar || null,
       semLista: !!opcoes.semLista, aoMostrar: opcoes.aoMostrar || null };
     /* voltou de outra aba ao mesmo dia: o rascunho continua; outro dia: o de agora vai para a gaveta e o novo começa do
@@ -2723,8 +2764,10 @@
       adicionarExtra: adicionarExtra,
       podeAdicionarExtra: podeAdicionarExtra,
       /* as peças da lista, para a lista Militares do dia e a caixa Saiu da guarnição (escalas-painel-militares.js) e o bloco
-         Sobreaviso */
-      lista: { linhaMilitar: linhaMilitar, novoGrupo: novoGrupo, menuNaLinha: menuNaLinha, itemAoLado: itemAoLado, editavel: function () { return !!ctx && editavel(); } },
+         Sobreaviso (abrirGrupoDe: o grupo fechado abre para o bloco pedido pela célula); os títulos da Extrajornada e dos
+         Estagiários, os mesmos nas duas listas */
+      lista: { linhaMilitar: linhaMilitar, novoGrupo: novoGrupo, menuNaLinha: menuNaLinha, itemAoLado: itemAoLado, editavel: function () { return !!ctx && editavel(); },
+        abrirGrupoDe: abrirGrupoDe, menuDaExtra: menuDaExtra, menuDosEstagiarios: menuDosEstagiarios },
       horas: { emMin: emMin, faixa: faixa, hhmm: hhmm, periodo: periodo, curta: curta, cruza: cruza, menos: menos,
         uniao: uniao, regua: regua, opcoesHoras: opcoesHoras, horasTexto: horasTexto, textoPeriodos: textoPeriodos }
     }

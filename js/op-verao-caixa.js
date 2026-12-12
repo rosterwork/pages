@@ -10,8 +10,9 @@
      guarda-vidas civis e os outros militares da companhia) e o
      Adicionar guarda-vidas civil (o painel direito; cadastrado, ele
      entra no dia);
-   - no nome: Pôr num posto (os postos dos Ajustes e o Sem posto),
-     Mudar o horário (os turnos e o personalizado) e Remover do dia;
+   - no nome: Mudar onde fica (os postos dos Ajustes com as caixas de
+     marcar e o horário de cada um, op-verao-onde-fica.js), Mudar o
+     horário (os turnos e o personalizado) e Remover do dia;
    - no título: no nome do Oficial de Praia, Editar o Oficial de Praia,
      Mudar o horário e Remover do dia; no "Sem Oficial de Praia",
      Adicionar Oficial de Praia. O Editar e o Adicionar abrem a lista
@@ -20,13 +21,19 @@
      turnos e o personalizado) e a lixeira; quem entra fica no Dia
      todo, e ela continua aberta depois de cada mudança.
    O que se escolhe entra no rascunho (op-verao-rascunho.js) e aparece
-   na hora; só o Salvar do rodapé largo grava. Na lista e no Horário
-   personalizado do Mudar o horário, o clique fora guarda (um passo só
-   do Desfazer) e o X e o Esc (no celular, o Voltar da folha)
-   desistem. O dia de mais de 7 dias
-   atrás não muda (o aviso). Não cria HTML (clona os moldes do
-   escalas.html) nem escreve estilo.
-   RosterWork.opVeraoCaixa.{ clique(evento), fechar() }
+   na hora; só o Salvar do rodapé largo grava. Na lista, no Horário
+   personalizado do Mudar o horário e no Mudar onde fica, o clique fora
+   guarda (um passo só do Desfazer; com dois postos no mesmo horário,
+   ele espera) e o X e o Esc (no celular, o Voltar da folha) desistem.
+   O dia de mais de 7 dias atrás não muda (o aviso).
+   No painel do dia da Escala, o quadro da Operação Verão
+   (escalas-painel-op-verao.js) abre as mesmas caixas 2, ao lado do
+   menu do título e do lápis de cada linha
+   (escalas-painel-ao-lado-caixa.js › fazerNaOpVerao, noPainel), sem o
+   Adicionar guarda-vidas civil (ele abre no lugar do painel do dia).
+   Não cria HTML (clona os moldes do escalas.html) nem escreve estilo.
+   RosterWork.opVeraoCaixa.{ clique(evento), fechar(), turnos, noPainel, removerNoPainel, terminouNoPainel, escDentro,
+   podeFechar, mudouNaCaixa }
    ============================================================ */
 (function () {
   'use strict';
@@ -34,7 +41,7 @@
   var RW = window.RosterWork = window.RosterWork || {};
 
   var TOPO_DIA = 8;   // a caixa do dia abre com o topo 8px abaixo do topo da célula
-  var aberta = null;  // { caixa, peca, cia, iso, chave, s (o dia), nome (da companhia) }
+  var aberta = null;  // { caixa, peca, cia, iso, chave, s (o dia), nome (da companhia), onde (o Mudar onde fica aberto), painel }
   var conta = 0;      // o id de cada campo da caixa 2
 
   function C() { return RW.opVeraoCelula; }
@@ -65,8 +72,15 @@
   function fechar() {
     var a = aberta;
     aberta = null;
+    if (a) terminarOnde(a);
     R().terminar(false);
     if (a && a.caixa) a.caixa.fechar();
+  }
+
+  /* o Mudar onde fica aberto na caixa 2 termina (o rascunho já tem a última escolha que valia) e o Salvar volta */
+  function terminarOnde(a) {
+    if (a.onde) { a.onde.fechar(); a.onde = null; }
+    R().travar(false);
   }
 
   /* a peça escolhida depois que a grade refez a célula ou o título (o nome tem a mesma chave; no título, sem ele, a
@@ -91,15 +105,21 @@
       aoFechar: function (como) {
         if (aberta !== a) return;
         aberta = null;
+        terminarOnde(a);
         R().terminar(como === 'x' || como === 'esc');
       },
       /* no celular, o Voltar da folha desiste do que mudou na caixa 2, e o menu volta */
       aoVoltar: function () {
         if (aberta !== a) return;
+        terminarOnde(a);
         R().terminar(true);
         acharDeNovo();
         itensDoNome(a);
-      } });
+      },
+      /* o Mudar onde fica com dois postos no mesmo horário: o clique fora espera, com a frase de responder ou fechar */
+      aoClicarFora: function (alvo) { return aberta !== a || podeFechar(alvo); },
+      /* o Esc com o menu do horário do Mudar onde fica aberto fecha só ele */
+      aoTentarFechar: function (alvo) { return !(aberta === a && !alvo && escDentro()); } });
     if (a.caixa) aberta = a;
   }
 
@@ -149,7 +169,10 @@
         aoInicio: function (v) { h.inicio = v; carregar(); }, aoFim: function (v) { h.fim = v; carregar(); } });
       if (linhaH) lugar.appendChild(linhaH);
     }
-    el.querySelector('.op-verao-cadastrar').addEventListener('click', function () { cadastrar(a, h); });
+    /* no painel do dia, sem o Adicionar guarda-vidas civil (ele abre no lugar do painel) */
+    var cad = el.querySelector('.op-verao-cadastrar');
+    if (a.painel) cad.classList.add('oculto');
+    else cad.addEventListener('click', function () { cadastrar(a, h); });
     /* a lista do banco para o horário de agora (a última pedida vale) */
     function carregar() {
       var meu = ++pedido;
@@ -299,27 +322,15 @@
 
   /* ---------- as caixas 2 do nome ---------- */
 
-  /* Pôr num posto: os postos dos Ajustes e o Sem posto; o escolhido vale na hora */
-  function postos(a, item) {
-    var el = RW.tpl('tpl-op-verao-lista');
-    if (!el) return;
-    (a.s.postos || []).forEach(function (p) {
-      var b = RW.tpl('tpl-op-verao-item-posto');
-      if (!b) return;
-      b.querySelector('.op-verao-item-texto').textContent = p.nome;
-      b.addEventListener('click', function () { porNoPosto(a, p); });
-      el.appendChild(b);
-    });
-    var sem = RW.tpl('tpl-op-verao-item-sem-posto');
-    if (sem) { sem.addEventListener('click', function () { porNoPosto(a, null); }); el.appendChild(sem); }
-    a.caixa.segunda(item, el, textoDo(item));
-  }
-  function porNoPosto(a, p) {
-    var lista = linhas(a), l = daChave(lista, a.chave);
-    if (!l) { fechar(); return; }
-    l.posto_id = p ? p.id : null;
-    l.posto_nome = p ? p.nome : null;
-    mudar(a, lista);
+  /* Mudar onde fica: os postos dos Ajustes com as caixas de marcar e o horário de cada um (op-verao-onde-fica.js); cada
+     escolha que vale vai na hora ao rascunho, e tudo o que se faz nela é um passo só */
+  function ondeFica(a, item) {
+    R().comecar(a.cia, a.iso);
+    a.onde = RW.opVeraoOndeFica ? RW.opVeraoOndeFica.criar({ linhas: linhas(a), chave: a.chave, s: a.s,
+      aoMudar: function (novas) { mudar(a, novas, true); },
+      travar: function (sim) { R().travar(sim); } }) : null;
+    if (!a.onde) { R().terminar(false); return; }
+    a.caixa.segunda(item, a.onde.el, textoDo(item));
   }
 
   /* Mudar o horário: os turnos valem na hora; o personalizado troca a caixa 2 pelo horário, que muda a cada escolha */
@@ -357,6 +368,7 @@
   function ligarAcoes(el, fazer) {
     [].forEach.call(el.querySelectorAll('[data-acao]'), function (b) {
       b.addEventListener('click', function () {
+        if (aberta) terminarOnde(aberta);
         R().terminar(false);
         fazer(b.getAttribute('data-acao'), b);
       });
@@ -381,7 +393,7 @@
     var el = RW.tpl('tpl-op-verao-caixa-nome'), l = daChave(linhas(a), a.chave);
     if (!el || !l) return;
     ligarAcoes(el, function (acao, b) {
-      if (acao === 'posto') postos(a, b);
+      if (acao === 'onde') ondeFica(a, b);
       else if (acao === 'horario') mudarHorario(a, b);
       else remover(a);
     });
@@ -460,5 +472,58 @@
     return null;
   }
 
-  RW.opVeraoCaixa = { clique: clique, fechar: fechar };
+  /* ---------- no painel do dia da Escala (escalas-painel-op-verao.js) ---------- */
+
+  /* o item do menu do título ou do lápis de uma linha do quadro da Operação Verão: a mesma caixa 2 da grade, ao lado do
+     menu (escalas-painel-ao-lado-caixa.js › fazerNaOpVerao, que dá a caixa). o = { cia, iso, s (o dia), chave (a linha do
+     lápis), turno (o do item), menu (o do lápis do Oficial de Praia) } */
+  function noPainel(acao, item, caixa, o) {
+    fechar();
+    var a = { painel: true, caixa: caixa, peca: null, cia: String(o.cia), iso: o.iso, s: o.s, chave: o.chave || null, nome: '',
+      menu: o.menu || null };
+    aberta = a;
+    if (acao === 'turno') quem(a, { item: item, inicio: o.turno.inicio, fim: o.turno.fim });
+    else if (acao === 'personalizado') {
+      var h = horarioPadrao(a.s);
+      quem(a, { item: item, inicio: h.inicio, fim: h.fim, personalizado: true });
+    } else if (acao === 'onde') ondeFica(a, item);
+    else if (acao === 'horario') mudarHorario(a, item);
+    else listaDoOficial(a, item);
+  }
+
+  /* o Remover do dia do lápis: sai na hora (o que estava aberto ao lado termina antes, guardado) */
+  function removerNoPainel(o) {
+    fechar();
+    var cia = String(o.cia);
+    R().mudar(cia, o.iso, R().copia(C().linhasDoDia(cia, o.iso)).filter(function (l) { return l.chave !== o.chave; }));
+  }
+
+  /* a caixa ao lado do menu fechou: o que foi feito nela fica, como um passo só (desistir: o X e o Esc, o dia volta a como
+     estava quando ela abriu) */
+  function terminouNoPainel(desistir) {
+    var a = aberta;
+    if (!a || !a.painel) return;
+    aberta = null;
+    terminarOnde(a);
+    R().terminar(desistir);
+  }
+
+  /* o Esc com o menu do horário do Mudar onde fica aberto fecha só ele */
+  function escDentro() { var a = aberta; return !!a && !!a.onde && a.onde.esc(); }
+
+  /* o Mudar onde fica com dois postos no mesmo horário segura o clique fora (fora o Cancelar do rodapé), com a frase de
+     responder ou fechar embaixo */
+  function podeFechar(alvo) {
+    var a = aberta;
+    if (!a || !a.onde || (alvo && alvo.closest && alvo.closest('.escala-painel-cancelar, .op-verao-cancelar'))) return true;
+    if (!a.onde.pelaMetade()) return true;
+    a.onde.marcarFalta();
+    return false;
+  }
+
+  /* a caixa aberta já mudou o dia (o clique fora dela só fecha) */
+  function mudouNaCaixa() { return R().caixaMudou(); }
+
+  RW.opVeraoCaixa = { clique: clique, fechar: fechar, turnos: turnos, noPainel: noPainel, removerNoPainel: removerNoPainel,
+    terminouNoPainel: terminouNoPainel, escDentro: escDentro, podeFechar: podeFechar, mudouNaCaixa: mudouNaCaixa };
 })();

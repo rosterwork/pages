@@ -39,7 +39,10 @@
    viagem por ele (doDia; escalas-celula-fora-lista.js), sem outra
    leitura, então com o rascunho, como a grade.
    Não cria HTML nem escreve estilo.
-   RosterWork.escalasCelulaFora.{ preencher, separar, menu, doDia(unidadeId, iso) }
+   A caixa Fora da escala da aba Funções do painel do dia (escalas-painel-militares.js) mostra a mesma lista (doDia), com o
+   mesmo texto no lugar do horário (textoDaHora) e, no lápis, os mesmos itens (itens, fazer), sem o Abrir o painel do dia.
+   RosterWork.escalasCelulaFora.{ preencher, separar, menu, doDia(unidadeId, iso), itens(cpf, saida, escolher),
+   fazer(acao, botao, c), textoDaHora(p), saidaDe(p), temMenu(p) }
    ============================================================ */
 (function () {
   'use strict';
@@ -89,13 +92,10 @@
         linha.classList.add('linha-escalado--fora');
         if (p.vermelho) linha.classList.add('linha-escalado--fora-vermelho');
         if (p.aviso) linha.classList.add('linha-escalado--fora-aviso');
-        /* no lugar do horário: no amarelo, "Fora da escala"; a entrada marcada; sem ela, no vermelho, "Fora da escala" */
-        var hora = linha.querySelector('.linha-escalado-hora');
-        if (p.aviso) hora.textContent = RW.mensagens.escala.foraDaEscala;
-        else if (p.entra_em) hora.textContent = RW.mensagens.escala.entraEm(diaMes(p.entra_em));
-        else if (p.vermelho) hora.textContent = RW.mensagens.escala.foraDaEscala;
+        var hora = linha.querySelector('.linha-escalado-hora'), texto = textoDaHora(p);
+        if (texto) hora.textContent = texto;
         /* quem saiu à mão: a data da saída (o Cancelar a saída da caixa dele) */
-        if (p.fora_motivo === 'saida' && p.fora_desde) linha.setAttribute('data-saida', p.fora_desde);
+        if (saidaDe(p)) linha.setAttribute('data-saida', saidaDe(p));
         /* quem tem a entrada marcada: a linha abre a caixa (o Mudar e o Cancelar a entrada) */
         if (p.entra_em) linha.setAttribute('data-entra', p.entra_em);
       }
@@ -104,27 +104,44 @@
     celula.appendChild(grupo);
   }
 
-  /* a caixa 1 do nome em vermelho, com a letra da guarnição do dia (c: a caixa aberta, escalas-celula-editar.js) */
-  function menu(c) {
+  /* no lugar do horário: no amarelo, "Fora da escala"; a entrada marcada; sem ela, no vermelho, "Fora da escala"; nos
+     outros, nada. Na linha da grade e na da caixa Fora da escala do painel (escalas-painel-militares.js) */
+  function textoDaHora(p) {
+    if (p.aviso) return RW.mensagens.escala.foraDaEscala;
+    if (p.entra_em) return RW.mensagens.escala.entraEm(diaMes(p.entra_em));
+    return p.vermelho ? RW.mensagens.escala.foraDaEscala : '';
+  }
+  /* a saída à mão (a data; o Cancelar a saída) e se o nome abre o menu (o vermelho, o amarelo e a entrada marcada) */
+  function saidaDe(p) { return p.fora_motivo === 'saida' && p.fora_desde ? p.fora_desde : null; }
+  function temMenu(p) { return !!(p.vermelho || p.aviso || p.entra_em); }
+
+  /* os itens de quem está fora da escala (cpf; saida: a data da saída à mão), com a letra da guarnição do dia e só os que
+     valem; escolher(acao, botao) faz o item. Na caixa 1 da célula (menu) e no lápis da caixa Fora da escala do painel */
+  function itens(cpf, saida, escolher) {
     var el = RW.tpl('tpl-escala-celula-fora');
     if (!el) return null;
     var letra = (api().dados() || {}).guarnicao || null;
     el.querySelector('.escala-celula-letra').textContent = letra || '';
     el.querySelector('.escala-celula-sem-letra').classList.toggle('oculto', !!letra);
     /* o Cancelar a saída: só a saída à mão dos últimos 7 dias (antes, o banco não deixa; o caminho é o Adicionar) */
-    el.querySelector('[data-acao="cancelar-saida"]').classList.toggle('oculto', !(c.a.saida && c.a.saida >= RW.escalasPainelCiclo.limite()));
+    el.querySelector('[data-acao="cancelar-saida"]').classList.toggle('oculto', !(saida && saida >= RW.escalasPainelCiclo.limite()));
     /* com a entrada marcada (a leitura do dia), o Mudar e o Cancelar a entrada no lugar do Adicionar à guarnição, que o
        banco recusa para quem já tem a entrada */
-    var E = RW.escalasPainelMudarEntrada, entrada = !!E && !!E.marcada(c.a.cpf);
+    var E = RW.escalasPainelMudarEntrada, entrada = !!E && !!E.marcada(cpf);
     el.querySelector('[data-acao="guarnicao"]').classList.toggle('oculto', entrada);
     el.querySelector('[data-acao="mudar-entrada"]').classList.toggle('oculto', !entrada);
     el.querySelector('[data-acao="cancelar-entrada"]').classList.toggle('oculto', !entrada);
     /* os dois Adicionar do afastamento, onde o pelotão também tem */
     el.querySelector('.escala-celula-fora-afastamento').classList.toggle('oculto', !RW.escalasCelulaAcoes.temAfastamento());
     [].forEach.call(el.querySelectorAll('[data-acao]'), function (b) {
-      b.addEventListener('click', function () { fazer(b.getAttribute('data-acao'), b, c); });
+      b.addEventListener('click', function () { escolher(b.getAttribute('data-acao'), b); });
     });
     return el;
+  }
+
+  /* a caixa 1 do nome em vermelho (c: a caixa aberta, escalas-celula-editar.js) */
+  function menu(c) {
+    return itens(c.a.cpf, c.a.saida, function (acao, b) { fazer(acao, b, c); });
   }
 
   /* um item: o mesmo de novo não faz nada; outro termina o de antes. O Adicionar neste dia abre só as perguntas dele
@@ -155,5 +172,6 @@
     return Object.prototype.hasOwnProperty.call(doDiaGuardado, chave) ? doDiaGuardado[chave] : null;
   }
 
-  RW.escalasCelulaFora = { preencher: preencher, separar: separar, menu: menu, doDia: doDia };
+  RW.escalasCelulaFora = { preencher: preencher, separar: separar, menu: menu, doDia: doDia, itens: itens, fazer: fazer,
+    textoDaHora: textoDaHora, saidaDe: saidaDe, temMenu: temMenu };
 })();

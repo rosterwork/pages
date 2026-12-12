@@ -187,19 +187,15 @@
     });
     if (resto.length && !l.lugar) tirar(l.funcao, resto);
   }
-  /* o dia de serviço já começou (o de hoje, que vira às 08h, ou um que passou) */
-  function diaComecou() {
-    var D = RosterWork.data;
-    return ed().iso() <= D.paraIsoDeData(D.diaDeServico());
-  }
   /* ele deixou a função inteira (l.original = as horas dele nela): o tirar dele ali sai. Nessas horas fixado em outra
      função desta unidade (fora a que o modelo acumula, que o sistema devolveria), nada mais: o sistema já o tira dali.
-     Senão, ele não pode nela neste dia, à vista (o cadeado fechado), e o sistema o põe em outro lugar. Fica o tirar,
-     só naquela função, como sempre foi: com a caixa Automático do dia desmarcada (o sistema não tira ninguém), no dia
-     que já começou (o que já começou nunca muda), no lugar da função especial e no estagiário */
+     Senão, ele não pode nela neste dia, à vista (o cadeado fechado), em todo dia que o administrador edita (até hoje-7):
+     o sistema refaz o dia sem ele ali (no que já começou, mexendo o mínimo: a função pode ficar sem ninguém). Fica o
+     tirar, só naquela função: com a caixa Automático do dia desmarcada (o sistema não tira ninguém), no lugar da função
+     especial e no estagiário */
   function deixou(cpf, l) {
     var api = ed(), H = api.horas, r = api.rascunho();
-    if (!api.automatico() || diaComecou() || PAPEL.test(l.funcao) || l.lugar || (l.papeis || []).length || (l.m && l.m.estagio)) return;
+    if (!api.automatico() || PAPEL.test(l.funcao) || l.lugar || (l.papeis || []).length || (l.m && l.m.estagio)) return;
     var horas = faixasDe(l.original);
     if (!horas.length) return;
     var acumulo = !!(api.acharFuncao(l.posto, l.funcao) || {}).acumulo;

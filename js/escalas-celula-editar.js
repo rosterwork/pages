@@ -250,10 +250,24 @@
     /* o dia que não tem o sobreaviso que foi clicado (a leitura mudou): o painel do dia */
     if (!menu && a.tipo === 'sobreaviso') { fecharTudo('guardar'); abrirPainel(null); return; }
     if (!menu) return;
+    if (a.tipo === 'oficial' || a.tipo === 'sobreaviso' || a.linha === 'fora-escala') semPainel(menu);
+    /* o menu sem nenhum item à vista (com o painel já aberto no dia, quando o Abrir o painel do dia era o único): a caixa
+       não fica vazia */
+    if (![].some.call(menu.querySelectorAll('[data-acao]'), function (b) { return !b.closest('.oculto'); })) { fecharTudo('guardar'); return; }
     var chave = chaveDo(menu), novo = chave !== a.chave;
     if (novo) { a.chave = chave; a.menu = menu; }
     acertarAlto();
     if (novo) a.caixa.conteudo(menu);
+  }
+
+  /* no menu do Oficial de Área, do sobreaviso e de quem está fora da escala, com o painel já aberto no dia da caixa: sem
+     o Abrir o painel do dia e sem o traço de antes dele */
+  function semPainel(menu) {
+    var item = menu.querySelector('[data-acao="painel"]');
+    if (!item || !dia || !RW.escalasPainel.abertoNoDia(dia.unidadeId, dia.iso)) return;
+    item.classList.add('oculto');
+    var traco = item.previousElementSibling;
+    if (traco && traco.classList.contains('dropdown-divisor')) traco.classList.add('oculto');
   }
 
   /* o alto do menu aberto (escalas-celula-alto.js), pela linha de agora */
@@ -276,32 +290,19 @@
       var s = (dados.saidas || []).filter(de)[0];
       if (s) return Object.assign(base, { tipo: 'saida', militar: { cpf: cpf, grad: s.grad, nome: s.nome, periodos: [{ hi: s.hi, hf: s.hf }] }, saida: s.saida,
         ultimo: s.ultimo || null, dias: s.dias || [] });
-    } else if (a.linha === 'fora') {
-      var pm = null;
-      (dados.picker || []).forEach(function (u) {
-        (u.militares || []).forEach(function (x) { if (!pm && x.cpf === cpf && x.remanejado && String(x.remanejado.de) === String(a.unidadeId)) pm = x; });
-      });
-      /* só uma parte foi: o horário dela */
-      var parte = pm && pm.remanejado.parte;
-      if (pm) return Object.assign(base, { tipo: 'fora', militar: { cpf: cpf, grad: pm.grad, nome: pm.nome, periodos: parte ? [{ hi: parte.hi, hf: parte.hf }] : [] },
-        origem: pm.remanejado.de_nome || '' });
-    } else if (a.linha === 'trocado') {
-      /* quem saiu numa troca: as trocas dele no dia (a leitura do dia, trocados) */
-      var t = (dados.trocados || []).filter(de);
-      if (t.length) return Object.assign(base, { tipo: 'trocado', militar: { cpf: cpf, grad: t[0].grad, nome: t[0].nome, periodos: [] }, trocas: t });
+    } else if (a.linha === 'fora' || a.linha === 'trocado') {
+      /* quem foi daqui para outra unidade e quem saiu numa troca: a mesma montagem das caixas Em outra unidade e Saiu por
+         troca do painel (escalas-painel-linha-menu.js) */
+      var LM = RW.escalasPainelLinhaMenu;
+      var riscada = a.linha === 'fora' ? LM.linhaDoRemanejado(cpf) : LM.linhaDoTrocado(cpf);
+      if (riscada) return Object.assign(base, riscada);
     } else if (a.linha === 'militar') {
       var mil = api().militarDoDia(cpf);
       if (mil) {
         var periodos = (mil.janelas || []).map(copiar);
-        /* as trocas pelas quais ele está no dia (o Cancelar a troca da linha de quem entrou), com quem saiu (trocados) */
-        var trocas = [];
-        (mil.janelas || []).forEach(function (j) {
-          if (j.origem !== 'troca' || !j.troca_id || trocas.some(function (x) { return x.troca_id === j.troca_id; })) return;
-          var saiu = (dados.trocados || []).filter(function (x) { return x.troca_id === j.troca_id; })[0];
-          trocas.push({ troca_id: j.troca_id, cpf: saiu ? saiu.cpf : null, entra: cpf });
-        });
+        /* as trocas pelas quais ele está no dia (o Editar e o Cancelar a troca da linha de quem entrou), as mesmas do painel */
         return Object.assign(base, { tipo: 'militar', militar: { cpf: cpf, grad: mil.grad, nome: mil.nome, periodos: periodos }, periodos: periodos,
-          trocas: trocas });
+          trocas: RW.escalasPainelLinhaMenu.trocasDeQuemEntrou(cpf) });
       }
     }
     return Object.assign(base, { tipo: 'nada', militar: { cpf: cpf, grad: '', nome: '', periodos: [] } });
@@ -310,8 +311,8 @@
   /* ---------- o painel ---------- */
 
   /* o painel do dia (cpf: na aba Funções, com o menu da primeira linha dele, ou, com opcoes.fazerAcao, já na tela do item;
-     sem cpf, opcoes.fazerAcao é do dia: o Registrar troca de serviço do pelotão ou a lista Militares do dia; opcoes.secao:
-     a aba); no mesmo dia, ele
+     sem cpf, opcoes.fazerAcao é do dia: o Registrar troca de serviço do pelotão; opcoes.secao: a aba (a Militares, pelo
+     Militares do dia); no mesmo dia, ele
      continua o que a célula mexeu */
   function abrirPainel(cpf, opcoes) {
     var d = dia;

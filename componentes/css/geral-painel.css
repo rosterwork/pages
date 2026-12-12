@@ -184,18 +184,27 @@
   border-radius: var(--raio-medio);
 }
 
-/* caixa que abre e fecha: o título é um botão com a seta (para baixo aberta, para a direita fechada) */
+/* caixa que abre e fecha: o título é um botão com a seta (para baixo aberta, para a direita fechada). O cinza do mouse
+   passa 4px do texto, como no título das caixas do painel do dia: o respiro (padding) que a margem negativa devolve, sem
+   mexer no lugar de nada (a linha continua com 24px) */
 .grupo-caixa-cabecalho {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 24px;
-  padding: 0;
+  min-height: 32px;
+  margin: -4px;
+  padding: 4px;
   border: none;
+  border-radius: var(--raio-pequeno);
   background: none;
   text-align: left;
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.grupo-caixa-cabecalho:hover {
+  background-color: var(--fundo-medio);
 }
 
 .grupo-caixa-seta {
@@ -293,9 +302,21 @@
   margin: 0 -12px;
   padding: 4px 12px;
   border: none;
+  border-radius: var(--raio-pequeno);
   overflow: visible;
   background-color: var(--fundo-superficie);
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+/* o cinza do mouse na faixa toda do título (a área do clique, de uma borda à outra do painel). Com o mouse (e com a dica
+   do toque), o título passa à frente dos outros títulos presos: a dica, embaixo dele, não fica por baixo do seguinte */
+.painel-secao-cabecalho:hover {
+  background-color: var(--fundo-medio);
+}
+
+.painel-secao-cabecalho:is(:hover, .dica--toque) {
+  z-index: 2;
 }
 
 /* tampa o padding-top do corpo (12px) logo acima do cabeçalho sticky: sem isso o
@@ -390,9 +411,25 @@
     font-size: 13px;
   }
 
-  /* o título da caixa que abre e fecha na altura do toque */
-  html[data-celular] .grupo-caixa-cabecalho {
+  /* o título da caixa e o da seção que abrem e fecham na altura do toque */
+  html[data-celular] .grupo-caixa-cabecalho,
+  html[data-celular] .painel-secao-cabecalho {
     min-height: var(--toque-altura-celular);
+  }
+
+  /* no toque o :hover fica preso depois do toque: os títulos não mudam por ele. A caixa fica sem o respiro do cinza,
+     como era (a altura do toque já dá a área) */
+  html[data-celular] .grupo-caixa-cabecalho {
+    margin: 0;
+    padding: 0;
+  }
+
+  html[data-celular] .grupo-caixa-cabecalho:hover {
+    background: none;
+  }
+
+  html[data-celular] .painel-secao-cabecalho:hover {
+    background-color: var(--fundo-superficie);
   }
 
   /* linha das abas de seção na altura do toque (as abas rolam quando não cabem, geral-abas.css) */

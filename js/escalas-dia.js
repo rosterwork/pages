@@ -66,9 +66,9 @@
     desenharDistribuicao(container, itens.length ? (itens[0].distribuicao || {}) : {});
   }
 
-  /* a distribuição do dia de uma unidade (o JSON do painel), na ordem do painel do dia: Funções especiais, as
-     instalações, Extrajornada, Estagiários, as viaturas, os sem função e as Observações; a Minha escala usa o mesmo
-     desenho (escalas-minha.js) */
+  /* a distribuição do dia de uma unidade (o JSON do painel), na ordem do painel do dia, sem os títulos dos grupos dele:
+     Funções especiais, Extrajornada, Estagiários, as instalações, as viaturas, os sem função e as Observações; a Minha
+     escala usa o mesmo desenho (escalas-minha.js) */
   function desenharDistribuicao(container, dados) {
     var semFuncao = dados.sem_funcao || [];
     var pecas = RosterWork.escalasPainel && RosterWork.escalasPainel.pecas;
@@ -111,10 +111,10 @@
     if (pecas && pecas.blocosDoDia && RosterWork.painel) {
       var blocos = pecas.blocosDoDia(dados.postos, false);
       bloco(M.blocoEspeciais, blocos.especiais);
-      blocos.instalacoes.forEach(porPosto);
       bloco(M.blocoExtra, blocos.extra);
       bloco(M.blocoEstagiarios, blocos.estagiarios.length
         ? [{ nome: M.rotuloEstagiario, militares: blocos.estagiarios }] : []);
+      blocos.instalacoes.forEach(porPosto);
       blocos.viaturas.forEach(porPosto);
 
       /* os de serviço sem função: caixa de erro depois dos postos (igual ao painel) */

@@ -9,9 +9,11 @@
    - na lista dos voluntários, todos os dias do militar em foco
      (extrajornada-lista.js);
    - no fim da caixa do horário (o calendário e a Agenda da
-     Extrajornada e a grade da Escala), os outros dias dele, sempre,
-     cada um com a caixa de marcar: desmarcado, sai (o selo Sai e o
-     horário apagado); o horário fica só para ver, sem os avisos.
+     Extrajornada e a grade da Escala), os próximos dias dele (os
+     depois do dia da caixa), sempre, cada um com a caixa de marcar:
+     desmarcado, sai (o selo Sai e o horário apagado); o horário abre
+     embaixo do dia a lista de horários daquele dia, um dia aberto por
+     vez, sem os avisos.
    Nas duas primeiras: o dia que tirar gente de onde falta avisa; o que
    ficou sem horário fica em cinza até o Salvar; o de mais de 7 dias
    atrás fica cinza, sem clique. E, para o administrativo que começa no
@@ -111,15 +113,18 @@
     return el;
   }
 
-  /* os outros dias dele no fim da caixa do horário (o calendário e a Agenda da Extrajornada e a grade da Escala):
-     { el, refazer() }. Cada dia com a caixa de marcar (marcado: fica; desmarcado: sai, com o selo Sai e o horário
-     apagado) e o horário só para ver. Marcar de novo devolve o horário de antes de desmarcar ou, sem ele, o salvo. O
-     dia de mais de 7 dias atrás fica com a caixa travada; com o pedido aberto, o dia tirado não volta por aqui. O
-     refazer acerta as linhas pelo rascunho de agora, sem trocar as que já estão ali */
+  /* os próximos dias dele (os depois do dia da caixa) no fim da caixa do horário (o calendário e a Agenda da
+     Extrajornada e a grade da Escala): { el, refazer() }. Cada dia com a caixa de marcar (marcado: fica; desmarcado:
+     sai, com o selo Sai e o horário apagado) e o horário, que abre embaixo do dia a lista de horários daquele dia
+     (extrajornada-horarios.js, a mesma do alto), um dia aberto por vez; o clique de novo fecha. Marcar de novo devolve o
+     horário de antes de desmarcar ou, sem ele, o salvo. O dia de mais de 7 dias atrás fica com a caixa e o horário
+     travados; o desmarcado, com o horário travado; com o pedido aberto, o dia tirado não volta por aqui. O refazer
+     acerta as linhas (e a lista aberta) pelo rascunho de agora, sem trocar as que já estão ali */
   function naCaixa(m, k) {
     var el = RW.tpl('tpl-extrajornada-caixa-outros'), lugar = el.querySelector('.extrajornada-caixa-outros-lista');
-    var linhas = {};      // 'data|unidade' -> { el, caixa, data, unidade }
+    var linhas = {};      // 'data|unidade' -> { el, caixa, hora, aberto, lista, data, unidade }
     var guardados = {};   // 'data|unidade' -> a extra de antes de desmarcar { blocos, unidade, inicio }
+    var aberta = null;    // a linha com a lista de horários aberta
 
     function salvo(data) {
       var b = G().base(m.cpf, data);
@@ -139,10 +144,37 @@
         var volta = guardados[chave] || salvo(x.data);
         if (volta) G().mudar(m, x.data, volta.blocos, volta.unidade, volta.inicio, volta.tambem);
       });
+      x.hora = x.el.querySelector('.extrajornada-outro-horario');
+      x.aberto = x.el.querySelector('.extrajornada-outro-aberto');
+      x.hora.addEventListener('click', function () {
+        var era = aberta;
+        fecharLista();
+        if (era !== x) abrirLista(x);
+      });
       return x;
     }
 
-    /* a linha pelo rascunho de agora: a data, o pelotão, a marca e o horário (desmarcado, o que volta ao marcar) */
+    /* a lista de horários do dia, embaixo dele (a escolha muda a extra daquele dia no rascunho) */
+    function abrirLista(x) {
+      x.lista = RW.extrajornadaHorarios.criar(m, x.data, x.unidade);
+      if (!x.lista) return;
+      x.aberto.appendChild(x.lista.el);
+      x.aberto.classList.remove('oculto');
+      x.hora.setAttribute('aria-expanded', 'true');
+      aberta = x;
+    }
+    function fecharLista() {
+      var x = aberta;
+      aberta = null;
+      if (!x) return;
+      x.aberto.textContent = '';
+      x.aberto.classList.add('oculto');
+      x.hora.setAttribute('aria-expanded', 'false');
+      x.lista = null;
+    }
+
+    /* a linha pelo rascunho de agora: a data, o pelotão, a marca e o horário (desmarcado, o que volta ao marcar, sem o
+       clique; a lista aberta fecha) */
     function acertarLinha(x, v) {
       var tem = G().blocos(v).length > 0, chave = x.data + '|' + x.unidade, antigo = G().antigo(x.data);
       var volta = tem ? null : guardados[chave] || salvo(x.data);
@@ -160,10 +192,16 @@
       x.el.querySelector('.extrajornada-outro-ini').textContent = h ? h.ini : '';
       x.el.querySelector('.extrajornada-outro-fim').textContent = h ? h.fim : '';
       x.el.classList.toggle('extrajornada-outro--sai', !tem);
+      var clica = tem && C().editavel(x.data);
+      x.hora.disabled = !clica;
+      if (clica) x.hora.setAttribute('data-dica', msg().mudarHorarioDoDia(diaMes(x.data)));
+      else x.hora.removeAttribute('data-dica');
+      if (aberta === x && !clica) fecharLista();
+      if (aberta === x) x.lista.desenhar();
     }
 
     function refazer() {
-      var dias = outrosDias(m.cpf, k), agora = {};
+      var dias = outrosDias(m.cpf, k).filter(function (v) { return v.data > k; }), agora = {};
       dias.forEach(function (v, i) {
         var chave = v.data + '|' + v.unidade, x = linhas[chave] || (linhas[chave] = nova(v));
         agora[chave] = true;
@@ -172,6 +210,7 @@
       });
       Object.keys(linhas).forEach(function (chave) {
         if (agora[chave]) return;
+        if (aberta === linhas[chave]) fecharLista();
         linhas[chave].el.remove();
         delete linhas[chave];
       });

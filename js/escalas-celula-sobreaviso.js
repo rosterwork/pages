@@ -17,7 +17,8 @@
    A mudança ainda não salva (o painel ou a caixa da célula) aparece na
    grade na hora (rascunho).
    Quem o administrador pôs ou mudou (origem "administrador") leva o
-   cadeado, como a função fixada.
+   cadeado, como a função fixada no painel do dia (na grade, o cadeado
+   fica só aqui).
    RosterWork.escalasCelulaSobreaviso.{ guardar, preencher, pessoas, mostra, companhia, rascunho,
    doDia, dica }
    ============================================================ */
