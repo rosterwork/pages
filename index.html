@@ -3385,8 +3385,8 @@
     <div class="pedido-vazio"></div>
   </template>
 
-  <!-- Op. Verão: o cadastro do guarda-vidas civil no painel direito (op-verao-civil.js): o nome completo e o RG ou o CPF;
-       mudando um cadastrado, o Remover do cadastro no fim -->
+  <!-- Op. Verão: o cadastro do guarda-vidas civil no painel direito (op-verao-civil.js): o nome completo, o RG (obrigatório,
+       é por ele que o SYSBM acha o guarda-vidas) e o CPF (opcional); mudando um cadastrado, o Remover do cadastro no fim -->
   <template id="tpl-op-verao-civil-form">
     <div class="subtela">
       <div class="grupo-caixa subtela-pergunta">
@@ -3395,13 +3395,13 @@
       </div>
       <div class="grupo-caixa subtela-pergunta">
         <span class="rotulo-secao">Documento</span>
-        <span class="subtela-ajuda">O RG ou o CPF, um dos dois basta.</span>
+        <span class="subtela-ajuda">O RG é obrigatório: é por ele que o SYSBM acha o guarda-vidas. O CPF é opcional.</span>
         <label class="campo">
           <span class="campo-rotulo">RG</span>
           <input type="text" class="campo-entrada" data-civil="rg" inputmode="numeric" maxlength="14" autocomplete="off" />
         </label>
         <label class="campo">
-          <span class="campo-rotulo">CPF</span>
+          <span class="campo-rotulo">CPF (opcional)</span>
           <input type="text" class="campo-entrada" data-civil="cpf" inputmode="numeric" maxlength="14" autocomplete="off" />
         </label>
       </div>

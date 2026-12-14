@@ -289,11 +289,12 @@
   cursor: pointer;
 }
 
+/* o cinza do clique, um tom acima do fim de semana (que tem o --fundo-suave) */
 .escala-mil-celula:hover {
-  background-color: var(--fundo-suave);
+  background-color: var(--fundo-medio);
 }
 
-/* célula selecionada (painel aberto): fundo um tom acima do hover */
+/* célula selecionada (painel aberto): o mesmo cinza, que fica enquanto o painel está aberto */
 .escala-mil-celula--selecionada,
 .escala-mil-celula--selecionada:hover {
   background-color: var(--fundo-medio);

@@ -257,6 +257,12 @@
   content: none;
 }
 
+/* com o mouse num nome (o clique abre a caixa dele ou o painel), a borda fica só no nome, como na Escala
+   (escalas-calendario.css) */
+.escala-calendario-unidade.afastamentos-bloco:has(.afastamentos-linha:hover):not(.caixa-flutuante-escolhida):not(:has(.escala-mes-celula--selecionada))::before {
+  content: none;
+}
+
 .afastamentos-bloco .escala-mes-celula {
   gap: 2px;
   min-height: 24px;

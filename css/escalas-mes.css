@@ -295,7 +295,7 @@
   pointer-events: none;
 }
 
-.escala-mes-celula--edita:has(:is(:is(.linha-escalado, .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .linha-escalado--sobreaviso-falta, .escala-pagina--op-verao .linha-escalado[data-op-verao]):hover):not(.escala-mes-celula--selecionada):not(.caixa-flutuante-escolhida)::before {
+.escala-mes-celula--edita:has(:is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .linha-escalado--sobreaviso-falta, .escala-pagina--op-verao .linha-escalado[data-op-verao]):hover):not(.escala-mes-celula--selecionada):not(.caixa-flutuante-escolhida)::before {
   content: none;
 }
 
@@ -312,9 +312,10 @@
 /* os nomes de quem edita o dia (a caixa da célula abre no nome) e a linha do que falta no sobreaviso: a mesma borda, por
    dentro de cada linha (a de uma nunca encosta na da vizinha); a escolhida fica com a forte enquanto o mouse passa nas
    outras. O guarda-vidas do grupo Operação Verão da Escala fica de fora: o clique nele abre a caixa do pelotão, como o
-   espaço vazio (escalas-celula-editar.js). Na página Op. Verão, o nome é o do guarda-vidas, com ou sem CPF (o civil
+   espaço vazio (escalas-celula-editar.js); na Extrajornada, a escala completa à vista também (o clique nela abre a
+   caixa do pelotão: extrajornada-por-dia.js). Na página Op. Verão, o nome é o do guarda-vidas, com ou sem CPF (o civil
    pode não ter: op-verao-celula.js) */
-.escala-mes-celula--edita :is(:is(.linha-escalado, .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .linha-escalado--sobreaviso-falta, .escala-pagina--op-verao .linha-escalado[data-op-verao]):not(.caixa-flutuante-escolhida):hover {
+.escala-mes-celula--edita :is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .linha-escalado--sobreaviso-falta, .escala-pagina--op-verao .linha-escalado[data-op-verao]):not(.caixa-flutuante-escolhida):hover {
   outline: 1px solid var(--foco);
   outline-offset: -1px;
   border-radius: var(--raio-pequeno);

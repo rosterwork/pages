@@ -8,7 +8,8 @@
    botão Filtros (o
    filtro fica preso no Sobreaviso), as notas da Extrajornada embaixo
    da barra e, na célula, a faixa da cobertura, o Oficial de Área e
-   o traço em cima do sobreaviso (só ele aparece).
+   o traço em cima do sobreaviso (só ele aparece); no Militares, a mão e
+   o cinza do mouse no dia sem sobreaviso.
    Montagem: js/sobreaviso.js
    ============================================================ */
 
@@ -38,4 +39,18 @@
 .escala-pagina--sobreaviso .escala-mes-grafico,
 .escala-pagina--sobreaviso .escala-mes-oficial {
   display: none;
+}
+
+/* no Militares, só o dia com o sobreaviso abre a caixa dele (escalas-militares-sobreaviso.js): o dia sem ele fica sem a
+   mão e sem o cinza do mouse (o fim de semana fica com o cinza dele) */
+.escala-pagina--sobreaviso .escala-mil-celula:not(:has(.escala-mil-servico-sobreaviso:not(.oculto))) {
+  cursor: default;
+}
+
+.escala-pagina--sobreaviso .escala-mil-celula:not(:has(.escala-mil-servico-sobreaviso:not(.oculto))):hover {
+  background-color: transparent;
+}
+
+.escala-pagina--sobreaviso .escala-mil-celula--fds:not(:has(.escala-mil-servico-sobreaviso:not(.oculto))):hover {
+  background-color: var(--fundo-suave);
 }

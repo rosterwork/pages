@@ -1,12 +1,13 @@
 /* ============================================================
    OP. VERÃO — o cadastro do guarda-vidas civil (painel direito)
-   Cadastrar (nome completo e o RG ou o CPF) e, num cadastrado,
+   Cadastrar (o nome completo, o RG e, se quiser, o CPF) e, num cadastrado,
    mudar ou Remover do cadastro (os dias em que ele já trabalhou
    ficam). O guarda-vidas civil não tem login e não é militar: fica
    só na Op. Verão (guarda_vidas_civis_salvar → Histórico → resumo).
    Os moldes ficam no index.html (#tpl-op-verao-civil-form e
    -acoes); os botões vão no rodapé do shell (#painel-rodape). O
-   Salvar fica desligado até o nome e um documento certos. Só o
+   Salvar fica desligado até o nome e o RG certos (o RG é como o
+   SYSBM acha o guarda-vidas; o CPF, se preenchido, é conferido). Só o
    administrador da companhia abre (quem chama confere).
    RosterWork.opVeraoCivil.abrir({ unidade, nome, civil, aoMudar }).
    ============================================================ */
@@ -63,14 +64,14 @@
     rg.value = antes.rg ? RW.campos.mascararRg(antes.rg) : '';
     cpf.value = antes.cpf ? RW.campos.mascararCpf(antes.cpf) : '';
 
-    /* certo: o nome com 3 letras ou mais; o RG com 8, 9 ou 11 números e o CPF com os dígitos certos; pelo menos um */
+    /* certo: o nome com 3 letras ou mais; o RG (obrigatório) com 8, 9 ou 11 números; o CPF, se preenchido, com os dígitos certos */
     function valores() { return { nome: nome.value.trim().replace(/\s+/g, ' '), rg: digitos(rg.value), cpf: digitos(cpf.value) }; }
     function conferir() {
       var v = valores();
-      var rgOk = !v.rg || [8, 9, 11].indexOf(v.rg.length) >= 0;
+      var rgOk = [8, 9, 11].indexOf(v.rg.length) >= 0;
       var cpfOk = !v.cpf || RW.validacoes.validarCpf(v.cpf);
       sujo = v.nome !== antes.nome || v.rg !== antes.rg || v.cpf !== antes.cpf;
-      gravar.disabled = !(sujo && v.nome.length >= 3 && (v.rg || v.cpf) && rgOk && cpfOk);
+      gravar.disabled = !(sujo && v.nome.length >= 3 && rgOk && cpfOk);
     }
     [nome, rg, cpf].forEach(function (c) { c.addEventListener('input', conferir); });
     conferir();

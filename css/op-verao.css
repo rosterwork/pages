@@ -79,8 +79,12 @@
   content: none;
 }
 
-.escala-pagina--op-verao .escala-mil-celula:not(.escala-mil-celula--fds):hover {
+.escala-pagina--op-verao .escala-mil-celula:hover {
   background-color: transparent;
+}
+
+.escala-pagina--op-verao .escala-mil-celula--fds:hover {
+  background-color: var(--fundo-suave);
 }
 
 /* o nome do guarda-vidas civil, que abre o cadastro dele: a mão e o cinza na área toda do nome, com a dica do clique */
