@@ -587,16 +587,21 @@
     };
   }
 
-  /* a caixa do dia que não muda (a célula da Escala e a da Extrajornada): o aviso (a nota, com a frase das mensagens) e,
-     embaixo do traço, o Abrir o painel do dia; o painel só abre por ele. opcoes = { peca, junto, topo, titulo, texto,
-     aoPainel() } */
+  /* a caixa do dia que não muda (a célula da Escala, a da Extrajornada e a da Op. Verão): o aviso (a nota, com a frase das
+     mensagens) e, embaixo do traço, o Abrir o painel do dia; o painel só abre por ele. Sem o aoPainel (a página Op.
+     Verão, que não tem o painel do dia), só o aviso. opcoes = { peca, junto, topo, titulo, texto, aoPainel() } */
   function aviso(opcoes) {
     var el = RW.tpl('tpl-caixa-flutuante-aviso'), nota = RW.tpl('tpl-escala-nota');
     if (!el || !nota) return null;
     nota.querySelector('.nota-texto').textContent = opcoes.texto || '';
     el.insertBefore(nota, el.firstChild);
+    var item = el.querySelector('[data-acao="painel"]');
+    if (!opcoes.aoPainel) {
+      item.classList.add('oculto');
+      el.querySelector('.dropdown-divisor').classList.add('oculto');
+    }
     var caixa = abrir({ peca: opcoes.peca, junto: opcoes.junto || [], topo: opcoes.topo, titulo: opcoes.titulo, conteudo: el });
-    el.querySelector('[data-acao="painel"]').addEventListener('click', function () { if (caixa) caixa.fechar(); opcoes.aoPainel(); });
+    item.addEventListener('click', function () { if (caixa) caixa.fechar(); if (opcoes.aoPainel) opcoes.aoPainel(); });
     return caixa;
   }
 

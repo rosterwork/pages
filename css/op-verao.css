@@ -10,7 +10,8 @@
    de Praia no título do dia (um embaixo do outro, com o horário), o
    nome em vermelho de quem está afastado ou de serviço no mesmo
    horário, a caixa 2 de quem trabalha, o Adicionar guarda-vidas civil
-   da barra (só na aba Guarda-vidas) e a mão só onde o clique abre algo.
+   da barra (só na aba Guarda-vidas) e a mão e o mouse só onde o clique
+   abre algo.
    Carrega com a Escala (index-navegacao.js): a caixa 2 de quem
    trabalha abre também ao lado do quadro da Operação Verão do painel
    do dia; o resto só vale com a marca da página.
@@ -64,15 +65,38 @@
   display: none;
 }
 
-/* a mão só onde o clique abre algo: o dia de quem administra a companhia e o nome do guarda-vidas civil para ele */
-.escala-pagina--op-verao .escala-mes-celula:not(.op-verao-celula--edita),
-.escala-pagina--op-verao .escala-calendario-unidade:not(:has(.op-verao-celula--edita)),
+/* só o que clica muda com o mouse: o dia de quem administra a companhia e o nome do guarda-vidas civil para ele. O dia
+   de quem só vê, o dia fora do período e o dia da aba Guarda-vidas não abrem nada: sem a mão, sem a borda e sem o cinza
+   do mouse (a borda da busca continua; o fim de semana fica com o cinza dele) */
+.escala-pagina--op-verao .op-verao-celula--leitura,
+.escala-pagina--op-verao .escala-calendario-unidade:has(> .op-verao-celula--leitura),
 .escala-pagina--op-verao .escala-mil-celula {
   cursor: default;
 }
 
+.escala-pagina--op-verao .op-verao-celula--leitura:hover:not(.escala-mes-celula--busca)::before,
+.escala-pagina--op-verao .escala-calendario-unidade:has(> .op-verao-celula--leitura):hover:not(:has(.escala-mes-celula--busca))::before {
+  content: none;
+}
+
+.escala-pagina--op-verao .escala-mil-celula:not(.escala-mil-celula--fds):hover {
+  background-color: transparent;
+}
+
+/* o nome do guarda-vidas civil, que abre o cadastro dele: a mão e o cinza na área toda do nome, com a dica do clique */
 .op-verao-civil--edita {
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.op-verao-civil--edita:hover {
+  background-color: var(--fundo-medio);
+}
+
+/* com o mouse (e com a dica do toque), o nome passa à frente das linhas e dos títulos da grade (5, como o título da
+   unidade, escalas-militares.css): a dica não fica por baixo deles */
+.op-verao-civil--edita:is(:hover, :has(.dica--toque)) {
+  z-index: 5;
 }
 
 /* o dia do período sem ninguém */

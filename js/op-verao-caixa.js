@@ -25,7 +25,9 @@
    personalizado do Mudar o horário e no Mudar onde fica, o clique fora
    guarda (um passo só do Desfazer; com dois postos no mesmo horário,
    ele espera) e o X e o Esc (no celular, o Voltar da folha) desistem.
-   O dia de mais de 7 dias atrás não muda (o aviso).
+   O dia de mais de 7 dias atrás não muda (a caixa ao lado com o aviso,
+   como na Escala). O nome leva o pelotão marcado junto, e no Calendário
+   a peça do dia é o bloquinho inteiro.
    No painel do dia da Escala, o quadro da Operação Verão
    (escalas-painel-op-verao.js) abre as mesmas caixas 2, ao lado do
    menu do título e do lápis de cada linha
@@ -40,7 +42,7 @@
 
   var RW = window.RosterWork = window.RosterWork || {};
 
-  var TOPO_DIA = 8;   // a caixa do dia abre com o topo 8px abaixo do topo da célula
+  var TOPO_DIA = 8;   // a caixa do dia abre com o topo 8px abaixo do topo do pelotão
   var aberta = null;  // { caixa, peca, cia, iso, chave, s (o dia), nome (da companhia), onde (o Mudar onde fica aberto), painel }
   var conta = 0;      // o id de cada campo da caixa 2
 
@@ -83,13 +85,22 @@
     R().travar(false);
   }
 
+  /* o pelotão do dia na grade: o bloquinho inteiro no Calendário, ou a célula (como a Escala, escalas-celula-editar.js) */
+  function pecaDoPelotao(cel) { return cel.closest('.escala-calendario-unidade') || cel; }
+
+  /* o que fica marcado com a peça: o nome leva o pelotão junto (a borda forte nos dois, como na Escala) */
+  function juntoDa(peca) {
+    var cel = peca && peca.classList.contains('linha-escalado') ? peca.closest('.escala-mes-celula') : null;
+    return cel ? [pecaDoPelotao(cel)] : [];
+  }
+
   /* a peça escolhida depois que a grade refez a célula ou o título (o nome tem a mesma chave; no título, sem ele, a
      primeira linha da companhia) */
   function acharDeNovo() {
     var a = aberta;
     if (!a) return;
     var nova = (a.seletor && document.querySelector(a.seletor)) || (a.reserva && document.querySelector(a.reserva));
-    if (nova) { a.peca = nova; a.caixa.trocarPeca(nova); }
+    if (nova) { a.peca = nova; a.caixa.trocarPeca(nova, juntoDa(nova)); }
   }
 
   /* uma mudança do dia: o rascunho (a grade mostra) e a caixa fecha, ou fica com a peça nova (fica: o horário em edição) */
@@ -101,7 +112,7 @@
 
   function abrir(a, conteudo, titulo, topo) {
     fechar();
-    a.caixa = RW.caixaFlutuante.abrir({ peca: a.peca, titulo: titulo, topo: topo, conteudo: conteudo,
+    a.caixa = RW.caixaFlutuante.abrir({ peca: a.peca, junto: juntoDa(a.peca), titulo: titulo, topo: topo, conteudo: conteudo,
       aoFechar: function (como) {
         if (aberta !== a) return;
         aberta = null;
@@ -416,11 +427,12 @@
 
   /* ---------- o clique ---------- */
 
-  /* o dia de mais de 7 dias atrás não muda */
-  function antigo(iso) {
+  /* o dia de mais de 7 dias atrás não muda: a caixa ao lado com o aviso, a mesma da Escala (sem o Abrir o painel do dia,
+     que esta página não tem); peca: o pelotão ou o Oficial de Praia clicado */
+  function antigo(iso, peca, titulo, topo) {
     if (iso >= C().limite()) return false;
     fechar();
-    RW.avisar({ tipo: 'aviso', mensagem: msg().diaAntigo(RW.data.isoParaBR(C().limite())) });
+    RW.caixaFlutuante.aviso({ peca: peca, topo: topo, titulo: titulo, texto: RW.mensagens.escala.diaAntigo });
     return true;
   }
 
@@ -434,7 +446,7 @@
       var ciaT = of.getAttribute('data-companhia'), isoT = of.getAttribute('data-iso');
       if (!C().pode(ciaT)) return true;
       if (aberta && aberta.peca === of) { fechar(); return true; }
-      if (antigo(isoT)) return true;
+      if (antigo(isoT, of, RW.mensagens.escala.linha.noDia(of.textContent.trim(), diaMes(isoT)))) return true;
       var sT = diaDaCompanhia(ciaT, isoT);
       if (!sT) return true;
       var chaveT = of.getAttribute('data-op-verao');
@@ -449,10 +461,11 @@
     var iso = cel.dataset.iso, s = C().doDia(cel.dataset.unidadeId, iso);
     if (!s || !C().pode(s.companhia_id)) return true;
     var lin = t.closest('.linha-escalado[data-op-verao]');
-    var peca = lin || alvo;
+    var peca = lin || pecaDoPelotao(cel);
     if (aberta && aberta.peca === peca) { fechar(); return true; }
-    if (antigo(iso)) return true;
-    var a = { peca: peca, cia: String(s.companhia_id), iso: iso, s: s, nome: cel.dataset.unidadeNome || '' };
+    var nome = cel.dataset.unidadeNome || '';
+    if (antigo(iso, pecaDoPelotao(cel), RW.mensagens.escala.linha.noDia(nome, diaMes(iso)), TOPO_DIA)) return true;
+    var a = { peca: peca, cia: String(s.companhia_id), iso: iso, s: s, nome: nome };
     if (lin) {
       a.chave = lin.getAttribute('data-op-verao');
       a.seletor = '.conteudo .escala-mes-celula[data-unidade-id="' + cel.dataset.unidadeId + '"][data-iso="' + iso

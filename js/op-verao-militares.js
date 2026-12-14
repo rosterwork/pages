@@ -137,6 +137,8 @@
     nome.classList.add('op-verao-civil--edita');
     nome.setAttribute('role', 'button');
     nome.setAttribute('tabindex', '0');
+    /* a dica do clique vai nos textos (o ::after do nome é a sombra da coluna parada, escalas-militares.css) */
+    el.querySelector('.escala-mil-pessoa-textos').setAttribute('data-dica', msg().editarCivil(((m.grad || '') + ' ' + (m.nome || '')).trim()));
     function abrir() { cadastro(cia, info.civis[m.civil] || null); }
     nome.addEventListener('click', abrir);
     nome.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });

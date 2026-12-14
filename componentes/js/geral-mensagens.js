@@ -413,7 +413,6 @@
       carregando: 'Carregando…',
       falhaLista: 'Não foi possível carregar a lista. Feche e tente de novo.',
       fimAntes: 'O fim tem que ser depois do início.',
-      diaAntigo: function (data) { return 'Os dias antes de ' + data + ' não mudam mais.'; },
       /* o Mudar onde fica (op-verao-onde-fica.js): as horas do dia dele sem posto, no fim, e o vermelho de dois postos ao
          mesmo tempo */
       semPostoRotulo: 'Sem posto',
@@ -426,6 +425,7 @@
       semMilitarMes: 'Nenhum militar na Operação Verão neste mês.',
       semCivil: 'Nenhum guarda-vidas civil cadastrado.',
       civilSub: 'Guarda-vidas civil',
+      editarCivil: function (nome) { return 'Editar ' + nome; },
       oficialDica: 'Oficial de Praia',
       /* o cadastro do guarda-vidas civil (op-verao-civil.js) */
       civil: {

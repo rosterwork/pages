@@ -172,12 +172,15 @@
     return saida;
   }
 
-  /* o miolo da célula (curto: o posto curto das células pequenas): os postos do dia ou, sem ninguém, a frase */
+  /* o miolo da célula (curto: o posto curto das células pequenas): os postos do dia ou, sem ninguém, a frase. A marca de
+     quem só vê (o clique não abre nada) e a da Escala de quem edita o dia (de hoje − 7 em diante: a borda do mouse fica
+     só no nome, escalas-mes.css) */
   function preencher(celula, curto) {
     celula.textContent = '';
     curtoDa.set(celula, !!curto);
-    var iso = celula.dataset.iso, s = doDia(celula.dataset.unidadeId, iso);
-    celula.classList.toggle('op-verao-celula--edita', !!s && pode(s.companhia_id));
+    var iso = celula.dataset.iso, s = doDia(celula.dataset.unidadeId, iso), mexe = !!s && pode(s.companhia_id);
+    celula.classList.toggle('op-verao-celula--leitura', !mexe);
+    celula.classList.toggle('escala-mes-celula--edita', mexe && iso >= limite());
     celula.classList.toggle('escala-celula--nao-salvo', !!s && temRascunho(s.companhia_id, iso));
     if (!s) return;
     var postos = postosDoDia(s, linhasDoDia(s.companhia_id, iso));
@@ -195,7 +198,7 @@
   function oficiaisDoDia(cia, iso) { return linhasDoDia(cia, iso).filter(function (l) { return l.oficial; }); }
 
   /* um Oficial de Praia (l; null: o "Sem Oficial de Praia") no título: de que companhia, dia e linha ele é, e a mão para
-     quem mexe */
+     quem mexe (de hoje − 7 em diante, como o Oficial de Área da Escala) */
   function oficial(cia, iso, l) {
     var no = RW.tpl(l ? 'tpl-op-verao-oficial' : 'tpl-op-verao-sem-oficial');
     if (!no) return null;
@@ -211,7 +214,7 @@
     }
     no.setAttribute('data-companhia', cia);
     no.setAttribute('data-iso', iso);
-    no.classList.toggle('escala-oficial--edita', pode(cia));
+    no.classList.toggle('escala-oficial--edita', pode(cia) && iso >= limite());
     no.classList.toggle('escala-oficial--nao-salvo', temRascunho(cia, iso));
     return no;
   }
