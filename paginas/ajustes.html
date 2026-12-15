@@ -353,6 +353,26 @@
         </div>
         <div class="nova-distribuicao-conteudo subtela oculto" id="sobreaviso-conteudo">
           <p class="nova-distribuicao-ajuda">Como o sistema monta o sobreaviso: de quem é, onde aparece, quantos ficam por dia, quem entra na fila e como ela anda. O sistema preenche os próximos 90 dias, e o administrador pode trocar qualquer nome no painel do dia. Mudar aqui refaz a fila a partir da data escolhida no Salvar.</p>
+          <!-- as regras fixas do motor do sobreaviso (_sobreaviso_preencher); as escolhas da companhia são as perguntas abaixo -->
+          <div class="grupo-caixa">
+            <div class="ajustes-regras-titulo">
+              <span class="rotulo-secao">As regras do sobreaviso</span>
+              <span class="nova-distribuicao-trava">
+                <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
+                <span>Para todas as companhias</span>
+              </span>
+            </div>
+            <ol class="ajustes-regras ajustes-regras--numeradas">
+              <li class="ajustes-regras-item">Quem é do plantão só fica de sobreaviso na véspera do seu serviço que começa às 8h.</li>
+              <li class="ajustes-regras-item">Quem é do administrativo pode ficar em qualquer dia. Quem é do plantão também, quando não tem plantão nos 5 dias antes nem nos 5 depois.</li>
+              <li class="ajustes-regras-item">Ninguém fica de sobreaviso no dia em que sai de um serviço (plantão, extra, troca ou Operação Verão).</li>
+              <li class="ajustes-regras-item">Ninguém fica de sobreaviso quando está de serviço, afastado ou de viagem.</li>
+              <li class="ajustes-regras-item">Cada um vê o seu sobreaviso 7 dias antes. Nesses 7 dias nada muda: se alguém não puder (troca, atestado), só ele sai e outro entra no lugar.</li>
+              <li class="ajustes-regras-item">Depois desses 7 dias, o sistema reorganiza sozinho sempre que algo muda.</li>
+              <li class="ajustes-regras-item">O sistema procura deixar pelo menos 15 dias entre um sobreaviso e outro da mesma pessoa.</li>
+              <li class="ajustes-regras-item">Todos fazem a mesma quantidade de sobreavisos. Quem fez a mais ou a menos desde o primeiro sobreaviso da companhia é compensado.</li>
+            </ol>
+          </div>
           <div class="grupo-caixa subtela-pergunta" id="sobreaviso-de">
             <span class="rotulo-secao">De quem é o sobreaviso</span>
             <label class="geral-opcao"><input type="radio" name="sobreaviso-de" data-valor="companhia" /><span>Da companhia: uma escala só, com os militares de todos os pelotões</span></label>
