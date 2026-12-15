@@ -10,10 +10,12 @@
      página dela na loja da Mozilla, noutra aba); instalada com o
      painel aberto, o bloco troca sozinho para o Enviar e confirma;
    - com a extensão: ele lê no banco a escala do pelotão no dia já
-     convertida nas linhas do SYSBM (escala_sysbm). A leitura sai
+     convertida nas linhas do SYSBM (escala_sysbm; com a Operação
+     Verão do dia, no pelotão em que ela aparece). A leitura sai
      junto com a do dia do painel (preparar) e fica guardada para
      os redesenhos do Dia; o bloco entra junto com o Dia, com o
-     Enviar desligado e respirando até ela chegar. Só no painel do
+     Enviar desligado e respirando até ela chegar; com mudança do dia
+     ainda não salva (também a da Op. Verão), até o Salvar. Só no painel do
      pelotão e no dia com escala; se mesmo assim não houver o que
      lançar, a frase no lugar do Enviar. Fechado: o Enviar e, se alguém
      fica de fora, a linha amarela; aberto pelo chevron: o resumo,
@@ -39,6 +41,7 @@
   var observador = null;        // olha a marca da extensão no <html> enquanto há bloco à espera
   var ciente = false;           // quem está logado já deu ciência da versão vigente do termo (sabido nesta página)
   var guardada = null;          // a última leitura: {chave, promessa, chegou, resposta}; renovada a cada leitura do dia gravado
+  var montado = null;           // as partes do último bloco montado (a mudança da Op. Verão liga e desliga o Enviar dele)
 
   function msg() { return (RW.mensagens.escala && RW.mensagens.escala.sysbm) || {}; }
 
@@ -47,6 +50,22 @@
     var A = RW.arvoreUnidades;
     var pai = A && A.pai ? A.pai(unidadeId) : null;
     return !pai || pai.tipo === 'CIA' || pai.tipo === 'CIBM';
+  }
+
+  /* a mudança da Operação Verão do dia ainda não salva (op-verao-celula.js): o SYSBM lê a gravada */
+  function opVeraoNaoSalva(unidadeId, iso) {
+    var C = RW.opVeraoCelula;
+    var cia = C && C.companhia ? C.companhia(unidadeId) : null;
+    return cia != null && C.temRascunho(cia, iso);
+  }
+
+  /* o Enviar espera o Salvar com mudança do dia ainda não salva (a do painel ou a da Op. Verão), com o porquê na dica;
+     enquanto a leitura não chega, ele continua desligado */
+  function travar(partes) {
+    partes.desligado = partes.mudancaDoDia || opVeraoNaoSalva(partes.unidadeId, partes.iso);
+    if (partes.desligado) partes.enviar.setAttribute('data-dica', msg().salveAntes);
+    else partes.enviar.removeAttribute('data-dica');
+    if (!partes.enviar.classList.contains('esqueleto-conjunto')) partes.enviar.disabled = partes.desligado;
   }
 
   /* ---------- o navegador e a extensão ---------- */
@@ -97,6 +116,7 @@
     por((avisos.sem_par || []).map(function (a) { return m.comFuncao(a.militar, a.funcao); }), m.semPar);
     por(avisos.fora, m.fora);
     por(avisos.sem_funcao, m.semFuncao);
+    por(avisos.sem_posto_op_verao, m.semPostoOpVerao);
     return { textos: textos, quantos: quantos };
   }
 
@@ -289,7 +309,8 @@
   /* põe o bloco no fim do corpo do Dia, só no painel do pelotão e no dia com escala. Fora do Firefox, o título e o
      aviso; no Firefox sem a extensão, o título e o Instalar a extensão (até ela chegar); com ela, o bloco inteiro na
      hora, com o Enviar respirando até a leitura chegar (a guardada, quando já chegou, na hora) */
-  /* opcoes.desligado: há mudança do dia ainda não salva no painel; o Enviar espera o Salvar (o SYSBM lê a escala gravada).
+  /* opcoes.desligado: há mudança do dia ainda não salva no painel; o Enviar espera o Salvar (o SYSBM lê a escala gravada;
+     também com a mudança da Op. Verão do dia ainda não salva).
      opcoes.comEscala: o dia tem alguém na escala */
   function montar(corpo, unidadeId, iso, opcoes) {
     opcoes = opcoes || {};
@@ -307,8 +328,12 @@
       resumo: bloco.querySelector('[data-sysbm-resumo]'),
       avisos: bloco.querySelector('[data-sysbm-avisos]'),
       dados: null,
-      desligado: !!opcoes.desligado
+      unidadeId: unidadeId,
+      iso: iso,
+      mudancaDoDia: !!opcoes.desligado,
+      desligado: !!opcoes.desligado || opVeraoNaoSalva(unidadeId, iso)
     };
+    montado = partes;
     if (!eFirefox() || !temExtensao()) {
       partes.enviar.classList.add('oculto');
       partes.toggle.classList.add('oculto');
@@ -323,13 +348,19 @@
       return;
     }
     ligarEnvio(partes, unidadeId, iso);
-    if (partes.desligado) partes.enviar.setAttribute('data-dica', msg().salveAntes);
+    travar(partes);
     corpo.appendChild(bloco);
     var leitura = leituraDe(unidadeId, iso);
     if (leitura && leitura.chegou) { aplicar(partes, leitura.resposta); return; }
     mostrarLendo(partes);
     ler(partes, unidadeId, iso, leitura);
   }
+
+  /* a Op. Verão do dia mudou no painel (op-verao-rascunho.js): o Enviar do bloco na tela confere de novo */
+  window.addEventListener('rosterwork_escala_rascunho', function (e) {
+    if (!e.detail || e.detail.parte !== 'op-verao' || !montado || !montado.bloco.isConnected) return;
+    travar(montado);
+  });
 
   RW.escalasSysbm = { montar: montar, preparar: preparar };
 })();

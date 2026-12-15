@@ -2165,7 +2165,7 @@
       sysbm: {
         resumo: function (n) { return n === 1 ? '1 linha para lançar.' : n + ' linhas para lançar.'; },
         /* a linha amarela do bloco fechado */
-        foraResumo: function (n) { return n === 1 ? '1 militar fica de fora do SYSBM.' : n + ' militares ficam de fora do SYSBM.'; },
+        foraResumo: function (n) { return n === 1 ? '1 pessoa fica de fora do SYSBM.' : n + ' pessoas ficam de fora do SYSBM.'; },
         falhaLer: 'Não foi possível ler a escala. Clique em Enviar para tentar de novo.',
         /* no bloco, no lugar do Enviar: a leitura chegou sem nenhuma linha */
         nadaParaLancar: 'Este dia não tem nada para lançar no SYSBM.',
@@ -2175,6 +2175,7 @@
         semPar: function (nomes) { return 'Função sem par no SYSBM, fica de fora: ' + nomes + '.'; },
         fora: function (nomes) { return 'Da companhia só vai a viatura do Oficial de Área. Fica de fora: ' + nomes + '.'; },
         semFuncao: function (nomes) { return 'Sem função, fica de fora: ' + nomes + '.'; },
+        semPostoOpVerao: function (nomes) { return 'Sem posto na Op. Verão, fica de fora: ' + nomes + '.'; },
         enviar: 'Enviar',
         enviado: 'Enviado',
         /* no bloco, depois do Enviar (a extensão abriu a aba do SYSBM e preenche depois do login) */
@@ -2221,8 +2222,8 @@
               'Adicionados: ' + n.adicionados, 'Ajustados: ' + n.ajustados,
               'Desmarcados: ' + n.desmarcados, 'Já estavam certos: ' + n.iguais];
             if (n.pelonumero.length) linhas.push('', 'Viatura com outro prefixo no SYSBM, lançada pelo número: ' + juntarComE(n.pelonumero) + '.');
-            if (n.semPosto.length) linhas.push('', 'Viatura ou seção sem par no SYSBM, lance manualmente: ' + juntarComE(n.semPosto) + '.');
-            if (n.semMilitar.length) linhas.push('', 'Militar não achado no SYSBM pelo RG, lance manualmente: ' + juntarComE(n.semMilitar) + '.');
+            if (n.semPosto.length) linhas.push('', 'Viatura, seção ou PGV sem par no SYSBM, lance manualmente: ' + juntarComE(n.semPosto) + '.');
+            if (n.semMilitar.length) linhas.push('', 'Pessoa não achada no SYSBM pelo RG, lance manualmente: ' + juntarComE(n.semMilitar) + '.');
             linhas.push('', 'Confira a aba e clique em Salvar.');
             return linhas.join('\n');
           }
