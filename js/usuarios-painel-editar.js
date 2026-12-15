@@ -7,7 +7,9 @@
    só leitura; grau e lotação não entram aqui (mudam por evento:
    promoção e transferência). O campo mudado ganha a canaleta e o
    rodapé conta as alterações. Salva pela RPC atualizar_dados_militar
-   (o payload vai completo: o que não está na sub-tela vem da ficha).
+   (o payload vai completo: o que não está na sub-tela vem da ficha;
+   o Condutor de embarcação só vai pelos institucionais, e sem ele o
+   banco mantém o que estava).
    O Setor que deixa de ser Operacional pede a data da saída da escala
    e mostra a lista das trocas e folgas canceladas (as extras ficam),
    pelo confirmarSaidaSetor do usuarios-correcao-painel.
@@ -34,6 +36,8 @@
     { k: 'data_de_inclusao', rotulo: 'Data de inclusão', tipo: 'data', max: 10, num: true, ph: 'dd/mm/aaaa', cal: true, ajuda: true },
     { k: 'nome_de_guerra', rotulo: 'Nome de guerra', tipo: 'texto', max: 40, ph: 'Ex.: Andrade' },
     { k: 'tipo', rotulo: 'Setor', tipo: 'selecao', opcoes: ['Operacional', 'Administrativo', 'Aluno'] },
+    /* quem é habilitado a conduzir a embarcação da Operação Verão (o administrador define) */
+    { k: 'condutor_embarcacao', rotulo: 'Condutor de embarcação', tipo: 'selecao', opcoes: ['Sim', 'Não'] },
     { k: 'classificacao', rotulo: 'Colocação', rotuloPorQuadro: true, tipo: 'numero', max: 4, num: true, ph: 'Ex.: 14' }
   ];
 
@@ -48,6 +52,7 @@
 
   function valorInicial(c, dados) {
     var v = dados ? dados[c.k] : null;
+    if (typeof v === 'boolean') return v ? 'Sim' : 'Não';
     if (v == null || v === '') return '';
     var C = RosterWork.campos;
     if (c.tipo === 'data') return isoParaBR(v);
@@ -199,6 +204,7 @@
         p_classificacao: ins.classificacao
       };
     }
+    var condutor = valorSelecao(raiz, 'condutor_embarcacao');
     return {
       p_cpf: ctx.pessoa.usuario_id,
       p_nome_completo: p.nome_completo,
@@ -210,7 +216,8 @@
       p_nome_de_guerra: txt('nome_de_guerra'),
       p_tipo: valorSelecao(raiz, 'tipo'),
       p_data_de_inclusao: V.paraISO(txt('data_de_inclusao')),
-      p_classificacao: txt('classificacao')
+      p_classificacao: txt('classificacao'),
+      p_condutor_embarcacao: condutor ? condutor === 'Sim' : null
     };
   }
 

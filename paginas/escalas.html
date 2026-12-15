@@ -930,6 +930,11 @@
 <template id="tpl-op-verao-sem-oficial">
   <span class="escala-oficial escala-oficial--sem op-verao-oficial"><span class="escala-oficial-nome">Sem Oficial de Praia</span></span>
 </template>
+<!-- na célula, no alto, antes dos postos: um horário com gente e sem condutor de embarcação, em vermelho, na linha da grade
+     (o horário pelo tpl-escala-mes-hora-par; a situação da página, que só mostra a Op. Verão) -->
+<template id="tpl-op-verao-sem-condutor">
+  <div class="linha-escalado linha-escalado--erro op-verao-sem-condutor" data-situacao="op-verao"><span class="linha-escalado-nome">Sem condutor de embarcação</span><span class="linha-escalado-hora"></span></div>
+</template>
 <!-- a caixa 1 do clique no dia: o título e os turnos (os itens vêm dos Ajustes) -->
 <template id="tpl-op-verao-caixa-dia">
   <div class="op-verao-caixa">
@@ -978,13 +983,23 @@
   <div class="op-verao-caixa op-verao-caixa-itens"></div>
 </template>
 <!-- a caixa 2 do Mudar onde fica (op-verao-onde-fica.js), a mesma do Editar em quais unidades fica (#tpl-escala-unidades do
-     index.html, com as mesmas classes): o título na linha do X da caixa, uma linha por posto dos Ajustes
-     (#tpl-op-verao-onde-fica-linha); no fim, depois do traço (#tpl-escala-funcoes-grupo, sem o título), as horas do dia
-     dele sem posto (#tpl-escala-funcoes-fixa) e, embaixo, o aviso dos dois postos no mesmo horário -->
+     index.html, com as mesmas classes): o título na linha do X da caixa. Do militar guarda-vidas, no alto, as Funções
+     especiais (#tpl-escala-funcoes-linha do index.html: o Coordenador de Setor, travado, e o Condutor de Embarcação, com o
+     cadeado) e, depois do traço, os Postos; do guarda-vidas civil, só os postos, com o título Onde fica. Uma linha por
+     posto dos Ajustes (#tpl-op-verao-onde-fica-linha); no fim, depois do traço (#tpl-escala-funcoes-grupo, sem o título),
+     as horas do dia dele sem posto (#tpl-escala-funcoes-fixa) e, embaixo, o aviso dos dois postos no mesmo horário -->
 <template id="tpl-op-verao-onde-fica">
   <div class="escala-funcoes escala-unidades caixa-flutuante-com-titulo">
     <div class="escala-ao-lado-cabeca">
-      <div class="dropdown-titulo">Onde fica</div>
+      <div class="dropdown-titulo">
+        <span class="op-verao-onde-fica-titulo-especiais oculto">Funções especiais</span>
+        <span class="op-verao-onde-fica-titulo-onde">Onde fica</span>
+      </div>
+    </div>
+    <div class="op-verao-onde-fica-especiais oculto"></div>
+    <div class="escala-funcoes-grupo op-verao-onde-fica-postos oculto">
+      <div class="dropdown-divisor"></div>
+      <div class="dropdown-titulo escala-funcoes-grupo-titulo">Postos</div>
     </div>
     <div class="escala-unidades-lista"></div>
     <div class="escala-funcoes-aviso escala-funcoes-aviso--erro escala-unidades-aviso oculto"></div>
@@ -992,12 +1007,13 @@
 </template>
 <!-- um posto no Mudar onde fica: a caixa de marcar (o molde #tpl-escala-marcar entra no lugar dela, com o nome do posto e o
      selo Sai quando o que era dele fica desmarcado) e o horário dele ali, que abre o menu do horário (vazio no posto que
-     ele não tem) -->
+     ele não tem); com as Funções especiais no alto, o lugar do cadeado delas, para o horário ficar na mesma coluna -->
 <template id="tpl-op-verao-onde-fica-linha">
   <div class="escala-funcoes-item">
     <div class="escala-funcoes-linha">
       <span class="escala-funcoes-caixa"></span>
       <button type="button" class="botao-discreto escala-funcoes-hora" aria-haspopup="true" aria-expanded="false"></button>
+      <span class="escala-funcoes-cadeado escala-funcoes-cadeado--lugar oculto" aria-hidden="true"></span>
     </div>
   </div>
 </template>

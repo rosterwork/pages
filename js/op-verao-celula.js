@@ -11,7 +11,12 @@
    título do dia, no lugar do Oficial de Área, os Oficiais de Praia
    (um embaixo do outro, com o horário) ou o "Sem Oficial de Praia".
    Quem está afastado ou de serviço na escala no mesmo horário fica
-   com o nome em vermelho e o porquê na dica.
+   com o nome em vermelho e o porquê na dica. A dica do nome também diz
+   a função de cada um (Coordenador de Setor, Condutor de Embarcação ou
+   Guarda-vidas) e o alto da célula, antes dos postos, o horário sem
+   condutor, em vermelho; a conta é do op-verao-funcoes.js (no dia com
+   mudança ainda não salva, a prévia, e a célula se refaz quando ela
+   chega).
    A mudança ainda não salva (op-verao-rascunho.js) aparece na hora,
    com a borda tracejada do dia. O Imprimir da página leva o mesmo
    dia para a folha (paraImpressao: os postos e os Oficiais de Praia,
@@ -19,7 +24,8 @@
    Na Escala (o arquivo carrega com ela), a mesma leitura desenha o
    grupo da Operação Verão embaixo do Sobreaviso (grupo), só na
    unidade marcada no Ajustes › Op. Verão › Onde aparece (o "exibe"
-   do banco): só os nomes, com a boia; a folha da grade leva o mesmo
+   do banco): só os nomes, com a boia (a dica diz o lugar e a função);
+   a folha da grade leva o mesmo
    (naFolha). Com a mudança ainda não salva no quadro da Operação Verão
    do painel do dia (escalas-painel-op-verao.js), o grupo mostra o
    rascunho, com a borda tracejada do dia. O painel guarda aqui o dia
@@ -27,7 +33,7 @@
    escalas.html) nem escreve estilo.
    RosterWork.opVeraoCelula.{ ativa, guardar, guardarDia, preencher, grupo, naFolha,
    preencherTitulo, paraImpressao, doDia, companhia, linhasDoDia, gravadas, rascunho, temRascunho,
-   colunas, pode, limite, limpar, diasComRascunho, gravou, esperarLeitura, postosDoDia }
+   colunas, pode, limite, limpar, diasComRascunho, gravou, esperarLeitura, postosDoDia, daCompanhia, mostraRascunho }
    ============================================================ */
 (function () {
   'use strict';
@@ -45,6 +51,7 @@
 
   function msg() { return RW.mensagens.opVerao; }
   function curta(t) { return RW.horario.curta(t); }
+  function F() { return RW.opVeraoFuncoes; }
 
   /* a página aberta é a Op. Verão */
   function ativa() { return !!(RW.paginaAtual && RW.paginaAtual() === 'op-verao'); }
@@ -104,6 +111,8 @@
   function gravadas(cia, iso) { var s = daCompanhia(cia, iso); return (s && s.linhas) || []; }
   function linhasDoDia(cia, iso) { return rascunhos[cia + '|' + iso] || gravadas(cia, iso); }
   function temRascunho(cia, iso) { var k = cia + '|' + iso; return !!rascunhos[k] && !pendentes[k]; }
+  /* a tela mostra o rascunho do dia (também o já gravado, até a leitura nova chegar) */
+  function mostraRascunho(cia, iso) { return !!rascunhos[cia + '|' + iso]; }
 
   /* os dias com mudança não salva: [{ cia, iso }] */
   function diasComRascunho() {
@@ -131,25 +140,25 @@
     return msg().conflito.servico(c.unidade || '', curta(c.inicio), curta(c.fim));
   }
 
-  /* a linha de um guarda-vidas: a mesma da grade, com a origem "op-verao" (o ícone da boia e a situação do filtro) */
-  function linha(l, curto) {
+  /* a linha de um guarda-vidas: a mesma da grade, com a origem "op-verao" (o ícone da boia e a situação do filtro); a dica
+     com os textos de antes (a função; na Escala, também o lugar) e, no conflito, o porquê */
+  function linha(l, curto, antes) {
     var el = RW.escalasCelula.montarPessoa({ cpf: l.cpf || null, grad: l.grad, nome: l.nome, nome_completo: l.nome_completo,
       origem: 'op-verao', periodos: [{ inicio: l.inicio, fim: l.fim }] }, curto, null);
     if (!el) return null;
     el.setAttribute('data-op-verao', l.chave);
-    if (l.conflito) {
-      el.classList.add('linha-escalado--op-verao-conflito');
-      el.setAttribute('data-dica', dicaConflito(l.conflito));
-    }
+    if (l.conflito) el.classList.add('linha-escalado--op-verao-conflito');
+    var dica = (antes || []).concat(l.conflito ? [dicaConflito(l.conflito)] : []);
+    if (dica.length) el.setAttribute('data-dica', dica.join('\n'));
     return el;
   }
 
-  /* o título de um posto (sem: o Sem posto, em amarelo) e as linhas dele */
-  function bloco(celula, titulo, linhas, curto, sem) {
+  /* o título de um posto (sem: o Sem posto, em amarelo) e as linhas dele, com a função de cada um na dica */
+  function bloco(celula, titulo, linhas, curto, sem, cia, iso) {
     var t = RW.escalasCelulaGrupos.tituloPosto(titulo, sem);
     if (!t) return;
     celula.appendChild(t);
-    linhas.forEach(function (l) { var el = linha(l, curto); if (el) celula.appendChild(el); });
+    linhas.forEach(function (l) { var el = linha(l, curto, F().funcaoDe(cia, iso, l)); if (el) celula.appendChild(el); });
   }
 
   /* os postos do dia s com quem está neles (as linhas de agora, com o rascunho): os postos dos Ajustes na ordem deles,
@@ -172,6 +181,16 @@
     return saida;
   }
 
+  /* um horário sem condutor de embarcação, no alto da célula, na linha da grade, em vermelho, com o horário */
+  function linhaSemCondutor(h) {
+    var no = RW.tpl('tpl-op-verao-sem-condutor'), par = RW.tpl('tpl-escala-mes-hora-par');
+    if (!no || !par) return null;
+    par.querySelector('.linha-escalado-hora-ini').textContent = curta(h.inicio).slice(0, 3);
+    par.querySelector('.linha-escalado-hora-fim').textContent = curta(h.fim).slice(0, 3);
+    no.querySelector('.linha-escalado-hora').appendChild(par);
+    return no;
+  }
+
   /* o miolo da célula (curto: o posto curto das células pequenas): os postos do dia ou, sem ninguém, a frase. A marca de
      quem só vê (o clique não abre nada) e a da Escala de quem edita o dia (de hoje − 7 em diante: a borda do mouse fica
      só no nome, escalas-mes.css) */
@@ -189,7 +208,8 @@
       if (vazio) celula.appendChild(vazio);
       return;
     }
-    postos.forEach(function (p) { bloco(celula, p.nome, p.linhas, curto, p.sem); });
+    F().semCondutor(s.companhia_id, iso).forEach(function (h) { var no = linhaSemCondutor(h); if (no) celula.appendChild(no); });
+    postos.forEach(function (p) { bloco(celula, p.nome, p.linhas, curto, p.sem, s.companhia_id, iso); });
   }
 
   /* ---------- o título do dia ---------- */
@@ -244,23 +264,23 @@
   /* ---------- a Escala: o grupo da Operação Verão ---------- */
 
   /* quem aparece no dia da Escala, na ordem da célula: os Oficiais de Praia e os guarda-vidas na ordem dos postos (o Sem
-     posto por último), cada um com o lugar dele (o posto ou o Oficial de Praia), com a mudança ainda não salva. Só na
-     unidade marcada no Ajustes › Op. Verão › Onde aparece (o "exibe" do banco); fora dela ou do período, [].
-     [{ l (a linha), lugar }] */
+     posto por último), cada um com o lugar dele (o posto ou o Oficial de Praia) e a função, com a mudança ainda não
+     salva. Só na unidade marcada no Ajustes › Op. Verão › Onde aparece (o "exibe" do banco); fora dela ou do período, [].
+     [{ l (a linha), lugar, funcao: [textos] }] */
   function naEscala(uid, iso) {
     var s = doDia(uid, iso);
     if (!s || !s.exibe) return [];
     var linhas = linhasDoDia(s.companhia_id, iso);
-    var saida = linhas.filter(function (l) { return l.oficial; }).map(function (l) { return { l: l, lugar: msg().oficialDica }; });
+    var saida = linhas.filter(function (l) { return l.oficial; }).map(function (l) { return { l: l, lugar: msg().oficialDica, funcao: [] }; });
     postosDoDia(s, linhas).forEach(function (p) {
-      p.linhas.forEach(function (l) { saida.push({ l: l, lugar: p.nome }); });
+      p.linhas.forEach(function (l) { saida.push({ l: l, lugar: p.nome, funcao: F().funcaoDe(s.companhia_id, iso, l) }); });
     });
     return saida;
   }
 
   /* o grupo da Operação Verão na célula da Escala (escalas-celula.js, depois do Sobreaviso e antes do Fora da escala): só os
-     nomes, com a boia e o horário, na caixa do grupo (a linha tracejada, escalas-celula-grupos.js); a dica diz o lugar de
-     cada um e, no conflito, o porquê. A situação "op-verao" fica escondida até o Incluir operação verão
+     nomes, com a boia e o horário, na caixa do grupo (a linha tracejada, escalas-celula-grupos.js); a dica diz o lugar e a
+     função de cada um e, no conflito, o porquê. A situação "op-verao" fica escondida até o Incluir operação verão
      (escalas-filtros.js). Fora da Escala e nas páginas filtradas (Sobreaviso, Estágios e a própria Op. Verão), nada */
   function grupo(celula, curto) {
     if (ativa() || !RW.escalasCelulaGrupos.naEscala(celula) || (RW.paginaFiltrada && RW.paginaFiltrada())) return;
@@ -270,10 +290,8 @@
     var caixa = RW.escalasCelulaGrupos.caixa('op-verao');
     if (!caixa) return;
     lista.forEach(function (x) {
-      var el = linha(x.l, curto);
-      if (!el) return;
-      el.setAttribute('data-dica', x.l.conflito ? x.lugar + '\n' + dicaConflito(x.l.conflito) : x.lugar);
-      caixa.appendChild(el);
+      var el = linha(x.l, curto, [x.lugar].concat(x.funcao));
+      if (el) caixa.appendChild(el);
     });
     /* sempre antes do Fora da escala e dos afastados, também quando o rascunho refaz o grupo */
     celula.insertBefore(caixa, celula.querySelector(':scope > .escala-grupo[data-grupo="fora"], :scope > .escala-grupo[data-grupo="afastamento"]'));
@@ -319,14 +337,15 @@
 
   /* a leitura da folha, no formato da leitura da escala (RosterWork.escalasDados.carregar): lê o mês das unidades marcadas
      (a mesma RPC da tela, sem mexer no que a tela guardou) e devolve, por unidade e dia do período, o que a célula da tela
-     mostra (os postos ou a frase do dia sem ninguém, com o rascunho) e, no título do dia, os Oficiais de Praia de cada
-     companhia (ou o "Sem Oficial de Praia"), na largura toda depois do número, como na tela. Já vem filtrada: a página
-     não tem os Filtros */
+     mostra (os horários sem condutor de embarcação, em vermelho, os postos ou a frase do dia sem ninguém, com o rascunho)
+     e, no título do dia, os Oficiais de Praia de cada companhia (ou o "Sem Oficial de Praia"), na largura toda depois do
+     número, como na tela. Já vem filtrada: a página não tem os Filtros */
   function paraImpressao(ids, inicio, fim) {
     return RW.rpc('ler_escala_mes', { p_unidade_ids: ids.map(Number), p_inicio: inicio, p_fim: fim }).then(function (grade) {
       if (!grade) throw new Error('falha');
       var r = { militares: {}, fora: {}, cobertura: {}, erro: {}, oficial: {}, oficialLargo: true, jaFiltrada: true };
       var semNinguem = textoDoMolde('tpl-op-verao-vazio'), semOficial = textoDoMolde('tpl-op-verao-sem-oficial');
+      var semCondutorTexto = textoDoMolde('tpl-op-verao-sem-condutor');
       var feitas = {};   // 'dia|companhia' já no título
       ids.forEach(function (uid) {
         var dias = grade[uid] || {};
@@ -335,7 +354,10 @@
           var s = dias[iso] && dias[iso].op_verao;
           if (!s) return;
           var postos = postosDoDia(s, linhasNaFolha(s, iso));
-          r.militares[uid][iso] = postos.length ? pessoasNaFolha(postos) : [{ frase: semNinguem }];
+          var sem = temRascunho(s.companhia_id, iso) ? F().semCondutor(s.companhia_id, iso) : (s.sem_condutor || []);
+          r.militares[uid][iso] = sem.map(function (h) {
+            return { frase: msg().funcaoNoHorario(semCondutorTexto, curta(h.inicio), curta(h.fim)), erro: true };
+          }).concat(postos.length ? pessoasNaFolha(postos) : [{ frase: semNinguem }]);
           if (feitas[iso + '|' + s.companhia_id]) return;
           feitas[iso + '|' + s.companhia_id] = true;
           var ofs = linhasNaFolha(s, iso).filter(function (l) { return l.oficial; });
@@ -355,6 +377,11 @@
     delete pendentes[cia + '|' + iso];
     if (linhas) rascunhos[cia + '|' + iso] = linhas;
     else delete rascunhos[cia + '|' + iso];
+    refazerDia(cia, iso);
+  }
+
+  /* as células e o título do dia da companhia, de novo (o rascunho mudou ou a prévia das funções chegou) */
+  function refazerDia(cia, iso) {
     var naPagina = ativa(), S = RW.escalasPainelSalvar;
     Array.prototype.forEach.call(document.querySelectorAll('.conteudo .escala-mes-celula[data-iso="' + iso + '"]'), function (cel) {
       var s = doDia(cel.dataset.unidadeId, iso);
@@ -372,6 +399,9 @@
     });
   }
 
+  /* a prévia das funções do dia chegou (op-verao-funcoes.js): a dica dos nomes e o sem condutor */
+  window.addEventListener('rosterwork_op_verao_funcoes', function (e) { refazerDia(e.detail.cia, e.detail.iso); });
+
   /* a página abre limpa (o que não foi salvo ficou para trás) */
   function limpar() { rascunhos = {}; pendentes = {}; }
 
@@ -379,5 +409,5 @@
     grupo: grupo, naFolha: naFolha,
     companhia: companhia, linhasDoDia: linhasDoDia, gravadas: gravadas, rascunho: rascunho, temRascunho: temRascunho, colunas: colunas, pode: pode,
     limite: limite, limpar: limpar, diasComRascunho: diasComRascunho, gravou: gravou, esperarLeitura: esperarLeitura,
-    guardarDia: guardarDia, postosDoDia: postosDoDia };
+    guardarDia: guardarDia, postosDoDia: postosDoDia, daCompanhia: daCompanhia, mostraRascunho: mostraRascunho };
 })();

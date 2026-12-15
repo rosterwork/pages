@@ -427,6 +427,18 @@
       civilSub: 'Guarda-vidas civil',
       editarCivil: function (nome) { return 'Editar ' + nome; },
       oficialDica: 'Oficial de Praia',
+      /* a função de cada um no dia (a conta do banco, _op_verao_funcoes; op-verao-funcoes.js › funcaoDe): o nome dela e, de
+         quem muda de função no meio do dia, cada uma com o horário */
+      funcoes: { coordenador: 'Coordenador de Setor', condutor: 'Condutor de Embarcação', guarda_vidas: 'Guarda-vidas' },
+      funcaoNoHorario: function (nome, inicio, fim) { return nome + ', ' + inicio + ' às ' + fim; },
+      /* o horário sem condutor no Condutor de Embarcação do painel do dia (escalas-painel-op-verao.js), em vermelho; o
+         condutor de outra graduação que a pedida nos Ajustes, na dica do nome dele e na do nome da função (op-verao-funcoes.js) */
+      semCondutor: 'Sem condutor de embarcação',
+      condutorOutroGrau: 'Condutor de Embarcação de outra graduação que a pedida nos Ajustes.',
+      /* o Condutor de Embarcação do Mudar onde fica (op-verao-onde-fica.js): o motivo em vermelho de quem não pode ser
+         fixado e a dica da caixa travada do Coordenador de Setor */
+      naoHabilitado: 'Não está marcado na ficha como condutor de embarcação.',
+      nuncaCoordenador: 'O Coordenador de Setor nunca é o Condutor de Embarcação.',
       /* o cadastro do guarda-vidas civil (op-verao-civil.js) */
       civil: {
         pagina: 'Op. Verão',
@@ -512,7 +524,14 @@
       opVerao: {
         pagina: 'Ajustes',
         desligar: 'Com o Não, a página Op. Verão fica vazia. Os lançamentos ficam guardados e voltam se marcar Sim de novo.',
-        botaoDesligar: 'Marcar Não'
+        botaoDesligar: 'Marcar Não',
+        /* quem é o Condutor de Embarcação: a resposta do cartão fechado (o sentido e o aviso são os da Distribuição) */
+        condutorCriterios: [
+          'O praça mais antigo entre os guarda-vidas',
+          'O praça mais moderno entre os guarda-vidas',
+          'Um {grau} ou o mais próximo {sentido}',
+          'Somente {grau} ou fica vazia'
+        ]
       },
       /* aba Extrajornada (ajustes-extrajornada.js): o pelotão nas listas e os pesos da balança */
       extrajornada: {

@@ -6,9 +6,15 @@
    por unidade da companhia, do molde tpl-ajustes-onde, o mesmo do
    Sobreaviso; sem resposta, o pelotão de número menor; pelo menos uma),
    os postos dos guarda-vidas (uma linha por posto, do molde
-   tpl-op-verao-posto, com a lixeira e o Adicionar posto) e os turnos
+   tpl-op-verao-posto, com a lixeira e o Adicionar posto), os turnos
    (Manhã, Tarde e Dia todo, com o horário do site em horas inteiras,
-   como o Horário de expediente). As caixas estão no ajustes.html;
+   como o Horário de expediente) e as funções que o sistema escolhe em
+   cada horário, com os cartões do Quem escolher da Distribuição (as
+   peças do nova-distribuicao-pecas.js): o Coordenador de Setor, fixo, e
+   quem é o Condutor de Embarcação (o cartão que abre: o praça mais
+   antigo ou o mais moderno entre os guarda-vidas, um grau ou o mais
+   próximo, com o aviso, ou somente o grau; sem resposta, o mais
+   antigo). As caixas estão no ajustes.html;
    aqui só os valores. Edita na própria tela; o Salvar do rodapé largo
    grava tudo (ajustes_op_verao_salvar → Histórico → resumo), sem a
    data (o período é a data dela). Marcar o Não pergunta antes (os
@@ -24,13 +30,25 @@
 
   var el = {};
   var dados = null;      // a resposta do ajustes_op_verao_ler
-  var cfg = null;        // as respostas em edição: { ativa, inicio, fim, exibir: [ids], turnos: [{chave, inicio, fim}], postos: [{id, nome}] }
+  var cfg = null;        // as respostas em edição: { ativa, inicio, fim, exibir: [ids], turnos: [{chave, inicio, fim}], postos: [{id, nome}],
+                         //   condutor: { tipo, grau, sentido, aviso } }
   var inicial = '';      // as gravadas, para saber se mudou
   var pedido = 0;        // latest-wins
   var guardaLigada = false;
+  var condutorAberto = false;   // o cartão do Condutor de Embarcação aberto
 
   function msg() { return RW.mensagens.ajustes.opVerao; }
-  function sujo() { return !!cfg && JSON.stringify(cfg) !== inicial; }
+  function P() { return RW.novaDistribuicaoPecas; }
+  function forma(c) { return JSON.stringify(Object.assign({}, c, { condutor: resposta(c.condutor) })); }
+  function sujo() { return !!cfg && forma(cfg) !== inicial; }
+
+  /* quem é o Condutor de Embarcação como vai ao banco: só o que vale na forma escolhida */
+  function resposta(k) {
+    var r = { tipo: k.tipo };
+    if (k.tipo >= 2) r.grau = k.grau;
+    if (k.tipo === 2) { r.sentido = k.sentido; r.aviso = k.aviso; }
+    return r;
+  }
   function montada() { return !!(el.conteudo && el.conteudo.isConnected); }
   function pode() { return !!(dados && dados.pode_editar); }
 
@@ -46,13 +64,17 @@
   }
 
   /* respondida: o Sim/Não; com o Sim, as duas datas (o fim no início ou depois), pelo menos uma unidade no Onde aparece,
-     os nomes dos postos sem repetir e cada turno terminando depois de começar */
+     os nomes dos postos sem repetir, o Condutor de Embarcação respondido por inteiro (a graduação e, no "um grau ou o mais
+     próximo", o sentido e o aviso) e cada turno terminando depois de começar */
   function respondida() {
     if (!cfg || typeof cfg.ativa !== 'boolean') return false;
     if (!cfg.ativa) return true;
     if (!cfg.inicio || !cfg.fim || cfg.fim < cfg.inicio || !cfg.exibir.length) return false;
     var nomes = cfg.postos.map(function (p) { return p.nome.trim().toLowerCase(); });
     if (nomes.some(function (n, i) { return !n || nomes.indexOf(n) !== i; })) return false;
+    var k = cfg.condutor;
+    if (k.tipo >= 2 && !k.grau) return false;
+    if (k.tipo === 2 && (k.sentido == null || k.aviso == null)) return false;
     return cfg.turnos.every(function (t) { return t.fim > t.inicio; });
   }
 
@@ -62,7 +84,7 @@
   /* a configuração gravada na forma da tela (sem resposta ainda: o Sim/Não vazio e os turnos de sempre; sem o Onde
      aparece, o pelotão de número menor) */
   function daLeitura(r) {
-    var c = r.config || {};
+    var c = r.config || {}, k = c.condutor || {};
     var primeiro = (r.unidades || []).filter(function (u) { return u.tipo === 'PEL'; })[0];
     return {
       ativa: typeof c.ativa === 'boolean' ? c.ativa : null,
@@ -72,7 +94,9 @@
         ? ordemUnidades().filter(function (id) { return c.exibir.indexOf(id) >= 0; })
         : (primeiro ? [primeiro.id] : []),
       turnos: (r.turnos || []).map(function (t) { return { chave: t.chave, inicio: t.inicio, fim: t.fim }; }),
-      postos: (r.postos || []).map(function (p) { return { id: p.id, nome: p.nome }; })
+      postos: (r.postos || []).map(function (p) { return { id: p.id, nome: p.nome }; }),
+      condutor: { tipo: k.tipo >= 1 && k.tipo <= 3 ? k.tipo : 0, grau: k.grau || null,
+        sentido: k.sentido == null ? null : k.sentido, aviso: k.aviso == null ? null : k.aviso }
     };
   }
 
@@ -96,7 +120,7 @@
       if (!r || !r.ok) { falhou(); return; }
       dados = r;
       cfg = daLeitura(r);
-      inicial = JSON.stringify(cfg);
+      inicial = forma(cfg);
       montarOnde();
       desenhar();
     }, function () {
@@ -119,8 +143,8 @@
       inp.checked = cfg.ativa === (inp.getAttribute('data-valor') === 'sim');
       inp.disabled = travado;
     });
-    /* o período, onde aparece, os postos e os turnos só com o Sim */
-    [el.periodo, el.onde, el.postos, el.turnos].forEach(function (caixa) { caixa.classList.toggle('oculto', cfg.ativa !== true); });
+    /* o período, onde aparece, os postos, os turnos e as funções só com o Sim */
+    [el.periodo, el.onde, el.postos, el.turnos, el.funcoes].forEach(function (caixa) { caixa.classList.toggle('oculto', cfg.ativa !== true); });
 
     if (document.activeElement !== el.inicio) el.inicio.value = cfg.inicio ? RW.data.isoParaBR(cfg.inicio) : '';
     if (document.activeElement !== el.fim) el.fim.value = cfg.fim ? RW.data.isoParaBR(cfg.fim) : '';
@@ -134,6 +158,7 @@
       b.disabled = travado;
     });
 
+    desenharCondutor(travado);
     desenharPostos(travado);
     desenharTurnos(travado);
     desenharRodape();
@@ -178,6 +203,38 @@
     el.adicionarPosto.disabled = travado;
   }
 
+  /* o cartão do Condutor de Embarcação, como o do Quem escolher da Distribuição: fechado, a resposta embaixo; aberto, as
+     quatro formas, com a graduação (a de praça), o sentido e o aviso (só no "um grau ou o mais próximo") nas listas */
+  function desenharCondutor(travado) {
+    var k = cfg.condutor, cartao = el.condutor, N = RW.mensagens.novaDistribuicao;
+    cartao.querySelector('.nova-distribuicao-cartao-cabecalho').setAttribute('aria-expanded', condutorAberto ? 'true' : 'false');
+    cartao.querySelector('.nova-distribuicao-cartao-opcoes').classList.toggle('oculto', !condutorAberto);
+    var res = cartao.querySelector('.nova-distribuicao-cartao-resposta');
+    res.classList.toggle('oculto', condutorAberto);
+    var linhas = [P().texto(msg().condutorCriterios[k.tipo], {
+      grau: k.grau || '', sentido: k.sentido == null ? '' : N.sentidos[k.sentido] })];
+    if (k.tipo === 2 && k.aviso != null) linhas.push(N.avisoLinha[k.aviso]);
+    P().respostas(res, linhas);
+    if (!condutorAberto) return;
+    cartao.querySelectorAll('input[type="radio"][data-valor]').forEach(function (inp) {
+      inp.checked = Number(inp.getAttribute('data-valor')) === k.tipo;
+      inp.disabled = travado;
+    });
+    var mudar = function (fn) { return function (v) { fn(v); desenhar(); }; };
+    cartao.querySelectorAll('[data-espaco="grau"]').forEach(function (lugar) {
+      lugar.textContent = '';
+      lugar.appendChild(P().selecao((dados.graus || []).map(function (g) { return { valor: g, texto: g }; }), k.grau,
+        mudar(function (v) { k.grau = v; }), { rotulo: N.rotuloGrau, travado: travado }));
+    });
+    var sentido = cartao.querySelector('[data-espaco="sentido"]');
+    sentido.textContent = '';
+    sentido.appendChild(P().selecaoFixa('sentido', k.sentido, mudar(function (v) { k.sentido = Number(v); }), travado));
+    var linhaAviso = cartao.querySelector('.nova-distribuicao-criterio-aviso'), aviso = linhaAviso.querySelector('[data-espaco="aviso"]');
+    linhaAviso.classList.toggle('oculto', k.tipo !== 2);
+    aviso.textContent = '';
+    aviso.appendChild(P().selecaoFixa('aviso', k.aviso, mudar(function (v) { k.aviso = Number(v); }), travado));
+  }
+
   /* os turnos: o horário do site em cada linha (início → fim) */
   function desenharTurnos(travado) {
     el.turnos.querySelectorAll('.ajustes-horario-linha[data-turno]').forEach(function (linha) {
@@ -212,6 +269,13 @@
         desenharRodape();
       });
     });
+    el.condutor.querySelector('.nova-distribuicao-cartao-cabecalho').addEventListener('click', function () {
+      condutorAberto = !condutorAberto;
+      desenhar();
+    });
+    el.condutor.querySelectorAll('input[type="radio"][data-valor]').forEach(function (inp) {
+      inp.addEventListener('change', function () { cfg.condutor.tipo = Number(inp.getAttribute('data-valor')); desenhar(); });
+    });
     el.adicionarPosto.addEventListener('click', function () {
       cfg.postos.push({ id: null, nome: '' });
       desenhar();
@@ -224,7 +288,7 @@
 
   /* volta ao que está gravado */
   function descartar() {
-    cfg = JSON.parse(inicial);
+    cfg = daLeitura(dados);
     desenhar();
   }
 
@@ -254,11 +318,11 @@
   }
 
   /* grava as respostas (não refaz a escala: os pontinhos no Salvar e o cartão das etapas só se demorar) e a tela lê de
-     novo; no fim, o resumo. Com o Não, só ele vai (o período, os postos e os turnos ficam como estavam) */
+     novo; no fim, o resumo. Com o Não, só ele vai (o período, os postos, os turnos e o condutor ficam como estavam) */
   function enviar() {
     var corpo = cfg.ativa
       ? { ativa: true, inicio: cfg.inicio, fim: cfg.fim, exibir: cfg.exibir, turnos: cfg.turnos,
-          postos: cfg.postos.map(function (p) { return { id: p.id, nome: p.nome.trim() }; }) }
+          postos: cfg.postos.map(function (p) { return { id: p.id, nome: p.nome.trim() }; }), condutor: resposta(cfg.condutor) }
       : { ativa: false };
     var etapas = RW.etapas.acao('ajustesOpVerao', {}, { doServidor: 1, atraso: true, botao: el.salvar });
     RW.rpc('ajustes_op_verao_salvar', { p_unidade: dados.companhia.id, p_config: corpo }).then(function (r) {
@@ -282,12 +346,13 @@
   /* ---------- entrada (a cada visita à página) e a aba ---------- */
   function montar(cont) {
     ['conteudo', 'carregando', 'companhia', 'trava', 'rodape', 'cancelar', 'salvar', 'ativa', 'periodo', 'inicio', 'fim', 'onde',
-     'postos', 'postos-lista', 'postos-vazio', 'adicionar-posto', 'turnos'].forEach(function (nome) {
+     'postos', 'postos-lista', 'postos-vazio', 'adicionar-posto', 'turnos', 'funcoes', 'condutor'].forEach(function (nome) {
       el[nome.replace(/-(\w)/g, function (x, l) { return l.toUpperCase(); })] = cont.querySelector('#op-verao-' + nome);
     });
     dados = null;
     cfg = null;
     inicial = '';
+    condutorAberto = false;
     ligar();
     if (!guardaLigada && RW.guardaSaida) {
       RW.guardaSaida.registrar(function () { return montada() && sujo(); });

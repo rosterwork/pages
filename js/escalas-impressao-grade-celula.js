@@ -285,8 +285,8 @@
       color: p.sem ? c.alerta : c.suave };
   }
 
-  /* a frase do dia sem ninguém (a Op. Verão) */
-  function frase(p, c) { return { text: p.frase, fontSize: FONTE.nome, color: c.suave }; }
+  /* a frase do dia sem ninguém (a Op. Verão) e, em vermelho, o horário sem condutor de embarcação (erro) */
+  function frase(p, c) { return { text: p.frase, fontSize: FONTE.nome, color: p.erro ? c.erro : c.suave }; }
 
   /* a linha tracejada entre dois grupos da célula (a mesma da tela) */
   function separador(largura, c) {

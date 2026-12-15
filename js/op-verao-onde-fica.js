@@ -4,9 +4,23 @@
    da célula da página Op. Verão e no lápis da linha do quadro da
    Operação Verão do painel do dia da Escala) abre, na caixa 2, a mesma
    caixa do Editar em quais unidades fica (escalas-painel-unidades.js,
-   os mesmos moldes e o mesmo visual): os postos dos Ajustes, cada um
-   com a caixa de marcar e o horário dele ali. Já vem marcado onde ele
-   está.
+   os mesmos moldes e o mesmo visual): do militar, no alto, as Funções
+   especiais, como as do Editar onde fica da Escala (a conta é do
+   op-verao-funcoes.js, a prévia do dia como vai ficar):
+   - o Coordenador de Setor, só quando ele é o coordenador em algum
+     horário: marcado e travado, com a dica do porquê (sempre o praça
+     mais antigo de serviço);
+   - o Condutor de Embarcação, com a caixa de marcar, o horário dele na
+     função e o cadeado (o mesmo da Escala): marcar fixa ele como
+     condutor; desmarcar não o deixa ser; o cadeado fechado volta ao
+     automático e o aberto fixa ou não deixa, pela caixa. Só quem está
+     marcado na ficha como condutor de embarcação: o outro volta
+     desmarcado, com o motivo em vermelho. Coordenador em todas as
+     horas dele, travado, com a dica (nunca o Coordenador de Setor).
+     Enquanto a prévia não chega, os pontinhos no lugar do horário.
+   Depois do traço, os Postos (do guarda-vidas civil, só eles, com o
+   título Onde fica): os postos dos Ajustes, cada um com a caixa de
+   marcar e o horário dele ali. Já vem marcado onde ele está.
    Marcar põe ele no posto, nas horas do dia dele que ainda não têm
    posto; sem nenhuma, no dia todo dele, junto com os outros (dois
    postos no mesmo horário: o vermelho). Desmarcar tira (o selo Sai no
@@ -23,7 +37,7 @@
    caixa que a abriu faz dela um passo só.
    Não cria HTML (clona os moldes) nem escreve estilo.
    API: RosterWork.opVeraoOndeFica.criar(o) -> { el, pelaMetade(), marcarFalta(), esc(), fechar() } ou null
-     o = { linhas (as do dia, com o rascunho), chave (a linha dele clicada), s (o dia: os postos dos Ajustes),
+     o = { cia, iso, linhas (as do dia, com o rascunho), chave (a linha dele clicada), s (o dia: os postos dos Ajustes),
            aoMudar(linhas), travar(sim) (o Salvar espera) }
    ============================================================ */
 (function () {
@@ -35,6 +49,8 @@
   function FH() { return RW.escalasPainelFuncoesHorario; }
   function L() { return RW.mensagens.escala.linha; }
   function msg() { return RW.mensagens.opVerao; }
+  function F() { return RW.opVeraoFuncoes; }
+  function C() { return RW.opVeraoCelula; }
   function copiar(p) { return { hi: p.hi, hf: p.hf }; }
   function minutos(fs) { return fs.reduce(function (s, f) { return s + f[1] - f[0]; }, 0); }
 
@@ -137,6 +153,8 @@
     }
     marcados(a).forEach(function (p) { horasDo(a, p).forEach(function (f) { por(p, f); }); });
     semPosto(a).forEach(function (f) { por(null, f); });
+    /* o cadeado do Condutor de Embarcação, em todas as linhas dele */
+    if (a.cond) novas.forEach(function (l) { l.condutor = a.cond.trava; });
     return a.outras.concat(novas);
   }
 
@@ -146,6 +164,95 @@
     var dois = cruzam(a);
     a.o.travar(dois || marcados(a).some(function (p) { return sobrepostos(p.periodos); }));
     if (!dois) a.o.aoMudar(linhasNovas(a));
+  }
+
+  /* ---------- as Funções especiais (do militar guarda-vidas) ---------- */
+
+  /* o cadeado dele no dia: fixado em alguma linha, senão "não pôr" em alguma, senão o automático (null) */
+  function travaDe(linhas) {
+    return linhas.some(function (l) { return l.condutor === 'fixar'; }) ? 'fixar'
+      : linhas.some(function (l) { return l.condutor === 'impedir'; }) ? 'impedir' : null;
+  }
+
+  /* as horas dele numa função especial (as linhas de agora, com a conta do dia: a gravada ou a prévia) */
+  function horasNa(a, funcao) {
+    var fs = [];
+    C().linhasDoDia(a.o.cia, a.o.iso).forEach(function (l) {
+      if (!daPessoa(l, a.pessoa)) return;
+      F().daLinha(a.o.cia, a.o.iso, l).forEach(function (f) { if (f.funcao === funcao) fs.push(relogio.faixa({ hi: f.inicio, hf: f.fim })); });
+    });
+    return H().uniao(fs);
+  }
+
+  /* uma função especial: a caixa de marcar, o horário (os pontinhos enquanto a prévia não chega) e o cadeado (na travada,
+     só o lugar dele); embaixo, o motivo em vermelho */
+  function linhaEspecial(a, e) {
+    var it = RW.tpl('tpl-escala-funcoes-linha');
+    if (!it) return null;
+    RW.escalasPainelQuem.marcar(it.querySelector('.escala-funcoes-caixa'), [{ texto: e.texto, marcado: e.marcado,
+      desligado: e.travada, dica: e.dica }], function (sim) { marcarCondutor(a, sim.length > 0); });
+    var hora = it.querySelector('.escala-funcoes-hora');
+    if (e.esperando) {
+      var pontos = RW.tpl('carregando-pontos');
+      hora.textContent = '';
+      if (pontos) hora.appendChild(pontos);
+    } else pintarHora(hora, e.horas.map(relogio.periodo));
+    hora.setAttribute('aria-label', e.texto);
+    hora.disabled = true;
+    var cad = it.querySelector('.escala-funcoes-cadeado');
+    if (e.cadeado) {
+      var fechado = !!a.cond.trava, dica = fechado ? L().automaticoBotao : e.marcado ? L().funcoesFixar : L().funcoesImpedir;
+      cad.classList.toggle('escala-funcoes-cadeado--fechado', fechado);
+      cad.querySelector('.escala-funcoes-cadeado-preso').classList.toggle('oculto', !fechado);
+      cad.querySelector('.escala-funcoes-cadeado-solto').classList.toggle('oculto', fechado);
+      cad.setAttribute('aria-pressed', fechado ? 'true' : 'false');
+      cad.setAttribute('data-dica', dica);
+      cad.setAttribute('aria-label', L().funcoesCadeado(dica, e.texto));
+      cad.addEventListener('click', function () { cadeadoCondutor(a, e.marcado); });
+    } else {
+      cad.classList.add('escala-funcoes-cadeado--lugar');
+      cad.disabled = true;
+    }
+    /* a função especial: o horário é da conta, na cor normal (não abre o menu do horário) */
+    it.classList.add('escala-funcoes-item--travada');
+    var aviso = it.querySelector('.escala-funcoes-aviso');
+    aviso.textContent = e.naoPode || '';
+    aviso.classList.toggle('oculto', !e.naoPode);
+    aviso.classList.toggle('escala-funcoes-aviso--erro', !!e.naoPode);
+    aviso.classList.toggle('escala-funcoes-aviso--alerta', !e.naoPode);
+    return it;
+  }
+
+  /* as Funções especiais no alto: o Coordenador de Setor (só quando ele é o coordenador em algum horário) e o Condutor de
+     Embarcação, marcado quando fixado ou quando a conta o pôs, travado quando ele é o coordenador em todas as horas dele */
+  function desenharEspeciais(a) {
+    if (!a.cond) return;
+    var M = msg(), dia = F().doDia(a.o.cia, a.o.iso) || {}, coord = horasNa(a, 'coordenador'), cond = horasNa(a, 'condutor');
+    var soCoordenador = coord.length > 0 && !H().menos(a.servico, coord).length;
+    var marcado = !soCoordenador && (a.cond.trava === 'fixar' || (a.cond.trava !== 'impedir' && cond.length > 0));
+    a.especiais.textContent = '';
+    [coord.length ? { texto: M.funcoes.coordenador, marcado: true, travada: true, dica: L().funcoesEspecialMaisAntigo, horas: coord,
+      esperando: dia.esperando } : null,
+     { texto: M.funcoes.condutor, marcado: marcado, travada: soCoordenador, dica: soCoordenador ? M.nuncaCoordenador : null,
+       horas: marcado ? cond : [], esperando: dia.esperando, cadeado: !soCoordenador || !!a.cond.trava, naoPode: a.cond.naoPode }
+    ].filter(Boolean).forEach(function (e) { var it = linhaEspecial(a, e); if (it) a.especiais.appendChild(it); });
+  }
+
+  /* a caixa do Condutor: marcar fixa (só quem está marcado na ficha); desmarcar não o deixa ser */
+  function marcarCondutor(a, sim) {
+    a.cond.naoPode = '';
+    if (sim && !F().habilitado(a.o.cia, a.o.iso, a.pessoa.cpf)) a.cond.naoPode = msg().naoHabilitado;
+    else a.cond.trava = sim ? 'fixar' : 'impedir';
+    if (!a.cond.naoPode) aplicar(a);
+    desenharEspeciais(a);
+  }
+
+  /* o cadeado do Condutor: fechado, volta ao automático; aberto, fixa ou não deixa, pela caixa */
+  function cadeadoCondutor(a, marcado) {
+    a.cond.naoPode = '';
+    a.cond.trava = a.cond.trava ? null : marcado ? 'fixar' : 'impedir';
+    aplicar(a);
+    desenharEspeciais(a);
   }
 
   /* ---------- o desenho ---------- */
@@ -169,6 +276,7 @@
     if (p.marcado) hora.setAttribute('data-dica', L().funcoesHorarioDica);
     hora.disabled = !p.marcado;
     hora.addEventListener('click', function () { abrirHorario(a, p); });
+    it.querySelector('.escala-funcoes-cadeado--lugar').classList.toggle('oculto', !a.cond);
     it.classList.toggle('escala-funcoes-item--dele', p.original.length > 0);
     p.el = it;
     return it;
@@ -186,6 +294,8 @@
       if (it) {
         it.classList.add('escala-funcoes-fixa--sem');
         it.querySelector('.escala-funcoes-fixa-texto').textContent = msg().semPostoRotulo;
+        /* com as Funções especiais, o lugar do cadeado, como nos postos */
+        if (a.cond) it.querySelector('.escala-funcoes-cadeado-lugar').className = 'escala-funcoes-cadeado escala-funcoes-cadeado--lugar';
         pintarHora(it.querySelector('.escala-funcoes-fixa-horas'), sem.map(relogio.periodo));
         a.fim.push(it);
       }
@@ -251,7 +361,12 @@
     var deles = linhas.filter(function (l) { return daPessoa(l, clicada); });
     var a = { el: el, lista: el.querySelector('.escala-unidades-lista'), o: o, chave: o.chave, pessoa: clicada, dele: deles,
       outras: linhas.filter(function (l) { return deles.indexOf(l) < 0; }), servico: faixas(deles.map(periodoDa)),
-      postos: [], fim: [], nota: null };
+      postos: [], fim: [], nota: null, especiais: el.querySelector('.op-verao-onde-fica-especiais'),
+      /* do militar guarda-vidas, o Condutor de Embarcação: o cadeado (fixar, impedir ou null) e o motivo em vermelho */
+      cond: clicada.cpf && F() && C() ? { trava: travaDe(deles), naoPode: '' } : null };
+    [el.querySelector('.op-verao-onde-fica-titulo-especiais'), a.especiais, el.querySelector('.op-verao-onde-fica-postos')]
+      .forEach(function (n) { n.classList.toggle('oculto', !a.cond); });
+    el.querySelector('.op-verao-onde-fica-titulo-onde').classList.toggle('oculto', !!a.cond);
     /* os postos dos Ajustes, na ordem deles, e um posto que saiu dos Ajustes e ainda tem ele no dia */
     var postos = ((o.s || {}).postos || []).map(function (p) { return { id: p.id, nome: p.nome || '' }; });
     deles.forEach(function (l) {
@@ -263,13 +378,20 @@
         valido: periodos.map(copiar) };
     });
     desenhar(a);
+    desenharEspeciais(a);
+    /* a prévia das funções chegou: o Coordenador e o Condutor de novo */
+    a.aoChegar = function (ev) { if (ev.detail.cia === String(o.cia) && ev.detail.iso === o.iso && el.isConnected) desenharEspeciais(a); };
+    if (a.cond) window.addEventListener('rosterwork_op_verao_funcoes', a.aoChegar);
     return {
       el: el,
       pelaMetade: function () { return cruzam(a); },
       marcarFalta: function () { marcarFalta(a); },
       esc: escMenuHorario,
       /* a caixa fechou: o menu do horário fecha junto (o rascunho já tem a última escolha que valia) */
-      fechar: function () { if (FH() && FH().aberto() && a.el.contains(FH().botao())) FH().fechar(); }
+      fechar: function () {
+        window.removeEventListener('rosterwork_op_verao_funcoes', a.aoChegar);
+        if (FH() && FH().aberto() && a.el.contains(FH().botao())) FH().fechar();
+      }
     };
   }
 

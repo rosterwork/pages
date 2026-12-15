@@ -51,12 +51,12 @@
   /* uma linha nova: sem id, ela entra no Salvar */
   function nova(dados) {
     return Object.assign({ id: null, chave: 'novo-' + (++seq), oficial: false, cpf: null, civil_id: null, posto_id: null,
-      posto_nome: null, conflito: null }, dados);
+      posto_nome: null, conflito: null, condutor: null }, dados);
   }
 
-  /* o que se grava de uma linha (para comparar com o gravado) */
+  /* o que se grava de uma linha (para comparar com o gravado), com o cadeado do Condutor de Embarcação */
   function forma(l) {
-    return [l.id || '', l.oficial ? 1 : 0, l.cpf || '', l.civil_id || '', l.inicio, l.fim, l.posto_id || ''].join('|');
+    return [l.id || '', l.oficial ? 1 : 0, l.cpf || '', l.civil_id || '', l.inicio, l.fim, l.posto_id || '', l.condutor || ''].join('|');
   }
   function iguais(a, b) {
     if (a.length !== b.length) return false;
@@ -179,7 +179,7 @@
       if (!porCia[d.cia]) { porCia[d.cia] = { unidade: Number(d.cia), dias: [] }; lista.push(porCia[d.cia]); }
       porCia[d.cia].dias.push({ dia: d.iso, linhas: C().linhasDoDia(d.cia, d.iso).map(function (l) {
         return { id: l.id || null, oficial: !!l.oficial, cpf: l.cpf || null, civil_id: l.civil_id || null, inicio: l.inicio,
-          fim: l.fim, posto_id: l.posto_id || null };
+          fim: l.fim, posto_id: l.posto_id || null, condutor: l.condutor || null };
       }) });
     });
     return lista;

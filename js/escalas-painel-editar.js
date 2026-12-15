@@ -2766,7 +2766,7 @@
       /* as peças da lista, para a lista Militares do dia e a caixa Saiu da guarnição (escalas-painel-militares.js) e o bloco
          Sobreaviso (abrirGrupoDe: o grupo fechado abre para o bloco pedido pela célula); os títulos da Extrajornada e dos
          Estagiários, os mesmos nas duas listas */
-      lista: { linhaMilitar: linhaMilitar, novoGrupo: novoGrupo, menuNaLinha: menuNaLinha, itemAoLado: itemAoLado, editavel: function () { return !!ctx && editavel(); },
+      lista: { linhaMilitar: linhaMilitar, novoGrupo: novoGrupo, novaLinha: novaLinha, menuNaLinha: menuNaLinha, itemAoLado: itemAoLado, editavel: function () { return !!ctx && editavel(); },
         abrirGrupoDe: abrirGrupoDe, menuDaExtra: menuDaExtra, menuDosEstagiarios: menuDosEstagiarios },
       horas: { emMin: emMin, faixa: faixa, hhmm: hhmm, periodo: periodo, curta: curta, cruza: cruza, menos: menos,
         uniao: uniao, regua: regua, opcoesHoras: opcoesHoras, horasTexto: horasTexto, textoPeriodos: textoPeriodos }

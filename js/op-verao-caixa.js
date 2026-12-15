@@ -337,7 +337,7 @@
      escolha que vale vai na hora ao rascunho, e tudo o que se faz nela é um passo só */
   function ondeFica(a, item) {
     R().comecar(a.cia, a.iso);
-    a.onde = RW.opVeraoOndeFica ? RW.opVeraoOndeFica.criar({ linhas: linhas(a), chave: a.chave, s: a.s,
+    a.onde = RW.opVeraoOndeFica ? RW.opVeraoOndeFica.criar({ cia: a.cia, iso: a.iso, linhas: linhas(a), chave: a.chave, s: a.s,
       aoMudar: function (novas) { mudar(a, novas, true); },
       travar: function (sim) { R().travar(sim); } }) : null;
     if (!a.onde) { R().terminar(false); return; }
@@ -536,6 +536,10 @@
 
   /* a caixa aberta já mudou o dia (o clique fora dela só fecha) */
   function mudouNaCaixa() { return R().caixaMudou(); }
+
+  /* a prévia das funções chegou e a grade refez a célula (op-verao-celula.js, que ouve antes): a caixa aberta fica com a
+     peça nova */
+  window.addEventListener('rosterwork_op_verao_funcoes', function () { acharDeNovo(); });
 
   RW.opVeraoCaixa = { clique: clique, fechar: fechar, turnos: turnos, noPainel: noPainel, removerNoPainel: removerNoPainel,
     terminouNoPainel: terminouNoPainel, escDentro: escDentro, podeFechar: podeFechar, mudouNaCaixa: mudouNaCaixa };

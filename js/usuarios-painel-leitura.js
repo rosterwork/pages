@@ -143,6 +143,7 @@
       linha(b, 'Posto', ins.grau_nome);
       linha(b, 'Nome de guerra', ins.nome_de_guerra);
       linha(b, 'Setor', ins.tipo);
+      linha(b, 'Condutor de embarcação', ins.condutor_embarcacao ? 'Sim' : 'Não');
       linha(b, 'Data de inclusão', formatarData(ins.data_de_inclusao));
       linha(b, RosterWork.campos.nomeColocacao(ins.quadro), formatarColocacao(ins.classificacao));
       linha(b, 'Antiguidade', ins.antiguidade_sistema != null ? ins.antiguidade_sistema + 'º no sistema' : '');

@@ -503,6 +503,45 @@
               <span class="ajustes-horario-horas"></span>
             </div>
           </div>
+          <!-- as funções que o sistema escolhe em cada horário, com os cartões do Quem escolher da Distribuição: o
+               Coordenador de Setor, fixo, e o Condutor de Embarcação, o cartão que abre (fechado, a resposta embaixo;
+               aberto, as quatro formas, sem o rodízio; o JS põe as listas da graduação, do sentido e do aviso) -->
+          <div class="grupo-caixa subtela-pergunta oculto" id="op-verao-funcoes">
+            <span class="rotulo-secao">Funções</span>
+            <div class="nova-distribuicao-cartao bloco-campo">
+              <p class="nova-distribuicao-cartao-titulo bloco-campo-titulo">Quem é o Coordenador de Setor?</p>
+              <div class="nova-distribuicao-cartao-conteudo">
+                <span class="nova-distribuicao-trava">
+                  <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
+                  <span class="nova-distribuicao-trava-texto">Sempre o praça mais antigo de serviço, em cada horário.</span>
+                </span>
+              </div>
+            </div>
+            <div class="nova-distribuicao-cartao bloco-campo" id="op-verao-condutor">
+              <button type="button" class="nova-distribuicao-cartao-cabecalho bloco-campo-cabecalho" aria-expanded="false">
+                <span class="nova-distribuicao-cartao-titulo bloco-campo-titulo">Quem é o Condutor de Embarcação?</span>
+                <svg class="icone nova-distribuicao-cartao-seta bloco-campo-seta" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+              </button>
+              <div class="nova-distribuicao-cartao-resposta bloco-campo-resposta"></div>
+              <div class="nova-distribuicao-cartao-opcoes bloco-campo-opcoes oculto">
+                <div class="nova-distribuicao-opcoes">
+                  <label class="geral-opcao"><input type="radio" name="op-verao-condutor" data-valor="0" /><span>O praça mais antigo entre os guarda-vidas</span></label>
+                  <label class="geral-opcao"><input type="radio" name="op-verao-condutor" data-valor="1" /><span>O praça mais moderno entre os guarda-vidas</span></label>
+                  <label class="geral-opcao"><input type="radio" name="op-verao-condutor" data-valor="2" /><span>Um</span><span class="nova-distribuicao-espaco" data-espaco="grau"></span><span>ou o mais próximo</span><span class="nova-distribuicao-espaco" data-espaco="sentido"></span></label>
+                  <label class="geral-opcao"><input type="radio" name="op-verao-condutor" data-valor="3" /><span>Somente</span><span class="nova-distribuicao-espaco" data-espaco="grau"></span><span>ou fica vazia</span></label>
+                  <p class="nova-distribuicao-frase nova-distribuicao-criterio-aviso oculto"><span>Quando não houver o grau:</span><span class="nova-distribuicao-espaco" data-espaco="aviso"></span></p>
+                  <span class="nova-distribuicao-trava">
+                    <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
+                    <span class="nova-distribuicao-trava-texto">Só quem está marcado na ficha como condutor de embarcação.</span>
+                  </span>
+                  <span class="nova-distribuicao-trava">
+                    <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
+                    <span class="nova-distribuicao-trava-texto">Nunca o Coordenador de Setor.</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
           <!-- quem não administra a companhia só lê -->
           <span class="nova-distribuicao-trava oculto" id="op-verao-trava">
             <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
