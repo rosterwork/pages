@@ -1998,11 +1998,14 @@
       return postos.some(function (po) { return (po.tipo === 'viatura' && po.id === a.viatura_id) || (po.tipo === 'instalacao' && po.id === a.instalacao_id); });
     });
   }
-  /* os estagiários com o posto escolhido num posto desta unidade (o Mudar onde fica, o cadeado deles): os cpfs */
+  /* os estagiários com as funções escolhidas num posto desta unidade (o Editar onde fica deles), ou sem função por
+     escolha, os desta unidade: os cpfs */
   function escolhidosDaUnidade() {
-    var postos = (ctx.dados && ctx.dados.postos) || [], onde = rasc.estagio_onde || {};
+    var postos = (ctx.dados && ctx.dados.postos) || [], onde = rasc.estagio_onde || {}, daqui = (ctx.dados && ctx.dados.estagios) || {};
     return Object.keys(onde).filter(function (cpf) {
-      return (onde[cpf] || []).some(function (l) { return postos.some(function (po) { return po.id === l.posto; }); });
+      var linhas = onde[cpf] || [];
+      if (!linhas.length) return Array.isArray(onde[cpf]) && !!daqui[cpf];
+      return linhas.some(function (l) { return postos.some(function (po) { return po.id === l.posto; }); });
     });
   }
 

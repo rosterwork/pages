@@ -14,8 +14,9 @@
    quando ela chega), com o horário sem condutor em vermelho, o
    cadeado na linha de quem foi fixado como condutor e, no condutor de
    outra graduação que a pedida nos Ajustes, o nome da função em
-   amarelo ou vermelho (o aviso dos Ajustes), com o porquê na dica. Só
-   para ver: o lápis de cada um fica no posto dele.
+   amarelo ou vermelho (o aviso dos Ajustes), com o porquê na dica. Para
+   quem edita, cada pessoa delas tem o lápis do posto dela (o mesmo
+   menu), e o horário sem condutor fica sem lápis.
    Para quem administra a companhia, na Escala, até 7 dias atrás, o
    quadro edita com as mesmas caixas da página Op. Verão
    (op-verao-caixa.js), ao lado do menu (escalas-painel-ao-lado-caixa.js
@@ -36,8 +37,12 @@
    (só na página Op. Verão: ele abre no lugar do painel do dia). Fora
    disso (quem não administra a companhia, o dia antigo, a Extrajornada
    e as páginas Sobreaviso e Estágios), só para ver.
+   A conta das funções especiais (especiais) e as funções do dia lido
+   (lidas) servem também à célula e à folha da página Op. Verão
+   (op-verao-celula.js), que as mostra iguais.
    Não cria HTML (clona os moldes) nem escreve estilo.
-   API: RosterWork.escalasPainelOpVerao.montar(destino, dados, ctx) -> o quadro, ou null fora do período
+   API: RosterWork.escalasPainelOpVerao.montar(destino, dados, ctx) -> o quadro, ou null fora do período;
+   .especiais(linhas, funcoes) -> as funções especiais do dia; .lidas(op) -> as funções do dia lido
    ============================================================ */
 (function () {
   'use strict';
@@ -112,7 +117,7 @@
     });
     /* as funções especiais logo depois do Oficial de Praia (sem ele, no alto) */
     var aqui = gs.length && gs[0].oficial ? 1 : 0;
-    especiais(t, linhas).map(grupoEspecial).filter(Boolean).reverse().forEach(function (el) { t.nos.splice(aqui, 0, el); });
+    especiais(linhas, funcoesDoDia(t)).map(function (f) { return grupoEspecial(t, f); }).filter(Boolean).reverse().forEach(function (el) { t.nos.splice(aqui, 0, el); });
     /* o dia do período sem ninguém */
     if (!t.nos.length) {
       var vazio = RW.tpl('tpl-escala-op-verao-vazio');
@@ -129,23 +134,28 @@
 
   /* ---------- as funções especiais ---------- */
 
+  /* as funções do dia lido op (a leitura do dia ou a da folha da página Op. Verão): { funcoes: { chave: [...] }, sem } */
+  function lidas(op) {
+    var funcoes = {};
+    (op.linhas || []).forEach(function (l) { if (l.funcoes) funcoes[l.chave || l.id] = l.funcoes; });
+    return { funcoes: funcoes, sem: op.sem_condutor || [] };
+  }
+
   /* as funções do dia: { funcoes: { chave: [...] }, sem } (op-verao-funcoes.js › doDia; sem a célula, na Extrajornada,
      as do dia lido) */
   function funcoesDoDia(t) {
     var d = F() ? F().doDia(t.cia, t.iso) : null;
-    if (d) return d;
-    var funcoes = {};
-    (t.op.linhas || []).forEach(function (l) { if (l.funcoes) funcoes[l.chave || l.id] = l.funcoes; });
-    return { funcoes: funcoes, sem: t.op.sem_condutor || [] };
+    return d || lidas(t.op);
   }
 
   /* as funções especiais do dia, como as da Escala (escalas-painel-editar.js › linhasExibida): o Coordenador de Setor e o
      Condutor de Embarcação, cada um com quem está nele em cada horário (o pedaço do dia da função, não o lançamento
      inteiro) e, no Condutor, os horários sem ninguém. A função sem ninguém o dia todo não aparece. O nível do nome: o
-     vermelho do horário sem condutor; senão, o aviso do condutor de outra graduação (1 amarelo, 2 vermelho).
-     [{ nome, itens: [{ l, hi, hf } ou { sem: true, hi, hf }], nivel, dica }] */
-  function especiais(t, linhas) {
-    var M = RW.mensagens.opVerao, d = funcoesDoDia(t);
+     vermelho do horário sem condutor; senão, o aviso do condutor de outra graduação (1 amarelo, 2 vermelho). A mesma conta
+     serve à célula e à folha da página Op. Verão (op-verao-celula.js). linhas: as do dia; d: as funções do dia.
+     [{ chave ('coordenador' ou 'condutor'), nome, itens: [{ l, hi, hf } ou { sem: true, hi, hf }], nivel, dica }] */
+  function especiais(linhas, d) {
+    var M = RW.mensagens.opVerao;
     return ['coordenador', 'condutor'].map(function (chave) {
       var itens = [], aviso = 0;
       linhas.forEach(function (l) {
@@ -159,15 +169,15 @@
       var sem = chave === 'condutor' ? d.sem : [];
       sem.forEach(function (h) { itens.push({ sem: true, hi: h.inicio, hf: h.fim }); });
       itens.sort(function (a, b) { return a.hi < b.hi ? -1 : a.hi > b.hi ? 1 : 0; });
-      return { nome: M.funcoes[chave], itens: itens, nivel: sem.length ? 'erro' : aviso === 2 ? 'erro' : aviso === 1 ? 'alerta' : null,
+      return { chave: chave, nome: M.funcoes[chave], itens: itens, nivel: sem.length ? 'erro' : aviso === 2 ? 'erro' : aviso === 1 ? 'alerta' : null,
         dica: !sem.length && aviso ? M.condutorOutroGrau : '' };
     }).filter(function (f) { return f.itens.length; });
   }
 
   /* uma função especial no quadro: o nome dela à esquerda (no nível dela, com o porquê na dica) e, à direita, cada pessoa
-     com o horário dela na função (o cadeado no fixado como condutor), ou o "Sem condutor de embarcação" em vermelho; só
-     para ver (o lápis de cada um fica no posto dele) */
-  function grupoEspecial(f) {
+     com o horário dela na função (o cadeado no fixado como condutor), ou o "Sem condutor de embarcação" em vermelho; para
+     quem edita, o lápis da pessoa, o mesmo do posto dela (o "Sem condutor de embarcação" fica sem lápis) */
+  function grupoEspecial(t, f) {
     var P = ed().lista, grupo = P.novoGrupo([f.nome], f.nivel);
     if (!grupo) return null;
     if (f.dica) grupo.el.querySelector('.escala-edicao-funcao').setAttribute('data-dica', f.dica);
@@ -175,17 +185,18 @@
       var linha;
       if (x.sem) {
         linha = P.novaLinha();
-        var t = RW.tpl('tpl-escala-edicao-vazio-leitura'), h = RW.escalasPainel.pecas.hora({ hi: x.hi, hf: x.hf });
-        if (!linha || !t) return;
+        var vazio = RW.tpl('tpl-escala-edicao-vazio-leitura'), h = RW.escalasPainel.pecas.hora({ hi: x.hi, hf: x.hf });
+        if (!linha || !vazio) return;
         var pessoa = linha.querySelector('.escala-edicao-pessoa');
         pessoa.textContent = '';
-        t.textContent = RW.mensagens.opVerao.semCondutor;
-        pessoa.appendChild(t);
+        vazio.textContent = RW.mensagens.opVerao.semCondutor;
+        pessoa.appendChild(vazio);
         if (h) linha.querySelector('.escala-distribuicao-horas').appendChild(h);
       } else {
         var fixado = f.nome === RW.mensagens.opVerao.funcoes.condutor && x.l.condutor === 'fixar';
         linha = P.linhaMilitar({ cpf: x.l.cpf || null, grad: x.l.grad, nome: x.l.nome, nome_completo: x.l.nome_completo,
           origem: 'op-verao', periodos: [{ hi: x.hi, hf: x.hf }], fixado: fixado, fixado_por: fixado ? x.l.condutor_por || null : null }, {});
+        if (linha && t.editavel) lapis(t, linha, x.l, false);
       }
       if (linha) grupo.linhas.appendChild(linha);
     });
@@ -324,5 +335,5 @@
     if (tela && e.detail.cia === tela.cia && e.detail.iso === tela.iso) refazer();
   });
 
-  RW.escalasPainelOpVerao = { montar: montar };
+  RW.escalasPainelOpVerao = { montar: montar, especiais: especiais, lidas: lidas };
 })();

@@ -930,24 +930,37 @@
 <template id="tpl-op-verao-sem-oficial">
   <span class="escala-oficial escala-oficial--sem op-verao-oficial"><span class="escala-oficial-nome">Sem Oficial de Praia</span></span>
 </template>
-<!-- na célula, no alto, antes dos postos: um horário com gente e sem condutor de embarcação, em vermelho, na linha da grade
+<!-- na célula, no bloco do Condutor de Embarcação: um horário com gente e sem condutor de embarcação, em vermelho, na linha da grade
      (o horário pelo tpl-escala-mes-hora-par; a situação da página, que só mostra a Op. Verão) -->
 <template id="tpl-op-verao-sem-condutor">
   <div class="linha-escalado linha-escalado--erro op-verao-sem-condutor" data-situacao="op-verao"><span class="linha-escalado-nome">Sem condutor de embarcação</span><span class="linha-escalado-hora"></span></div>
 </template>
-<!-- a caixa 1 do clique no dia: o título e os turnos (os itens vêm dos Ajustes) -->
+<!-- a caixa 1 do clique no dia: o título e os turnos (os itens vêm dos Ajustes), e os mesmos turnos no Adicionar extra (o
+     turno extra do guarda-vidas civil, op-verao-extras.js) -->
 <template id="tpl-op-verao-caixa-dia">
   <div class="op-verao-caixa">
     <div class="dropdown-titulo">Adicionar no dia</div>
     <div class="op-verao-caixa-itens"></div>
+    <div class="dropdown-divisor"></div>
+    <div class="dropdown-titulo">Adicionar extra</div>
+    <div class="op-verao-caixa-extras"></div>
   </div>
 </template>
-<!-- um turno (o nome e o horário dos Ajustes) e o Horário personalizado, nas caixas -->
+<!-- um turno (o nome e o horário dos Ajustes) e o Horário personalizado, nas caixas do Adicionar -->
 <template id="tpl-op-verao-item-turno">
   <button type="button" class="dropdown-item"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span class="op-verao-item-texto"></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
 </template>
 <template id="tpl-op-verao-item-personalizado">
   <button type="button" class="dropdown-item" data-turno="personalizado"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Horário personalizado</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+</template>
+<!-- a lista de horários do Mudar o horário (op-verao-caixa.js), como a da Extrajornada: a bolinha (marcada no horário de
+     agora da pessoa), as horas e, à direita, o nome do turno; no Personalizado, os dois campos no lugar das horas (só os
+     campos clicam) -->
+<template id="tpl-op-verao-item-horario">
+  <button type="button" class="dropdown-item" role="menuitemradio" aria-checked="false"><span class="geral-opcao-bolinha" aria-hidden="true"></span><span class="op-verao-item-horas"><span class="op-verao-item-inicio"></span><svg class="icone horario-seta" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita-longa"/></svg><span class="op-verao-item-fim"></span></span><span class="op-verao-item-nome"></span></button>
+</template>
+<template id="tpl-op-verao-item-campos">
+  <div class="op-verao-item-campos"><span class="geral-opcao-bolinha" aria-hidden="true"></span><span class="op-verao-item-campos-horario"></span><span class="op-verao-item-nome">Personalizado</span></div>
 </template>
 <!-- a caixa 1 do clique no nome: do guarda-vidas e do Oficial de Praia; e a do "Sem Oficial de Praia" (os itens também no
      lápis da linha e no menu do título do quadro da Operação Verão do painel do dia, escalas-painel-op-verao.js) -->
@@ -1028,12 +1041,6 @@
       <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Quem pode trabalhar"></div>
     </div>
     <button type="button" class="botao-discreto op-verao-cadastrar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar guarda-vidas civil</span></button>
-  </div>
-</template>
-<!-- a caixa 2 do Horário personalizado do Mudar o horário: o horário do site -->
-<template id="tpl-op-verao-horario">
-  <div class="op-verao-quem">
-    <div class="op-verao-quem-horario"></div>
   </div>
 </template>
 <!-- a aba Guarda-vidas: o Adicionar guarda-vidas civil, na barra (só o administrador da companhia) -->

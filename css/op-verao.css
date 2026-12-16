@@ -9,12 +9,13 @@
    .escala-mes-posto do escalas-mes.css): o dia vazio, os Oficiais
    de Praia no título do dia (um embaixo do outro, com o horário), o
    nome em vermelho de quem está afastado ou de serviço no mesmo
-   horário, a caixa 2 de quem trabalha, o Adicionar guarda-vidas civil
-   da barra (só na aba Guarda-vidas) e a mão e o mouse só onde o clique
-   abre algo.
+   horário, a caixa 2 de quem trabalha, a lista de horários do Mudar o
+   horário, o Adicionar guarda-vidas civil da barra (só na aba
+   Guarda-vidas) e a mão e o mouse só onde o clique abre algo.
    Carrega com a Escala (index-navegacao.js): a caixa 2 de quem
-   trabalha abre também ao lado do quadro da Operação Verão do painel
-   do dia; o resto só vale com a marca da página.
+   trabalha e a lista de horários abrem também ao lado do quadro da
+   Operação Verão do painel do dia; o resto só vale com a marca da
+   página.
    Montagem: js/op-verao*.js e js/escalas-painel-op-verao.js
    ============================================================ */
 
@@ -124,27 +125,35 @@
   gap: 2px;
 }
 
-.escala-pagina--op-verao .geral-calendario-mes-dia-centro:has(.op-verao-oficial + .op-verao-oficial) {
+/* no calendário, o título fica sempre no espaço à direita do número (um Oficial, dois ou o "Sem Oficial de Praia"),
+   centralizado nele; o que não cabe começa depois do número, nunca por cima dele */
+.escala-pagina--op-verao .geral-calendario-mes-dia-centro:has(.op-verao-oficial) {
   position: static;
   transform: none;
   max-width: none;
   flex: 1 1 auto;
+  align-items: safe center;
 }
 
-.escala-pagina--op-verao .geral-calendario-mes-dia-topo:has(.op-verao-oficial + .op-verao-oficial) {
+.escala-pagina--op-verao .geral-calendario-mes-dia-topo:has(.op-verao-oficial) {
   display: flex;
   align-items: flex-start;
 }
 
+/* sem lugar numa linha (a tela estreita), o horário desce para baixo do posto e do nome, centralizado */
 .op-verao-oficial {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
+  max-width: 100%;
   white-space: nowrap;
 }
 
+/* a margem dos dois lados centraliza o horário quando ele desce para a linha de baixo */
 .op-verao-oficial-hora {
   display: inline-flex;
-  margin-left: 8px;
+  margin: 0 8px;
   font-weight: 400;
   color: var(--texto-suave);
 }
@@ -168,4 +177,50 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+/* a lista de horários do Mudar o horário, como a da Extrajornada (extrajornada-dia.css): a bolinha, as horas do turno
+   (08h → 13h) e, à direita, o nome dele em cinza */
+.op-verao-item-horas {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.op-verao-item-nome {
+  margin-left: auto;
+  padding-left: 24px;
+  color: var(--texto-suave);
+}
+
+/* o Personalizado: os dois campos no lugar das horas, na linha do tamanho das do menu, sem o cinza do mouse (só os
+   campos clicam); sem ele marcado, as horas dos campos em cinza */
+.op-verao-item-campos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: var(--fonte-padrao);
+  color: var(--texto);
+  white-space: nowrap;
+}
+
+.op-verao-item-campos-horario {
+  padding: 4px 0;
+}
+
+.op-verao-item-campos:has(> .geral-opcao-bolinha:not(.geral-opcao-bolinha--marcada)) .horario .dropdown-numeros-btn {
+  color: var(--texto-fraco);
+}
+
+/* ============================================================
+   CELULAR (até 767px; liga só com a marca data-celular no <html>)
+   A linha do Personalizado na altura e na letra dos itens da folha.
+   ============================================================ */
+@media (max-width: 767px) {
+  html[data-celular] .op-verao-item-campos {
+    min-height: var(--toque-altura-celular);
+    font-size: var(--fonte-padrao-celular);
+  }
 }

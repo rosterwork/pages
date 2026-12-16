@@ -8,10 +8,11 @@
    no mês, pelo posto ou graduação; do mesmo, na ordem em que aparecem
    nos dias, a do banco) e Guarda-vidas civis (os do cadastro, pelo
    nome);
-   cada dia de trabalho traz a boia e o horário. A mudança ainda não
-   salva (op-verao-rascunho.js) vale.
+   cada dia de trabalho traz a boia e o horário, e o guarda-vidas civil
+   com turno extra no mês, quantos ele fez, embaixo do nome (para o
+   pagamento). A mudança ainda não salva (op-verao-rascunho.js) vale.
    Para o administrador da companhia, o nome do guarda-vidas civil abre
-   o cadastro dele no painel direito (op-verao-civil.js) e a barra traz
+   o cadastro dele no painel direito (geral-guarda-vidas-civil.js) e a barra traz
    o Adicionar guarda-vidas civil (o css/op-verao.css o mostra só nesta
    aba). O dia não abre nada.
    Não cria HTML (clona os moldes) nem escreve estilo.
@@ -82,6 +83,7 @@
             : pessoa(l.cpf, { cpf: l.cpf, grad: l.grad, nome: l.nome });
           var d = p.dias[iso] = p.dias[iso] || { estado: 'op-verao', periodos: [] };
           d.periodos.push({ inicio: l.inicio, fim: l.fim, oficial: !!l.oficial });
+          if (l.extra) p.extras = (p.extras || 0) + 1;
         });
       });
       (lida.civis || []).forEach(function (cv) {
@@ -121,17 +123,20 @@
   /* abre o cadastro (civil: o cadastrado; sem ele, Cadastrar) da companhia; mudou: a grade lê de novo */
   function cadastro(cia, civil) {
     var info = cias[cia];
-    if (!info || !info.pode || !RW.opVeraoCivil) return;
-    RW.opVeraoCivil.abrir({ unidade: Number(cia), nome: info.nome, civil: civil || null, aoMudar: function () {
-      window.dispatchEvent(new CustomEvent('rosterwork_escala_recarregar'));
-    } });
+    if (!info || !info.pode || !RW.guardaVidasCivil) return;
+    RW.guardaVidasCivil.abrir({
+      unidade: Number(cia), nome: info.nome, subtitulo: msg().civil.subtitulo(info.nome), pagina: msg().civil.pagina,
+      civil: civil || null,
+      aoMudar: function () { window.dispatchEvent(new CustomEvent('rosterwork_escala_recarregar')); }
+    });
   }
 
-  /* a linha de uma pessoa: o guarda-vidas civil tem o texto dele embaixo do nome e, para quem administra, abre o cadastro */
+  /* a linha de uma pessoa: o guarda-vidas civil tem o texto dele embaixo do nome (com os turnos extras do mês) e, para
+     quem administra, abre o cadastro */
   function linha(el, m, coluna) {
     if (!m.civil) return;
     var cia = porUnidade[String(coluna.id)], info = cias[cia];
-    el.querySelector('.escala-mil-pessoa-cpf').textContent = msg().civilSub;
+    el.querySelector('.escala-mil-pessoa-cpf').textContent = m.extras ? msg().civilSubExtras(m.extras) : msg().civilSub;
     var nome = el.querySelector('.escala-mil-pessoa');
     if (!nome || !info || !info.pode) return;
     nome.classList.add('op-verao-civil--edita');

@@ -46,7 +46,7 @@
   pointer-events: none;
 }
 
-.escala-calendario-unidade:has(.escala-mes-celula--edita :is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .escala-pagina--op-verao .linha-escalado[data-op-verao]):hover):not(.caixa-flutuante-escolhida):not(:has(.escala-mes-celula--selecionada))::before {
+.escala-calendario-unidade:has(.escala-mes-celula--edita :is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .escala-pagina--op-verao .linha-escalado[data-op-verao], .linha-escalado--op-verao-edita):hover):not(.caixa-flutuante-escolhida):not(:has(.escala-mes-celula--selecionada))::before {
   content: none;
 }
 

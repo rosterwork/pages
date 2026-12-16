@@ -158,10 +158,11 @@
       api.aoVivo(r.fn, r.travado);
     }
 
-    /* no pontual, as horas livres dele no dia (a leitura do Adicionar militar) somam onde o horário pode ficar */
+    /* no pontual, as horas livres dele no dia (a leitura do Adicionar militar, com quem já está no dia: sem ela, quem já é
+       pontual aqui, como o estagiário, não vem) somam onde o horário pode ficar */
     function lerLivres(aoLer) {
       if (!pontual) return;
-      RosterWork.escalasDados.disponiveis(api.unidadeId(), api.iso(), api.unidadeId()).then(function (resp) {
+      RosterWork.escalasDados.disponiveis(api.unidadeId(), api.iso(), api.unidadeId(), null, false, false, true).then(function (resp) {
         var m = (resp || []).filter(function (x) { return x.cpf === cpf; })[0];
         if (!m) return;
         var dele = (m.ocupado || []).filter(function (o) { return o.tipo === 'pontual'; });

@@ -14,9 +14,10 @@
    aparece no dia (pelos filtros da tela) e que ícones e casinhas saem
    no arquivo (para a legenda do pé da folha, que desenha a casinha de
    exemplo com a daqui). A leitura da Op. Verão traz também o título
-   de cada posto (o Sem posto em amarelo, a linha tracejada entre os
-   postos), a frase do dia sem ninguém e o Oficial de Praia do título
-   do dia em linhas prontas.
+   de cada função especial e de cada posto (o Sem posto em amarelo,
+   a função em amarelo ou vermelho, a linha tracejada entre eles), o
+   horário sem condutor, a frase do dia sem ninguém e o Oficial de
+   Praia do título do dia em linhas prontas.
    Desenhado com a biblioteca do PDF (exceção REGRAS §3/§4):
    medidas em pontos nas constantes abaixo, cores --impressao-* do tema.
    ============================================================ */
@@ -279,10 +280,11 @@
   /* a linha da célula é de uma pessoa (não o título de um posto nem a frase do dia sem ninguém, da Op. Verão) */
   function ehPessoa(p) { return p.titulo == null && p.frase == null; }
 
-  /* o título de um posto (a Op. Verão), como na tela: caixa alta; o Sem posto, em amarelo */
+  /* o título de um posto ou de uma função especial (a Op. Verão), como na tela: caixa alta; o Sem posto e o aviso do
+     condutor de outra graduação, em amarelo (sem); o horário sem condutor e o aviso mais forte, em vermelho (erro) */
   function tituloPosto(p, c) {
     return { text: p.titulo.toLocaleUpperCase('pt-BR'), fontSize: FONTE.posto, bold: true, characterSpacing: ESPACAMENTO_CAIXA_ALTA,
-      color: p.sem ? c.alerta : c.suave };
+      color: p.erro ? c.erro : p.sem ? c.alerta : c.suave };
   }
 
   /* a frase do dia sem ninguém (a Op. Verão) e, em vermelho, o horário sem condutor de embarcação (erro) */

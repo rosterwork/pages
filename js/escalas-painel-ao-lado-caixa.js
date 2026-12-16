@@ -167,8 +167,6 @@
     K.noPainel(acao, item, {
       segunda: function (botao, el) {
         if (fechada) return;
-        /* o mesmo item (o Horário personalizado do Mudar o horário): só o conteúdo muda */
-        if (host && de === botao && AL().abertoEm(botao)) { RW.caixaFlutuante.trocarConteudo(host, el); return; }
         var nova = RW.caixaFlutuante.solta(el);
         if (!nova) return;
         var abriu = AL().abrir(botao, nova, {

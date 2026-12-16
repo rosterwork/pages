@@ -5,7 +5,8 @@
    título Estagiários do painel abrem só as perguntas de quem entra
    (escalas-celula-lista.js, soNovos): o campo com quem tem horas livres
    no dia, separados por estágio, e, escolhido, o horário e o Posto (o
-   rodízio ou os postos escolhidos, escalas-estagio-posto.js); se o
+   rodízio ou as funções escolhidas, entre todas as dos postos do dia,
+   escalas-estagio-posto.js); se o
    filtro da Escala esconde os estagiários, ele volta a mostrar. Quem
    já está no dia se edita pelo nome.
    Não cria HTML (clona os moldes) nem escreve estilo.
@@ -20,9 +21,11 @@
   function CL() { return RW.escalasCelulaLista; }
   function EP() { return RW.escalasEstagioPosto; }
 
-  /* os postos do estágio dele e o Posto de agora (ondeInicial: null, o rodízio); o que muda na caixa fica em onde */
-  function comPosto(x, linhas) {
-    x.linhas = linhas || [];
+  /* todas as funções dos postos do dia (as do Editar onde fica), as viaturas que ele dirige e o Posto de agora
+     (ondeInicial: null, o rodízio); o que muda na caixa fica em onde */
+  function comPosto(x, dirige) {
+    x.linhas = EP().funcoesDoDia(api().dados());
+    x.dirige = dirige;
     x.ondeInicial = EP().inicial(x.cpf, x.linhas, api().dados());
     x.onde = undefined;
     return x;
@@ -40,7 +43,7 @@
     lugar.textContent = '';
     lugar.appendChild(el);
     desenharHorario(x, el.querySelector('.escala-celula-estagiario-horario-lugar'));
-    EP().criar(el.querySelector('.escala-celula-estagiario-posto-lugar'), { linhas: x.linhas, dados: api().dados(),
+    EP().criar(el.querySelector('.escala-celula-estagiario-posto-lugar'), { linhas: x.linhas, dados: api().dados(), dirige: x.dirige,
       inicial: x.onde === undefined ? x.ondeInicial : x.onde, aoMudar: function (indices) { x.onde = indices; CL().mudou(o); } });
   }
 
@@ -49,7 +52,7 @@
     var Ls = RW.escalasPainelAdicionarListas;
     CL().doDia(o, {
       estagio: true,
-      novo: function (e) { comPosto(e, e.item.m.estagio_funcoes); },
+      novo: function (e) { comPosto(e, e.item.m.dirige); },
       noHorario: function (x, lugar, desenharHorario) { desenhar(o, x, lugar, desenharHorario); },
       aoRascunho: function (x, fns) {
         if (x.onde === undefined) return false;

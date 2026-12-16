@@ -36,6 +36,12 @@
           <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg>
           <span>Adicionar usuário</span>
         </button>
+        <!-- só com uma companhia que o administrador administra na tela, ela ou um pelotão dela (usuarios-civis.js) -->
+        <button type="button" class="botao oculto" id="btn-novo-civil">
+          <span class="etiqueta-adm">ADM</span>
+          <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-boia"/></svg>
+          <span>Adicionar guarda-vidas civil</span>
+        </button>
       </div>
     </div>
 
@@ -181,6 +187,18 @@
 <!-- molde: o nome de guerra realçado dentro do nome completo (modo "Completo + guerra" do Exibir) -->
 <template id="tpl-usuario-nome-guerra">
   <span class="usuario-item-nome-guerra"></span>
+</template>
+
+<!-- molde: os guarda-vidas civis da companhia (sem login, só na lista), um bloquinho com título depois dos militares;
+     o título recolhe/expande a lista (usuarios-civis.js) -->
+<template id="tpl-usuario-civis">
+  <div class="bloquinho bloquinho--com-titulo usuario-civis">
+    <button type="button" class="bloquinho-titulo" aria-expanded="true" data-dica="Recolher" data-dica-recolhido="Expandir">
+      <span class="rotulo-secao">Guarda-vidas civis</span>
+      <svg class="icone bloquinho-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+    </button>
+    <div class="bloquinho-lista" data-civis-lista></div>
+  </div>
 </template>
 
 <template id="tpl-usuario-vazio">

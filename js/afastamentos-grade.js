@@ -339,8 +339,10 @@
     return pessoas.length;
   }
 
+  /* a coluna do militar também serve à página Totais (totais-grade.js) */
   window.RosterWork.afastamentosGrade = {
     desenhar: desenhar, desenharMes: desenharMes, desenharLista: desenharLista, textoDatas: textoDatas,
-    diasNoAno: diasNoAno, diasNoPeriodo: diasNoPeriodo, afastado: afastado, dica: dica
+    diasNoAno: diasNoAno, diasNoPeriodo: diasNoPeriodo, afastado: afastado, dica: dica,
+    linhaDoMilitar: linhaDoMilitar
   };
 })();

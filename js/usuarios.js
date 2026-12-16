@@ -87,7 +87,7 @@
     if (tipo === 'rg') return pessoa.rg ? RosterWork.campos.mascararRg(String(pessoa.rg).replace(/\D/g, '')) : '-';
     if (tipo === 'telefone') return pessoa.celular ? formatarCelular(pessoa.celular) : '-';
     if (tipo === 'email') return pessoa.email || '-';
-    return formatarCpf(pessoa.usuario_id);
+    return formatarCpf(pessoa.usuario_id) || '-';
   }
 
   /* nome completo com o nome de guerra realçado (modo "Completo + guerra") */
@@ -185,11 +185,22 @@
     return !!cardSelecionado && cardSelecionado.isConnected && cardSelecionado.getClientRects().length > 0;
   }
 
-  /* a lista refeita (busca, filtros): o card do militar da ficha aberta volta a ficar marcado */
+  /* a lista refeita (busca, filtros): o card de quem está aberto no painel volta a ficar marcado (o militar pelo CPF, o
+     guarda-vidas civil pelo cadastro) */
   function marcarSeAberto(card, pessoa) {
-    if (cpfAberto === null || String(pessoa.usuario_id) !== cpfAberto) return;
+    var chave = pessoa.civil_id ? 'civil:' + pessoa.civil_id : String(pessoa.usuario_id);
+    if (cpfAberto === null || chave !== cpfAberto) return;
     card.classList.add('linha-militar--selecionada');
     cardSelecionado = card;
+  }
+
+  /* o painel do guarda-vidas civil (usuarios-civis.js) abriu: a mesma marca da linha e o mesmo acompanhar da ficha */
+  function selecionar(card, chave) {
+    if (cardSelecionado) cardSelecionado.classList.remove('linha-militar--selecionada');
+    cardSelecionado = card;
+    cpfAberto = chave;
+    if (card) card.classList.add('linha-militar--selecionada');
+    if (window.RosterWork.painel) window.RosterWork.painel.acompanharTela(cardNaTela);
   }
 
   /* a aba Administradores desenha a lista dela (usuarios-administradores.js) */
@@ -207,11 +218,12 @@
     cpfAberto = null;
   }
 
-  /* monta um card de pessoa (aplica hierarquia, cadastro e busca); devolve true se entrou */
-  function montarCard(container, tpl, pessoa) {
-    if (!pessoaPassaHierarquia(pessoa) || !pessoaPassaCadastro(pessoa)) return false;
+  /* a linha de uma pessoa, preenchida (aplica hierarquia, cadastro e busca); null se os filtros ou a busca a tiram.
+     A mesma linha para os militares e os guarda-vidas civis (usuarios-civis.js) */
+  function linhaPessoa(tpl, pessoa) {
+    if (!pessoaPassaHierarquia(pessoa) || !pessoaPassaCadastro(pessoa)) return null;
     var casa = termoBusca ? pessoaCasaBusca(pessoa) : false;
-    if (termoBusca && modoBusca === 'filtrar' && !casa) return false;
+    if (termoBusca && modoBusca === 'filtrar' && !casa) return null;
     var item = tpl.content.cloneNode(true).firstElementChild;
     var ex = exibir();
     /* hierarquia (grau) on/off */
@@ -231,9 +243,16 @@
     if (correcao) correcao.classList.toggle('oculto', !correcaoParaMim(pessoa));
     if (casa && modoBusca === 'marcar') item.classList.add('linha-militar--marcada');
     if (casa) item.classList.add('busca-achado');   // o que o Enter da busca percorre (geral-busca.js)
+    marcarSeAberto(item, pessoa);
+    return item;
+  }
+
+  /* monta o card de um militar (a linha, que abre a ficha); devolve true se entrou */
+  function montarCard(container, tpl, pessoa) {
+    var item = linhaPessoa(tpl, pessoa);
+    if (!item) return false;
     item.classList.add('linha-militar--clicavel');
     item.addEventListener('click', function () { abrirFicha(item, pessoa); });
-    marcarSeAberto(item, pessoa);
     container.appendChild(item);
     contagemVisivel++;
     return true;
@@ -244,8 +263,8 @@
     return RosterWork.usuariosExibir.ordenar(pessoas);
   }
 
-  /* monta as linhas de pessoa num bloquinho branco do bloco da unidade (ativos + inativos quando filtrado);
-     unidade sem ninguém fica só com o título */
+  /* monta as linhas de pessoa num bloquinho branco do bloco da unidade (ativos + inativos quando filtrado) e, na
+     companhia, o bloquinho dos guarda-vidas civis (usuarios-civis.js); unidade sem ninguém fica só com o título */
   function renderConteudo(container, unidade, pessoas) {
     if (administradores()) { administradores().renderConteudo(container, unidade, pessoas); return; }
     var tpl = document.getElementById('tpl-usuario-item');
@@ -271,6 +290,7 @@
       if (tplVazio) bloquinho.appendChild(tplVazio.content.cloneNode(true));
     }
     if (total > 0) container.appendChild(bloquinho);
+    if (window.RosterWork.usuariosCivis) window.RosterWork.usuariosCivis.montar(container, unidade);
   }
 
   /* liga a busca pelo componente geral (modo marcar↔filtrar, espera da digitação, limpar e Enter) */
@@ -292,22 +312,36 @@
     return RosterWork.usuariosExibir.arvoreDeGraus(pessoas);
   }
 
+  /* "N militares" e, quando há, os guarda-vidas civis ("8 militares e 4 guarda-vidas civis") */
+  function textoQuantos(militares, civis) {
+    var texto = militares === 1 ? '1 militar' : militares + ' militares';
+    if (civis) texto += ' e ' + (civis === 1 ? '1 guarda-vidas civil' : civis + ' guarda-vidas civis');
+    return texto;
+  }
+
   /* escreve a contagem no subtítulo da página e zera o acumulador para a próxima passada */
-  function atualizarSubtitulo() {
-    if (elContagem) elContagem.textContent = contagemVisivel === 1 ? '1 militar' : contagemVisivel + ' militares';
+  function atualizarSubtitulo(civis) {
+    if (elContagem) elContagem.textContent = textoQuantos(contagemVisivel, civis);
     contagemVisivel = 0;
   }
 
-  /* o componente da árvore chama isto a cada render (ao fim da passada), com as pessoas visíveis */
+  /* o componente da árvore chama isto a cada render (ao fim da passada), com as pessoas visíveis; no Efetivo, o filtro
+     de Graus ganha os Civis quando há guarda-vidas civis nas companhias da tela */
   function aoRenderizarGraus(pessoasVisiveis) {
+    var civis = window.RosterWork.usuariosCivis ? window.RosterWork.usuariosCivis.fimDaPassada() : { contagem: 0, ha: false };
     if (administradores()) administradores().aoRenderizar(pessoasVisiveis);
-    else if (filtros) filtros.definir('graus', arvoreDeGraus(pessoasVisiveis || []));
-    atualizarSubtitulo();
+    else if (filtros) {
+      var graus = arvoreDeGraus(pessoasVisiveis || []);
+      if (civis.ha) graus.push({ rotulo: 'Civis', filhos: [{ rotulo: 'GVC', valor: 'Guarda-vidas civil' }] });
+      filtros.definir('graus', graus);
+    }
+    atualizarSubtitulo(civis.contagem);
   }
 
-  /* a contagem de cada unidade: os militares */
-  function textoContagem(itens) {
-    return itens.length === 1 ? '1 militar' : itens.length + ' militares';
+  /* a contagem de cada unidade: os militares e, na companhia do Efetivo, os guarda-vidas civis */
+  function textoContagem(itens, unidade) {
+    var civis = unidade && !administradores() && window.RosterWork.usuariosCivis ? window.RosterWork.usuariosCivis.contagem(unidade) : 0;
+    return textoQuantos(itens.length, civis);
   }
 
   /* o que a aba Administradores usa daqui: a árvore, a busca, a ordem, os graus e a contagem */
@@ -322,6 +356,18 @@
     ordenar: function (pessoas) { return ordenarPessoas(pessoas); },
     arvoreDeGraus: function (pessoas) { return arvoreDeGraus(pessoas); },
     contar: function () { contagemVisivel++; }
+  };
+
+  /* o que os guarda-vidas civis (usuarios-civis.js) usam daqui: a linha, os filtros, o Exibir e a marca da linha aberta */
+  var paraCivis = {
+    linha: linhaPessoa,
+    passaSituacao: pessoaPassaSituacao,
+    inativos: mostrarInativos,
+    exibir: exibir,
+    selecionar: selecionar,
+    /* o painel do civil fechou: tira a marca, se ela ainda for dele */
+    limpar: function (chave) { if (cpfAberto === chave) limparSelecao(); },
+    atualizar: emprestado.atualizar
   };
 
   /* ---------- abas da página: Efetivo | Antiguidade · Administradores (só admin) ----------
@@ -398,8 +444,10 @@
       filtros.definir('cadastro', admin ? [{ rotulo: 'Em dia', valor: 'em_dia' }, { rotulo: 'Correção pendente', valor: 'pendente' }] : []);
     }
 
-    /* carrega os inativos em segundo plano; quando chegam, re-renderiza (só aparecem se filtrados) */
-    carregarInativos().then(function () {
+    /* carrega em segundo plano os inativos (só aparecem se filtrados) e os guarda-vidas civis (usuarios-civis.js), de
+       fontes separadas; quando chegam, re-renderiza */
+    if (window.RosterWork.usuariosCivis) window.RosterWork.usuariosCivis.ligar(conteudo, paraCivis);
+    Promise.all([carregarInativos(), window.RosterWork.usuariosCivis ? window.RosterWork.usuariosCivis.carregar() : null]).then(function () {
       if (window.RosterWork.arvoreUnidades) window.RosterWork.arvoreUnidades.atualizar();
     });
 

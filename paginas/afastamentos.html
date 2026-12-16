@@ -137,11 +137,6 @@
   </div>
 </template>
 
-<!-- molde: o nome de guerra, em negrito, dentro do nome completo (a coluna do militar e a lista do celular) -->
-<template id="tpl-afastamentos-nome-guerra">
-  <span class="afastamentos-nome-guerra"></span>
-</template>
-
 <!-- molde: a forma de um afastamento, enquanto a página lê o ano -->
 <template id="tpl-esqueleto-afastamento">
   <span class="esqueleto esqueleto-conjunto afastamentos-forma"></span>
@@ -155,49 +150,12 @@
   </span>
 </template>
 
-<!-- molde: o ano (na barra da aba Ano e no painel do militar): as setas passam de ano,
-     o ano abre a lista dos anos, o Hoje (só fora do ano atual) volta a ele -->
-<template id="tpl-afastamentos-ano">
-  <div class="geral-periodo">
-    <button type="button" class="botao botao--icone" data-ano-anterior aria-label="Ano anterior">
-      <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-esquerda"/></svg>
-    </button>
-    <span class="dropdown">
-      <button type="button" class="geral-periodo-nome" data-ano-nome aria-label="Escolher o ano"></button>
-      <div class="dropdown-menu" data-ano-lista></div>
-    </span>
-    <button type="button" class="botao botao--icone" data-ano-proximo aria-label="Próximo ano">
-      <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg>
-    </button>
-    <button type="button" class="botao geral-periodo-hoje oculto" data-ano-hoje>Hoje</button>
-  </div>
-</template>
-
-<template id="tpl-afastamentos-ano-item">
-  <button type="button" class="dropdown-item"></button>
-</template>
-
 <!-- ===== a grade dos 12 meses ou dos dias do mês (afastamentos-grade.js), o calendário do mês
      (afastamentos-calendario.js) e a caixa da célula (afastamentos-celula.js). A linha do militar, a célula e o dia são
      os da grade dos Militares da Escala (#tpl-escala-mil-pessoa, #tpl-escala-mil-celula e #tpl-escala-mil-dia, no
      index.html); o bloquinho da unidade e a linha do afastado no calendário, os do Calendário da Escala
      (#tpl-escala-calendario-unidade e #tpl-escala-mes-pessoa, no index.html); a caixa e as perguntas de um afastamento
      (#tpl-afastamentos-menu*, #tpl-afastamentos-cartao e #tpl-afastamento-*), no index.html, as mesmas da Escala ===== -->
-
-<!-- molde: o mês na barra (nas abas Mês e Calendário): as setas passam de mês, o nome abre o calendário de escolher o
-     mês (o da Escala), o Hoje (só fora do mês atual) volta a ele -->
-<template id="tpl-afastamentos-periodo-mes">
-  <div class="geral-periodo">
-    <button type="button" class="botao botao--icone" data-mes-anterior aria-label="Mês anterior">
-      <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-esquerda"/></svg>
-    </button>
-    <button type="button" class="geral-periodo-nome" data-mes-nome aria-label="Escolher o mês"></button>
-    <button type="button" class="botao botao--icone" data-mes-proximo aria-label="Próximo mês">
-      <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg>
-    </button>
-    <button type="button" class="botao geral-periodo-hoje oculto" data-mes-hoje>Hoje</button>
-  </div>
-</template>
 
 <!-- molde: a grade de uma unidade: o cabeçalho dos meses ou dos dias (preso no alto ao rolar) e, embaixo, uma linha por
      militar -->

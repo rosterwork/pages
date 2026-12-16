@@ -97,6 +97,7 @@
     'componentes/js/geral-fila-resumo.js',
     'componentes/js/geral-chamada.js',
     'componentes/js/geral-manutencao.js',
+    'componentes/js/geral-guarda-vidas-civil.js',
     'js/index-navegacao.js',
     'js/index-fale-conosco.js',
     'js/index-termos.js',

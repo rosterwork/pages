@@ -24,7 +24,9 @@
    sobreaviso, a caixa dele (escalas-celula-sobreaviso-caixa.js); o nome
    em vermelho do Fora da escala, a dele (escalas-celula-fora.js); o
    Oficial de Área do título, o dia da companhia (escalas-celula-
-   oficial.js). O que cada item faz: escalas-celula-editar-acoes.js. O
+   oficial.js); o nome da Operação Verão, para quem administra a
+   companhia, a caixa do nome da página Op. Verão (op-verao-caixa.js ›
+   abrirNaEscala). O que cada item faz: escalas-celula-editar-acoes.js. O
    dia, as unidades da companhia e o mês da extra começam a ser lidos
    antes do clique (escalas-celula-adiantar.js); a caixa abre com o menu
    quando eles chegam e, passando de 0,2 s, com as faixas até lá
@@ -69,7 +71,7 @@
   var dia = null;       // o dia da célula, com o rascunho no Dia: { unidadeId, iso, unidadeNome, unidadeCidade }
   var aberto = null;    // a caixa aberta: { tipo: 'nome' | 'pelotao' | 'oficial', unidadeId, iso, cpf, linha (o tipo), caixa, cfg, acao... }
   var refazer = false;  // a peça já vai ser achada de novo no próximo quadro
-  var refazerAfastamento = false;   // o mesmo, para a caixa do afastamento (afastamentos-celula.js)
+  var refazerOutras = false;   // o mesmo, para a caixa do afastamento (afastamentos-celula.js) e a da Op. Verão (op-verao-caixa.js)
 
   function E() { return RW.escalasPainelEditar; }
   function api() { return RW.escalasPainelEditar.sub; }
@@ -386,10 +388,13 @@
     var sob = RW.escalasCelulaSobreavisoCaixa ? RW.escalasCelulaSobreavisoCaixa.alvo(ev, cel) : null;
     if (sob && !sob.pode) return false;
     if (pode === 'antigo') { avisoAntigo(cel); return true; }
-    /* o nome da Operação Verão (op-verao-celula.js) não é da escala: vale como o espaço vazio do dia */
+    /* o nome da Operação Verão (op-verao-celula.js) não é da escala: o menu dele, para quem administra a companhia
+       (cliqueNaOpVerao); para os outros, vale como o espaço vazio do dia */
     var linha = ev.target.closest('.linha-escalado[data-cpf]:not([data-op-verao])');
     if (pode === 'atualizando') { avisoAtualizando(cel, linha); return true; }
     if (sob) { cliqueNoSobreaviso(cel, sob); return true; }
+    var opVerao = ev.target.closest('.linha-escalado[data-op-verao]');
+    if (opVerao && opVerao.closest('.escala-mes-celula') === cel && cliqueNaOpVerao(cel, opVerao)) return true;
     if (!linha || linha.closest('.escala-mes-celula') !== cel) cliqueNoBloco(cel);
     else if (linha.matches(AFASTADO) && RW.afastamentosCelula) cliqueNoAfastamento(cel, linha);
     else if (!(linha.getAttribute('data-situacao') === 'extra' && RW.escalasCelulaExtra && RW.escalasCelulaExtra.clique(cel, linha))) cliqueNoNome(cel, linha);
@@ -403,6 +408,17 @@
     fecharTudo();
     painelNoDia(d);
     RW.afastamentosCelula.abrirNaEscala(cel, linha, function () { RW.escalasPainel.abrirDia(d, null); });
+  }
+
+  /* o nome do grupo da Operação Verão: o menu dele (op-verao-caixa.js › abrirNaEscala, o mesmo do lápis do quadro dela no
+     painel do dia); com o painel aberto, ele vai junto para o dia clicado. false: quem não administra a companhia (o
+     clique vale como o espaço vazio do dia) */
+  function cliqueNaOpVerao(cel, linha) {
+    var K = RW.opVeraoCaixa;
+    if (!K || !K.podeNaEscala(cel)) return false;
+    fecharTudo();
+    painelNoDia(diaDe(cel));
+    return K.abrirNaEscala(cel, linha);
   }
 
   /* o dia de mais de 7 dias atrás: a caixa do pelotão com o aviso; o painel abre só pelo item dela */
@@ -450,6 +466,7 @@
     var a = aberto;
     aberto = null;
     if (RW.extrajornadaCelula) RW.extrajornadaCelula.esquecer();   // a caixa da extra também
+    if (RW.opVeraoCaixa) RW.opVeraoCaixa.fecharNaEscala();         // e a do nome da Operação Verão
     if (!a) return;
     clearTimeout(a.relogio);
     if (A()) A().fechar(a, modo);
@@ -523,10 +540,15 @@
     cel.classList.toggle('escala-mes-celula--edita', pode);
     if (pode && RW.escalasCelulaAdiantar) RW.escalasCelulaAdiantar.aoEntrar(diaDe(cel));
     if (RW.extrajornadaCelula) RW.extrajornadaCelula.procurar(cel.dataset.unidadeId, cel.dataset.iso);
-    /* a caixa do afastamento acompanha a linha nova (uma vez por quadro) */
-    if (RW.afastamentosCelula && RW.afastamentosCelula.abertaNaEscala() && !refazerAfastamento) {
-      refazerAfastamento = true;
-      requestAnimationFrame(function () { refazerAfastamento = false; RW.afastamentosCelula.reancorar(); });
+    /* a caixa do afastamento e a do nome da Operação Verão acompanham a linha nova (uma vez por quadro) */
+    var afastamento = RW.afastamentosCelula, opVerao = RW.opVeraoCaixa;
+    if (((afastamento && afastamento.abertaNaEscala()) || (opVerao && opVerao.abertaNaEscala())) && !refazerOutras) {
+      refazerOutras = true;
+      requestAnimationFrame(function () {
+        refazerOutras = false;
+        if (afastamento && afastamento.abertaNaEscala()) afastamento.reancorar();
+        if (opVerao && opVerao.abertaNaEscala()) opVerao.reancorar();
+      });
     }
     var a = aberto;
     if (!a) return;

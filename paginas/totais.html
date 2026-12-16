@@ -1,0 +1,194 @@
+<div class="pagina">
+  <div class="pagina-cabecalho">
+    <div class="pagina-titulos">
+      <h1>Totais</h1>
+      <span class="pagina-titulo-contagem"></span>
+    </div>
+  </div>
+
+  <!-- barra: à esquerda o ano (o seletor da Afastamentos, posto pelo JS antes do Mostrar) e o Mostrar (a conta dos
+       meses); à direita o botão Filtros (componente geral-filtros), a busca e, depois do traço, a Ordem e o Imprimir -->
+  <div class="pagina-subcabecalho pagina-subcabecalho--quebra">
+    <!-- a conta dos meses é um valor: o seletor vira o campo que abre a lista (data-abas-menu, geral-abas.js) -->
+    <div class="abas abas--seletor" id="totais-mostrar" data-abas-menu>
+      <button type="button" class="aba aba--ativa" data-metrica="horas">Horas de serviço</button>
+      <button type="button" class="aba" data-metrica="servicos">Serviços</button>
+      <button type="button" class="aba" data-metrica="extra">Extra</button>
+      <button type="button" class="aba" data-metrica="atendida">Extra atendida</button>
+      <button type="button" class="aba" data-metrica="op_verao">Op. Verão</button>
+      <button type="button" class="aba" data-metrica="trabalhadas">Horas trabalhadas</button>
+      <button type="button" class="aba" data-metrica="sobreaviso">Sobreaviso</button>
+      <button type="button" class="aba" data-metrica="trocas">Trocas</button>
+      <button type="button" class="aba" data-metrica="folga">Folga</button>
+      <button type="button" class="aba" data-metrica="afastado">Afastado</button>
+    </div>
+
+    <!-- o lado direito da barra: se ela quebrar, desce inteiro -->
+    <div class="pagina-subcabecalho-direita">
+      <!-- Filtros: os Graus de quem está nas unidades (os de Usuários) -->
+      <div class="filtros" id="totais-filtros">
+        <div data-filtro="graus" data-filtro-nome="Grau" data-filtro-titulo="Graus"></div>
+      </div>
+
+      <div class="busca" id="totais-busca">
+        <button type="button" class="busca-modo" aria-label="Alternar entre marcar e filtrar" data-dica="Marcar">
+          <svg class="icone busca-modo-marcar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-pesquisar"/></svg>
+          <svg class="icone busca-modo-filtrar" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-filtrar"/></svg>
+        </button>
+        <input type="text" class="busca-entrada" maxlength="100" enterkeyhint="search" placeholder="Pesquisar militar" aria-label="Pesquisar militar" />
+        <button type="button" class="busca-limpar" aria-label="Limpar pesquisa">
+          <svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
+        </button>
+      </div>
+
+      <span class="pagina-subcabecalho-divisor" aria-hidden="true"></span>
+
+      <!-- a Ordem: a mesma de Usuários (a escolha é uma só; usuarios-exibir.js); escolher uma desfaz a ordem pela coluna -->
+      <div class="dropdown" id="dropdown-ordem">
+        <button type="button" class="botao botao--quadrado" id="ordem-seletor" aria-label="Ordenar" data-dica="Ordenar">
+          <svg class="icone" width="16" height="16" aria-hidden="true" data-ordem-icone="antiguidade"><use href="icones/todos.svg#icone-ordem-antiguidade"/></svg>
+          <svg class="icone oculto" width="16" height="16" aria-hidden="true" data-ordem-icone="antiguidade-inversa"><use href="icones/todos.svg#icone-ordem-antiguidade-inversa"/></svg>
+          <svg class="icone oculto" width="16" height="16" aria-hidden="true" data-ordem-icone="az"><use href="icones/todos.svg#icone-ordem-az"/></svg>
+          <svg class="icone oculto" width="16" height="16" aria-hidden="true" data-ordem-icone="za"><use href="icones/todos.svg#icone-ordem-za"/></svg>
+        </button>
+        <div class="dropdown-menu" id="ordem-menu">
+          <div class="dropdown-titulo">Ordem</div>
+          <button type="button" class="dropdown-item" data-ordem="antiguidade">
+            <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-ordem-antiguidade"/></svg>
+            <span>Antiguidade · mais antigo primeiro</span>
+          </button>
+          <button type="button" class="dropdown-item" data-ordem="antiguidade-inversa">
+            <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-ordem-antiguidade-inversa"/></svg>
+            <span>Antiguidade · mais moderno primeiro</span>
+          </button>
+          <div class="dropdown-divisor"></div>
+          <button type="button" class="dropdown-item" data-ordem="az">
+            <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-ordem-az"/></svg>
+            <span>Alfabética · de A a Z</span>
+          </button>
+          <button type="button" class="dropdown-item" data-ordem="za">
+            <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-ordem-za"/></svg>
+            <span>Alfabética · de Z a A</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- imprimir: abre o painel de impressão (totais-impressao.js) -->
+      <button type="button" class="botao botao--quadrado" id="totais-imprimir" aria-label="Imprimir" data-dica="Imprimir">
+        <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-imprimir"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- a árvore de unidades, na largura toda (a grade rola para o lado por dentro) -->
+  <div class="pagina-corpo pagina-corpo--camada totais-corpo">
+    <div class="pagina-corpo-rolagem">
+      <div class="arvore arvore-unidades afastamentos-arvore" id="arvore-totais"></div>
+    </div>
+  </div>
+
+  <!-- quem não administra (pelo endereço): no lugar da barra e da árvore -->
+  <p class="totais-so-admin oculto">Página só do administrador.</p>
+</div>
+
+<!-- ===== a grade de cada unidade (totais-grade.js): a coluna do militar é a da Afastamentos (#tpl-escala-mil-pessoa, no
+     index.html, preenchida pelo afastamentos-grade.js); o Total e os meses, no cabeçalho preso no alto; no fim, o Total
+     da unidade e a Média por militar ===== -->
+
+<!-- molde: a grade de uma unidade, com o cabeçalho (o canto da coluna do militar; as colunas vêm do JS) -->
+<template id="tpl-totais-grade">
+  <div class="bloquinho afastamentos-grade totais-grade">
+    <div class="escala-mil-linha escala-mil-cabecalho afastamentos-grade-cabecalho">
+      <div class="escala-mil-canto"></div>
+    </div>
+  </div>
+</template>
+
+<!-- molde: o título do Total (o nome e, embaixo, a unidade); o clique ordena por ele -->
+<template id="tpl-totais-cabecalho">
+  <div class="escala-mil-dia totais-cabecalho">
+    <button type="button" class="totais-cabecalho-botao">
+      <span class="totais-cabecalho-titulo"><svg class="icone totais-cabecalho-seta oculto" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg><span class="totais-cabecalho-nome"></span></span>
+      <span class="totais-cabecalho-sub"></span>
+    </button>
+  </div>
+</template>
+
+<!-- molde: um mês no cabeçalho (o de hoje fica escuro) -->
+<template id="tpl-totais-mes">
+  <div class="escala-mil-dia totais-mes"><span class="totais-mes-nome"></span></div>
+</template>
+
+<!-- molde: um número do militar; no mês, embaixo, a barra (a parte do maior mês da unidade; na Extra atendida, de 100%) -->
+<template id="tpl-totais-celula">
+  <div class="escala-mil-celula totais-celula">
+    <span class="totais-valor"></span>
+    <meter class="totais-barra oculto" min="0" max="1" value="0" aria-hidden="true"></meter>
+  </div>
+</template>
+
+<!-- molde: a forma de um número, enquanto a página lê o ano -->
+<template id="tpl-totais-forma">
+  <span class="esqueleto esqueleto-conjunto totais-forma"></span>
+</template>
+
+<!-- moldes: as duas linhas do fim de cada unidade (as da linha de totais da grade dos Militares da Escala) e um número
+     delas -->
+<template id="tpl-totais-linha-total">
+  <div class="escala-mil-linha escala-mil-total totais-soma">
+    <div class="escala-mil-total-rotulo">Total da unidade</div>
+  </div>
+</template>
+
+<template id="tpl-totais-linha-media">
+  <div class="escala-mil-linha escala-mil-total totais-soma totais-soma--media">
+    <div class="escala-mil-total-rotulo">Média por militar</div>
+  </div>
+</template>
+
+<template id="tpl-totais-soma-valor">
+  <div class="escala-mil-total-valor totais-soma-valor"></div>
+</template>
+
+<!-- molde: o aviso da unidade quando os filtros não deixam nenhum militar -->
+<template id="tpl-totais-vazio">
+  <div class="afastamentos-vazio">Nenhum militar com os filtros atuais.</div>
+</template>
+
+<!-- ===== o painel do militar (totais-painel.js): o mês no subcabeçalho (o seletor da Afastamentos), os números do mês e
+     o dia a dia ===== -->
+
+<!-- molde: os números do mês, um cartão por conta -->
+<template id="tpl-totais-painel-mes">
+  <div class="grupo-caixa">
+    <div class="ficha-bloco-cab"><span class="rotulo-secao">Totais do mês</span></div>
+    <div class="totais-cartoes">
+      <div class="totais-cartao" data-cartao="horas"><span class="totais-cartao-rotulo">Serviço</span><span class="totais-cartao-valor"></span><span class="totais-cartao-extra"></span></div>
+      <div class="totais-cartao" data-cartao="extra"><span class="totais-cartao-rotulo">Extra</span><span class="totais-cartao-valor"></span><span class="totais-cartao-extra"></span></div>
+      <div class="totais-cartao" data-cartao="atendida"><span class="totais-cartao-rotulo">Extra atendida</span><span class="totais-cartao-valor"></span><span class="totais-cartao-extra"></span></div>
+      <div class="totais-cartao" data-cartao="op_verao"><span class="totais-cartao-rotulo">Op. Verão</span><span class="totais-cartao-valor"></span><span class="totais-cartao-extra"></span></div>
+      <div class="totais-cartao" data-cartao="sobreaviso"><span class="totais-cartao-rotulo">Sobreaviso</span><span class="totais-cartao-valor"></span><span class="totais-cartao-extra"></span></div>
+      <div class="totais-cartao" data-cartao="trocas"><span class="totais-cartao-rotulo">Trocas</span><span class="totais-cartao-valor"></span><span class="totais-cartao-extra"></span></div>
+      <div class="totais-cartao" data-cartao="folga"><span class="totais-cartao-rotulo">Folga</span><span class="totais-cartao-valor"></span><span class="totais-cartao-extra"></span></div>
+      <div class="totais-cartao" data-cartao="afastado"><span class="totais-cartao-rotulo">Afastado</span><span class="totais-cartao-valor"></span><span class="totais-cartao-extra"></span></div>
+    </div>
+  </div>
+</template>
+
+<!-- molde: o dia a dia do mês -->
+<template id="tpl-totais-painel-dias">
+  <div class="grupo-caixa">
+    <div class="ficha-bloco-cab"><span class="rotulo-secao">Dia a dia</span></div>
+    <div class="totais-dias"></div>
+  </div>
+</template>
+
+<!-- molde: um item do dia a dia (a data e o dia da semana; o que foi e, embaixo, com quem e o horário; as horas que
+     contam); o dia que ainda não chegou fica em cinza -->
+<template id="tpl-totais-dia">
+  <div class="totais-dia">
+    <span class="totais-dia-data"><span class="totais-dia-numero"></span><span class="totais-dia-semana"></span></span>
+    <span class="totais-dia-texto"><span class="totais-dia-nome"></span><span class="totais-dia-detalhe"></span></span>
+    <span class="totais-dia-horas"></span>
+  </div>
+</template>

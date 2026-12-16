@@ -42,12 +42,23 @@
    escalas-painel-linha-aplicar.js › aplicarFuncoes). O abrir e o
    fechar (o clique fora, o X e o Esc, que desistem, o clique de novo
    no item, a mudança como um passo só do desfazer) são os do menu ao lado
-   (escalas-painel-ao-lado.js, o mesmo do Mudar onde fica do
-   estagiário); ao fechar, o horário que se cruzava volta ao último
-   que valia.
+   (escalas-painel-ao-lado.js); ao fechar, o horário que se cruzava
+   volta ao último que valia.
+   O estagiário (a.estagio) tem o mesmo menu, com as funções de todos
+   os postos: o que ele marca vale como está (o sistema só confere), e
+   vai ao rascunho na chave estagio_onde (escalas-estagio-posto.js ›
+   aplicarFuncoes). Cada marcada vai junto, a mais; o cadeado, só na
+   marcada, fecha para ele ficar com a vaga (na linha No lugar do
+   estágio, fechado e travado). O Condutor da viatura que a CNH dele
+   não dirige vem desligado, com a dica (as viaturas lidas ao abrir,
+   escala_dia_disponiveis › dirige). Sem o Efetivo do Condutor e sem o
+   aviso do mínimo na função em que ele ia junto.
    API: RosterWork.escalasPainelFuncoes.abrir(cfg, item) (cfg = o da
    linha, item = o Editar onde fica); o fechar é o do menu ao lado
-   (RosterWork.escalasPainelAoLado.fechar).
+   (RosterWork.escalasPainelAoLado.fechar). naCaixa(cfg) (a caixa 2 da
+   célula da página Estágios, o mesmo menu) devolve { el, esc(),
+   pelaMetade(), fechar(modo) }. nomesDoPosto(posto): as funções que
+   dá para escolher no posto.
    ============================================================ */
 (function () {
   'use strict';
@@ -71,6 +82,7 @@
   function FH() { return RosterWork.escalasPainelFuncoesHorario; }
   function AL() { return RosterWork.escalasPainelAoLado; }
   function C() { return RosterWork.escalasPainelFuncoesCadeado; }
+  function EP() { return RosterWork.escalasEstagioPosto; }
   function P() { return RosterWork.escalasPainel.pecas; }
   function msg() { return RosterWork.mensagens.escala; }
   function L() { return RosterWork.mensagens.escala.linha; }
@@ -96,6 +108,7 @@
      (escalas-painel-linha-aplicar.js › mudarHorario): [{ posto, faixas }] */
   function efetivoDoCondutor(a) {
     var H = ed().horas, r = [];
+    if (a.estagio) return r;
     a.linhas.forEach(function (l) {
       if (!l.m || !l.marcada || l.fixa || l.funcao !== 'Condutor' || l.posto.tipo !== 'viatura' || !mudouHora(l)) return;
       var deixa = H.menos(faixas(l.original), faixas(l.valido));
@@ -178,7 +191,7 @@
      ele deixa e o posto que fica abaixo do mínimo (o Condutor da viatura vai para o Efetivo dela: o posto não perde) */
   function efeitoDoHorario(a, l, periodos) {
     var api = ed(), H = api.horas;
-    if (!l.m || sobrepostos(periodos)) return '';
+    if (!l.m || sobrepostos(periodos) || (a.estagio && !l.vagaAntes)) return '';
     var deixa = H.menos(faixas(l.original), faixas(periodos));
     if (!deixa.length) return '';
     var partes = [];
@@ -199,6 +212,7 @@
      desmarcada, sem o cadeado, não vai); com horários que se cruzam, a função fica no último horário que valia e o Salvar
      espera */
   function aplicar(a) {
+    if (a.estagio) { aplicarEstagio(a); return; }
     acertarLugar(a);
     var travado = a.linhas.some(function (l) { return l.marcada && !l.fixa && sobrepostos(l.periodos); });
     var linhas = a.linhas.filter(function (l) { return !l.fixa && (l.m || l.marcada || l.trava); }).map(function (l) {
@@ -209,6 +223,14 @@
     var papel = a.linhas.some(function (l) { return l.fixa && !l.exibida; }), soltos = C().soltos(a);
     ed().aoVivo(function () { A().aplicarFuncoes(a.cpf, linhas, papel, soltos); }, travado);
     C().depois(a);
+  }
+  /* o estagiário: as marcadas, cada uma com a vaga e as horas dela, são as funções dele (nenhuma: sem função) */
+  function aplicarEstagio(a) {
+    var travado = a.linhas.some(function (l) { return l.marcada && sobrepostos(l.periodos); });
+    var funcoes = a.linhas.filter(function (l) { return l.marcada; }).map(function (l) {
+      return { posto: l.posto, funcao: l.funcao, vaga: !!l.vaga, periodos: l.valido.map(copiar) };
+    });
+    ed().aoVivo(function () { EP().aplicarFuncoes(a.cpf, funcoes); }, travado);
   }
 
   /* ---------- o desenho ---------- */
@@ -248,10 +270,13 @@
   function montarLinha(a, l) {
     var it = RosterWork.tpl('tpl-escala-funcoes-linha');
     if (!it) return null;
-    var texto = !l.fixa ? P().abreviarFuncao(P().rotuloDaFuncao(l.posto, l.funcao, a.cpf))
+    /* o estagiário vê a função pelo nome dela (o Efetivo, não "Estagiário") */
+    var texto = !l.fixa ? P().abreviarFuncao(P().rotuloDaFuncao(l.posto, l.funcao, a.estagio ? null : a.cpf))
       : PAPEL.test(l.funcao) ? l.funcao : P().abreviarFuncao(l.funcao);
-    var dica = !l.fixa ? null : /^cabo de dia$/i.test(l.funcao) ? L().funcoesEspecialCabo : L().funcoesEspecialMaisAntigo;
-    Q().marcar(it.querySelector('.escala-funcoes-caixa'), [{ texto: texto, marcado: l.marcada, desligado: !!l.fixa, dica: dica }], function (marcados) {
+    var semCnh = semCarteira(a, l);
+    var dica = semCnh ? (a.dirige ? msg().seletorMotivo.cnh(l.posto.cnh) : null)
+      : !l.fixa ? null : /^cabo de dia$/i.test(l.funcao) ? L().funcoesEspecialCabo : L().funcoesEspecialMaisAntigo;
+    Q().marcar(it.querySelector('.escala-funcoes-caixa'), [{ texto: texto, marcado: l.marcada, desligado: !!l.fixa || semCnh, dica: dica }], function (marcados) {
       marcar(a, l, marcados.length > 0);
     });
     var hora = it.querySelector('.escala-funcoes-hora');
@@ -268,6 +293,14 @@
     C().ligar(a, l);
     return it;
   }
+  /* o Condutor que o estagiário não pode marcar: a viatura que a CNH dele não dirige (enquanto a leitura não chega,
+     desligado, sem a dica; sem ela, o banco confere ao marcar). A que ele já tem fica livre para desmarcar */
+  function semCarteira(a, l) {
+    if (!a.estagio || l.marcada || l.funcao !== 'Condutor' || l.posto.tipo !== 'viatura') return false;
+    if (a.dirige === undefined) return true;
+    return !!a.dirige && EP().naoDirige(a.dirige, l.posto, l.funcao);
+  }
+
   /* uma linha só para ver (o Efetivo do Condutor e o Sem função): o nome e o horário */
   function montarFixa(texto, periodos) {
     var it = RosterWork.tpl('tpl-escala-funcoes-fixa');
@@ -286,7 +319,7 @@
       if (!l.el || l.fixa) return;
       var caixa = l.el.querySelector('.escala-funcoes-aviso'), texto = l.naoPode || '';
       var chave = l.posto.tipo + ':' + l.posto.id;
-      if (!texto && !l.marcada && l.m && !feitos[chave]) {
+      if (!texto && !l.marcada && l.m && !feitos[chave] && (!a.estagio || l.vagaAntes)) {
         texto = avisoMinimo(a, l, faixas(l.original));
         if (texto) feitos[chave] = true;
       }
@@ -365,6 +398,8 @@
     l.naoPode = '';
     if (sim && !l.m) { conferir(a, l); return; }
     l.marcada = sim;
+    /* o estagiário: a que era dele volta como estava (com a vaga ou junto) */
+    if (a.estagio) l.vaga = sim && !!l.vagaAntes;
     C().mexeu(a, l);
     l.mexeu = !!l.m;
     l.levada = false;
@@ -408,6 +443,7 @@
         return;
       }
       l.marcada = true;
+      l.vaga = false;
       C().mexeu(a, l);
       l.mexeu = true;
       l.periodos = periodos;
@@ -458,16 +494,38 @@
   function novo(cfg, item) {
     var api = ed(), m = cfg && cfg.militar, el = RosterWork.tpl('tpl-escala-funcoes');
     if (!m || !el) return null;
-    var mil = api.militarDoDia(m.cpf), H = api.horas;
+    var mil = api.militarDoDia(m.cpf), H = api.horas, dados = api.dados() || {};
     var servico = H.uniao(((mil && mil.janelas) || []).map(H.faixa));
     var a = { cfg: cfg, item: item, el: el, cpf: m.cpf, nome: nomeDe(m), grupos: [], linhas: [], presos: [], derivadas: [],
       servico: servico.length ? servico : [[0, 1440]], pedido: 0, conferindo: false,
+      estagio: !!(dados.estagios && dados.estagios[m.cpf]),
       naTela: function () { return aberto === a; },
       mudou: function () { aplicar(a); desenhar(a); },
       reler: function (dados) { reler(a, dados); } };
     C().comecar(a);
-    usarGrupos(a, gruposDe(a, api.dados() || {}));
+    usarGrupos(a, gruposDe(a, dados));
+    if (a.estagio) { marcarVagas(a); lerDirige(a); }
     return a;
+  }
+
+  /* o estagiário: com a vaga ou junto em cada função dele (a escolha do rascunho; a linha No lugar do estágio, sempre
+     com a vaga) */
+  function marcarVagas(a) {
+    a.linhas.forEach(function (l) {
+      l.noLugar = EP().noLugar(a.cpf, l.posto, l.funcao);
+      l.vaga = !!l.m && EP().comVaga(a.cpf, l.posto, l.funcao);
+      l.vagaAntes = !!l.m && (l.vaga || l.noLugar);
+    });
+  }
+  /* as viaturas que a CNH do estagiário dirige (a leitura de quem pode entrar, com quem já está no dia); sem ela
+     (falhou), nada se desliga e o banco confere ao marcar */
+  function lerDirige(a) {
+    var api = ed();
+    RosterWork.escalasDados.disponiveis(api.unidadeId(), api.iso(), api.unidadeId(), null, false, false, true).then(function (resp) {
+      var m = (resp || []).filter(function (x) { return x.cpf === a.cpf; })[0];
+      a.dirige = m && Array.isArray(m.dirige) ? m.dirige : false;
+      if (aberto === a && !a.conferindo && !(FH() && FH().aberto())) desenhar(a);
+    });
   }
 
   /* os grupos no menu: as linhas de todos e o lugar do Chefe de Socorro de acordo com elas */
@@ -617,5 +675,15 @@
     return true;
   }
 
-  window.RosterWork.escalasPainelFuncoes = { abrir: abrir };
+  /* a caixa 2 da célula da página Estágios (escalas-celula-editar-acoes.js › ondeFica): o mesmo menu, sem o X dele (a
+     caixa tem o dela); quem abre e fecha é a caixa */
+  function naCaixa(cfg) {
+    var a = novo(cfg, null);
+    if (!a) return null;
+    a.el.querySelector('.escala-ao-lado-fechar').classList.add('oculto');
+    montar(a);
+    return { el: a.el, esc: escMenuHorario, pelaMetade: function () { return false; }, fechar: function (modo) { aoFechar(a, modo); } };
+  }
+
+  window.RosterWork.escalasPainelFuncoes = { abrir: abrir, naCaixa: naCaixa, nomesDoPosto: nomesDoPosto };
 })();

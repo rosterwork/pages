@@ -8,20 +8,30 @@
    - Estágio: uma bolinha por estágio da unidade no dia (o primeiro
      marcado); com um só, o nome escrito, sem escolha.
    - Posto: O sistema distribui pelo rodízio OU Escolher os postos, e
-     só embaixo desta as caixas de marcar dos postos das Funções e
-     postos do estágio (o Efetivo, o nome do posto; outra função, a
-     função no posto), desmarcadas; pelo menos uma (sem nenhuma, a
-     pergunta está pela metade). Uma marcada, ele fica nela; duas ou
-     mais, ele fica em todas ao mesmo tempo. Com um posto só, o nome
-     escrito, sem escolha (o sistema distribui pelo estágio).
+     só embaixo desta as caixas de marcar das linhas dadas (no
+     Adicionar estagiário e na lista dos estagiários, todas as funções
+     dos postos do dia, as do Editar onde fica: funcoesDoDia; o Efetivo,
+     o nome do posto; outra função, a função no posto; o Condutor da
+     viatura que a CNH dele não dirige, desligado, com a dica),
+     desmarcadas; pelo menos uma (sem nenhuma, a pergunta está pela
+     metade). Uma marcada, ele fica nela, junto (a mais); duas ou mais,
+     ele fica em todas ao mesmo tempo. Com um posto só, o nome escrito,
+     sem escolha (o sistema distribui pelo estágio).
    A escolha vai ao rascunho do Dia na chave estagio_onde ({cpf: as
    linhas marcadas}; o rodízio não guarda nada).
+   As funções do estagiário no dia, as do Editar onde fica
+   (escalas-painel-funcoes.js) e do menu da linha (Voltar ao automático
+   e Remover desta função), também vão ao estagio_onde: [{ posto,
+   funcao, vaga (o cadeado fechado: ele fica com a vaga), hi, hf (sem
+   eles, o serviço todo) }]; a lista vazia o deixa sem função.
    API: RosterWork.escalasEstagioPosto
      estagio(lugar, { estagios, escolhido, aoMudar(id) })
-     criar(lugar, { linhas, dados, inicial (null = o rodízio, ou os índices), aoMudar(indices) })
+     criar(lugar, { linhas, dados, dirige (as viaturas que ele dirige), inicial (null = o rodízio, ou os índices),
+       aoMudar(indices) })
        devolve { el, indices() (null = o rodízio), falta() }
-     inicial(cpf, linhas, dados), aplicar(cpf, indices, linhas, dados), abrirMudar(cpf, item) (item = o
-       Mudar onde fica do menu da linha)
+     inicial(cpf, linhas, dados), aplicar(cpf, indices, linhas, dados), funcoesDoDia(dados), abrirMudar(cpf, item)
+     noLugar(cpf, posto, funcao), comVaga(cpf, posto, funcao), naoDirige(dirige, posto, funcao),
+     aplicarFuncoes(cpf, funcoes), escolhido(cpf), voltarAoAutomatico(cpf), removerFuncao(cpf, posto, funcao, periodos)
    Não cria HTML (clona os moldes) nem escreve estilo.
    ============================================================ */
 (function () {
@@ -72,6 +82,90 @@
     else r.estagio_onde[cpf] = indices.map(function (i) { return { posto: lista[i].posto.id, funcao: lista[i].funcao }; });
   }
 
+  /* todas as funções dos postos do dia, no formato das linhas do estágio ([{ posto, funcao }], na ordem do painel): as
+     mesmas do Editar onde fica (escalas-painel-funcoes.js › nomesDoPosto), sem o Chefe de Socorro e o Oficial de Área */
+  function funcoesDoDia(dados) {
+    var r = [], F = RosterWork.escalasPainelFuncoes;
+    ((dados || {}).postos || []).forEach(function (po) {
+      F.nomesDoPosto(po).forEach(function (nome) { r.push({ posto: po.id, funcao: nome }); });
+    });
+    return r;
+  }
+
+  /* ---------- as funções do estagiário no dia (o Editar onde fica e o menu da linha) ---------- */
+
+  function mesmaFuncao(m, posto, funcao) { return String(m.posto) === String(posto.id) && m.funcao === funcao; }
+
+  /* o Condutor de uma viatura que a CNH dele não dirige (dirige = as viaturas da leitura de quem pode entrar; sem ela,
+     nada se desliga) */
+  function naoDirige(dirige, posto, funcao) {
+    return Array.isArray(dirige) && funcao === 'Condutor' && posto.tipo === 'viatura' && dirige.indexOf(posto.id) < 0;
+  }
+
+  /* a linha do estágio dele naquele posto e função é No lugar (ele senta na vaga, como o estágio manda)? */
+  function noLugar(cpf, posto, funcao) {
+    var linhas = ((ed().dados() || {}).estagios || {})[cpf] || [];
+    return linhas.some(function (l) { return mesmaFuncao(l, posto, funcao) && l.modo === 'no_lugar'; });
+  }
+  /* ele fica com a vaga nesta função (o cadeado fechado do Editar onde fica, no rascunho)? */
+  function comVaga(cpf, posto, funcao) {
+    var sel = (ed().rascunho().estagio_onde || {})[cpf] || [];
+    return sel.some(function (m) { return mesmaFuncao(m, posto, funcao) && !!m.vaga; });
+  }
+
+  /* as funções dele no rascunho, as do Editar onde fica: [{ posto, funcao, vaga, periodos }] viram as linhas do
+     estagio_onde, uma por horário (sem hi e hf, o serviço todo dele); a lista vazia o deixa sem função. O que o
+     administrador fixou dele sai: as funções dele são só estas */
+  function aplicarFuncoes(cpf, funcoes) {
+    var api = ed(), H = api.horas, r = api.rascunho(), mil = api.militarDoDia(cpf);
+    var servico = JSON.stringify(H.uniao(((mil && mil.janelas) || []).map(H.faixa)));
+    var linhas = [];
+    funcoes.forEach(function (f) {
+      var todo = !f.periodos.length || JSON.stringify(H.uniao(f.periodos.map(H.faixa))) === servico;
+      (todo ? [null] : f.periodos).forEach(function (p) {
+        var l = { posto: f.posto.id, funcao: f.funcao };
+        if (f.vaga) l.vaga = true;
+        if (p) { l.hi = p.hi; l.hf = p.hf; }
+        linhas.push(l);
+      });
+    });
+    r.ajustes = r.ajustes.filter(function (a) { return a.cpf !== cpf; });
+    r.estagio_onde = r.estagio_onde || {};
+    r.estagio_onde[cpf] = linhas;
+  }
+
+  /* o Voltar ao automático vale quando o administrador escolheu as funções dele (ou o fixou numa) */
+  function escolhido(cpf) {
+    var r = ed().rascunho();
+    return !!(r.estagio_onde && r.estagio_onde[cpf]) || r.ajustes.some(function (a) { return a.acao === 'colocar' && a.cpf === cpf; });
+  }
+  /* Voltar ao automático: a escolha e o fixado dele saem, e o sistema distribui pelo estágio */
+  function voltarAoAutomatico(cpf) {
+    var r = ed().rascunho();
+    r.ajustes = r.ajustes.filter(function (a) { return a.cpf !== cpf; });
+    if (r.estagio_onde) delete r.estagio_onde[cpf];
+  }
+
+  /* Remover desta função: as funções dele de agora, sem esta nas horas da linha (sem nenhuma, ele fica sem função) */
+  function removerFuncao(cpf, posto, funcao, periodos) {
+    var api = ed(), H = api.horas, porChave = {}, funcoes = [];
+    api.funcoesDoMilitar(cpf).forEach(function (e) {
+      var k = e.posto.tipo + ':' + e.posto.id + '|' + e.funcao;
+      if (!porChave[k]) {
+        porChave[k] = { posto: e.posto, funcao: e.funcao, vaga: comVaga(cpf, e.posto, e.funcao), faixas: [] };
+        funcoes.push(porChave[k]);
+      }
+      porChave[k].faixas = porChave[k].faixas.concat((e.periodos || []).map(H.faixa));
+    });
+    var tirar = H.uniao((periodos || []).map(H.faixa));
+    funcoes = funcoes.map(function (f) {
+      var fs = H.uniao(f.faixas);
+      if (f.posto.id === posto.id && f.funcao === funcao) fs = tirar.length ? H.menos(fs, tirar) : [];
+      return { posto: f.posto, funcao: f.funcao, vaga: f.vaga, periodos: fs.map(H.periodo) };
+    }).filter(function (f) { return f.periodos.length > 0; });
+    aplicarFuncoes(cpf, funcoes);
+  }
+
   /* ---------- as perguntas ---------- */
 
   /* o Estágio: as bolinhas (o escolhido marcado) ou, com um só, o nome escrito */
@@ -110,13 +204,16 @@
     mostra(opcoes, lista.length > 1);
     if (lista.length <= 1) { escrito.textContent = lista.length ? lista[0].texto : ''; return api; }
     function mudou() { if (cfg.aoMudar) cfg.aoMudar(api.indices()); }
-    /* as caixas dos postos, só embaixo do Escolher os postos */
+    /* as caixas dos postos, só embaixo do Escolher os postos; o Condutor da viatura que a CNH dele não dirige (cfg.dirige,
+       da leitura de quem pode entrar), desligado, com a dica */
     function desenharCaixas() {
       mostra(caixas, escolher);
       caixas.textContent = '';
       if (!escolher) return;
       RosterWork.escalasPainelQuem.marcar(caixas, lista.map(function (v, i) {
-        return { texto: v.texto, marcado: !!indices && indices.indexOf(i) >= 0 };
+        var semCnh = naoDirige(cfg.dirige, v.posto, v.funcao);
+        return { texto: v.texto, marcado: !!indices && indices.indexOf(i) >= 0, desligado: semCnh,
+          dica: semCnh ? RosterWork.mensagens.escala.seletorMotivo.cnh(v.posto.cnh) : null };
       }), function (marcados) { indices = marcados; mudou(); });
     }
     var nome = 'escala-estagio-posto-' + (++conta);
@@ -157,6 +254,8 @@
   }
 
   window.RosterWork.escalasEstagioPosto = {
-    estagio: estagio, criar: criar, inicial: inicial, aplicar: aplicar, postos: postos, abrirMudar: abrirMudar
+    estagio: estagio, criar: criar, inicial: inicial, aplicar: aplicar, postos: postos, funcoesDoDia: funcoesDoDia,
+    noLugar: noLugar, comVaga: comVaga, naoDirige: naoDirige, aplicarFuncoes: aplicarFuncoes, escolhido: escolhido,
+    voltarAoAutomatico: voltarAoAutomatico, removerFuncao: removerFuncao
   };
 })();

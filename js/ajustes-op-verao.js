@@ -14,7 +14,8 @@
    quem é o Condutor de Embarcação (o cartão que abre: o praça mais
    antigo ou o mais moderno entre os guarda-vidas, um grau ou o mais
    próximo, com o aviso, ou somente o grau; sem resposta, o mais
-   antigo). As caixas estão no ajustes.html;
+   antigo), e a regra das extras dos guarda-vidas civis (fixa, só o
+   texto). As caixas estão no ajustes.html;
    aqui só os valores. Edita na própria tela; o Salvar do rodapé largo
    grava tudo (ajustes_op_verao_salvar → Histórico → resumo), sem a
    data (o período é a data dela). Marcar o Não pergunta antes (os
@@ -143,8 +144,8 @@
       inp.checked = cfg.ativa === (inp.getAttribute('data-valor') === 'sim');
       inp.disabled = travado;
     });
-    /* o período, onde aparece, os postos, os turnos e as funções só com o Sim */
-    [el.periodo, el.onde, el.postos, el.turnos, el.funcoes].forEach(function (caixa) { caixa.classList.toggle('oculto', cfg.ativa !== true); });
+    /* o período, onde aparece, os postos, os turnos, as funções e as extras só com o Sim */
+    [el.periodo, el.onde, el.postos, el.turnos, el.funcoes, el.extras].forEach(function (caixa) { caixa.classList.toggle('oculto', cfg.ativa !== true); });
 
     if (document.activeElement !== el.inicio) el.inicio.value = cfg.inicio ? RW.data.isoParaBR(cfg.inicio) : '';
     if (document.activeElement !== el.fim) el.fim.value = cfg.fim ? RW.data.isoParaBR(cfg.fim) : '';
@@ -346,7 +347,7 @@
   /* ---------- entrada (a cada visita à página) e a aba ---------- */
   function montar(cont) {
     ['conteudo', 'carregando', 'companhia', 'trava', 'rodape', 'cancelar', 'salvar', 'ativa', 'periodo', 'inicio', 'fim', 'onde',
-     'postos', 'postos-lista', 'postos-vazio', 'adicionar-posto', 'turnos', 'funcoes', 'condutor'].forEach(function (nome) {
+     'postos', 'postos-lista', 'postos-vazio', 'adicionar-posto', 'turnos', 'funcoes', 'condutor', 'extras'].forEach(function (nome) {
       el[nome.replace(/-(\w)/g, function (x, l) { return l.toUpperCase(); })] = cont.querySelector('#op-verao-' + nome);
     });
     dados = null;

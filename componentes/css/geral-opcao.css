@@ -7,7 +7,10 @@
    linha serve à caixa de marcar (um botão role="checkbox" com a
    .caixa-selecao), que travada mantém o texto normal e só a caixa
    muda, na cor do botão desligado.
-   Compartilhado (Distribuição, Extrajornada).
+   A mesma bolinha sem o rádio (.geral-opcao-bolinha, --marcada) marca
+   a escolha de agora num item de menu que faz na hora (o Mudar o
+   horário da Op. Verão).
+   Compartilhado (Distribuição, Extrajornada, Op. Verão).
    ============================================================ */
 
 .geral-opcao {
@@ -24,7 +27,8 @@
 .geral-opcao:hover {
   background: var(--fundo-medio);
 }
-.geral-opcao input[type="radio"] {
+.geral-opcao input[type="radio"],
+.geral-opcao-bolinha {
   appearance: none;
   -webkit-appearance: none;
   width: 16px;
@@ -37,10 +41,12 @@
   position: relative;
   cursor: pointer;
 }
-.geral-opcao input[type="radio"]:checked {
+.geral-opcao input[type="radio"]:checked,
+.geral-opcao-bolinha--marcada {
   border-color: var(--texto-forte);
 }
-.geral-opcao input[type="radio"]:checked::after {
+.geral-opcao input[type="radio"]:checked::after,
+.geral-opcao-bolinha--marcada::after {
   content: "";
   position: absolute;
   inset: 3px;

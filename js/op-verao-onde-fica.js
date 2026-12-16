@@ -15,8 +15,9 @@
      condutor; desmarcar não o deixa ser; o cadeado fechado volta ao
      automático e o aberto fixa ou não deixa, pela caixa. Só quem está
      marcado na ficha como condutor de embarcação: o outro volta
-     desmarcado, com o motivo em vermelho. Coordenador em todas as
-     horas dele, travado, com a dica (nunca o Coordenador de Setor).
+     desmarcado, com o motivo em vermelho. O Coordenador de Setor
+     também se marca: fica com as duas funções (a conta sozinha nunca
+     o põe de condutor).
      Enquanto a prévia não chega, os pontinhos no lugar do horário.
    Depois do traço, os Postos (do guarda-vidas civil, só eles, com o
    título Onde fica): os postos dos Ajustes, cada um com a caixa de
@@ -140,8 +141,10 @@
         var achou = primeira(a, sobra, ESCOLHAS[i], posto, f);
         if (achou) { sobra.splice(sobra.indexOf(achou), 1); return Object.assign({}, achou); }
       }
+      /* a linha nova é extra se a dele nessas horas era (o turno extra do guarda-vidas civil) */
       return RW.opVeraoRascunho.nova({ cpf: a.pessoa.cpf || null, civil_id: a.pessoa.civil_id || null, grad: a.pessoa.grad,
-        nome: a.pessoa.nome, nome_completo: a.pessoa.nome_completo });
+        nome: a.pessoa.nome, nome_completo: a.pessoa.nome_completo,
+        extra: a.dele.some(function (l) { return l.extra && emMin(l.inicio) < f[1] && f[0] < emMin(l.fim); }) });
     }
     function por(p, f) {
       var l = pegar(p ? p.id : null, f);
@@ -224,17 +227,16 @@
   }
 
   /* as Funções especiais no alto: o Coordenador de Setor (só quando ele é o coordenador em algum horário) e o Condutor de
-     Embarcação, marcado quando fixado ou quando a conta o pôs, travado quando ele é o coordenador em todas as horas dele */
+     Embarcação, marcado quando fixado ou quando a conta o pôs (o Coordenador também, e fica com as duas) */
   function desenharEspeciais(a) {
     if (!a.cond) return;
     var M = msg(), dia = F().doDia(a.o.cia, a.o.iso) || {}, coord = horasNa(a, 'coordenador'), cond = horasNa(a, 'condutor');
-    var soCoordenador = coord.length > 0 && !H().menos(a.servico, coord).length;
-    var marcado = !soCoordenador && (a.cond.trava === 'fixar' || (a.cond.trava !== 'impedir' && cond.length > 0));
+    var marcado = a.cond.trava === 'fixar' || (a.cond.trava !== 'impedir' && cond.length > 0);
     a.especiais.textContent = '';
     [coord.length ? { texto: M.funcoes.coordenador, marcado: true, travada: true, dica: L().funcoesEspecialMaisAntigo, horas: coord,
       esperando: dia.esperando } : null,
-     { texto: M.funcoes.condutor, marcado: marcado, travada: soCoordenador, dica: soCoordenador ? M.nuncaCoordenador : null,
-       horas: marcado ? cond : [], esperando: dia.esperando, cadeado: !soCoordenador || !!a.cond.trava, naoPode: a.cond.naoPode }
+     { texto: M.funcoes.condutor, marcado: marcado, travada: false, horas: marcado ? cond : [], esperando: dia.esperando,
+       cadeado: true, naoPode: a.cond.naoPode }
     ].filter(Boolean).forEach(function (e) { var it = linhaEspecial(a, e); if (it) a.especiais.appendChild(it); });
   }
 

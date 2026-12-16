@@ -12,7 +12,7 @@
    rosterwork_op_verao_funcoes { cia, iso }, e a célula, o quadro do
    painel do dia e o Mudar onde fica se refazem.
    Não cria HTML nem escreve estilo.
-   RosterWork.opVeraoFuncoes.{ doDia, funcaoDe, semCondutor, daLinha, habilitado }
+   RosterWork.opVeraoFuncoes.{ doDia, funcaoDe, daLinha, habilitado }
    ============================================================ */
 (function () {
   'use strict';
@@ -92,8 +92,5 @@
       || (!!p && p.habilitados.indexOf(cpf) >= 0));
   }
 
-  /* os horários do dia com gente e sem condutor de embarcação: [{ inicio, fim }] */
-  function semCondutor(cia, iso) { var d = doDia(cia, iso); return (d && d.sem) || []; }
-
-  RW.opVeraoFuncoes = { doDia: doDia, daLinha: daLinha, funcaoDe: funcaoDe, semCondutor: semCondutor, habilitado: habilitado };
+  RW.opVeraoFuncoes = { doDia: doDia, daLinha: daLinha, funcaoDe: funcaoDe, habilitado: habilitado };
 })();

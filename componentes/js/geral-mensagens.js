@@ -413,6 +413,10 @@
       carregando: 'Carregando…',
       falhaLista: 'Não foi possível carregar a lista. Feche e tente de novo.',
       fimAntes: 'O fim tem que ser depois do início.',
+      /* o turno extra do guarda-vidas civil: na dica do nome na célula (op-verao-celula.js) e, na aba Guarda-vidas
+         (op-verao-militares.js), quantos ele fez no mês, embaixo do nome */
+      extraDica: 'Turno extra',
+      civilSubExtras: function (n) { return 'Guarda-vidas civil, ' + n + (n === 1 ? ' extra' : ' extras') + ' no mês'; },
       /* o Mudar onde fica (op-verao-onde-fica.js): as horas do dia dele sem posto, no fim, e o vermelho de dois postos ao
          mesmo tempo */
       semPostoRotulo: 'Sem posto',
@@ -436,19 +440,84 @@
       semCondutor: 'Sem condutor de embarcação',
       condutorOutroGrau: 'Condutor de Embarcação de outra graduação que a pedida nos Ajustes.',
       /* o Condutor de Embarcação do Mudar onde fica (op-verao-onde-fica.js): o motivo em vermelho de quem não pode ser
-         fixado e a dica da caixa travada do Coordenador de Setor */
+         fixado */
       naoHabilitado: 'Não está marcado na ficha como condutor de embarcação.',
-      nuncaCoordenador: 'O Coordenador de Setor nunca é o Condutor de Embarcação.',
-      /* o cadastro do guarda-vidas civil (op-verao-civil.js) */
+      /* o cadastro do guarda-vidas civil aberto pela Op. Verão (geral-guarda-vidas-civil.js): a página do resumo e o
+         texto embaixo do título */
       civil: {
         pagina: 'Op. Verão',
-        tituloNovo: 'Novo guarda-vidas civil',
-        tituloMudar: 'Guarda-vidas civil',
-        subtitulo: function (companhia) { return 'Op. Verão · ' + companhia; },
-        removerConfirmar: function (nome) {
-          return 'Remover ' + nome + ' do cadastro? Os dias em que ele já trabalhou continuam na escala.';
-        }
+        subtitulo: function (companhia) { return 'Op. Verão · ' + companhia; }
       }
+    },
+
+    /* o cadastro do guarda-vidas civil no painel direito (geral-guarda-vidas-civil.js), o mesmo na Op. Verão e na
+       página Usuários */
+    guardaVidasCivil: {
+      tituloNovo: 'Novo guarda-vidas civil',
+      tituloMudar: 'Guarda-vidas civil',
+      removerConfirmar: function (nome) {
+        return 'Remover ' + nome + ' do cadastro? Os dias em que ele já trabalhou continuam na escala.';
+      }
+    },
+
+    /* a página Totais (totais*.js; só administrador): os números de cada militar no mês ou no ano */
+    totais: {
+      falhaCarregar: 'Não foi possível carregar os totais.',
+      falhaDias: 'Não foi possível carregar o dia a dia.',
+      /* as contas do Mostrar: o título e, embaixo, a unidade (no título do Total, no cartão das
+         Trocas do painel e na impressão) */
+      colunas: {
+        servicos: { titulo: 'Serviços', sub: 'dias' },
+        horas: { titulo: 'Horas de serviço', sub: 'horas' },
+        extra: { titulo: 'Extra', sub: 'horas' },
+        atendida: { titulo: 'Extra atendida', sub: '% do pedido' },
+        op_verao: { titulo: 'Op. Verão', sub: 'horas' },
+        trabalhadas: { titulo: 'Horas trabalhadas', sub: 'horas' },
+        sobreaviso: { titulo: 'Sobreaviso', sub: 'vezes' },
+        trocas: { titulo: 'Trocas', sub: 'cobriu · passou' },
+        folga: { titulo: 'Folga', sub: 'horas' },
+        afastado: { titulo: 'Afastado', sub: 'dias' }
+      },
+      /* a coluna Total: a soma dos meses; na Extra atendida, a porcentagem do ano */
+      total: 'Total',
+      subTotalAtendida: '% do ano',
+      /* a dica do título da coluna (o clique ordena) */
+      ordenar: function (titulo) { return 'Ordenar por ' + titulo + ', quem tem mais primeiro'; },
+      ordenarMenos: function (titulo) { return 'Ordenar por ' + titulo + ', quem tem menos primeiro'; },
+      /* a Extra atendida que não tem porcentagem */
+      atendida: { nao_pediu: 'Não pediu', nao_quis: 'Não quis', sem_termo: 'Sem termo', nao_cabia: 'Não cabia' },
+      /* no cartão do painel, embaixo da porcentagem: "8 de 10 cotas" e, quando cabia menos que o pedido, "cabiam 8" */
+      cotas: function (recebeu, pediu, cabiam) {
+        return recebeu + ' de ' + pediu + ' cotas' + (cabiam != null && cabiam < pediu ? ', cabiam ' + cabiam : '');
+      },
+      horas: function (texto) { return texto + ' h'; },
+      /* o painel do militar: os cartões do mês e o dia a dia */
+      servicos: function (n) { return n === 1 ? '1 serviço' : n + ' serviços'; },
+      extras: function (n) { return n === 1 ? '1 extra' : n + ' extras'; },
+      dias: function (n) { return n === 1 ? '1 dia' : n + ' dias'; },
+      vezes: function (n) { return n === 1 ? '1 vez' : n + ' vezes'; },
+      recebeu: function (texto) { return 'recebeu ' + texto; },
+      tipos: {
+        servico: 'Serviço', a_mais: 'Serviço a mais', cobriu: 'Serviço por troca', passou: 'Passou o serviço',
+        extra: 'Extra', folga: 'Folga', op_verao: 'Op. Verão', sobreaviso: 'Sobreaviso', afastado: 'Afastado'
+      },
+      noLugarDe: function (nome) { return 'no lugar de ' + nome; },
+      para: function (nome) { return 'para ' + nome; },
+      horario: function (inicio, fim) { return inicio + ' às ' + fim; },
+      afastamento: function (nome, inicio, fim) { return nome + ', ' + inicio + ' a ' + fim; },
+      junto: function (a, b) { return a + ' · ' + b; },
+      semDias: 'Nada neste mês.',
+      /* o Imprimir (totais-impressao.js e -impressao-pdf.js): o título do painel, o título da folha, o começo do nome do
+         arquivo e a frase sem ninguém para imprimir (o nome da conta, na nota, no alto da folha e no arquivo, é o das
+         colunas) */
+      impressao: {
+        imprimir: 'Imprimir totais',
+        titulo: 'Totais',
+        arquivo: 'Totais',
+        vazio: 'Nenhum militar para imprimir com os filtros da tela.'
+      },
+      /* as duas linhas do fim de cada unidade, na folha (na tela, escritas no totais.html) */
+      somas: { total: 'Total da unidade', media: 'Média por militar' }
     },
 
     ajustes: {
@@ -1101,11 +1170,12 @@
         acimaMaximo:         { texto: 'Efetivo acima do máximo: {posto} ({pessoas} de {maximo})', icone: 'icone-alerta', nivel: 'alerta' },
         /* militar de serviço sem função com modelo válido (o painel escolhe singular ou plural; o mesmo texto da análise de Trocas e Folgas) */
         semFuncao:           { texto: 'Existe militar sem função', textoPlural: 'Existem militares sem função', icone: 'icone-alerta', nivel: 'erro' },
-        /* o estagiário sem lugar no estágio, ou com o posto fora da escala (Ajustes › Estágios); {militar} = grad + nome */
-        estagioSemFuncao:    { texto: 'Estagiário sem função: {militar}', icone: 'icone-alerta', nivel: 'alerta' },
+        /* o estagiário sem lugar no estágio, ou com o posto fora da escala (Ajustes › Estágios), vermelho como o militar
+           sem função; {militar} = grad + nome */
+        estagioSemFuncao:    { texto: 'Estagiário sem função: {militar}', icone: 'icone-alerta', nivel: 'erro' },
         /* o estagiário com os postos escolhidos para ele (o Onde fica ou o fixado) fora da escala: sem vaga no estágio, ou
            na vaga que sobrou nele ({posto} = onde ele foi); o da linha (a dica e o Por que aqui?) sem os nomes */
-        estagioFora:         { texto: 'Estagiário sem função: {militar}, porque o posto escolhido saiu da escala', icone: 'icone-alerta', nivel: 'alerta' },
+        estagioFora:         { texto: 'Estagiário sem função: {militar}, porque o posto escolhido saiu da escala', icone: 'icone-alerta', nivel: 'erro' },
         estagioOutroPostoLista: { texto: 'Estagiário em outro posto: {militar} foi para {posto}, porque o posto escolhido saiu da escala', icone: 'icone-alerta', nivel: 'alerta' },
         estagioOutroPosto:   { texto: 'Em outro posto, porque o posto escolhido saiu da escala', icone: 'icone-alerta', nivel: 'alerta' },
         /* regras e habilitação, conferidas em toda colocação (automática ou manual); {militar} = grad + nome */
@@ -1507,6 +1577,11 @@
            também a função */
         funcoesFixar: 'Fixar nesta função',
         funcoesImpedir: 'Não pôr nesta função',
+        /* o cadeado do estagiário (só na função marcada): aberto, ele vai junto; fechado, fica com a vaga; travado na linha
+           No lugar do estágio */
+        funcoesVaga: 'Ficar com a vaga',
+        funcoesJunto: 'Ficar junto, a mais',
+        funcoesVagaEstagio: 'O estágio põe o estagiário no lugar nesta função',
         funcoesCadeado: function (acao, funcao) { return acao + ': ' + funcao; },
         /* Mudar o horário do serviço: o serviço dele, o que muda e o horário em que ele não está livre */
         horarioDiaServico: function (militar, data, origem, periodos) {
@@ -2474,6 +2549,7 @@
     /* usuários (ficha do militar no painel lateral) */
     usuarios: {
       falhaFicha: 'Não foi possível carregar a ficha.',
+      falhaCivis: 'Não foi possível carregar os guarda-vidas civis.',
       confirmarBaixa: 'Dar baixa em {pessoa} (CPF {cpf}) a partir de {data}? O que vai acontecer:',
       falhaBaixa: 'Não foi possível dar baixa. Tente de novo.',
       falhaSalvar: 'Não foi possível salvar. Tente de novo.',
@@ -2506,6 +2582,8 @@
       seloLinkCadastro: function (ate) { return 'Link de cadastro até ' + ate; },
       seloLinkSenha: function (ate) { return 'Link de nova senha até ' + ate; },
       seloSemConta: 'Sem conta',
+      /* o guarda-vidas civil sem RG (usuarios-civis.js), só para quem administra a companhia: fica de fora do SYSBM */
+      seloSemRg: 'Sem RG',
       /* seção "Acesso ao sistema" da ficha: o link que o administrador manda no privado do militar */
       acessoSemConta: 'Este militar ainda não tem conta. Gere o link de cadastro e envie a ele.',
       acessoComConta: 'Se o militar esqueceu a senha, confirme que o pedido é mesmo dele e gere o link de nova senha.',
@@ -3362,7 +3440,7 @@
         return { passos: v.unidades.map(function (u) { return 'Refazendo os próximos 14 dias ' + (/ª/.test(u) ? 'da ' : 'do ') + u; }) };
       },
       opVeraoSalvar: { titulo: 'Salvando a Operação Verão', passos: ['Gravando os dias', 'Atualizando a grade'] },
-      opVeraoCivil: function (v) {
+      guardaVidasCivil: function (v) {
         return { titulo: v.remover ? 'Removendo do cadastro' : 'Salvando o guarda-vidas civil', passos: ['Gravando o cadastro'] };
       },
       /* o que costuma ser rápido nos Ajustes: a caixa só aparece se demorar */

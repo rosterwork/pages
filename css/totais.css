@@ -1,0 +1,427 @@
+/* ============================================================
+   TOTAIS — a página e o painel do militar (só administrador)
+   A grade de cada unidade da árvore (as peças da grade dos Militares da
+   Escala, css/escalas-militares.css, e da Afastamentos,
+   css/afastamentos.css, que o manifesto carrega junto): a árvore na
+   largura toda, rolando para o lado por dentro; a coluna do militar
+   presa à esquerda; o cabeçalho preso embaixo do título do bloco. O
+   Total (o título ordena por ele) e os meses (o de hoje escuro), cada
+   mês com a barra. No fim
+   de cada unidade, o Total da unidade e a Média por militar (a linha de
+   totais da Escala). O zero em cinza. No celular, a mesma grade,
+   rolando para o lado (o militar e o Total presos; a trilha e o título
+   do bloco parados). O painel do militar: os cartões do mês e o dia a
+   dia (o bloco é o da ficha de Usuários, css/usuarios-painel.css).
+   Moldes no totais.html; comportamento em totais*.js.
+   ============================================================ */
+
+/* quem não administra (pelo endereço): a frase no lugar da tela */
+.totais-so-admin {
+  margin: 0;
+  padding: 32px 16px;
+  text-align: center;
+  font-size: var(--fonte-padrao);
+  color: var(--texto-suave);
+}
+
+/* ---------- a grade de uma unidade: o Total e os meses ---------- */
+.totais-grade {
+  --col-dia: minmax(60px, 1fr);
+}
+
+/* o título do Total: o botão que ordena por ele (o nome e, embaixo, a unidade; a seta quando ordenado) */
+.totais-cabecalho {
+  padding: 2px;
+}
+
+.totais-cabecalho-botao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 2px;
+  border: none;
+  border-radius: var(--raio-pequeno);
+  background-color: transparent;
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.totais-cabecalho-botao:hover {
+  background-color: var(--fundo-medio);
+}
+
+.totais-cabecalho-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--texto-forte);
+}
+
+.totais-cabecalho-sub {
+  font-size: 11px;
+  color: var(--texto-fraco);
+}
+
+/* a seta da ordem pelo Total: para baixo, quem tem mais primeiro; virada, quem tem menos */
+.totais-cabecalho-seta {
+  flex-shrink: 0;
+}
+
+.totais-cabecalho-seta--cima {
+  transform: rotate(180deg);
+}
+
+/* o mês no cabeçalho (não clica); o de hoje, o escuro do "hoje" da grade dos dias */
+.totais-mes-nome {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 8px;
+  border-radius: var(--raio-total);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--texto-forte);
+}
+
+.totais-mes--atual .totais-mes-nome {
+  background-color: var(--fundo-contraste);
+  color: var(--texto-invertido);
+}
+
+/* o número do militar: não clica (o clique é no nome) */
+.totais-celula {
+  gap: 4px;
+  padding: 4px;
+  cursor: default;
+}
+
+.totais-celula:hover {
+  background-color: transparent;
+}
+
+/* a coluna do mês de hoje e a do Total, num cinza leve */
+.totais-celula--atual,
+.totais-celula--atual:hover,
+.totais-celula--total,
+.totais-celula--total:hover {
+  background-color: var(--fundo-suave);
+}
+
+.totais-valor {
+  font-size: var(--fonte-padrao);
+  font-weight: 600;
+  color: var(--texto-forte);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* o zero, em cinza */
+.totais-celula--zero .totais-valor,
+.totais-soma-valor--zero {
+  font-weight: 400;
+  color: var(--texto-debil);
+}
+
+/* a Extra atendida sem porcentagem (Não pediu, Não quis, Sem termo, Não cabia) */
+.totais-celula--estado .totais-valor {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--texto-suave);
+  white-space: normal;
+  text-align: center;
+}
+
+/* a barra do mês: a parte do maior mês da unidade, no trilho cinza */
+.totais-barra {
+  display: block;
+  width: 100%;
+  max-width: 48px;
+  height: 4px;
+  border: none;
+  border-radius: var(--raio-total);
+  background: var(--fundo-medio);
+  appearance: none;
+}
+
+.totais-barra::-webkit-meter-bar {
+  height: 4px;
+  border: none;
+  border-radius: var(--raio-total);
+  background: var(--fundo-medio);
+}
+
+.totais-barra::-webkit-meter-optimum-value,
+.totais-barra::-webkit-meter-suboptimum-value,
+.totais-barra::-webkit-meter-even-less-good-value {
+  border-radius: var(--raio-total);
+  background: var(--texto-suave);
+}
+
+.totais-barra::-moz-meter-bar {
+  border-radius: var(--raio-total);
+  background: var(--texto-suave);
+}
+
+/* a forma de um número, enquanto a página lê o ano */
+.totais-forma {
+  width: 32px;
+  min-height: 10px;
+}
+
+/* ---------- o Total da unidade e a Média por militar (a linha de totais da grade dos Militares) ---------- */
+.totais-soma .escala-mil-total-rotulo,
+.totais-soma-valor {
+  min-height: 32px;
+}
+
+.totais-soma-valor {
+  font-size: 12px;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+/* a Média embaixo do Total: o traço entre as duas */
+.totais-soma--media .escala-mil-total-rotulo,
+.totais-soma--media .totais-soma-valor {
+  border-top: 1px solid var(--borda);
+}
+
+/* ---------- o painel do militar ---------- */
+/* os números do mês: dois cartões por linha, cada um num bloquinho branco */
+.totais-cartoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.totais-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: var(--raio-pequeno);
+  background-color: var(--fundo-superficie);
+  box-shadow: var(--sombra-bloco);
+}
+
+.totais-cartao-rotulo {
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.totais-cartao-valor {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--texto-forte);
+  font-variant-numeric: tabular-nums;
+}
+
+.totais-cartao--zero .totais-cartao-valor {
+  font-weight: 400;
+  color: var(--texto-debil);
+}
+
+/* a Extra atendida sem porcentagem: a frase no lugar do número */
+.totais-cartao--estado .totais-cartao-valor {
+  font-size: var(--fonte-padrao);
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.totais-cartao-extra {
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+/* o dia a dia: a data, o que foi (e, embaixo, com quem e o horário) e as horas, num bloquinho branco */
+.totais-dias {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--raio-pequeno);
+  background-color: var(--fundo-superficie);
+  box-shadow: var(--sombra-bloco);
+}
+
+.totais-dia {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: baseline;
+  min-height: 32px;
+  padding: 4px;
+}
+
+.totais-dia-data {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.totais-dia-numero {
+  font-size: var(--fonte-padrao);
+  font-weight: 700;
+  color: var(--texto-forte);
+  font-variant-numeric: tabular-nums;
+}
+
+.totais-dia-semana {
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.totais-dia-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.totais-dia-nome {
+  font-size: var(--fonte-padrao);
+  font-weight: 500;
+  color: var(--texto-forte);
+}
+
+.totais-dia-detalhe {
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.totais-dia-horas {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* o dia de outro item do mesmo dia: a data não repete */
+.totais-dia--mesmo-dia .totais-dia-data {
+  visibility: hidden;
+}
+
+/* o dia que ainda não chegou: em cinza */
+.totais-dia--futuro .totais-dia-numero,
+.totais-dia--futuro .totais-dia-nome,
+.totais-dia--futuro .totais-dia-horas {
+  color: var(--texto-fraco);
+}
+
+.totais-dia--futuro .totais-dia-semana,
+.totais-dia--futuro .totais-dia-detalhe {
+  color: var(--texto-debil);
+}
+
+/* ============================================================
+   CELULAR (até 767px; liga só com a marca data-celular no <html>)
+   A grade do computador, rolando para o lado dentro da página: a
+   coluna do militar estreita (a da Escala no celular, sem o CPF) e o
+   Total presos à esquerda, os meses passando por baixo deles. A trilha
+   e o título do bloco ficam parados, na largura que se vê
+   (--totais-visivel, medida pelo totais.js).
+   ============================================================ */
+@media (max-width: 767px) {
+  html[data-celular] .totais-grade {
+    --col-militar: 136px;
+    --col-dia: minmax(52px, 1fr);
+  }
+
+  /* o Total um pouco mais largo que o mês: cabe o total da unidade */
+  html[data-celular] .totais-grade .escala-mil-linha {
+    grid-template-columns: var(--col-militar) 64px;
+  }
+
+  html[data-celular] .totais-grade .escala-mil-pessoa-cpf {
+    display: none;
+  }
+
+  /* o Total preso ao lado da coluna do militar, com o traço entre ele e os meses */
+  html[data-celular] .totais-cabecalho,
+  html[data-celular] .totais-celula--total,
+  html[data-celular] .totais-soma .escala-mil-total-rotulo + .totais-soma-valor {
+    position: sticky;
+    left: var(--col-militar);
+    z-index: 1;
+    border-right: 1px solid var(--borda);
+  }
+
+  html[data-celular] .totais-cabecalho {
+    background-color: var(--fundo-superficie);
+  }
+
+  html[data-celular] .totais-soma .escala-mil-total-rotulo + .totais-soma-valor {
+    background-color: var(--fundo-suave);
+  }
+
+  /* o respiro da esquerda sai da rolagem e vai para a árvore: a coluna do militar presa encosta na borda, sem a grade
+     passar do lado dela */
+  html[data-celular] .totais-corpo .pagina-corpo-rolagem {
+    padding-left: 0;
+  }
+
+  html[data-celular] .totais-corpo .arvore-unidades {
+    margin-left: var(--respiro-pagina);
+  }
+
+  /* a trilha e o título do bloco parados ao rolar para o lado. A trilha, branca como a página, na largura toda que se vê
+     (o respiro da página vai para dentro dela), cobre a grade que passa por baixo */
+  html[data-celular] .totais-corpo .arvore-trilha {
+    left: 0;
+    width: var(--totais-visivel, 100%);
+    margin: 0 calc(-1 * var(--respiro-pagina));
+    padding-right: calc(var(--respiro-pagina) + 4px);
+    padding-left: calc(var(--respiro-pagina) + 4px);
+  }
+
+  /* o título, na largura que se vê menos o respiro da página; cobre também o respiro do bloco, com o canto de cima dele */
+  html[data-celular] .totais-corpo .arvore-bloco-titulo {
+    left: var(--respiro-pagina);
+    width: calc(var(--totais-visivel, 100%) - 2 * var(--respiro-pagina));
+    margin: 0 -8px;
+    padding-right: 12px;
+    padding-left: 12px;
+    border-radius: var(--raio-medio) var(--raio-medio) 0 0;
+  }
+
+  /* ao lado do título, o respiro da página, por onde a grade passa ao rolar, coberto no branco da página */
+  html[data-celular] .totais-corpo .arvore-bloco-titulo::before,
+  html[data-celular] .totais-corpo .arvore-bloco-titulo::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background-color: var(--fundo-superficie);
+  }
+
+  html[data-celular] .totais-corpo .arvore-bloco-titulo::before {
+    right: 100%;
+    width: var(--respiro-pagina);
+  }
+
+  html[data-celular] .totais-corpo .arvore-bloco-titulo::after {
+    left: 100%;
+    width: var(--respiro-pagina);
+  }
+
+  html[data-celular] .totais-dia-semana,
+  html[data-celular] .totais-dia-detalhe,
+  html[data-celular] .totais-cartao-rotulo,
+  html[data-celular] .totais-cartao-extra {
+    font-size: var(--campo-rotulo-fonte-celular);
+  }
+
+  html[data-celular] .totais-dia-horas {
+    font-size: var(--fonte-padrao-celular);
+  }
+}

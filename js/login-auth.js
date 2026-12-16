@@ -107,7 +107,15 @@
 
       var authData = await respAuth.json();
 
-      /* Manter-me conectado: marcada, o aparelho lembra o login; desmarcada, esquece o que houver */
+      /* sem o perfil (o nome e o papel) não entra: o erro de conexão, para tentar de novo */
+      var entrou = await window.RosterWork.entrada.concluir(authData, resultado.email);
+      if (!entrou) {
+        desbloquear();
+        mostrarErroCampo(inputId, window.RosterWork.mensagens.login.erroConexao);
+        return;
+      }
+
+      /* Manter-me conectado (só da entrada que valeu): marcada, o aparelho lembra o login; desmarcada, esquece o que houver */
       var caixaConectado = document.getElementById('login-conectado');
       if (caixaConectado && caixaConectado.getAttribute('aria-checked') === 'true') {
         window.RosterWork.conectado.lembrar(authData.access_token, authData.refresh_token);
@@ -115,7 +123,6 @@
         window.RosterWork.conectado.esquecer();
       }
 
-      await window.RosterWork.entrada.concluir(authData, resultado.email);
       window.RosterWork.aplicativo.irPara('index.html');   /* com versão nova do app esperando, entra já nela */
 
     } catch (e) {

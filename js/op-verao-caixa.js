@@ -9,20 +9,26 @@
      do banco, op_verao_candidatos: quem está em Op. Verão no dia, os
      guarda-vidas civis e os outros militares da companhia) e o
      Adicionar guarda-vidas civil (o painel direito; cadastrado, ele
-     entra no dia);
-   - no nome: Mudar onde fica (os postos dos Ajustes com as caixas de
+     entra no dia); e Adicionar extra, os mesmos turnos, com só os
+     guarda-vidas civis na lista: o turno extra dele (pago à parte), no
+     posto da regra dos Ajustes (op-verao-extras.js), sem perguntar;
+   - no nome (o do posto e o do Coordenador de Setor e do Condutor de
+     Embarcação, no alto da célula): Mudar onde fica (os postos dos
+     Ajustes com as caixas de
      marcar e o horário de cada um, op-verao-onde-fica.js), Mudar o
-     horário (os turnos e o personalizado) e Remover do dia;
+     horário (a lista de horários, como a da Extrajornada: a bolinha
+     marcada no de agora e, no Personalizado, os dois campos) e Remover
+     do dia;
    - no título: no nome do Oficial de Praia, Editar o Oficial de Praia,
      Mudar o horário e Remover do dia; no "Sem Oficial de Praia",
      Adicionar Oficial de Praia. O Editar e o Adicionar abrem a lista
      dos Oficiais de Praia do dia (geral-lista-dia): o campo com os
-     oficiais da companhia e, embaixo, cada um com o horário (os
-     turnos e o personalizado) e a lixeira; quem entra fica no Dia
+     oficiais da companhia e, embaixo, cada um com o horário (a mesma
+     lista de horários) e a lixeira; quem entra fica no Dia
      todo, e ela continua aberta depois de cada mudança.
    O que se escolhe entra no rascunho (op-verao-rascunho.js) e aparece
-   na hora; só o Salvar do rodapé largo grava. Na lista, no Horário
-   personalizado do Mudar o horário e no Mudar onde fica, o clique fora
+   na hora; só o Salvar do rodapé largo grava. Na lista, no Mudar o
+   horário e no Mudar onde fica, o clique fora
    guarda (um passo só do Desfazer; com dois postos no mesmo horário,
    ele espera) e o X e o Esc (no celular, o Voltar da folha) desistem.
    O dia de mais de 7 dias atrás não muda (a caixa ao lado com o aviso,
@@ -33,9 +39,13 @@
    menu do título e do lápis de cada linha
    (escalas-painel-ao-lado-caixa.js › fazerNaOpVerao, noPainel), sem o
    Adicionar guarda-vidas civil (ele abre no lugar do painel do dia).
+   Na grade da Escala, o nome do grupo da Operação Verão abre a mesma
+   caixa do nome (o guarda-vidas e o Oficial de Praia), para quem
+   administra a companhia (abrirNaEscala, pelo clique da célula,
+   escalas-celula-editar.js).
    Não cria HTML (clona os moldes do escalas.html) nem escreve estilo.
    RosterWork.opVeraoCaixa.{ clique(evento), fechar(), turnos, noPainel, removerNoPainel, terminouNoPainel, escDentro,
-   podeFechar, mudouNaCaixa }
+   podeFechar, mudouNaCaixa, podeNaEscala, abrirNaEscala, abertaNaEscala, reancorar, fecharNaEscala }
    ============================================================ */
 (function () {
   'use strict';
@@ -136,20 +146,67 @@
 
   /* ---------- os turnos (as caixas do dia e do título, e o Mudar o horário) ---------- */
 
-  /* um item por turno dos Ajustes e o Horário personalizado; semSeta: o item faz na hora (sem caixa depois) */
-  function turnos(lugar, s, aoTurno, aoPersonalizado, semSeta) {
+  /* um item por turno dos Ajustes e o Horário personalizado; semSeta: o item faz na hora (sem caixa depois); atual: o
+     horário de agora da pessoa (o Mudar o horário), que faz a lista de horários, como a da Extrajornada: a bolinha
+     (marcada no turno igual a ele; em nenhum, no Personalizado), as horas e o nome à direita, e no Personalizado os dois
+     campos, que chamam aoPersonalizado(inicio, fim) a cada horário que vale (o fim depois do início) */
+  function turnos(lugar, s, aoTurno, aoPersonalizado, semSeta, atual) {
+    var marcou = false;
     (s.turnos || []).forEach(function (t) {
-      var b = RW.tpl('tpl-op-verao-item-turno');
+      var b = RW.tpl(atual ? 'tpl-op-verao-item-horario' : 'tpl-op-verao-item-turno');
       if (!b) return;
-      b.querySelector('.op-verao-item-texto').textContent = msg().turno(t.nome, curta(t.inicio), curta(t.fim));
-      if (semSeta) b.querySelector('.escala-edicao-opcoes-seta').classList.add('oculto');
+      if (atual) {
+        b.querySelector('.op-verao-item-inicio').textContent = curta(t.inicio);
+        b.querySelector('.op-verao-item-fim').textContent = curta(t.fim);
+        b.querySelector('.op-verao-item-nome').textContent = t.nome;
+        var igual = !marcou && hora(t.inicio) === hora(atual.inicio) && hora(t.fim) === hora(atual.fim);
+        bolinha(b, igual);
+        marcou = marcou || igual;
+      } else {
+        b.querySelector('.op-verao-item-texto').textContent = msg().turno(t.nome, curta(t.inicio), curta(t.fim));
+        if (semSeta) b.querySelector('.escala-edicao-opcoes-seta').classList.add('oculto');
+      }
       b.addEventListener('click', function () { aoTurno(t, b); });
       lugar.appendChild(b);
     });
+    if (atual) {
+      var c = comCampos(atual, !marcou, aoPersonalizado);
+      if (c) lugar.appendChild(c);
+      return;
+    }
     var p = RW.tpl('tpl-op-verao-item-personalizado');
     if (!p) return;
     p.addEventListener('click', function () { aoPersonalizado(p); });
     lugar.appendChild(p);
+  }
+
+  /* a bolinha de um horário da lista, marcada ou não */
+  function bolinha(b, marcada) {
+    b.querySelector('.geral-opcao-bolinha').classList.toggle('geral-opcao-bolinha--marcada', marcada);
+    b.setAttribute('aria-checked', marcada ? 'true' : 'false');
+  }
+  function hora(t) { return String(t || '').slice(0, 5); }
+
+  /* o Personalizado com os dois campos no lugar das horas (como o da Extrajornada): sem ele marcado, os campos repetem em
+     cinza as horas do turno marcado; o clique num campo marca a bolinha dele, e cada horário que vale vai na hora */
+  function comCampos(atual, marcado, aoHorario) {
+    var el = RW.tpl('tpl-op-verao-item-campos');
+    if (!el) return null;
+    var o = el.querySelector('.geral-opcao-bolinha'), lugar = el.querySelector('.op-verao-item-campos-horario');
+    var h = { inicio: atual.inicio, fim: atual.fim };
+    o.classList.toggle('geral-opcao-bolinha--marcada', marcado);
+    function marcar() {
+      if (o.classList.contains('geral-opcao-bolinha--marcada')) return;
+      if (el.parentNode) [].forEach.call(el.parentNode.querySelectorAll('[role="menuitemradio"]'), function (b) { bolinha(b, false); });
+      o.classList.add('geral-opcao-bolinha--marcada');
+    }
+    function escolheu() { marcar(); if (h.fim > h.inicio) aoHorario(h.inicio, h.fim); }
+    var campos = RW.horario.linha({ hi: h.inicio, hf: h.fim, opcoes: horas(), semAcoes: true,
+      aoInicio: function (v) { h.inicio = v; escolheu(); },
+      aoFim: function (v) { h.fim = v; escolheu(); } });
+    if (campos) lugar.appendChild(campos);
+    lugar.addEventListener('focusin', marcar);
+    return el;
   }
 
   /* o horário do personalizado começa no do Dia todo (ou no primeiro turno) */
@@ -160,7 +217,7 @@
 
   /* ---------- a caixa 2 de quem trabalha ---------- */
 
-  /* o = { item (o da caixa 1), inicio, fim, personalizado } */
+  /* o = { item (o da caixa 1), inicio, fim, personalizado, extra (o Adicionar extra: só os guarda-vidas civis) } */
   function quem(a, o) {
     var el = RW.tpl('tpl-op-verao-quem');
     if (!el) return;
@@ -169,8 +226,8 @@
     inp.id = 'op-verao-quem-' + (++conta);
     var combo = RW.comboMilitar.criar(inp, menu, {
       atual: function () { return null; },
-      aoEscolher: function (item) { escolher(a, item, h); },
-      textos: { semNinguem: M.semNinguem, filtroVazio: M.filtroVazio }
+      aoEscolher: function (item) { escolher(a, item, h, o.extra); },
+      textos: { semNinguem: o.extra ? M.semCivil : M.semNinguem, filtroVazio: M.filtroVazio }
     });
     if (!combo) return;
     if (o.personalizado) {
@@ -183,7 +240,7 @@
     /* no painel do dia, sem o Adicionar guarda-vidas civil (ele abre no lugar do painel) */
     var cad = el.querySelector('.op-verao-cadastrar');
     if (a.painel) cad.classList.add('oculto');
-    else cad.addEventListener('click', function () { cadastrar(a, h); });
+    else cad.addEventListener('click', function () { cadastrar(a, h, o.extra); });
     /* a lista do banco para o horário de agora (a última pedida vale) */
     function carregar() {
       var meu = ++pedido;
@@ -193,6 +250,7 @@
       candidatos(a, h, false).then(function (grupos) {
         if (meu !== pedido || aberta !== a || !el.isConnected) return;
         if (!grupos) { combo.definir(M.falhaLista, true); return; }
+        if (o.extra) grupos = grupos.filter(function (g) { return g.grupo === 'civis'; });
         /* a lista não abre sozinha: aberta, ela cobriria o Adicionar guarda-vidas civil */
         if (combo.preencher(itens(a, grupos, [h])) && !o.personalizado) inp.focus();
       });
@@ -227,10 +285,16 @@
     return lista;
   }
 
-  /* escolhido o nome: ele entra no dia */
-  function escolher(a, item, h) {
-    var lista = linhas(a);
-    lista.push(novaLinha(item, h, false));
+  /* escolhido o nome: ele entra no dia (o extra, no posto da regra dos Ajustes) */
+  function escolher(a, item, h, extra) {
+    var lista = linhas(a), nova = novaLinha(item, h, false);
+    if (extra) {
+      var p = RW.opVeraoExtras.posto(a.s, lista, h);
+      nova.extra = true;
+      nova.posto_id = p ? p.id : null;
+      nova.posto_nome = p ? p.nome : null;
+    }
+    lista.push(nova);
     mudar(a, lista);
   }
   function novaLinha(item, h, oficial) {
@@ -238,18 +302,22 @@
       grad: item.grad, nome: item.nome, nome_completo: item.nome_completo, inicio: h.inicio, fim: h.fim });
   }
 
-  /* o Adicionar guarda-vidas civil: o painel direito; cadastrado, ele entra no dia no horário escolhido */
-  function cadastrar(a, h) {
+  /* o Adicionar guarda-vidas civil: o painel direito; cadastrado, ele entra no dia no horário escolhido (no Adicionar
+     extra, como extra) */
+  function cadastrar(a, h, extra) {
     var hora = { inicio: h.inicio, fim: h.fim };
     fechar();
-    RW.opVeraoCivil.abrir({ unidade: Number(a.cia), nome: a.nome, aoMudar: function (id) {
-      if (!id) return;
-      RW.rpc('guarda_vidas_civis_listar', { p_unidade: Number(a.cia) }).then(function (r) {
-        var c = r && r.ok ? (r.civis || []).filter(function (x) { return x.id === id; })[0] : null;
-        if (!c || !C().ativa() || hora.fim <= hora.inicio) return;
-        escolher(a, { tipo: 'civil', id: id, grad: 'GVC', nome: c.nome, nome_completo: c.nome_completo }, hora);
-      });
-    } });
+    RW.guardaVidasCivil.abrir({
+      unidade: Number(a.cia), nome: a.nome, subtitulo: msg().civil.subtitulo(a.nome), pagina: msg().civil.pagina,
+      aoMudar: function (id) {
+        if (!id) return;
+        RW.rpc('guarda_vidas_civis_listar', { p_unidade: Number(a.cia) }).then(function (r) {
+          var c = r && r.ok ? (r.civis || []).filter(function (x) { return x.id === id; })[0] : null;
+          if (!c || !C().ativa() || hora.fim <= hora.inicio) return;
+          escolher(a, { tipo: 'civil', id: id, grad: 'GVC', nome: c.nome, nome_completo: c.nome_completo }, hora, extra);
+        });
+      }
+    });
   }
 
   /* ---------- a lista do Oficial de Praia ---------- */
@@ -295,19 +363,13 @@
       l.fim = fim;
       mudou(novas);
     }
-    /* embaixo do nome: os turnos e o personalizado, que os troca pelos campos */
+    /* embaixo do nome: a lista de horários (os turnos e o Personalizado com os dois campos) */
     function horarioDele(chave, lugar) {
-      var el = RW.tpl('tpl-op-verao-lista');
-      if (!el) return;
-      turnos(el, a.s, function (t) { lista.fechar(); porHorario(chave, t.inicio, t.fim); }, function () {
-        var l = daChave(linhas(a), chave), h = l && { inicio: l.inicio, fim: l.fim };
-        var campos = l && RW.horario.linha({ hi: h.inicio, hf: h.fim, opcoes: horas(), semAcoes: true,
-          aoInicio: function (v) { h.inicio = v; porHorario(chave, h.inicio, h.fim); },
-          aoFim: function (v) { h.fim = v; porHorario(chave, h.inicio, h.fim); } });
-        if (!campos) return;
-        lugar.textContent = '';
-        lugar.appendChild(campos);
-      }, true);
+      var el = RW.tpl('tpl-op-verao-lista'), agora = daChave(linhas(a), chave);
+      if (!el || !agora) return;
+      turnos(el, a.s, function (t) { lista.fechar(); porHorario(chave, t.inicio, t.fim); }, function (inicio, fim) {
+        porHorario(chave, inicio, fim);
+      }, true, { inicio: agora.inicio, fim: agora.fim });
       lugar.appendChild(el);
     }
     R().comecar(a.cia, a.iso);
@@ -344,21 +406,15 @@
     a.caixa.segunda(item, a.onde.el, textoDo(item));
   }
 
-  /* Mudar o horário: os turnos valem na hora; o personalizado troca a caixa 2 pelo horário, que muda a cada escolha */
+  /* Mudar o horário: os turnos valem na hora (a caixa fecha); os campos do Personalizado mudam a cada horário que vale e
+     a caixa fica (tudo nela é um passo só: o clique fora guarda, o X e o Esc desistem) */
   function mudarHorario(a, item) {
-    var el = RW.tpl('tpl-op-verao-lista');
-    if (!el) return;
-    turnos(el, a.s, function (t) { novoHorario(a, t.inicio, t.fim, false); }, function () {
-      var l = daChave(linhas(a), a.chave), caixa = RW.tpl('tpl-op-verao-horario');
-      if (!l || !caixa) return;
-      var h = { inicio: l.inicio, fim: l.fim };
-      R().comecar(a.cia, a.iso);
-      var linhaH = RW.horario.linha({ hi: h.inicio, hf: h.fim, opcoes: horas(), semAcoes: true,
-        aoInicio: function (v) { h.inicio = v; if (h.fim > h.inicio) novoHorario(a, h.inicio, h.fim, true); },
-        aoFim: function (v) { h.fim = v; if (h.fim > h.inicio) novoHorario(a, h.inicio, h.fim, true); } });
-      if (linhaH) caixa.querySelector('.op-verao-quem-horario').appendChild(linhaH);
-      a.caixa.segunda(item, caixa, textoDo(item));
-    }, true);
+    var el = RW.tpl('tpl-op-verao-lista'), agora = daChave(linhas(a), a.chave);
+    if (!el || !agora) return;
+    R().comecar(a.cia, a.iso);
+    turnos(el, a.s, function (t) { novoHorario(a, t.inicio, t.fim, false); }, function (inicio, fim) {
+      novoHorario(a, inicio, fim, true);
+    }, true, { inicio: agora.inicio, fim: agora.fim });
     a.caixa.segunda(item, el, textoDo(item));
   }
   function novoHorario(a, inicio, fim, fica) {
@@ -386,15 +442,17 @@
     });
   }
 
-  /* o dia: Adicionar no dia (os turnos; a caixa 2 com quem trabalha) */
+  /* o dia: Adicionar no dia e Adicionar extra (os turnos; a caixa 2 com quem trabalha) */
   function caixaDia(a) {
     var el = RW.tpl('tpl-op-verao-caixa-dia');
     if (!el) return;
-    turnos(el.querySelector('.op-verao-caixa-itens'), a.s, function (t, b) {
-      quem(a, { item: b, inicio: t.inicio, fim: t.fim });
-    }, function (b) {
-      var h = horarioPadrao(a.s);
-      quem(a, { item: b, inicio: h.inicio, fim: h.fim, personalizado: true });
+    [['.op-verao-caixa-itens', false], ['.op-verao-caixa-extras', true]].forEach(function (parte) {
+      turnos(el.querySelector(parte[0]), a.s, function (t, b) {
+        quem(a, { item: b, inicio: t.inicio, fim: t.fim, extra: parte[1] });
+      }, function (b) {
+        var h = horarioPadrao(a.s);
+        quem(a, { item: b, inicio: h.inicio, fim: h.fim, personalizado: true, extra: parte[1] });
+      });
     });
     abrir(a, el, RW.mensagens.escala.linha.noDia(a.nome, diaMes(a.iso)), TOPO_DIA);
   }
@@ -411,7 +469,8 @@
     abrir(a, el, RW.mensagens.escala.linha.noDia(nomeDa(l), diaMes(a.iso)));
   }
 
-  /* o título do dia: o "Sem Oficial de Praia" ou o nome de um Oficial de Praia */
+  /* o título do dia: o "Sem Oficial de Praia" ou o nome de um Oficial de Praia; também o nome dele no grupo da Escala
+     (a.titulo: o nome, no título da folha do celular) */
   function caixaTitulo(a) {
     var l = a.chave ? daChave(linhas(a), a.chave) : null;
     var el = RW.tpl(l ? 'tpl-op-verao-caixa-oficial' : 'tpl-op-verao-caixa-titulo');
@@ -422,7 +481,7 @@
       else if (acao === 'remover') remover(a);
       else listaDoOficial(a, b);
     });
-    abrir(a, el, RW.mensagens.escala.linha.noDia(a.peca.textContent.trim(), diaMes(a.iso)));
+    abrir(a, el, RW.mensagens.escala.linha.noDia(a.titulo || a.peca.textContent.trim(), diaMes(a.iso)));
   }
 
   /* ---------- o clique ---------- */
@@ -468,8 +527,13 @@
     var a = { peca: peca, cia: String(s.companhia_id), iso: iso, s: s, nome: nome };
     if (lin) {
       a.chave = lin.getAttribute('data-op-verao');
-      a.seletor = '.conteudo .escala-mes-celula[data-unidade-id="' + cel.dataset.unidadeId + '"][data-iso="' + iso
-        + '"] [data-op-verao="' + a.chave + '"]';
+      /* o nome no Coordenador de Setor ou no Condutor de Embarcação (op-verao-celula.js › funcoesEspeciais) tem a mesma
+         chave do nome no posto: a marca da função separa os dois; se ele sai da função com a mudança, a caixa vai para o
+         nome dele no posto */
+      var base = '.conteudo .escala-mes-celula[data-unidade-id="' + cel.dataset.unidadeId + '"][data-iso="' + iso
+        + '"] [data-op-verao="' + a.chave + '"]', funcao = lin.getAttribute('data-op-verao-funcao');
+      a.seletor = funcao ? base + '[data-op-verao-funcao="' + funcao + '"]' : base + ':not([data-op-verao-funcao])';
+      if (funcao) a.reserva = base + ':not([data-op-verao-funcao])';
       caixaNome(a);
     } else caixaDia(a);
     return true;
@@ -484,6 +548,37 @@
     }
     return null;
   }
+
+  /* ---------- na grade da Escala (escalas-celula-editar.js) ---------- */
+
+  /* o grupo da Operação Verão da célula (op-verao-celula.js › grupo) mexe para quem administra a companhia, de hoje − 7
+     em diante, com o rascunho ligado na Escala */
+  function podeNaEscala(cel) {
+    var s = C() && R() && R().naEscala() ? C().doDia(cel.dataset.unidadeId, cel.dataset.iso) : null;
+    return !!s && C().pode(s.companhia_id) && cel.dataset.iso >= C().limite();
+  }
+
+  /* o nome do grupo da Operação Verão: o menu do nome, o mesmo desta página e do lápis do quadro dela no painel do dia (o
+     guarda-vidas: Mudar onde fica, Mudar o horário e Remover do dia; o Oficial de Praia: Editar o Oficial de Praia, Mudar
+     o horário e Remover do dia), ao lado do nome, com o pelotão marcado junto. A mudança entra no rascunho da Escala,
+     com o dia da célula no rodapé largo. Devolve se abriu */
+  function abrirNaEscala(cel, linha) {
+    if (!podeNaEscala(cel)) return false;
+    var uid = cel.dataset.unidadeId, iso = cel.dataset.iso, s = C().doDia(uid, iso), chave = linha.getAttribute('data-op-verao');
+    var a = { peca: linha, cia: String(s.companhia_id), iso: iso, s: s, nome: cel.dataset.unidadeNome || '', chave: chave, escala: true,
+      seletor: '.conteudo .escala-mes-celula[data-unidade-id="' + uid + '"][data-iso="' + iso + '"] [data-op-verao="' + chave + '"]' };
+    var l = daChave(linhas(a), chave);
+    if (!l) return false;
+    R().marcarOnde({ unidadeId: uid, iso: iso, unidadeNome: a.nome });
+    if (l.oficial) { a.titulo = nomeDa(l); caixaTitulo(a); } else caixaNome(a);
+    return aberta === a;
+  }
+
+  /* a caixa do nome está aberta na Escala (com a célula refeita pela grade, o reancorar a põe no nome novo) */
+  function abertaNaEscala() { return !!aberta && !!aberta.escala; }
+
+  /* a célula abriu outra caixa ou o rodapé largo fecha a dela (escalas-celula-editar.js › fecharTudo): o que foi feito fica */
+  function fecharNaEscala() { if (abertaNaEscala()) fechar(); }
 
   /* ---------- no painel do dia da Escala (escalas-painel-op-verao.js) ---------- */
 
@@ -542,5 +637,7 @@
   window.addEventListener('rosterwork_op_verao_funcoes', function () { acharDeNovo(); });
 
   RW.opVeraoCaixa = { clique: clique, fechar: fechar, turnos: turnos, noPainel: noPainel, removerNoPainel: removerNoPainel,
-    terminouNoPainel: terminouNoPainel, escDentro: escDentro, podeFechar: podeFechar, mudouNaCaixa: mudouNaCaixa };
+    terminouNoPainel: terminouNoPainel, escDentro: escDentro, podeFechar: podeFechar, mudouNaCaixa: mudouNaCaixa,
+    podeNaEscala: podeNaEscala, abrirNaEscala: abrirNaEscala, abertaNaEscala: abertaNaEscala, reancorar: acharDeNovo,
+    fecharNaEscala: fecharNaEscala };
 })();

@@ -28,6 +28,11 @@
    fixado: o sistema refaz o dia, como no cadeado aberto). l = uma
    função dele, com trava ('fixar' ou 'impedir') e esperando (a prévia
    ainda vem).
+   No estagiário (a.estagio, escalas-painel-funcoes.js), o cadeado é
+   outro: só na função marcada, aberto ele vai junto, a mais (a dica
+   "Ficar com a vaga"); fechado, ele fica com a vaga (a dica "Ficar
+   junto, a mais"); na linha No lugar do estágio, fechado e travado. O
+   que ele marca vale como está: sem a prévia.
    API: RosterWork.escalasPainelFuncoesCadeado.{ comecar(a) (o menu abriu),
    ligar(a, l) (o botão de uma função), pintar(a), soltos(a) (a lista),
    livre(a, l), mexeu(a, l, soHorario) (a caixa ou o horário mudou), depois(a) (o
@@ -78,7 +83,7 @@
       b.disabled = true;
       return;
     }
-    b.addEventListener('click', function () { clicar(a, l); });
+    b.addEventListener('click', function () { if (a.estagio) clicarVaga(a, l); else clicar(a, l); });
   }
 
   function pintar(a) {
@@ -86,6 +91,13 @@
       var b = l.fixa ? null : botaoDe(l);
       if (!b) return;
       var sim = fechado(a, l), dica = sim ? L().automaticoBotao : l.marcada ? L().funcoesFixar : L().funcoesImpedir;
+      /* o estagiário: só na marcada; fechado = com a vaga */
+      if (a.estagio) {
+        b.classList.toggle('oculto', !l.marcada);
+        b.disabled = !!l.noLugar;
+        sim = !!l.vaga || !!l.noLugar;
+        dica = l.noLugar ? L().funcoesVagaEstagio : l.vaga ? L().funcoesJunto : L().funcoesVaga;
+      }
       b.classList.toggle('escala-funcoes-cadeado--fechado', sim);
       b.querySelector('.escala-funcoes-cadeado-preso').classList.toggle('oculto', !sim);
       b.querySelector('.escala-funcoes-cadeado-solto').classList.toggle('oculto', sim);
@@ -101,6 +113,13 @@
     if (!a.naTela()) return;
     l.naoPode = '';
     if (fechado(a, l)) abrirCadeado(a, l); else fechar(a, l);
+    a.mudou();
+  }
+
+  /* o estagiário: fica com a vaga ou volta a ir junto */
+  function clicarVaga(a, l) {
+    if (!a.naTela() || !l.marcada || l.noLugar) return;
+    l.vaga = !l.vaga;
     a.mudou();
   }
 
@@ -134,6 +153,7 @@
      cadeado que ele fechou (soHorario: ele fica como está). A função em que ele estava que a caixa tira espera a prévia
      (o sistema o põe em outro lugar) */
   function mexeu(a, l, soHorario) {
+    if (a.estagio) return;
     delete a.livres[chave(l)];
     l.esperando = !soHorario && !l.marcada && !!l.m;
     if (l.esperando) a.refaz = true;
@@ -146,6 +166,7 @@
      grade, uma vez só; sem mudança no rascunho, o dia gravado) e o menu mostra as funções dele nele. Só vale a última
      leitura pedida */
   function depois(a) {
+    if (a.estagio) return;
     if (!a.refaz && !Object.keys(a.soltos).length) return;
     var meu = ++a.leitura;
     Promise.resolve(RosterWork.escalasDados.lerPrevia('ler_distribuicao_dia', {}) || ed().gravado()).then(function (dados) {

@@ -2,8 +2,10 @@
    ENTRADA — o acesso vira sessão nesta aba (fonte única)
    concluir(authData, email, sinal): guarda o acesso no sessionStorage e
    busca, ao mesmo tempo, o perfil, se é programador, as preferências e
-   as unidades padrão (uma ida e volta só, não quatro). Usado pelo login
-   (depois da senha) e pela renovação abaixo.
+   as unidades padrão (uma ida e volta só, não quatro). Resolve false
+   quando o perfil não chega (a busca tenta de novo uma vez): aí a aba
+   fica sem o acesso e a entrada não segue. Usado pelo login (depois da
+   senha) e pela renovação abaixo.
    renovarLembrado(): o login lembrado no aparelho (Manter-me conectado,
    geral-conectado.js) vira sessão: renova o acesso pela chave guardada
    e conclui a entrada. Resolve { ok: true } ou { falha: 'recusado' |
@@ -50,12 +52,19 @@
       chamar('fn_unidades_padrao')
     ]);
     var perfil = respostas[0], programador = respostas[1], prefs = respostas[2], dadosPadrao = respostas[3];
+    /* a busca do perfil falhou (rede ou servidor lento naquele momento): tenta de novo uma vez */
+    if (!perfil && !(sinal && sinal.aborted)) perfil = await chamar('fn_perfil_usuario', { p_email: email });
 
-    if (perfil && perfil.ok) {
-      /* marca se é programador (vê a seção Programador › Mensagens) */
-      perfil.is_programador = programador === true;
-      sessionStorage.setItem('rosterwork_user', JSON.stringify(perfil));
+    /* sem o perfil (o nome e o papel), a entrada não vale: a aba não fica com o acesso pela metade, que abriria o
+       sistema sem o nome e sem as ações de administrador */
+    if (!perfil || !perfil.ok) {
+      sessionStorage.removeItem('rosterwork_session');
+      return false;
     }
+
+    /* marca se é programador (vê a seção Programador › Mensagens) */
+    perfil.is_programador = programador === true;
+    sessionStorage.setItem('rosterwork_user', JSON.stringify(perfil));
 
     if (prefs) {
       /* tema, menu e a seleção de unidades vêm do banco (lembrados entre logins por CPF); quem nunca escolheu unidades
@@ -70,7 +79,7 @@
       sessionStorage.setItem('rosterwork_preferencias', JSON.stringify(prefs));
     }
 
-    return !!(perfil && perfil.ok);
+    return true;
   }
 
   /* sem internet, servidor fora ou passou do limite: a falha, e o aparelho continua lembrando.

@@ -37,8 +37,9 @@
     return r || 'buscar_efetivo';
   }
   function chaveUnidade() { return (opcoesAtuais && opcoesAtuais.chaveUnidade) || 'lotacao_atual'; }
-  function textoContagem(itens) {
-    if (opcoesAtuais && opcoesAtuais.textoContagem) return opcoesAtuais.textoContagem(itens);
+  /* a contagem do título do bloco; a página recebe também a unidade (a Usuários soma os guarda-vidas civis da companhia) */
+  function textoContagem(itens, unidade) {
+    if (opcoesAtuais && opcoesAtuais.textoContagem) return opcoesAtuais.textoContagem(itens, unidade);
     return itens.length === 1 ? '1 militar' : itens.length + ' militares';
   }
 
@@ -136,7 +137,7 @@
     bloco.querySelector('[data-sigla]').textContent = unidade.nome || '';
     bloco.querySelector('[data-cidade]').textContent = unidade.cidade || '';
     var contagem = bloco.querySelector('.arvore-contagem');
-    var texto = textoContagem(itens);
+    var texto = textoContagem(itens, unidade);
     contagem.textContent = texto;
     contagem.classList.toggle('oculto', !texto);
     if (opcoesAtuais && opcoesAtuais.renderConteudo) {
@@ -182,7 +183,13 @@
     if (ids.length === 0) { mostrarEstado('tpl-arvore-vazio'); notificarPagina([]); return; }
 
     var arvore = construirArvore(unidades);
-    var marcadas = new Set(ids.map(String));
+    /* as marcadas que a página mostra (mostrarUnidade, opcional: a página Totais, só a área do administrador) */
+    var mostrar = opcoesAtuais && opcoesAtuais.mostrarUnidade;
+    var marcadas = new Set(ids.map(String).filter(function (id) {
+      if (!mostrar) return true;
+      var u = acharUnidade(id);
+      return !!u && mostrar(u);
+    }));
     var porUnidade = agrupar(conteudoPorRpc[rpcConteudo()] || [], chaveUnidade());
 
     /* a trilha no alto e, embaixo, os blocos das marcadas na ordem da hierarquia */
@@ -275,7 +282,8 @@
   }
 
   /* API pública: a página chama isto passando o container e (opcional)
-     { renderConteudo, rpcConteudo, chaveUnidade, textoContagem, corpoRpc, aoRenderizar, buscaPelaPagina }.
+     { renderConteudo, rpcConteudo, chaveUnidade, textoContagem, corpoRpc, aoRenderizar, buscaPelaPagina, mostrarUnidade }.
+     mostrarUnidade(unidade): das marcadas no seletor, só as que devolvem true viram bloco (sem ela, todas)
      buscaPelaPagina: a página busca logo em seguida (recarregar); aqui só monta, com o carregando,
      e descarta a carga que ainda esteja no ar (ex.: o Dia da Escala ao trocar de dia) */
   function montar(container, opcoes) {

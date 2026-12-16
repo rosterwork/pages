@@ -6,25 +6,32 @@
    postos, linhas }) e ela fica guardada aqui. Na célula, os
    guarda-vidas por posto (o título de cada posto, na ordem dos
    Ajustes, e por último o Sem posto, em amarelo, com quantos), cada
-   um na linha da grade, com o ícone da boia; o dia do período sem
+   um na linha da grade, com o ícone da boia (o turno extra do
+   guarda-vidas civil, também o da extrajornada, e o "Turno extra" na
+   dica); o dia do período sem
    ninguém mostra a frase; fora do período, a célula fica vazia. No
    título do dia, no lugar do Oficial de Área, os Oficiais de Praia
    (um embaixo do outro, com o horário) ou o "Sem Oficial de Praia".
    Quem está afastado ou de serviço na escala no mesmo horário fica
    com o nome em vermelho e o porquê na dica. A dica do nome também diz
    a função de cada um (Coordenador de Setor, Condutor de Embarcação ou
-   Guarda-vidas) e o alto da célula, antes dos postos, o horário sem
-   condutor, em vermelho; a conta é do op-verao-funcoes.js (no dia com
-   mudança ainda não salva, a prévia, e a célula se refaz quando ela
-   chega).
+   Guarda-vidas) e o alto da célula, antes dos postos, as funções
+   especiais, como no painel do dia: o título do Coordenador de Setor
+   e o do Condutor de Embarcação, cada um com quem está nele e o
+   horário, e o horário sem condutor, em vermelho, no do Condutor (o
+   nome abre o mesmo menu do nome no posto); a conta é do
+   op-verao-funcoes.js (no dia com mudança
+   ainda não salva, a prévia, e a célula se refaz quando ela chega).
    A mudança ainda não salva (op-verao-rascunho.js) aparece na hora,
    com a borda tracejada do dia. O Imprimir da página leva o mesmo
-   dia para a folha (paraImpressao: os postos e os Oficiais de Praia,
-   montados pelo mesmo código da tela).
+   dia para a folha (paraImpressao: as funções especiais, os postos e
+   os Oficiais de Praia, montados pelo mesmo código da tela).
    Na Escala (o arquivo carrega com ela), a mesma leitura desenha o
    grupo da Operação Verão embaixo do Sobreaviso (grupo), só na
    unidade marcada no Ajustes › Op. Verão › Onde aparece (o "exibe"
    do banco): só os nomes, com a boia (a dica diz o lugar e a função);
+   para quem administra a companhia, o nome tem a borda do mouse e o
+   clique abre o menu dele (op-verao-caixa.js › abrirNaEscala);
    a folha da grade leva o mesmo
    (naFolha). Com a mudança ainda não salva no quadro da Operação Verão
    do painel do dia (escalas-painel-op-verao.js), o grupo mostra o
@@ -148,7 +155,13 @@
     if (!el) return null;
     el.setAttribute('data-op-verao', l.chave);
     if (l.conflito) el.classList.add('linha-escalado--op-verao-conflito');
-    var dica = (antes || []).concat(l.conflito ? [dicaConflito(l.conflito)] : []);
+    /* o turno extra do guarda-vidas civil: o ícone da extrajornada ao lado da boia */
+    var icones = l.extra ? el.querySelector('.linha-escalado-icones') : null, marca = icones ? RW.tpl('tpl-escala-mes-origem') : null;
+    if (marca) {
+      marca.querySelector('use').setAttribute('href', 'icones/todos.svg#icone-extrajornada');
+      icones.appendChild(marca);
+    }
+    var dica = (l.extra ? [msg().extraDica] : []).concat(antes || [], l.conflito ? [dicaConflito(l.conflito)] : []);
     if (dica.length) el.setAttribute('data-dica', dica.join('\n'));
     return el;
   }
@@ -181,7 +194,8 @@
     return saida;
   }
 
-  /* um horário sem condutor de embarcação, no alto da célula, na linha da grade, em vermelho, com o horário */
+  /* um horário sem condutor de embarcação, no bloco do Condutor de Embarcação, na linha da grade, em vermelho, com o
+     horário */
   function linhaSemCondutor(h) {
     var no = RW.tpl('tpl-op-verao-sem-condutor'), par = RW.tpl('tpl-escala-mes-hora-par');
     if (!no || !par) return null;
@@ -191,7 +205,38 @@
     return no;
   }
 
-  /* o miolo da célula (curto: o posto curto das células pequenas): os postos do dia ou, sem ninguém, a frase. A marca de
+  /* as funções especiais do dia, como no painel do dia (escalas-painel-op-verao.js › especiais, a mesma conta): no
+     alto da célula, antes dos postos, o título de cada uma (o horário sem condutor em vermelho; o condutor de outra
+     graduação que a pedida nos Ajustes em amarelo ou vermelho, com o porquê na dica) e, embaixo, quem está nela com o
+     horário do pedaço do dia na função, ou o "Sem condutor de embarcação". O nome leva a chave do lançamento, então o
+     clique abre o mesmo menu do nome no posto (op-verao-caixa.js), e a marca da função (data-op-verao-funcao), que
+     separa as duas linhas da mesma pessoa; sem o CPF na linha, ela fica fora do que a Escala faz pelo CPF. O "Sem
+     condutor de embarcação" não tem chave: o clique é o do dia. A dica do nome no posto continua dizendo a função */
+  function funcoesEspeciais(celula, curto, cia, iso, linhas) {
+    var P = RW.escalasPainelOpVerao;
+    if (!P) return;
+    P.especiais(linhas, F().doDia(cia, iso)).forEach(function (f) {
+      var t = RW.escalasCelulaGrupos.tituloPosto(f.nome, f.nivel === 'alerta');
+      if (!t) return;
+      if (f.nivel === 'erro') t.classList.add('escala-mes-posto--erro');
+      if (f.dica) t.setAttribute('data-dica', f.dica);
+      celula.appendChild(t);
+      f.itens.forEach(function (x) {
+        var el = x.sem ? linhaSemCondutor({ inicio: x.hi, fim: x.hf }) : RW.escalasCelula.montarPessoa({ cpf: x.l.cpf || null,
+          grad: x.l.grad, nome: x.l.nome, nome_completo: x.l.nome_completo, origem: 'op-verao', periodos: [{ inicio: x.hi, fim: x.hf }] }, curto, null);
+        if (!el) return;
+        el.removeAttribute('data-cpf');
+        if (!x.sem && x.l.chave) {
+          el.setAttribute('data-op-verao', x.l.chave);
+          el.setAttribute('data-op-verao-funcao', f.chave);
+        }
+        celula.appendChild(el);
+      });
+    });
+  }
+
+  /* o miolo da célula (curto: o posto curto das células pequenas): as funções especiais e os postos do dia ou, sem
+     ninguém, a frase. A marca de
      quem só vê (o clique não abre nada) e a da Escala de quem edita o dia (de hoje − 7 em diante: a borda do mouse fica
      só no nome, escalas-mes.css) */
   function preencher(celula, curto) {
@@ -202,13 +247,13 @@
     celula.classList.toggle('escala-mes-celula--edita', mexe && iso >= limite());
     celula.classList.toggle('escala-celula--nao-salvo', !!s && temRascunho(s.companhia_id, iso));
     if (!s) return;
-    var postos = postosDoDia(s, linhasDoDia(s.companhia_id, iso));
+    var linhas = linhasDoDia(s.companhia_id, iso), postos = postosDoDia(s, linhas);
     if (!postos.length) {
       var vazio = RW.tpl('tpl-op-verao-vazio');
       if (vazio) celula.appendChild(vazio);
       return;
     }
-    F().semCondutor(s.companhia_id, iso).forEach(function (h) { var no = linhaSemCondutor(h); if (no) celula.appendChild(no); });
+    funcoesEspeciais(celula, curto, s.companhia_id, iso, linhas);
     postos.forEach(function (p) { bloco(celula, p.nome, p.linhas, curto, p.sem, s.companhia_id, iso); });
   }
 
@@ -289,9 +334,13 @@
     if (!lista.length) return;
     var caixa = RW.escalasCelulaGrupos.caixa('op-verao');
     if (!caixa) return;
+    /* a marca de quem mexe no nome (op-verao-caixa.js › podeNaEscala): a borda do mouse fica nele (escalas-mes.css) */
+    var mexe = !!RW.opVeraoCaixa && RW.opVeraoCaixa.podeNaEscala(celula);
     lista.forEach(function (x) {
       var el = linha(x.l, curto, [x.lugar].concat(x.funcao));
-      if (el) caixa.appendChild(el);
+      if (!el) return;
+      el.classList.toggle('linha-escalado--op-verao-edita', mexe);
+      caixa.appendChild(el);
     });
     /* sempre antes do Fora da escala e dos afastados, também quando o rascunho refaz o grupo */
     celula.insertBefore(caixa, celula.querySelector(':scope > .escala-grupo[data-grupo="fora"], :scope > .escala-grupo[data-grupo="afastamento"]'));
@@ -335,11 +384,30 @@
       vermelho: !!l.conflito };
   }
 
+  /* as funções especiais na célula da folha, como na tela (funcoesEspeciais): o título de cada uma (vermelho ou amarelo,
+     como na tela) e quem está nela com o horário do pedaço do dia na função, ou, em vermelho, o horário sem condutor de
+     embarcação, cada função no grupo dela (a linha tracejada entre ela e o que vem depois). As funções do dia s: as da
+     tela no dia com mudança não salva (a prévia); senão, as da leitura da folha */
+  function funcoesNaFolha(s, iso, linhas, semCondutorTexto) {
+    var P = RW.escalasPainelOpVerao, saida = [];
+    if (!P) return saida;
+    var d = temRascunho(s.companhia_id, iso) ? F().doDia(s.companhia_id, iso) : P.lidas(s);
+    P.especiais(linhas, d).forEach(function (f, i) {
+      var grupo = 'funcao-' + i;
+      saida.push({ grupo: grupo, titulo: f.nome, sem: f.nivel === 'alerta', erro: f.nivel === 'erro' });
+      f.itens.forEach(function (x) {
+        saida.push(x.sem ? { grupo: grupo, frase: msg().funcaoNoHorario(semCondutorTexto, curta(x.hi), curta(x.hf)), erro: true }
+          : pessoaNaFolha(Object.assign({}, x.l, { inicio: x.hi, fim: x.hf, conflito: null }), grupo));
+      });
+    });
+    return saida;
+  }
+
   /* a leitura da folha, no formato da leitura da escala (RosterWork.escalasDados.carregar): lê o mês das unidades marcadas
      (a mesma RPC da tela, sem mexer no que a tela guardou) e devolve, por unidade e dia do período, o que a célula da tela
-     mostra (os horários sem condutor de embarcação, em vermelho, os postos ou a frase do dia sem ninguém, com o rascunho)
-     e, no título do dia, os Oficiais de Praia de cada companhia (ou o "Sem Oficial de Praia"), na largura toda depois do
-     número, como na tela. Já vem filtrada: a página não tem os Filtros */
+     mostra (as funções especiais, com o horário sem condutor de embarcação em vermelho, e os postos, ou a frase do dia sem
+     ninguém, com o rascunho) e, no título do dia, os Oficiais de Praia de cada companhia (ou o "Sem Oficial de Praia"), na
+     largura toda depois do número, como na tela. Já vem filtrada: a página não tem os Filtros */
   function paraImpressao(ids, inicio, fim) {
     return RW.rpc('ler_escala_mes', { p_unidade_ids: ids.map(Number), p_inicio: inicio, p_fim: fim }).then(function (grade) {
       if (!grade) throw new Error('falha');
@@ -353,11 +421,8 @@
         Object.keys(dias).forEach(function (iso) {
           var s = dias[iso] && dias[iso].op_verao;
           if (!s) return;
-          var postos = postosDoDia(s, linhasNaFolha(s, iso));
-          var sem = temRascunho(s.companhia_id, iso) ? F().semCondutor(s.companhia_id, iso) : (s.sem_condutor || []);
-          r.militares[uid][iso] = sem.map(function (h) {
-            return { frase: msg().funcaoNoHorario(semCondutorTexto, curta(h.inicio), curta(h.fim)), erro: true };
-          }).concat(postos.length ? pessoasNaFolha(postos) : [{ frase: semNinguem }]);
+          var linhas = linhasNaFolha(s, iso), postos = postosDoDia(s, linhas);
+          r.militares[uid][iso] = postos.length ? funcoesNaFolha(s, iso, linhas, semCondutorTexto).concat(pessoasNaFolha(postos)) : [{ frase: semNinguem }];
           if (feitas[iso + '|' + s.companhia_id]) return;
           feitas[iso + '|' + s.companhia_id] = true;
           var ofs = linhasNaFolha(s, iso).filter(function (l) { return l.oficial; });

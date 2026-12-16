@@ -9,8 +9,8 @@
      (escalas-estagio-posto.js › estagio), Quem entra (o campo de
      militar, geral-combo-militar, só com quem participa do estágio
      escolhido e tem horas livres no dia), o horário só com os
-     campos e o Posto (o rodízio ou os postos escolhidos,
-     escalas-estagio-posto.js › criar). Escolhido o estagiário, se o
+     campos e o Posto (o rodízio ou as funções escolhidas, entre todas
+     as dos postos do dia, escalas-estagio-posto.js › criar). Escolhido o estagiário, se o
      filtro da Escala esconde os estagiários, ele volta a mostrar.
      Sem botão próprio: a resposta completa entra no rascunho ao vivo
      (escalas-painel-editar.js › aoVivo), e o horário em conflito
@@ -52,7 +52,7 @@
     var api = ed(), H = api.horas;
     if (!api.dados()) return;
     var iso = api.iso(), uid = api.unidadeId();
-    var est = { item: null, mil: null, periodos: [] };
+    var est = { item: null, mil: null, periodos: [], linhas: [] };
     var el = {}, pedido = 0, combo = null, livres = null;
     var preset = (opcoes && opcoes.cpf) || null;            // quem já vem escolhido (uma vez só)
     /* os estágios da unidade no dia, o escolhido (o primeiro) e o Posto de quem entra */
@@ -120,8 +120,9 @@
       /* o estagiário escolhido aparece na grade, mesmo com o filtro escondendo os estagiários */
       if (RosterWork.escalasFiltros && RosterWork.escalasFiltros.mostrarSituacao) RosterWork.escalasFiltros.mostrarSituacao('estagio');
       est.periodos = (m.livres || []).length ? m.livres.map(function (l) { return { hi: l.hi, hf: l.hf }; }) : [{ hi: '08:00', hf: '08:00' }];
-      /* o Posto de novo, no rodízio */
-      posto = RosterWork.escalasEstagioPosto.criar(el.postoLugar, { linhas: m.estagio_funcoes || [], dados: api.dados(),
+      /* o Posto de novo, no rodízio, com todas as funções dos postos do dia (as mesmas até a resposta ir ao rascunho) */
+      est.linhas = RosterWork.escalasEstagioPosto.funcoesDoDia(api.dados());
+      posto = RosterWork.escalasEstagioPosto.criar(el.postoLugar, { linhas: est.linhas, dados: api.dados(), dirige: m.dirige,
         inicial: null, aoMudar: atualizar });
       atualizar();
     }
@@ -214,7 +215,7 @@
       api.aoVivo(pronto ? function () {
         var indices = posto.indices();
         api.aplicarColocacao({ cpf: m.cpf, periodos: est.periodos, sistema: true, refazer: true, pontual: { contabilizar: false } });
-        RosterWork.escalasEstagioPosto.aplicar(m.cpf, indices, m.estagio_funcoes || [], api.dados());
+        RosterWork.escalasEstagioPosto.aplicar(m.cpf, indices, est.linhas, api.dados());
       } : null, !pronto);
     }
 

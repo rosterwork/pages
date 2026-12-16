@@ -326,13 +326,19 @@
             <span class="menu-item-label">Usuários</span>
           </button>
 
-          <!-- a gestão (só administrador): o Histórico e os Ajustes (a Distribuição, o Horário de expediente e os Feriados);
-               o traço some junto com os itens; no celular, na folha do Mais -->
+          <!-- a gestão (só administrador): o Histórico, os Totais (os números de cada militar) e os Ajustes (a
+               Distribuição, o Horário de expediente e os Feriados); o traço some junto com os itens; no celular, na folha
+               do Mais -->
           <div class="sidebar-divisor" data-lugar-celular="mais" data-admin></div>
 
           <button type="button" class="menu-item" data-pagina="historico" data-lugar-celular="mais" data-admin aria-label="Histórico">
             <svg class="icone" width="18" height="18" aria-hidden="true"><use href="icones/todos.svg#icone-historico" /></svg>
             <span class="menu-item-label">Histórico</span>
+          </button>
+
+          <button type="button" class="menu-item" data-pagina="totais" data-lugar-celular="mais" data-admin aria-label="Totais">
+            <svg class="icone" width="18" height="18" aria-hidden="true"><use href="icones/todos.svg#icone-relogio" /></svg>
+            <span class="menu-item-label">Totais</span>
           </button>
 
           <button type="button" class="menu-item" data-pagina="ajustes" data-lugar-celular="mais" data-admin aria-label="Ajustes">
@@ -3385,17 +3391,28 @@
     <div class="pedido-vazio"></div>
   </template>
 
-  <!-- Op. Verão: o cadastro do guarda-vidas civil no painel direito (op-verao-civil.js): o nome completo, o RG (obrigatório,
-       é por ele que o SYSBM acha o guarda-vidas) e o CPF (opcional); mudando um cadastrado, o Remover do cadastro no fim -->
-  <template id="tpl-op-verao-civil-form">
+  <!-- o cadastro do guarda-vidas civil no painel direito (geral-guarda-vidas-civil.js; Op. Verão e Usuários): a companhia
+       (só no cadastro novo com mais de uma para escolher), o nome completo, o RG (obrigatório, é por ele que o SYSBM acha o
+       guarda-vidas) e o CPF (opcional); mudando um cadastrado, o Remover do cadastro no fim -->
+  <template id="tpl-guarda-vidas-civil-form">
     <div class="subtela">
+      <div class="grupo-caixa subtela-pergunta oculto" data-civil="companhia-caixa">
+        <span class="rotulo-secao">Companhia</span>
+        <div class="dropdown">
+          <button type="button" class="campo-entrada campo-selecao" data-civil="companhia" aria-label="Companhia">
+            <span class="campo-selecao-texto campo-selecao-texto--vazio">Selecione</span>
+            <svg class="icone seletor-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
+          </button>
+          <div class="dropdown-menu" data-civil="companhias"></div>
+        </div>
+      </div>
       <div class="grupo-caixa subtela-pergunta">
         <span class="rotulo-secao">Nome completo</span>
         <input type="text" class="campo-entrada" data-civil="nome" maxlength="120" autocomplete="off" aria-label="Nome completo" />
       </div>
       <div class="grupo-caixa subtela-pergunta">
         <span class="rotulo-secao">Documento</span>
-        <span class="subtela-ajuda">O RG é obrigatório: é por ele que o SYSBM acha o guarda-vidas. O CPF é opcional.</span>
+        <span class="subtela-ajuda">É pelo RG que o SYSBM acha o guarda-vidas. Sem ele, a pessoa fica de fora do Lançar no SYSBM. O CPF é opcional.</span>
         <label class="campo">
           <span class="campo-rotulo">RG</span>
           <input type="text" class="campo-entrada" data-civil="rg" inputmode="numeric" maxlength="14" autocomplete="off" />
@@ -3412,7 +3429,7 @@
       </div>
     </div>
   </template>
-  <template id="tpl-op-verao-civil-acoes">
+  <template id="tpl-guarda-vidas-civil-acoes">
     <button type="button" class="botao" data-civil="cancelar">Cancelar</button>
     <button type="button" class="botao botao--primario" data-civil="cadastrar" disabled>Cadastrar</button>
     <button type="button" class="botao botao--primario oculto" data-civil="salvar" disabled>Salvar</button>
@@ -4014,6 +4031,7 @@
         <div class="escala-edicao-opcoes-parte" data-parte="dia">
           <div class="dropdown-titulo escala-edicao-opcoes-titulo">Neste dia</div>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="horario-dia" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário do serviço</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="horario-estagio" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário do estágio</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="onde-estagio" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-funcao"/></svg><span>Mudar onde fica</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="mudar-dia" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-mudanca"/></svg><span>Mudar o dia do serviço</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="mudar-unidade" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remanejado"/></svg><span>Editar em quais unidades fica</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
@@ -5696,6 +5714,50 @@
   <template id="tpl-decisao-acoes">
     <button type="button" class="botao botao--perigo" data-acao="recusar"><span class="etiqueta-adm">ADM</span>Recusar</button>
     <button type="button" class="botao botao--primario" data-acao="aprovar"><span class="etiqueta-adm">ADM</span>Aprovar</button>
+  </template>
+
+  <!-- ===== o período da barra e o nome completo da coluna do militar (afastamentos-periodo.js e afastamentos-grade.js):
+       na página Afastamentos e na página Totais ===== -->
+  <!-- molde: o nome de guerra, em negrito, dentro do nome completo (a coluna do militar e a lista do celular) -->
+  <template id="tpl-afastamentos-nome-guerra">
+    <span class="afastamentos-nome-guerra"></span>
+  </template>
+
+  <!-- molde: o ano (na barra da aba Ano e no painel do militar): as setas passam de ano,
+       o ano abre a lista dos anos, o Hoje (só fora do ano atual) volta a ele -->
+  <template id="tpl-afastamentos-ano">
+    <div class="geral-periodo">
+      <button type="button" class="botao botao--icone" data-ano-anterior aria-label="Ano anterior">
+        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-esquerda"/></svg>
+      </button>
+      <span class="dropdown">
+        <button type="button" class="geral-periodo-nome" data-ano-nome aria-label="Escolher o ano"></button>
+        <div class="dropdown-menu" data-ano-lista></div>
+      </span>
+      <button type="button" class="botao botao--icone" data-ano-proximo aria-label="Próximo ano">
+        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg>
+      </button>
+      <button type="button" class="botao geral-periodo-hoje oculto" data-ano-hoje>Hoje</button>
+    </div>
+  </template>
+
+  <template id="tpl-afastamentos-ano-item">
+    <button type="button" class="dropdown-item"></button>
+  </template>
+
+  <!-- molde: o mês na barra (nas abas Mês e Calendário): as setas passam de mês, o nome abre o calendário de escolher o
+       mês (o da Escala), o Hoje (só fora do mês atual) volta a ele -->
+  <template id="tpl-afastamentos-periodo-mes">
+    <div class="geral-periodo">
+      <button type="button" class="botao botao--icone" data-mes-anterior aria-label="Mês anterior">
+        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-esquerda"/></svg>
+      </button>
+      <button type="button" class="geral-periodo-nome" data-mes-nome aria-label="Escolher o mês"></button>
+      <button type="button" class="botao botao--icone" data-mes-proximo aria-label="Próximo mês">
+        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg>
+      </button>
+      <button type="button" class="botao geral-periodo-hoje oculto" data-mes-hoje>Hoje</button>
+    </div>
   </template>
 
   <!-- ===== a caixa dos afastamentos (afastamentos-celula.js) e as perguntas de um afastamento (afastamentos-campos.js):

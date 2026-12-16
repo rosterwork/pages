@@ -730,6 +730,13 @@
     });
     var qSemFuncao = Object.keys(semFuncao).length;
     if (qSemFuncao && cat.semFuncao) linha(cat.semFuncao, comNomes(qSemFuncao === 1 ? cat.semFuncao.texto : preencher(cat.semFuncao.textoPlural, { n: qSemFuncao }), quemSemFuncao));
+    /* o estagiário sem função (sem lugar no estágio, ou com o posto fora da escala), um por militar, vermelho como o
+       militar sem função */
+    porOcorrencia('estagio_sem_funcao', cat.estagioSemFuncao, function (p) { return p.cpf; },
+      function (p) { return { militar: militar(p) }; });
+    /* o estagiário com os postos escolhidos fora da escala: sem função (sem vaga no estágio) ou na vaga que sobrou */
+    porOcorrencia('estagio_fora', cat.estagioFora, function (p) { return p.cpf; },
+      function (p) { return { militar: militar(p) }; });
     /* os postos: o travado diz o motivo e o posto; a frase geral fica para quem o banco não liga a um posto travado */
     porOcorrencia('sem_condutor_habilitado', cat.semCondutorHabilitado, function (p) { return p.posto_id; },
       function (p) { return { posto: p.posto || '', cnh: p.cnh || '' }; });
@@ -789,12 +796,6 @@
     if (tem('chefe_condutor')) linha(cat.chefeCondutor);
     linhasEfetivoProblemas('unidade_abaixo_minimo', cat.unidadeAbaixoMinimo, 2);
     linhasEfetivoProblemas('abaixo_ideal', cat.abaixoIdeal);
-    /* o estagiário sem função (sem lugar no estágio, ou com a viatura fora da escala), um por militar */
-    porOcorrencia('estagio_sem_funcao', cat.estagioSemFuncao, function (p) { return p.cpf; },
-      function (p) { return { militar: militar(p) }; });
-    /* o estagiário com os postos escolhidos fora da escala: sem função (sem vaga no estágio) ou na vaga que sobrou */
-    porOcorrencia('estagio_fora', cat.estagioFora, function (p) { return p.cpf; },
-      function (p) { return { militar: militar(p) }; });
     porOcorrencia('estagio_outro_posto', cat.estagioOutroPostoLista, function (p) { return p.cpf + '|' + p.posto_id; },
       function (p) { return { militar: militar(p), posto: p.posto || '' }; });
     /* a Central sem Cabo de Dia (só para quem administra): uma linha, com os horários quando não é o dia todo */

@@ -295,7 +295,7 @@
   pointer-events: none;
 }
 
-.escala-mes-celula--edita:has(:is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .linha-escalado--sobreaviso-falta, .escala-pagina--op-verao .linha-escalado[data-op-verao]):hover):not(.escala-mes-celula--selecionada):not(.caixa-flutuante-escolhida)::before {
+.escala-mes-celula--edita:has(:is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .linha-escalado--sobreaviso-falta, .escala-pagina--op-verao .linha-escalado[data-op-verao], .linha-escalado--op-verao-edita):hover):not(.escala-mes-celula--selecionada):not(.caixa-flutuante-escolhida)::before {
   content: none;
 }
 
@@ -311,11 +311,12 @@
 
 /* os nomes de quem edita o dia (a caixa da célula abre no nome) e a linha do que falta no sobreaviso: a mesma borda, por
    dentro de cada linha (a de uma nunca encosta na da vizinha); a escolhida fica com a forte enquanto o mouse passa nas
-   outras. O guarda-vidas do grupo Operação Verão da Escala fica de fora: o clique nele abre a caixa do pelotão, como o
-   espaço vazio (escalas-celula-editar.js); na Extrajornada, a escala completa à vista também (o clique nela abre a
-   caixa do pelotão: extrajornada-por-dia.js). Na página Op. Verão, o nome é o do guarda-vidas, com ou sem CPF (o civil
-   pode não ter: op-verao-celula.js) */
-.escala-mes-celula--edita :is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .linha-escalado--sobreaviso-falta, .escala-pagina--op-verao .linha-escalado[data-op-verao]):not(.caixa-flutuante-escolhida):hover {
+   outras. O nome do grupo Operação Verão da Escala, só com a marca de quem administra a companhia
+   (.linha-escalado--op-verao-edita, op-verao-celula.js): para os outros, o clique nele abre o que o espaço vazio abre
+   (escalas-celula-editar.js); na Extrajornada, a escala completa à vista fica de fora (o clique nela abre a caixa do
+   pelotão: extrajornada-por-dia.js). Na página Op. Verão, o nome é o do guarda-vidas, com ou sem CPF (o civil pode não
+   ter: op-verao-celula.js) */
+.escala-mes-celula--edita :is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .linha-escalado--sobreaviso-falta, .escala-pagina--op-verao .linha-escalado[data-op-verao], .linha-escalado--op-verao-edita):not(.caixa-flutuante-escolhida):hover {
   outline: 1px solid var(--foco);
   outline-offset: -1px;
   border-radius: var(--raio-pequeno);
@@ -819,8 +820,8 @@
   display: block;
 }
 
-/* o título de um posto na célula (tpl-escala-mes-posto): na Op. Verão, os guarda-vidas por posto e o Sem posto, em
-   amarelo, com quantos; nos Estágios, os estagiários por viatura ou instalação. Do segundo título em diante, a linha
+/* o título de um posto na célula (tpl-escala-mes-posto): na Op. Verão, as funções especiais (op-verao-celula.js ›
+   funcoesEspeciais), os guarda-vidas por posto e o Sem posto, em amarelo, com quantos; nos Estágios, os estagiários por viatura ou instalação. Do segundo título em diante, a linha
    tracejada dos grupos em cima, com 4px de cada lado */
 .escala-mes-posto {
   padding: 2px 0 2px 2px;
@@ -845,6 +846,18 @@
 
 .escala-mes-posto--sem {
   color: var(--alerta);
+}
+
+/* na Op. Verão, o título da função especial com erro (o horário sem condutor de embarcação ou o aviso mais forte do
+   condutor de outra graduação), em vermelho; o aviso mais fraco fica no amarelo do Sem posto */
+.escala-mes-posto--erro {
+  color: var(--erro);
+}
+
+/* a dica do título (o porquê do amarelo ou do vermelho da função especial), em letra normal: sem a caixa alta do título */
+.escala-mes-posto[data-dica]::after {
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 /* quem está fora da escala (escalas-celula-fora.js), com o ícone de quem está fora: em vermelho, quem devia estar na escala;

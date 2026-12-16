@@ -13,7 +13,11 @@
    - militar numa função ("Condutor da ABT-14935"): Editar onde fica (o
      menu das funções dele ao lado deste, escalas-painel-funcoes.js),
      Voltar ao automático (o fixado) e Remover desta função;
-   - o estagiário no Efetivo da viatura: Mudar o horário nesta função;
+   - o estagiário numa função (qualquer uma, junto ou com a vaga): os
+     mesmos três, no jeito dele (escalas-estagio-posto.js): o Editar
+     onde fica com as funções de todos os postos, o Voltar ao automático
+     com as funções dele escolhidas (o sistema distribui pelo estágio) e
+     o Remover desta função (sem nenhuma, ele fica sem função);
    - vaga sem ninguém e função aberta: Pôr um militar aqui e Voltar ao
      automático (a vaga que veio de um Remover desta função), sem a
      parte do dia;
@@ -38,8 +42,7 @@
    dia, a extrajornada), e Deste dia em diante, com a guarnição (o
    Mudar de guarnição, o Remover da guarnição, a saída e a entrada), o
    Adicionar afastamento e o Adicionar autorização de viagem. Os itens:
-   Mudar o horário do serviço, Mudar onde fica (o estagiário, que não
-   tem o Editar onde fica), Mudar o dia do serviço, Editar em quais
+   Mudar o horário do serviço, Mudar o dia do serviço, Editar em quais
    unidades fica, Pôr como Oficial de Área (o Sub.Ten. ou mais
    antigo de serviço num pelotão, para quem administra a companhia: a
    pergunta ao lado, se ele sai daqui ou fica nas duas, e o
@@ -84,6 +87,11 @@
    saída marcada depois dele, o Mudar e o Cancelar a saída; no dia da
    entrada dele, o Mudar e o Cancelar a entrada no lugar do Remover e
    do Mudar de guarnição.
+   O estagiário, no dia, só tem o Mudar o horário do estágio (o mesmo
+   código do Mudar o horário do serviço) e o Remover deste dia e, deste
+   dia em diante, o Adicionar afastamento e o Adicionar autorização de
+   viagem: sem troca de serviço (o administrador remove e adiciona),
+   folga, guarnição, outra unidade nem outro dia.
    Os itens da extrajornada (no Neste dia, antes do que tira), de quem está de extra no dia e para quem
    mexe nela (o administrador da companhia, no mês lançado): Editar os
    dias e horários da extra, Editar em quais unidades fica a extra e
@@ -99,9 +107,8 @@
    Desfazer a mudança de quem sai; os dois só a largam do rascunho.
    O que tem perguntas abre ao lado do menu da linha, que fica aberto
    (escalas-painel-ao-lado.js; a setinha à direita do item; no
-   celular, embaixo do item): o Editar onde fica e, do estagiário, o
-   Mudar onde fica; o cartão do Pôr um militar aqui e do horário do
-   estagiário (escalas-painel-linha.js); e o que a célula da grade abre
+   celular, embaixo do item): o Editar onde fica; o cartão do Pôr um
+   militar aqui (escalas-painel-linha.js); e o que a célula da grade abre
    na caixa 2, com o mesmo código dela (escalas-painel-ao-lado-caixa.js:
    Mudar o horário do serviço, Mudar o dia do serviço, Editar em quais unidades
    fica, Pôr como Oficial de Área, Dar folga, Remover
@@ -119,8 +126,8 @@
    Na célula da grade (visao 'celula', escalas-celula-editar.js), o
    mesmo menu vai para a caixa flutuante: os itens do dia da pessoa
    (e do De folga, da saída e do remanejado), sem o Ver as funções e
-   sem o Editar onde fica (o Mudar onde fica do estagiário, só na
-   página Estágios), e o Abrir o painel do dia em todos; quem faz cada
+   sem o Editar onde fica (o do estagiário, só na página Estágios, na
+   caixa 2), e o Abrir o painel do dia em todos; quem faz cada
    item é a célula.
    API: RosterWork.escalasPainelLinhaMenu.na(linha, cfg) põe o lápis e o
    menu na linha; fazer(linha, acao, opcoes) faz um item por código (o lugar
@@ -165,6 +172,13 @@
   function copiar(p) { return { hi: p.hi, hf: p.hf }; }
 
   /* ---------- quais itens valem ---------- */
+
+  /* o estagiário de serviço no dia (Ajustes › Estágios) */
+  function estagiario(cpf) { var dd = ed().dados() || {}; return !!(dd.estagios && dd.estagios[cpf]); }
+  /* os itens do dia que o estagiário não tem */
+  var SO_MILITAR = ['horario-dia', 'mudar-dia', 'mudar-unidade', 'oficial-area', 'registrar-troca', 'editar-troca',
+    'cancelar-troca', 'folga-dia', 'remover-guarnicao', 'mudar-guarnicao', 'mudar-saida', 'cancelar-saida',
+    'mudar-entrada', 'cancelar-entrada'];
 
   /* ele está de extra aqui no dia? e de serviço (o que não é a extra)? */
   function deExtra(mil) { return !!mil && mil.janelas.some(function (j) { return j.origem === 'extra'; }); }
@@ -245,14 +259,15 @@
     r['mudar-entrada'] = entrada;
     r['cancelar-entrada'] = entrada;
     if (entrada) { r['remover-guarnicao'] = false; r['mudar-guarnicao'] = false; }
-    /* o estagiário: o Mudar onde fica (os postos do estágio dele), sem troca de serviço e sem mudar de unidade (ele é do
-       estágio desta unidade) */
-    var dd = ed().dados() || {};
-    r['onde-estagio'] = !!(dd.estagios && dd.estagios[cpf]);
-    if (r['onde-estagio']) { r['registrar-troca'] = false; r['mudar-unidade'] = false; }
-    /* o Editar onde fica, na parte do lugar (no alto, é da função e não do dia): todo militar de serviço; o estagiário tem
-       o Mudar onde fica e o Sem função, o dele (por-funcao) */
-    if (mil && !r['onde-estagio'] && !r['por-funcao']) r['outra-funcao'] = true;
+    /* o estagiário: do dia, só o Mudar o horário do estágio (o mesmo código do Mudar o horário do serviço) e o Remover
+       deste dia; sem troca de serviço (o administrador remove e adiciona), folga, guarnição, outra unidade nem outro dia */
+    if (estagiario(cpf)) {
+      r['horario-estagio'] = r['horario-dia'];
+      SO_MILITAR.forEach(function (k) { r[k] = false; });
+    }
+    /* o Editar onde fica, na parte do lugar (no alto, é da função e não do dia): todo militar de serviço, também o
+       estagiário; o Sem função tem o dele (por-funcao) */
+    if (mil && !r['por-funcao']) r['outra-funcao'] = true;
     /* o Adicionar afastamento e o Adicionar autorização de viagem, já com ele: quem é da unidade, na página que tem os
        dois (escalas-celula-editar-acoes.js › podeAfastar); na célula, a caixa 2, e no painel, a sub-tela */
     var C = RW.escalasCelulaAcoes;
@@ -286,12 +301,13 @@
   function itens(cfg) {
     /* a célula da grade: os do dia da pessoa (visao 'militares'), sem o Ver as funções, e o Abrir o painel do dia em todos
        (fora com o painel já aberto naquele dia). As funções só aparecem no painel e só se editam nele: sem o Editar onde
-       fica e, fora da página Estágios, sem o Mudar onde fica do estagiário */
+       fica, fora o do estagiário na página Estágios */
     if (cfg.visao === 'celula') {
       var c = itens(Object.assign({}, cfg, { visao: 'militares' }));
       delete c['ver-funcoes'];
-      delete c['outra-funcao'];
-      if (!RosterWork.escalasCelulaAcoes || !RosterWork.escalasCelulaAcoes.soEstagiarios()) delete c['onde-estagio'];
+      if (!(cfg.militar && estagiario(cfg.militar.cpf) && RosterWork.escalasCelulaAcoes && RosterWork.escalasCelulaAcoes.soEstagiarios())) {
+        delete c['outra-funcao'];
+      }
       c['abrir-painel'] = !RosterWork.escalasPainel.abertoNoDia(ed().unidadeId(), ed().iso());
       return c;
     }
@@ -300,16 +316,13 @@
     if (m && cfg.tipo !== 'folga' && cfg.tipo !== 'saida' && ed().mudancaNoRascunho(m.cpf) === 'vem') {
       return militares ? { 'remover-dia': true, 'ver-funcoes': true } : { 'remover-dia': true };
     }
-    /* o estagiário no Efetivo da viatura não é lugar da guarnição: do lugar, só o horário (sem Editar onde fica e Voltar
-       ao automático); o dia dele, o mesmo da lista Militares do dia (com o Mudar onde fica) */
-    if (cfg.tipo === 'funcao' && cfg.estagiario && m) {
-      r['horario-funcao'] = true;
-      itensDoDia(m.cpf, r);
-      return r;
-    }
+    /* o estagiário numa função (qualquer uma, junto ou com a vaga): o Editar onde fica, o Voltar ao automático (com as
+       funções dele escolhidas) e o Remover desta função, que o deixa sem as horas dela; o dia dele, o mesmo da lista
+       Militares do dia */
+    var estag = !!m && estagiario(m.cpf);
     if (cfg.tipo === 'funcao') {
       r['outra-funcao'] = true;
-      r.liberar = A().podeLiberar(cfg);
+      r.liberar = estag ? RosterWork.escalasEstagioPosto.escolhido(m.cpf) : A().podeLiberar(cfg);
       r['remover-funcao'] = true;
       if (m) itensDoDia(m.cpf, r);
     } else if (cfg.tipo === 'papel' && m) {
@@ -333,8 +346,9 @@
       r.liberar = A().podeLiberar(cfg);
     } else if (cfg.tipo === 'sem') {
       r['por-funcao'] = true;
-      /* o Chefe de Socorro que saiu da cadeira dele: o Voltar ao automático devolve ele para ela */
-      r.liberar = A().podeLiberar(cfg);
+      /* o Chefe de Socorro que saiu da cadeira dele: o Voltar ao automático devolve ele para ela; o estagiário sem função
+         pela escolha do administrador volta ao estágio */
+      r.liberar = estag ? RosterWork.escalasEstagioPosto.escolhido(m.cpf) : A().podeLiberar(cfg);
       if (m) itensDoDia(m.cpf, r);
     } else if (cfg.tipo === 'folga') {
       var mudanca = !!(cfg.folga && cfg.folga.mudanca);
@@ -518,9 +532,19 @@
     'outra-funcao': editarFuncoes,
     'por-funcao': editarFuncoes,
     'horario-funcao': aoLado(function (cfg, item) { cartao(cfg, 'horario', item); }),
-    liberar: function (cfg) { ed().mudar(function () { A().liberar(cfg); }); },
-    'remover-funcao': function (cfg) { ed().mudar(function () { A().removerDaFuncao(cfg, cfg.periodos.map(copiar)); }); },
+    liberar: function (cfg) {
+      var E = RosterWork.escalasEstagioPosto, cpf = cfg.militar && cfg.militar.cpf;
+      ed().mudar(function () { if (cpf && estagiario(cpf)) E.voltarAoAutomatico(cpf); else A().liberar(cfg); });
+    },
+    'remover-funcao': function (cfg) {
+      var E = RosterWork.escalasEstagioPosto, cpf = cfg.militar && cfg.militar.cpf, periodos = cfg.periodos.map(copiar);
+      ed().mudar(function () {
+        if (cpf && estagiario(cpf)) E.removerFuncao(cpf, cfg.posto, cfg.funcao, periodos);
+        else A().removerDaFuncao(cfg, periodos);
+      });
+    },
     'horario-dia': function (cfg) { RosterWork.escalasPainelHorarioDia.abrir({ cpf: cfg.militar.cpf }); },
+    'horario-estagio': function (cfg) { RosterWork.escalasPainelHorarioDia.abrir({ cpf: cfg.militar.cpf }); },
     'onde-estagio': aoLado(function (cfg, item) { RosterWork.escalasEstagioPosto.abrirMudar(cfg.militar.cpf, item); }),
     'mudar-dia': function (cfg) { RosterWork.escalasPainelMudarDia.abrir({ cpf: cfg.militar.cpf }); },
     'registrar-troca': function (cfg) { ed().registrarTroca(cfg.militar.cpf); },
@@ -548,7 +572,7 @@
   /* os itens que abrem um menu ao lado: o menu da linha fica aberto */
   var AO_LADO = { 'outra-funcao': true, 'por-funcao': true, 'onde-estagio': true, 'por-aqui': true, 'horario-funcao': true };
   /* os que a célula da grade abre na caixa 2: no painel, a mesma caixa ao lado do menu da linha, com o mesmo código */
-  var NA_CAIXA = { 'horario-dia': true, 'mudar-dia': true, 'mudar-unidade': true, 'oficial-area': true, 'remover-dia': true,
+  var NA_CAIXA = { 'horario-dia': true, 'horario-estagio': true, 'mudar-dia': true, 'mudar-unidade': true, 'oficial-area': true, 'remover-dia': true,
     'folga-dia': true, 'remover-guarnicao': true, 'mudar-guarnicao': true, 'mudar-saida': true, 'mudar-entrada': true,
     'horario-folga': true, 'mudar-mudanca': true, 'folga-mudanca': true, devolver: true, afastamento: true, viagem: true,
     'afastamento-folga': true, 'extra-horario': true, 'extra-unidade': true, 'extra-remover': true,
