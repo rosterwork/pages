@@ -6,7 +6,9 @@
    unidade marcada no Ajustes › Op. Verão › Onde aparece): os Oficiais
    de Praia e cada posto, na ordem da célula da grade (os postos na
    ordem dos Ajustes e o Sem posto por último), com o nome e o horário
-   de cada um; no dia do período sem ninguém, "Ninguém neste dia.".
+   de cada um (em cada posto, os militares, depois os civis e por
+   último os turnos extras: a ordem, que também serve à célula e à
+   folha); no dia do período sem ninguém, "Ninguém neste dia.".
    Depois do Oficial de Praia, as funções especiais, como as da Escala
    (o nome da função à esquerda e quem está nela em cada horário): o
    Coordenador de Setor e o Condutor de Embarcação (op-verao-funcoes.js:
@@ -21,10 +23,11 @@
    quadro edita com as mesmas caixas da página Op. Verão
    (op-verao-caixa.js), ao lado do menu (escalas-painel-ao-lado-caixa.js
    › fazerNaOpVerao):
-   - o nome do título (Editar a Operação Verão): o Adicionar no dia,
-     com os turnos dos Ajustes e o Horário personalizado (o campo de
-     quem trabalha ao lado) e, sem Oficial de Praia no dia, depois do
-     traço, o Adicionar Oficial de Praia;
+   - o nome do título (Editar a Operação Verão): Quem trabalha no dia,
+     com o Guarda-vidas e o Guarda-vidas civis (ao lado, a lista com a
+     caixa de marcar: marcar põe no dia e desmarcar tira,
+     op-verao-quem-trabalha.js) e, sem Oficial de Praia no dia, depois
+     do traço, o Adicionar Oficial de Praia;
    - o lápis do guarda-vidas: Mudar onde fica, Mudar o horário e
      Remover do dia;
    - o lápis do Oficial de Praia: Editar o Oficial de Praia (a lista do
@@ -42,7 +45,8 @@
    (op-verao-celula.js), que as mostra iguais.
    Não cria HTML (clona os moldes) nem escreve estilo.
    API: RosterWork.escalasPainelOpVerao.montar(destino, dados, ctx) -> o quadro, ou null fora do período;
-   .especiais(linhas, funcoes) -> as funções especiais do dia; .lidas(op) -> as funções do dia lido
+   .especiais(linhas, funcoes) -> as funções especiais do dia; .lidas(op) -> as funções do dia lido;
+   .ordem(linhas) -> os guarda-vidas na ordem deles
    ============================================================ */
 (function () {
   'use strict';
@@ -81,9 +85,22 @@
     })));
   }
 
+  /* a ordem dos guarda-vidas: primeiro os militares, depois os guarda-vidas civis e, por último, os turnos extras; em
+     cada parte, pelo horário e, no mesmo horário, o militar mais antigo primeiro (a antiguidade da graduação, que o banco
+     manda) e o civil pelo nome. Em cada posto da célula, da folha e do painel do dia (op-verao-celula.js › postosDoDia;
+     sem a célula, na Extrajornada, aqui) e na lista toda do grupo da Escala (op-verao-celula.js › naEscala) */
+  function ordem(lista) {
+    function parte(l) { return l.extra ? 2 : l.civil_id ? 1 : 0; }
+    function antiga(l) { return l.antiguidade == null ? 99 : l.antiguidade; }
+    return lista.slice().sort(function (a, b) {
+      return parte(a) - parte(b) || (a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0)
+        || antiga(a) - antiga(b) || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR');
+    });
+  }
+
   /* os grupos, na ordem da célula da grade: os Oficiais de Praia, os postos na ordem dos Ajustes (um posto que saiu dos
-     Ajustes, depois) e o Sem posto, cada um na ordem do horário (op-verao-celula.js › postosDoDia); sem a célula, na
-     Extrajornada, na ordem do banco, que é a mesma */
+     Ajustes, depois) e o Sem posto, cada um na ordem dos guarda-vidas (ordem; op-verao-celula.js › postosDoDia); sem a
+     célula, na Extrajornada, os postos na ordem do banco, que é a mesma */
   function grupos(op, linhas) {
     var oficiais = linhas.filter(function (l) { return l.oficial; });
     var lista = oficiais.length ? [{ nome: RW.mensagens.opVerao.oficialDica, linhas: oficiais, oficial: true }] : [];
@@ -95,6 +112,7 @@
       if (!de[nome]) { de[nome] = { nome: nome, linhas: [] }; lista.push(de[nome]); }
       de[nome].linhas.push(l);
     });
+    lista.forEach(function (g) { if (!g.oficial) g.linhas = ordem(g.linhas); });
     return lista;
   }
 
@@ -256,14 +274,18 @@
     });
   }
 
-  /* o nome do título (Editar a Operação Verão): o Adicionar no dia, com os turnos dos Ajustes e o Horário personalizado,
-     e, sem Oficial de Praia no dia, depois do traço, o Adicionar Oficial de Praia; cada item abre ao lado do menu */
+  /* o nome do título (Editar a Operação Verão): Quem trabalha no dia, com o Guarda-vidas e o Guarda-vidas civis (os
+     itens da caixa do dia da página Op. Verão), e, sem Oficial de Praia no dia, depois do traço, o Adicionar Oficial de
+     Praia; cada item abre ao lado do menu */
   function menuDoTitulo(t, linhas) {
     var menu = t.menu, dia = RW.tpl('tpl-op-verao-caixa-dia');
     if (!dia || !K()) return;
     menu.textContent = '';
     menu.appendChild(dia.querySelector('.dropdown-titulo'));
-    K().turnos(menu, t.op, function (turno, b) { abrir('turno', b, { turno: turno }); }, function (b) { abrir('personalizado', b); });
+    Array.prototype.slice.call(dia.querySelectorAll('.op-verao-caixa-itens [data-acao]')).forEach(function (b) {
+      b.addEventListener('click', function () { abrir(b.getAttribute('data-acao'), b); });
+      menu.appendChild(b);
+    });
     if (!linhas.some(function (l) { return l.oficial; })) {
       var traco = RW.tpl('tpl-escala-funcoes-grupo'), oficial = RW.tpl('tpl-op-verao-caixa-titulo');
       if (traco) { traco.querySelector('.escala-funcoes-grupo-titulo').classList.add('oculto'); menu.appendChild(traco); }
@@ -335,5 +357,5 @@
     if (tela && e.detail.cia === tela.cia && e.detail.iso === tela.iso) refazer();
   });
 
-  RW.escalasPainelOpVerao = { montar: montar, especiais: especiais, lidas: lidas };
+  RW.escalasPainelOpVerao = { montar: montar, especiais: especiais, lidas: lidas, ordem: ordem };
 })();

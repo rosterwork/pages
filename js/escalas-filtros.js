@@ -15,9 +15,7 @@
    Outros, o nome escrito; o tipo vem do nome que aparece no dia);
    quem tem autorização de viagem, só com Incluir autorizações de viagem;
    os guarda-vidas da Operação Verão (o grupo dela, op-verao-celula.js),
-   com Incluir operação verão, que vem marcado (a opção de padrão do
-   geral-filtro-arvore: marcada não conta como filtro; desmarcada, a
-   etiqueta "Sem operação verão").
+   só com Incluir operação verão (desmarcado ao abrir).
    A última opção, Incluir falta de gente (desmarcada ao abrir), não esconde
    ninguém: liga a linha dos horários embaixo do gráfico das grades
    (escalas-falta.js) e da folha delas, e entra na nota do painel de
@@ -57,7 +55,7 @@
       { rotulo: 'Fora da escala', valor: 'fora' },
       { rotulo: 'Incluir afastados', separado: true, aoLado: true, filhos: tiposAfastamento() },
       { rotulo: 'Incluir autorizações de viagem', valor: 'viagem', separado: true },
-      { rotulo: 'Incluir operação verão', valor: 'op-verao', separado: true, padrao: true, rotuloSem: 'Sem operação verão' },
+      { rotulo: 'Incluir operação verão', valor: 'op-verao', separado: true },
       { rotulo: 'Incluir falta de gente', valor: FALTA, separado: true }
     ];
   }

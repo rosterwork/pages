@@ -2,7 +2,8 @@
    NOVA DISTRIBUIÇÃO — as mudanças dos postos com data
    Substituir temporariamente (só a viatura: a viatura temporária,
    com o prefixo e a CNH dela), Tirar da escala temporariamente (o posto fica fora
-   da escala de uma data até outra, ou sem data marcada) e Remover
+   da escala de uma data até outra; as duas, sem o fim, por tempo
+   indeterminado) e Remover
    da unidade (o posto sai a partir da data; até lá, continua na
    lista com o aviso). Os mesmos nomes do menu do posto no painel
    do dia da Escala. Cada uma abre numa caixa no cartão do posto,
@@ -77,7 +78,7 @@
   /* a nota da mudança fechada: o ícone e a frase do tipo, com os valores (o que falta, "?") */
   function nota(e) {
     var no = P().tpl('troca');
-    var frase = e.tipo === 'fora' && !e.fim ? 'fora-sem-fim' : e.tipo;
+    var frase = e.tipo !== 'exclusao' && !e.fim ? e.tipo + '-sem-fim' : e.tipo;
     no.querySelectorAll('[data-icone]').forEach(function (x) { x.classList.toggle('oculto', x.getAttribute('data-icone') !== e.tipo); });
     no.querySelectorAll('[data-frase]').forEach(function (x) { x.classList.toggle('oculto', x.getAttribute('data-frase') !== frase); });
     no.querySelectorAll('[data-campo]').forEach(function (x) { x.textContent = e[x.getAttribute('data-campo')] || '?'; });
@@ -165,8 +166,8 @@
     api.redesenhar();
   }
 
-  /* as frases de uma mudança, por campo; edições voltam no máximo até o limite; fora da escala sem o fim = sem data
-     marcada */
+  /* as frases de uma mudança, por campo; edições voltam no máximo até o limite; a viatura temporária e o fora da escala
+     sem o fim = por tempo indeterminado */
   function errosDe(f, limite) {
     var e = {};
     var trava = P().texto(M().trocaLimite, { data: br(limite) });
@@ -179,7 +180,7 @@
     }
     if (!de) e.inicio = M().erroInicio;
     else if (de < limite && !f.comecou_antes) e.inicio = trava;
-    if (f.tipo === 'exclusao' || (f.tipo === 'fora' && !f.fim)) return e;
+    if (f.tipo === 'exclusao' || !f.fim) return e;
     if (!ate) e.fim = M().trocaErroFim;
     else if (de && ate < de) e.fim = M().erroOrdemDatas;
     else if (ate < limite) e.fim = trava;

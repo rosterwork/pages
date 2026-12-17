@@ -9,7 +9,8 @@
    (o sistema já sabe, não pergunta):
    - Substituir temporariamente: a Viatura que entra (Prefixo e CNH)
      e o Período (o início é o dia do painel; o fim, datas iguais
-     para só este dia).
+     para só este dia; sem o fim, por tempo indeterminado, e a de
+     sempre volta pelo Voltar à ...).
    - Tirar da escala temporariamente: o Período (sem o fim, fica sem
      data marcada e volta pelo Voltar à escala). Sem outra mudança
      da viatura depois, a resposta já está completa ao abrir: o
@@ -65,7 +66,7 @@
       est: { prefixo: '', cnh: null, fim: '' }, comeco: iso, minimo: iso, maximo: null, motivoSem: '', inicio: '' };
     var proxima = g.proxima_mudanca;
     if (acao === 'por-no-lugar') {
-      c.qual = 'entra'; c.ate = true; c.ajuda = 'substituicao';
+      c.qual = 'entra'; c.ate = true; c.sem = true; c.ajuda = 'substituicao';
       c.sub = v.texto(M().subPorNoLugar, { viatura: viatura });
     } else if (acao === 'tirar') {
       c.ate = true; c.sem = true; c.ajuda = 'fora';
@@ -73,21 +74,25 @@
     } else if (acao === 'periodo') {
       var x = tipo === 'fora' ? v.fora(id) : v.temporaria(id);
       if (!x) return null;
-      c.tipo = tipo; c.atual = x; c.ate = true; c.sem = tipo === 'fora'; c.comeco = x.inicio;
+      c.tipo = tipo; c.atual = x; c.ate = true; c.sem = true; c.comeco = x.inicio;
       c.ajuda = tipo === 'fora' ? 'fora' : 'substituicao';
       c.sub = tipo === 'fora' ? v.texto(M().subPeriodoFora, { viatura: viatura })
         : v.texto(M().subPeriodoTemporaria, { prefixo: x.prefixo, viatura: viatura });
       c.est.fim = x.fim ? RosterWork.data.isoParaBR(x.fim) : '';
-      /* a temporária não cruza com a outra que vem depois */
+      /* a temporária não cruza com a outra que vem depois: o fim antes dela, e sem o fim não vale */
       var outra = tipo !== 'fora' ? g.outra_temporaria : null;
-      if (outra && outra.inicio > iso) c.maximo = outra.inicio;
+      if (outra && outra.inicio > iso) {
+        c.maximo = outra.inicio;
+        c.motivoSem = v.texto(M().fimPreciso, { viatura: viatura, data: v.diaMes(outra.inicio) });
+      }
     } else if (acao === 'mudar-temporaria') {
       var t = v.temporaria(id);
       if (!t) return null;
       c.atual = t; c.qual = 'entra';
       c.est.prefixo = t.prefixo; c.est.cnh = t.cnh;
       c.sub = t.inicio === t.fim ? v.texto(M().subMudarTemporariaDia, { viatura: viatura, data: v.diaMes(t.inicio) })
-        : v.texto(M().subMudarTemporaria, { viatura: viatura, inicio: v.diaMes(t.inicio), fim: v.diaMes(t.fim) });
+        : !t.fim ? v.texto(M().subMudarTemporariaSem, { viatura: viatura, inicio: v.diaMes(t.inicio) })
+          : v.texto(M().subMudarTemporaria, { viatura: viatura, inicio: v.diaMes(t.inicio), fim: v.diaMes(t.fim) });
     } else if (acao === 'adicionar-dia') {
       c.qual = 'viatura'; c.novoId = novoCodigo();
       c.sub = v.texto(M().subAdicionar, { dia: dia });
@@ -104,9 +109,11 @@
         c.maximo = proxima.data;
         c.motivoSem = v.texto(M().fimPreciso, { viatura: viatura, data: v.diaMes(proxima.data) });
       }
-      /* o que já está gravado sem data continua podendo ficar assim */
+    }
+    /* o que já está gravado sem data continua podendo ficar assim; com o fim preciso, a ajuda sem o "sem o fim" */
+    if (c.sem) {
       if (c.atual && !c.atual.fim) c.motivoSem = '';
-      if (c.motivoSem) c.ajuda = 'fora-com-fim';
+      if (c.motivoSem) c.ajuda += '-com-fim';
     }
     c.inicio = JSON.stringify(c.est);   // as respostas de quando abriu (o clique fora sem mexer só fecha)
     /* o Tirar sem fim já é a resposta completa: conta como mexida (o rascunho mostra já; o X e o Esc desistem) */

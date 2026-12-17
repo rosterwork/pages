@@ -407,7 +407,9 @@
       turno: function (nome, inicio, fim) { return nome + ', ' + inicio + ' às ' + fim; },
       grupos: { em_op: 'Em Op. Verão neste dia', civis: 'Guarda-vidas civis', outros: 'Outros militares da companhia',
         oficiais: 'Oficiais da companhia' },
-      info: { servico: 'de serviço', oa: 'Oficial de Área no dia', noDia: 'já no dia neste horário' },
+      info: { servico: 'de serviço', oa: 'Oficial de Área no dia', noDia: 'já no dia neste horário', oficial: 'Oficial de Praia no dia' },
+      /* a lista de quem trabalha (op-verao-quem-trabalha.js): a dica do horário travado de quem está em mais de um posto */
+      variosPostos: 'Em mais de um posto neste dia. O horário muda pelo Mudar onde fica dele.',
       semNinguem: 'Ninguém para escolher neste dia.',
       filtroVazio: 'Ninguém encontrado.',
       carregando: 'Carregando…',
@@ -1527,6 +1529,7 @@
         mudouSemFuncao: function (militar, antes) { return 'O ' + militar + ' saiu ' + lista('do', antes) + ' e ficou sem função.'; },
         mudouSaiu: function (militar, antes) { return 'O ' + militar + ' saiu ' + lista('do', antes) + '.'; },
         mudouDia: function (militar, para, horas) { return 'O ' + militar + ' mudou o dia de serviço para ' + para + (horas ? ', ' + horas : '') + '.'; },
+        mudouEstagio: function (militar, para, horas) { return 'O ' + militar + ' mudou o dia de estágio para ' + para + (horas ? ', ' + horas : '') + '.'; },
         mudouUnidades: function (militar, unidades) {
           return 'O ' + militar + ' fica ' + juntarComE(unidades.map(function (u) {
             return 'n' + artigo(u.nome) + ' ' + u.nome + (u.horas ? ' ' + u.horas : '');
@@ -1719,8 +1722,11 @@
       /* Mudar o dia do serviço (o menu Editar o dia; escalas-painel-mudar-dia.js): a lista Quem, o mês em miniatura, o
          horário, o Onde fica e os avisos */
       mudarDia: {
-        /* o dia novo com alteração não salva (o rascunho de vários dias): ela é gravada antes */
-        salveAntes: function (dia) { return 'Salve as alterações de ' + dia + ' antes de mudar o serviço para esse dia.'; },
+        /* o dia novo com alteração não salva (o rascunho de vários dias): ela é gravada antes; estagio = o Mudar o dia do
+           estágio */
+        salveAntes: function (dia, estagio) {
+          return 'Salve as alterações de ' + dia + ' antes de mudar ' + (estagio ? 'o estágio' : 'o serviço') + ' para esse dia.';
+        },
         grupoCiclo: 'De serviço pela guarnição',
         grupoTroca: 'Por troca',
         grupoNao: 'Não dá para mudar por aqui',
@@ -1735,6 +1741,8 @@
         servico: function (data, periodos, troca, veio) {
           return 'De serviço em ' + data + (veio ? ', que veio de ' + veio + ', ' : (troca ? ' por troca, ' : ' pela guarnição, ')) + periodos + '.';
         },
+        /* o estágio que muda (o Mudar o dia do estágio): "Estágio de 18/12, das 08h às 08h." */
+        estagio: function (data, periodos) { return 'Estágio de ' + data + ', ' + periodos + '.'; },
         mes: function (mes, ano) { return mes + ' de ' + ano; },
         /* embaixo do campo do Para qual dia: a situação dele no dia escolhido (a folga em volta, ou as horas seguidas sem
            ela) e as vagas sem ninguém no dia */
@@ -1833,11 +1841,17 @@
       cancelarFolgaExtra: function (faixas) {
         return 'Ele tem extra neste dia, ' + faixas.map(function (f) { return 'das ' + f[0] + ' às ' + f[1]; }).join(' e ') + ': fica de serviço e de extra no mesmo horário.';
       },
-      /* de serviço e de extra no mesmo horário: a dica da linha na célula e a nota vermelha embaixo da barra */
-      extraServicoDica: 'De serviço e de extra no mesmo horário',
+      /* de extra e na escala comum (ou num posto da Op. Verão) ao mesmo tempo: a dica da linha na célula e a nota vermelha
+         embaixo da barra */
+      extraServicoDica: 'De extra e na escala comum ao mesmo tempo',
+      extraOpVeraoDica: 'De extra e na Op. Verão ao mesmo tempo',
       extraServico: {
-        um: function (nome) { return nome + ' está de serviço e de extra no mesmo horário.'; },
-        varios: function (nome, outros) { return nome + ' e mais ' + outros + (outros === 1 ? ' militar estão' : ' militares estão') + ' de serviço e de extra no mesmo horário.'; },
+        /* onde mais ele está: na escala comum, na Op. Verão ou, com os dois casos na nota, um ou outro */
+        lugar: function (comum, opVerao) {
+          return comum && opVerao ? 'na escala comum ou na Op. Verão' : opVerao ? 'na Op. Verão' : 'na escala comum';
+        },
+        um: function (nome, lugar) { return nome + ' está de extra e ' + lugar + ' ao mesmo tempo.'; },
+        varios: function (nome, outros, lugar) { return nome + ' e mais ' + outros + (outros === 1 ? ' militar estão' : ' militares estão') + ' de extra e ' + lugar + ' ao mesmo tempo.'; },
         quando: function (dia, faixas, unidade) {
           return 'Em ' + dia + ', ' + faixas.map(function (f) { return 'das ' + f[0] + ' às ' + f[1]; }).join(' e ') + (unidade ? ', no ' + unidade : '') + '.';
         },
@@ -1893,11 +1907,13 @@
          dele, o motivo do item apagado do menu, os subtítulos das perguntas, as frases de erro e as da lista do rodapé */
       viatura: {
         seloTemporaria: 'Temporária até {data}',
+        seloTemporariaDesde: 'Temporária desde {data}',
         seloFora: 'Fora da escala até {data}',
         seloForaDesde: 'Fora da escala desde {data}',
         noLugarDa: 'No lugar da {prefixo}',
         jaEntra: 'A {prefixo} já entra de {inicio} a {fim}',
         jaEntraDia: 'A {prefixo} já entra em {data}',
+        jaEntraSem: 'A {prefixo} já entra em {inicio}, por tempo indeterminado',
         outraMudanca: 'A {viatura} tem outra mudança marcada em {data}',
         limite: 'Só dá para mudar a partir de {data}',
         comGente: 'Tire antes quem está nela',
@@ -1909,6 +1925,7 @@
         fimPreciso: 'Escolha o fim: a {viatura} tem outra mudança marcada em {data}.',
         subMudarTemporaria: 'No lugar da {viatura}, de {inicio} a {fim}.',
         subMudarTemporariaDia: 'No lugar da {viatura}, só em {data}.',
+        subMudarTemporariaSem: 'No lugar da {viatura}, desde {inicio}, por tempo indeterminado.',
         subAdicionar: 'Só em {dia}. Ela começa com o Condutor e o Efetivo vazios, e você põe quem vai.',
         subPrefixoDia: 'Só em {dia}.',
         prefixoInvalido: 'Prefixo inválido (use LETRAS-NÚMERO, ex.: ABT-01).',
@@ -1928,7 +1945,7 @@
         fraseRemovidaDia: 'A {prefixo} sai deste dia',
         periodoDia: 'só em {data}',
         periodoAte: 'de {inicio} a {fim}',
-        periodoSem: 'desde {inicio}, sem data marcada'
+        periodoSem: 'desde {inicio}, por tempo indeterminado'
       },
       /* o título que abre o menu do bloco no painel do dia (escalas-painel.js › menuNoTitulo): o que o menu faz, na dica
          do nome e do lápis e no nome lido pelo leitor de tela */
@@ -2129,7 +2146,9 @@
               return 'O Chefe de Socorro dirige só quando não há outro habilitado disponível.'
                 + ((m.outros || []).length ? ' Os outros com a CNH estão em outras funções: ' + C.pessoasOnde(m.outros) + '.'
                                            : ' Ninguém mais de serviço tem a CNH.');
-            case 'grau_funcao': return 'A função pede ' + m.grau + (/\.$/.test(m.grau || '') ? '' : '.');
+            case 'grau_funcao':
+              /* com "o mais moderno" na linha (sem rodízio), entre os da graduação vem o mais moderno */
+              return m.moderno ? 'A função pede o ' + m.grau + ' mais moderno.' : 'A função pede ' + m.grau + (/\.$/.test(m.grau || '') ? '' : '.');
             case 'repete':
               /* quem é de fora da guarnição (troca, Extrajornada, pontual) repete primeiro */
               return m.fora_guarnicao
@@ -2143,15 +2162,18 @@
                 + (m.fila ? '' : ((m.mais_modernos || []).length ? ' Os mais modernos: ' + C.pessoasOnde(m.mais_modernos) + '.' : ' É o mais moderno de serviço.'));
             case 'fila': {
               /* a fila da função com rodízio: vai para quem fez há mais tempo (30 dias); no empate, quem é de fora da
-                 guarnição, depois o mais moderno */
+                 guarnição, depois o mais antigo ou o mais moderno, como a linha que escolheu pede */
               var nomeFila = m.funcao === 'Rancheiro' ? 'Rancho' : m.funcao;
               var outros = (m.outros || []).map(function (q) { return q.quem + ' em ' + q.data; });
               return 'Na fila do ' + nomeFila + ', era a sua vez: '
                 + (m.data ? 'fez pela última vez em ' + m.data + '.' : 'não fez o ' + nomeFila + ' nos últimos 30 dias.')
                 + (outros.length ? ' Os outros fizeram depois: ' + juntarComE(outros) + '.' : '')
                 + (m.empate ? ' Empatou na fila com o ' + m.empate.quem + '. '
-                     + (m.empate.fora ? 'Quem veio de fora da guarnição fica com o ' + nomeFila + '.' : 'Fica com o mais moderno.') : '');
+                     + (m.empate.fora ? 'Quem veio de fora da guarnição fica com o ' + nomeFila + '.'
+                                      : (m.empate.moderno === false ? 'Fica com o mais antigo.' : 'Fica com o mais moderno.')) : '');
             }
+            /* o Efetivo que gira com o rodízio da função que faz junto (o 1º Efetivo do ABTR com o Rancheiro) */
+            case 'rodizio_junto': return 'Gira com o rodízio do ' + m.funcao + ', que faz junto.';
             case 'efetivo': return null;
             case 'criterio': return m.tipo === 1 ? 'O mais moderno.' : 'Pela antiguidade.';
             case 'aviso': {
@@ -2315,7 +2337,7 @@
        {chave} = valor preenchido na hora; os textos fixos ficam em ajustes.html */
     novaDistribuicao: {
       pagina: 'Distribuição',
-      contagem: '{n} de 9 prontos',
+      contagem: '{n} de 8 prontos',
       soDeste: 'Só deste pelotão',
       compartilhado: 'Compartilhado com todos os pelotões',
       faltaResponder: 'Falta responder',
@@ -2401,32 +2423,30 @@
       },
       daPosto: function (posto) { return /^(Rancho|Almoxarifado)( \d+)?$/.test(posto) ? 'do' : 'da'; },
       seFaltarUmLugar: 'Se faltar vale para um lugar só.',
-      /* bloco 6: quem escolher */
-      quemSenta: 'Quem senta em {funcao}?',
+      /* bloco 5: ordem de importância (cada linha, quem ela escolhe) */
       ordemMovida: 'Movida para a {n}ª posição.',
       papelFixo: 'Sempre o {perfil} mais antigo de serviço.',
-      criterios: [
-        'O {perfil} mais antigo que ainda não tem função',
-        'O {perfil} mais moderno que ainda não tem função',
-        'Um {grau} ou o mais próximo {sentido}',
-        'Somente {grau} ou fica vazia'
-      ],
       sentidos: ['mais antigo', 'mais moderno'],
       avisos: ['Sem aviso', 'Aviso amarelo', 'Erro vermelho'],
       avisoLinha: ['Sem aviso', 'Com aviso amarelo', 'Com erro vermelho'],
       comCarteira: 'Com a CNH',
       comRodizio: 'Com rodízio',
-      /* a função com dois ou mais lugares no posto: a regra de todos e as exceções */
-      quemTodos: 'Todos os {plural}',
-      quemAjuda: 'Um lugar com escolha própria. O 1º é o primeiro {funcao} a encher na Ordem de importância.',
-      quemExcecao: 'Exceção: o {lugar} é {escolha}',
-      rotuloLugar: 'Lugar',
+      /* a frase da linha: quem, o que faz se não houver a graduação, o rodízio junto, o que faz junto e quem cobre */
+      linhaAntigo: 'O {quem} mais antigo sem função',
+      linhaModerno: 'O {quem} mais moderno sem função',
+      linhaProximo: 'Se não houver, o próximo {sentido}',
+      linhaVazia: 'Se não houver, fica vazia',
+      avisoSufixo: ['', ', com aviso amarelo', ', com erro vermelho'],
+      rodizioJunto: 'com o rodízio do {funcao}',
+      rodizioJuntoTrava: 'Gira com o rodízio do {funcao}, que vai junto com esta linha.',
+      linhaFazJunto: 'Faz junto: {funcoes}',
+      linhaQuemCobre: 'Se faltar, quem cobre é o {quem}',
       plurais: { 'Efetivo': 'Efetivos', 'Rádio Operador': 'Rádio Operadores', 'Rancheiro': 'Rancheiros', 'Almoxarife': 'Almoxarifes', 'Condutor': 'Condutores' },
-      /* bloco 7: regras por militar */
+      /* bloco 6: regras por militar */
       regraIncompleta: 'Escolha o militar, a regra, o posto e a função.',
       semMilitar: 'Escolha o militar',
       regraTexto: { proibido: 'Não pode {funcao}', exclusivo: 'Só pode {funcao}' },
-      /* bloco 8: regras por graduação */
+      /* bloco 7: regras por graduação */
       graduacaoIncompleta: 'Escolha a graduação, a regra, o posto e a função.',
       semGraduacao: 'Escolha a graduação',
       graduacaoTitulo: { apenas: 'Apenas {grau}', mais_antigo: 'Igual ou mais antigo que {grau}', mais_moderno: 'Igual ou mais moderno que {grau}', entre: 'De {grau} a {ate}' },
@@ -2442,7 +2462,7 @@
         poe: 'Se só houver {graduacao}, põe um deles, com aviso amarelo', vazio: 'Se só houver {graduacao}, deixa o {funcao} vazio, com erro vermelho',
         vazioPosto: 'Se só houver {graduacao}, deixa vazio, com erro vermelho'
       },
-      /* bloco 9: conferir */
+      /* bloco 8: conferir */
       estados: { tem_gente: 'Com gente', acumula: 'Acumulada', coberta: 'Coberta', companhia: 'Da companhia', vazia: 'Vazia' },
       vaziaRegra: 'Vazia pela regra por graduação.',
       porQuem: '{estado} por {quem}',

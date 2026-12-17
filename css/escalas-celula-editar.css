@@ -288,10 +288,18 @@
     font-size: var(--campo-rotulo-fonte-celular);
   }
 
-  /* o Editar em quais unidades fica na folha: sem o recuo e o traço de quando o menu das funções abre embaixo do item */
+  /* o Editar em quais unidades fica (e as caixas com o visual dele) na folha e na caixa que abre embaixo do item do
+     painel: sem o bloco de quando o menu das funções abre embaixo do item (a folha, ou a caixa em volta, que já é o
+     bloco); dentro, o cinza do mouse é o de fora */
   html[data-celular] .caixa-flutuante .escala-unidades {
     margin-left: 0;
     padding: 0;
     border-left: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  html[data-celular] .caixa-flutuante .escala-unidades > * {
+    --fundo-medio: inherit;
   }
 }

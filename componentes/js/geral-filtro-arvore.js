@@ -23,7 +23,7 @@
      divisória, fora do "Todos", e é um ACRÉSCIMO: "Todos" + ela = tudo e mais ela. O "Todos"
      marcado não se desmarca: a seleção nunca fica vazia.
      Só com opções separadas, o "Todos" e as divisórias somem e fica só a caixa de cada uma.
-     A separada com `padrao: true` (ex.: Incluir operação verão, na Escala) começa marcada e
+     A separada com `padrao: true` começa marcada e
      marcada é o normal: não conta como filtro; desmarcada, a etiqueta diz `rotuloSem` (ex.: "Sem
      operação verão") e o "x" dela e o Limpar a marcam de novo. A escolha guardada na sessão
      (restaurar) vale no lugar do padrão.

@@ -4032,6 +4032,7 @@
           <div class="dropdown-titulo escala-edicao-opcoes-titulo">Neste dia</div>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="horario-dia" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário do serviço</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="horario-estagio" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário do estágio</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="mudar-estagio" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-mudanca"/></svg><span>Mudar o dia do estágio</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="onde-estagio" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-funcao"/></svg><span>Mudar onde fica</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="mudar-dia" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-mudanca"/></svg><span>Mudar o dia do serviço</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="mudar-unidade" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-remanejado"/></svg><span>Editar em quais unidades fica</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
@@ -4707,8 +4708,8 @@
        (Adicionar viatura neste dia e Mudar o prefixo da só deste dia), com o Prefixo e a CNH; e o Período (Substituir
        temporariamente, Tirar da escala temporariamente e Mudar o período): o início travado (o dia do painel; no Mudar o
        período, o de agora), o fim (vazio ao abrir; no Mudar o período, o de agora) e os dias. Datas iguais valem só aquele
-       dia; sem o fim, fica sem data marcada, só no Tirar da escala temporariamente e na que está fora dela (quando outra
-       mudança da viatura vem depois, o fim é preciso, com o motivo). A resposta completa entra no rascunho ao vivo ===== -->
+       dia; sem o fim, vale por tempo indeterminado (quando outra mudança da viatura vem depois, o fim é preciso, com o
+       motivo, e a ajuda "com-fim"). A resposta completa entra no rascunho ao vivo ===== -->
   <template id="tpl-escala-viatura">
     <div class="subtela escala-viatura">
       <span class="subtela-subtitulo escala-viatura-sub"></span>
@@ -4751,7 +4752,8 @@
           </span>
           <span class="selo escala-viatura-dias oculto"></span>
         </span>
-        <span class="subtela-ajuda escala-viatura-ajuda" data-ajuda="substituicao">Depois do fim, a viatura de sempre volta. Para um dia só, a mesma data nos dois.</span>
+        <span class="subtela-ajuda escala-viatura-ajuda" data-ajuda="substituicao">Depois do fim, a viatura de sempre volta. Sem o fim, a temporária fica até você marcar a data ou voltar à de sempre. Para um dia só, a mesma data nos dois.</span>
+        <span class="subtela-ajuda escala-viatura-ajuda" data-ajuda="substituicao-com-fim">Depois do fim, a viatura de sempre volta. Para um dia só, a mesma data nos dois.</span>
         <span class="subtela-ajuda escala-viatura-ajuda" data-ajuda="fora">Sem o fim, fica fora até você marcar a data, e volta pelo Voltar à escala. Para um dia só, a mesma data nos dois.</span>
         <span class="subtela-ajuda escala-viatura-ajuda" data-ajuda="fora-com-fim">Depois do fim, ela volta à escala. Para um dia só, a mesma data nos dois.</span>
         <span class="subtela-ajuda escala-viatura-sem-data-motivo oculto"></span>
@@ -4896,7 +4898,7 @@
         <span class="escala-funcoes-caixa"><button type="button" class="geral-opcao escala-marcar" role="checkbox" aria-checked="false"><span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span><span class="escala-marcar-texto"><span class="extrajornada-outro-dia"></span> <span class="extrajornada-outro-unidade"></span></span><span class="selo escala-marcar-sai">Sai</span></button></span>
         <button type="button" class="botao-discreto escala-funcoes-hora extrajornada-outro-horario" aria-expanded="false"><span class="extrajornada-outro-hora"><span class="extrajornada-outro-ini"></span><svg class="icone horario-seta" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita-longa"/></svg><span class="extrajornada-outro-fim"></span></span></button>
       </div>
-      <div class="extrajornada-outro-aberto oculto"></div>
+      <div class="extrajornada-outro-aberto escala-funcoes-abaixo oculto"></div>
     </div>
   </template>
 

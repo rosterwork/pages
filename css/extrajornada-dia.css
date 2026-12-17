@@ -515,8 +515,8 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
 
 /* cada dia (molde #tpl-extrajornada-caixa-outro): a caixa de marcar com a data e o pelotão, mais apagado, e, à direita,
    o horário, o botão que abre embaixo a lista de horários daquele dia (o cinza do mouse na área toda, como o horário do
-   Editar onde fica; aberto, a linha fica cinza, escalas-painel-edicao.css); desmarcado, o horário fica apagado e não
-   clica */
+   Editar onde fica; aberto, a linha e a lista embaixo dela ficam no bloco aberto, recuada até o texto da caixa de
+   marcar, escalas-painel-edicao.css); desmarcado, o horário fica apagado e não clica */
 .extrajornada-caixa-outros .extrajornada-outro-unidade { margin-left: 4px; }
 
 .extrajornada-outro-horario {
@@ -533,9 +533,6 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
 .extrajornada-outro-horario:hover { color: var(--texto); }
 
 .extrajornada-outro--sai .extrajornada-outro-hora { color: var(--texto-debil); }
-
-/* a lista de horários aberta embaixo do dia, recuada até o texto da caixa de marcar */
-.extrajornada-caixa-outros .extrajornada-outro-aberto { padding: 0 0 8px 24px; }
 
 /* a lista de horários (extrajornada-horarios.js): a bolinha, as horas e, à direita, o nome do horário; no Personalizado,
    os dois campos no lugar das horas */

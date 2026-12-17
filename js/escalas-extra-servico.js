@@ -1,7 +1,9 @@
 /* ============================================================
-   ESCALAS — quem está de serviço e de extra no mesmo horário
+   ESCALAS — quem está de extra e na escala comum (ou num posto da
+   Op. Verão) ao mesmo tempo
    A nota vermelha embaixo da barra (logo abaixo da nota das cotas),
    com o X. Os casos são as linhas que o banco marca com extra_servico
+   (a escala comum) e extra_op_verao (o posto da Op. Verão)
    (ler_escala_mes): cada leitura da grade passa por aqui
    (escalas-dados.js › reorganizar), e o que a leitura nova de um dia
    diz vale no lugar do que se sabia dele. A nota mostra os casos das
@@ -28,13 +30,14 @@
   function noTreino() { return !!(RW.treino && RW.treino.ligado()); }
   function diaMes(iso) { var p = String(iso).split('-'); return p[2] + '/' + p[1]; }
   function faixas(horas) { return horas.map(function (h) { return [RW.horario.curta(h.hi), RW.horario.curta(h.hf)]; }); }
+  function marcada(p) { return !!((p.extra_servico && p.extra_servico.length) || (p.extra_op_verao && p.extra_op_verao.length)); }
 
   /* a leitura da grade ({ unidade: { dia: { militares } } }): o que ela diz de cada dia fica no lugar do de antes */
   function anotar(grade) {
     Object.keys(grade || {}).forEach(function (uid) {
       var dias = grade[uid] || {};
       Object.keys(dias).forEach(function (iso) {
-        var marcadas = ((dias[iso] || {}).militares || []).filter(function (p) { return p.extra_servico && p.extra_servico.length; });
+        var marcadas = ((dias[iso] || {}).militares || []).filter(marcada);
         if (marcadas.length) casos[uid + '|' + iso] = marcadas;
         else delete casos[uid + '|' + iso];
       });
@@ -44,7 +47,8 @@
     setTimeout(function () { agendado = false; atualizar(); }, 0);
   }
 
-  /* os casos na tela, um por militar e dia: { cpf, nome, iso, horas } */
+  /* os casos na tela, um por militar e dia: { cpf, nome, iso, horas, comum, opVerao } (comum: na escala comum; opVerao:
+     num posto da Op. Verão) */
   function naTela() {
     var o = atual.opcoes, unidades = o.unidades().map(function (u) { return String(u.id); }), per = o.periodo(), vistos = {}, lista = [];
     Object.keys(casos).forEach(function (k) {
@@ -52,10 +56,11 @@
       if (unidades.indexOf(uid) < 0 || iso < per.inicio || iso > per.fim) return;
       if (!RW.sessao || !RW.sessao.acompanha(+uid)) return;
       casos[k].forEach(function (p) {
-        var chave = p.cpf + '|' + iso;
+        var chave = p.cpf + '|' + iso, comum = p.extra_servico || [], opVerao = p.extra_op_verao || [];
         if (vistos[chave]) return;
         vistos[chave] = true;
-        lista.push({ cpf: p.cpf, nome: ((p.grad || '') + ' ' + (p.nome || '')).trim(), iso: iso, horas: p.extra_servico });
+        lista.push({ cpf: p.cpf, nome: ((p.grad || '') + ' ' + (p.nome || '')).trim(), iso: iso, comum: comum.length > 0, opVerao: opVerao.length > 0,
+          horas: comum.concat(opVerao).sort(function (a, b) { return RW.horario.faixa(a)[0] - RW.horario.faixa(b)[0]; }) });
       });
     });
     return lista.sort(function (a, b) { return a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : a.nome.localeCompare(b.nome); });
@@ -72,10 +77,11 @@
       if (nota) {
         var cpfs = lista.map(function (c) { return c.cpf; }).filter(function (c, i, l) { return l.indexOf(c) === i; });
         var primeiro = lista[0], texto;
+        var onde = M().extraServico.lugar(lista.some(function (c) { return c.comum; }), lista.some(function (c) { return c.opVerao; }));
         if (cpfs.length > 1) texto = M().extraServico.nomes;
         else if (lista.length > 1) texto = M().extraServico.dias(lista.map(function (c) { return diaMes(c.iso); }));
         else texto = M().extraServico.quando(diaMes(primeiro.iso), faixas(primeiro.horas), atual.opcoes.nomeUnidade(primeiro.horas[0].unidade));
-        nota.querySelector('.nota-titulo').textContent = cpfs.length > 1 ? M().extraServico.varios(primeiro.nome, cpfs.length - 1) : M().extraServico.um(primeiro.nome);
+        nota.querySelector('.nota-titulo').textContent = cpfs.length > 1 ? M().extraServico.varios(primeiro.nome, cpfs.length - 1, onde) : M().extraServico.um(primeiro.nome, onde);
         nota.querySelector('.escala-extra-servico-texto').textContent = texto;
         nota.querySelector('.escala-extra-servico-fechar').addEventListener('click', function () {
           escondida = assinatura;

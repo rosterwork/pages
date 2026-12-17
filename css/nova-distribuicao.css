@@ -140,28 +140,7 @@
 
 .nova-distribuicao-marca-texto { flex: 1; }
 
-.nova-distribuicao-rodizio { margin-top: 8px; }
-
 .nova-distribuicao-criterio-aviso { padding: 0 8px 0 32px; }
-
-/* o Quem escolher da função com dois ou mais lugares: depois da regra de todos, o traço e as exceções (cada uma numa
-   caixa com o lugar, a lixeira e as escolhas dela) */
-.nova-distribuicao-quem-excecoes {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
-  padding-top: 12px;
-  border-top: 1px solid var(--borda);
-}
-
-.nova-distribuicao-quem-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.nova-distribuicao-quem-lista:empty { display: none; }
 
 /* o que vem com a opção do condutor: a caixa do erro amarelo e o aviso do "Não, nunca", recuados até o texto dela */
 .nova-distribuicao-condutor-aviso { padding-left: 32px; }
@@ -323,7 +302,7 @@
 
 .nova-distribuicao-funcao--vazia { color: var(--texto-suave); }
 
-/* ---- tabelas (ordem e conferir): Posto | Função, alinhadas à esquerda ---- */
+/* ---- tabelas (conferir): Posto | Função, alinhadas à esquerda ---- */
 .nova-distribuicao-tabela {
   width: 100%;
   border-collapse: collapse;
@@ -354,19 +333,7 @@
 .nova-distribuicao-seta--clicada,
 .nova-distribuicao-seta--clicada:disabled { border-color: var(--texto-forte); }
 
-.nova-distribuicao-col-n {
-  width: 32px;
-  line-height: 24px;
-  font-weight: 600;
-  color: var(--texto-forte);
-}
-
 .nova-distribuicao-col-posto {
-  width: 1%;
-  white-space: nowrap;
-}
-
-.nova-distribuicao-col-acoes {
   width: 1%;
   white-space: nowrap;
 }
@@ -378,13 +345,6 @@
 
 .nova-distribuicao-tabela th.nova-distribuicao-col-numero,
 .nova-distribuicao-tabela td.nova-distribuicao-col-numero { text-align: center; }
-
-.nova-distribuicao-celula-linha {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 24px;
-}
 
 .nova-distribuicao-tabela--conferir tbody td { vertical-align: middle; }
 
@@ -560,6 +520,41 @@
 
 /* o prefixo da viatura que entra, em destaque na frase */
 .nova-distribuicao-troca-entra {
+  font-weight: 600;
+  color: var(--texto-forte);
+}
+
+/* ---- os nomes da viatura (o histórico do prefixo), no cartão aberto: um por linha, o nome com a CNH, o período e o
+   selo (Hoje ou Marcada), sem traços. A troca de nome marcada é uma nota com o botão (.nota--com-acao) ---- */
+.nova-distribuicao-nomes,
+.nova-distribuicao-nomes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nova-distribuicao-nomes-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nova-distribuicao-nome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+/* o nome com a CNH, na largura do campo Prefixo, para os períodos alinharem */
+.nova-distribuicao-nome-prefixo {
+  width: 160px;
+  flex-shrink: 0;
+  color: var(--texto);
+}
+
+.nova-distribuicao-nome-prefixo strong {
   font-weight: 600;
   color: var(--texto-forte);
 }
@@ -850,54 +845,6 @@
 
   html[data-celular] .nova-distribuicao-regra-linha--opcoes > .nova-distribuicao-opcoes {
     grid-column: 1 / -1;
-  }
-
-  /* a Ordem: em cada linha, o Nº, o posto em cima da função e as setas na ponta */
-  html[data-celular] .nova-distribuicao-tabela:has(.nova-distribuicao-col-acoes),
-  html[data-celular] .nova-distribuicao-tabela:has(.nova-distribuicao-col-acoes) tbody {
-    display: block;
-  }
-
-  html[data-celular] .nova-distribuicao-tabela thead:has(.nova-distribuicao-col-acoes) {
-    display: none;
-  }
-
-  html[data-celular] .nova-distribuicao-tabela tr:has(> .nova-distribuicao-col-acoes) {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) auto;
-    align-items: center;
-    padding: 4px 0;
-    border-bottom: 1px solid var(--borda);
-  }
-
-  html[data-celular] .nova-distribuicao-tabela tr:has(> .nova-distribuicao-col-acoes) > td {
-    padding: 0 4px;
-    border-bottom: none;
-  }
-
-  html[data-celular] .nova-distribuicao-tabela tr:has(> .nova-distribuicao-col-acoes) > .nova-distribuicao-col-n {
-    grid-row: 1 / 3;
-    width: auto;
-  }
-
-  html[data-celular] .nova-distribuicao-tabela tr:has(> .nova-distribuicao-col-acoes) > .nova-distribuicao-col-posto {
-    grid-column: 2;
-    width: auto;
-    font-size: 12px;
-    color: var(--texto-suave);
-  }
-
-  html[data-celular] .nova-distribuicao-tabela tr:has(> .nova-distribuicao-col-acoes) > .nova-distribuicao-col-funcao {
-    grid-column: 2;
-  }
-
-  html[data-celular] .nova-distribuicao-tabela tr:has(> .nova-distribuicao-col-acoes) > .nova-distribuicao-col-acoes {
-    grid-column: 3;
-    grid-row: 1 / 3;
-  }
-
-  html[data-celular] .nova-distribuicao-celula-linha {
-    flex-wrap: wrap;
   }
 
   /* a escolha do Conferir na largura toda: as três cabem também no aparelho menor */

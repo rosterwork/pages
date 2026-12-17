@@ -1194,11 +1194,16 @@
     return grupo;
   }
 
-  /* troca de viatura com data: "No lugar da ABT-14935 até 25/10", embaixo do prefixo (null sem troca) */
+  /* troca de viatura com data: "No lugar da ABT-14935 até 25/10", embaixo do prefixo; por tempo indeterminado, "No lugar
+     da ABT-14935" (null sem troca) */
   function montarNoLugar(posto) {
-    if (!posto || !posto.no_lugar_de || !posto.substituida_ate) return null;
+    if (!posto || !posto.no_lugar_de) return null;
     var el = RosterWork.tpl('tpl-escala-posto-no-lugar');
     if (!el) return null;
+    if (!posto.substituida_ate) {
+      el.textContent = RosterWork.mensagens.escala.viatura.noLugarDa.replace('{prefixo}', posto.no_lugar_de);
+      return el;
+    }
     var p = String(posto.substituida_ate).slice(0, 10).split('-');
     el.textContent = RosterWork.mensagens.escala.noLugarDe
       .replace('{prefixo}', posto.no_lugar_de).replace('{data}', p.length === 3 ? p[2] + '/' + p[1] : '');

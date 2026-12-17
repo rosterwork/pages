@@ -12,9 +12,10 @@
      deste dia, no Neste dia. O Para sempre fica só na viatura da
      unidade. O que o banco recusaria fica apagado, com o motivo
      embaixo.
-   - O selo ao lado do nome (Temporária até, Fora da escala até ou
-     desde, Só neste dia) e, na temporária, o "No lugar da ..."
-     embaixo (marcas).
+   - O selo ao lado do nome (Temporária até ou desde, Fora da escala
+     até ou desde, Só neste dia) e, na temporária, o "No lugar da ..."
+     embaixo (marcas). Sem o fim, a temporária e o fora valem por
+     tempo indeterminado.
    - O rascunho do Dia guarda as mudanças em rasc.postos, no formato
      das mudanças dos postos da Distribuição (o mesmo código no
      banco, nova_distribuicao_salvar): { tipo (substituicao, fora ou
@@ -71,10 +72,11 @@
     if (op) r.postos.push(op);
   }
 
-  /* a temporária que cobre o dia, como o rascunho a deixa: { id (a gravada; nulo = nova), prefixo, cnh, inicio, fim } */
+  /* a temporária que cobre o dia, como o rascunho a deixa: { id (a gravada; nulo = nova), prefixo, cnh, inicio, fim
+     (nulo = por tempo indeterminado) } */
   function temporaria(id) {
     var iso = ed().iso(), o = opDe('substituicao', id);
-    if (o) return o.excluir || !(o.inicio <= iso && iso <= o.fim) ? null : { id: o.id, prefixo: o.prefixo, cnh: o.cnh, inicio: o.inicio, fim: o.fim };
+    if (o) return o.excluir || !(o.inicio <= iso && (!o.fim || iso <= o.fim)) ? null : { id: o.id, prefixo: o.prefixo, cnh: o.cnh, inicio: o.inicio, fim: o.fim || null };
     var t = (gravada(id) || {}).temporaria;
     return t ? { id: t.id, prefixo: t.prefixo, cnh: t.cnh, inicio: t.inicio, fim: t.fim } : null;
   }
@@ -175,7 +177,8 @@
     var outra = g.outra_temporaria;
     if (outra) apagar(item('por-no-lugar'), outra.inicio === outra.fim
       ? texto(M().jaEntraDia, { prefixo: outra.prefixo, data: diaMes(outra.inicio) })
-      : texto(M().jaEntra, { prefixo: outra.prefixo, inicio: diaMes(outra.inicio), fim: diaMes(outra.fim) }));
+      : !outra.fim ? texto(M().jaEntraSem, { prefixo: outra.prefixo, inicio: diaMes(outra.inicio) })
+        : texto(M().jaEntra, { prefixo: outra.prefixo, inicio: diaMes(outra.inicio), fim: diaMes(outra.fim) }));
     if (g.mudanca_no_dia) apagar(item('tirar'), texto(M().outraMudanca, { viatura: g.prefixo, data: diaMes(iso) }));
     var trava = texto(M().limite, { data: diaMes(limite()) });
     if (temp && temp.id && temp.inicio < iso && somarDias(iso, -1) < limite()) apagar(item('voltar-viatura'), trava);
@@ -219,14 +222,16 @@
     var rotulo = linha && linha.querySelector('.rotulo-secao');
     if (rotulo) rotulo.insertAdjacentElement('afterend', selo);
   }
-  /* a temporária: o selo "Temporária até ..." e, embaixo do nome, "No lugar da ..."; a só deste dia: o selo */
+  /* a temporária: o selo "Temporária até ..." (por tempo indeterminado, "Temporária desde ...") e, embaixo do nome,
+     "No lugar da ..."; a só deste dia: o selo */
   function marcas(caixa, posto) {
     if (!posto || posto.tipo !== 'viatura') return;
-    var selo = null;
-    if ((naTela(posto.id) || {}).so_neste_dia) selo = RosterWork.tpl('tpl-escala-viatura-selo-dia');
-    else if (posto.no_lugar_de && posto.substituida_ate) {
+    var selo = null, situacao = naTela(posto.id) || {}, desde = (situacao.temporaria || {}).inicio;
+    if (situacao.so_neste_dia) selo = RosterWork.tpl('tpl-escala-viatura-selo-dia');
+    else if (posto.no_lugar_de && (posto.substituida_ate || desde)) {
       selo = RosterWork.tpl('tpl-escala-viatura-selo');
-      if (selo) selo.textContent = texto(M().seloTemporaria, { data: diaMes(posto.substituida_ate) });
+      if (selo) selo.textContent = posto.substituida_ate ? texto(M().seloTemporaria, { data: diaMes(posto.substituida_ate) })
+        : texto(M().seloTemporariaDesde, { data: diaMes(desde) });
     }
     porSelo(caixa, selo);
     if (!posto.no_lugar_de) return;

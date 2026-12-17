@@ -196,9 +196,11 @@
   function comoNaTela(resp, vaga, dados) {
     var d = dados || ed().dados();
     if (!d || !vaga) return resp || [];
+    /* de serviço nesta unidade no painel: quem tem horas nela (disp), em qualquer grupo da lista do dia (quem veio de
+       outra unidade pelo Editar em quais unidades fica está no grupo da unidade dele) */
     var aqui = {}, lista = [];
-    (((d.picker || []).filter(function (u) { return u.editando; })[0] || {}).militares || []).forEach(function (m) {
-      if ((m.disp || []).length) aqui[m.cpf] = true;
+    (d.picker || []).forEach(function (u) {
+      (u.militares || []).forEach(function (m) { if ((m.disp || []).length) aqui[m.cpf] = true; });
     });
     (resp || []).forEach(function (c) {
       if (aqui[c.cpf] && deServicoAqui(c)) {

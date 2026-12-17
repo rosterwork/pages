@@ -6,8 +6,8 @@
    títulos da lista, ao lado deles, a.noPainel:
    escalas-painel-ao-lado-caixa.js):
    - na caixa 2: Mudar o horário do serviço (escalas-painel-horario-dia
-     › criar), Mudar o dia do serviço (escalas-painel-mudar-dia ›
-     criar), Editar em quais unidades fica (escalas-painel-unidades ›
+     › criar), Mudar o dia do serviço e Mudar o dia do estágio
+     (escalas-painel-mudar-dia › criar), Editar em quais unidades fica (escalas-painel-unidades ›
      criar: as caixas das unidades, com o menu do horário ao lado da
      caixa 2; o Esc com ele aberto fecha só ele), o Editar onde fica do
      estagiário (o mesmo menu do painel, escalas-painel-funcoes.js ›
@@ -618,6 +618,11 @@
     if (!M.podeMudar(cpf)) { painelNo('mudar-dia')(botao, c); return; }
     perguntasDoPainel(botao, c, 'mudar-dia', function (pendurar) { return M.criar({ cpf: cpf }, pendurar); });
   }
+  /* Mudar o dia do estágio, já com ele (só o Para qual dia): as mesmas perguntas, com o estágio inteiro */
+  function mudarEstagio(botao, c) {
+    var M = RW.escalasPainelMudarDia, cpf = c.a.cpf;
+    perguntasDoPainel(botao, c, 'mudar-dia', function (pendurar) { return M.criar({ cpf: cpf, estagio: true }, pendurar); });
+  }
 
   /* a linha riscada da mudança de dia (pelo dia de antes): o Mudar o dia do serviço (a mudança vai para outra data: as
      perguntas do Mudar o dia, com ela) e o Dar folga neste dia (ele não trabalha em nenhum dos dois dias: a pergunta do
@@ -708,6 +713,7 @@
       c.fecharTudo();
     },
     'mudar-dia': mudarDia,
+    'mudar-estagio': mudarEstagio,
     'mudar-unidade': mudarUnidade,
     'registrar-troca': painelNo('registrar-troca'),
     /* a linha riscada de quem saiu numa troca e a de quem entrou por troca: o Editar a troca (o painel da troca; com mais

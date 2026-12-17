@@ -7,7 +7,8 @@
    geral-combo-militar); embaixo, quem está no dia, uma linha por
    pessoa, em grupos quando a página os diz: o nome (com o selo Novo
    em quem ainda não foi salvo), o horário, que abre os campos embaixo
-   dela, e a lixeira. A lista não guarda nada: cada clique avisa a página, que
+   dela (no bloco aberto, com o nome; o botão diz ao leitor de tela o
+   lugar que abre), e a lixeira. A lista não guarda nada: cada clique avisa a página, que
    muda o rascunho dela e chama o refazer. A linha de cada um fica a
    mesma enquanto ele está no dia, então os campos abertos continuam
    abertos. Na lista em que a pessoa tem o menu dela (os afastados do
@@ -31,6 +32,8 @@
   'use strict';
 
   var RW = window.RosterWork = window.RosterWork || {};
+
+  var conta = 0;   // o id de cada lugar que abre embaixo do nome (o horário diz ao leitor de tela qual ele abre)
 
   function msg() { return RW.mensagens.geral.listaDia; }
   function nomeDe(x) { return ((x.grad || '') + ' ' + (x.nome || '')).trim(); }
@@ -80,6 +83,9 @@
     function novaLinha(chave) {
       var it = RW.tpl('tpl-lista-dia-linha');
       var hora = it.querySelector('.lista-dia-hora'), tirar = it.querySelector('.lista-dia-tirar');
+      var lugar = it.querySelector('.lista-dia-horario');
+      lugar.id = 'lista-dia-horario-' + (++conta);
+      hora.setAttribute('aria-controls', lugar.id);
       hora.addEventListener('click', function () {
         if (aberta === chave) fechar();
         else abrir(chave);

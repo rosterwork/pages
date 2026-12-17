@@ -57,6 +57,8 @@
   --fundo-superficie:      var(--cinza-0);
   --fundo-suave:           var(--cinza-50);
   --fundo-medio:           var(--cinza-200);
+  /* o mouse por cima (e o escolhido) dentro do bloco aberto, que já é --fundo-medio: um tom acima, para aparecer */
+  --fundo-medio-hover:     var(--cinza-250);
   --fundo-contraste:       var(--cinza-900);
   --fundo-contraste-hover: var(--cinza-820);
   --fundo-flutuante:       var(--cinza-0);
@@ -246,6 +248,7 @@ html[data-tema="escuro"] {
   --fundo-superficie:      var(--cinza-940);
   --fundo-suave:           var(--cinza-920);
   --fundo-medio:           var(--cinza-850);
+  --fundo-medio-hover:     var(--cinza-800);
   --fundo-contraste:       var(--cinza-200);
   --fundo-contraste-hover: var(--cinza-400);
   --fundo-flutuante:       var(--cinza-900);

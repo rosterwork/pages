@@ -12,8 +12,9 @@
      Extrajornada e a grade da Escala), os próximos dias dele (os
      depois do dia da caixa), sempre, cada um com a caixa de marcar:
      desmarcado, sai (o selo Sai e o horário apagado); o horário abre
-     embaixo do dia a lista de horários daquele dia, um dia aberto por
-     vez, sem os avisos.
+     embaixo do dia a lista de horários daquele dia (no bloco aberto,
+     com o dia; o botão diz ao leitor de tela o lugar que abre), um dia
+     aberto por vez, sem os avisos.
    Nas duas primeiras: o dia que tirar gente de onde falta avisa; o que
    ficou sem horário fica em cinza até o Salvar; o de mais de 7 dias
    atrás fica cinza, sem clique. E, para o administrativo que começa no
@@ -29,6 +30,7 @@
   var RW = window.RosterWork = window.RosterWork || {};
 
   var abertos = {};   // as linhas abertas no dia aberto { cpf: true }
+  var conta = 0;      // o id de cada lugar que abre embaixo do dia
 
   function msg() { return RW.mensagens.extrajornada.org; }
   function u() { return RW.extrajornadaUtil; }
@@ -146,6 +148,8 @@
       });
       x.hora = x.el.querySelector('.extrajornada-outro-horario');
       x.aberto = x.el.querySelector('.extrajornada-outro-aberto');
+      x.aberto.id = 'extrajornada-outro-aberto-' + (++conta);
+      x.hora.setAttribute('aria-controls', x.aberto.id);
       x.hora.addEventListener('click', function () {
         var era = aberta;
         fecharLista();

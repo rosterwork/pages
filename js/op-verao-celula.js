@@ -5,10 +5,11 @@
    a chave "op_verao" nos dias do período ({ companhia_id, turnos,
    postos, linhas }) e ela fica guardada aqui. Na célula, os
    guarda-vidas por posto (o título de cada posto, na ordem dos
-   Ajustes, e por último o Sem posto, em amarelo, com quantos), cada
-   um na linha da grade, com o ícone da boia (o turno extra do
-   guarda-vidas civil, também o da extrajornada, e o "Turno extra" na
-   dica); o dia do período sem
+   Ajustes, e por último o Sem posto, em amarelo, com quantos; em cada
+   posto, os militares, depois os civis e por último os turnos extras,
+   cada parte pelo horário), cada um na linha da grade, com o ícone
+   da boia (o turno extra do guarda-vidas civil, também o da
+   extrajornada, e o "Turno extra" na dica); o dia do período sem
    ninguém mostra a frase; fora do período, a célula fica vazia. No
    título do dia, no lugar do Oficial de Área, os Oficiais de Praia
    (um embaixo do outro, com o horário) ou o "Sem Oficial de Praia".
@@ -29,7 +30,8 @@
    Na Escala (o arquivo carrega com ela), a mesma leitura desenha o
    grupo da Operação Verão embaixo do Sobreaviso (grupo), só na
    unidade marcada no Ajustes › Op. Verão › Onde aparece (o "exibe"
-   do banco): só os nomes, com a boia (a dica diz o lugar e a função);
+   do banco): só os nomes, com a boia (a dica diz o lugar e a função),
+   sem a ordem dos postos: os militares, os civis e os extras;
    para quem administra a companhia, o nome tem a borda do mouse e o
    clique abre o menu dele (op-verao-caixa.js › abrirNaEscala);
    a folha da grade leva o mesmo
@@ -176,21 +178,21 @@
 
   /* os postos do dia s com quem está neles (as linhas de agora, com o rascunho): os postos dos Ajustes na ordem deles,
      depois um posto que saiu dos Ajustes e ainda tem gente no dia, e o Sem posto (o título com quantos); dentro do posto,
-     na ordem do horário. [{ nome, sem, linhas }]; ninguém no dia: []. A célula da tela e a da folha (paraImpressao) */
+     na ordem dos guarda-vidas (os militares, os civis e os extras, escalas-painel-op-verao.js › ordem).
+     [{ nome, sem, linhas }]; ninguém no dia: []. A célula da tela e a da folha (paraImpressao) */
   function postosDoDia(s, linhas) {
     var todas = linhas.filter(function (l) { return !l.oficial; });
     var postos = (s.postos || []).map(function (p) { return { id: p.id, nome: p.nome }; });
     todas.forEach(function (l) {
       if (l.posto_id && !postos.some(function (p) { return p.id === l.posto_id; })) postos.push({ id: l.posto_id, nome: l.posto_nome || '' });
     });
-    function porHorario(lista) { return lista.sort(function (a, b) { return a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0; }); }
-    var saida = [];
+    var ordem = RW.escalasPainelOpVerao.ordem, saida = [];
     postos.forEach(function (p) {
       var deles = todas.filter(function (l) { return l.posto_id === p.id; });
-      if (deles.length) saida.push({ nome: p.nome, sem: false, linhas: porHorario(deles) });
+      if (deles.length) saida.push({ nome: p.nome, sem: false, linhas: ordem(deles) });
     });
     var sem = todas.filter(function (l) { return !l.posto_id; });
-    if (sem.length) saida.push({ nome: RW.mensagens.escala.semPosto(sem.length), sem: true, linhas: porHorario(sem) });
+    if (sem.length) saida.push({ nome: RW.mensagens.escala.semPosto(sem.length), sem: true, linhas: ordem(sem) });
     return saida;
   }
 
@@ -308,17 +310,21 @@
 
   /* ---------- a Escala: o grupo da Operação Verão ---------- */
 
-  /* quem aparece no dia da Escala, na ordem da célula: os Oficiais de Praia e os guarda-vidas na ordem dos postos (o Sem
-     posto por último), cada um com o lugar dele (o posto ou o Oficial de Praia) e a função, com a mudança ainda não
-     salva. Só na unidade marcada no Ajustes › Op. Verão › Onde aparece (o "exibe" do banco); fora dela ou do período, [].
-     [{ l (a linha), lugar, funcao: [textos] }] */
+  /* quem aparece no dia da Escala: os Oficiais de Praia e, sem o título do posto, os guarda-vidas na ordem deles, sem os
+     postos (os militares, os civis e os extras, escalas-painel-op-verao.js › ordem), cada um com o lugar dele (o posto ou
+     o Oficial de Praia) e a função, com a mudança ainda não salva. Só na unidade marcada no Ajustes › Op. Verão › Onde
+     aparece (o "exibe" do banco); fora dela ou do período, []. [{ l (a linha), lugar, funcao: [textos] }] */
   function naEscala(uid, iso) {
     var s = doDia(uid, iso);
     if (!s || !s.exibe) return [];
     var linhas = linhasDoDia(s.companhia_id, iso);
     var saida = linhas.filter(function (l) { return l.oficial; }).map(function (l) { return { l: l, lugar: msg().oficialDica, funcao: [] }; });
+    var de = [], lugar = [];
     postosDoDia(s, linhas).forEach(function (p) {
-      p.linhas.forEach(function (l) { saida.push({ l: l, lugar: p.nome, funcao: F().funcaoDe(s.companhia_id, iso, l) }); });
+      p.linhas.forEach(function (l) { de.push(l); lugar.push(p.nome); });
+    });
+    RW.escalasPainelOpVerao.ordem(de).forEach(function (l) {
+      saida.push({ l: l, lugar: lugar[de.indexOf(l)], funcao: F().funcaoDe(s.companhia_id, iso, l) });
     });
     return saida;
   }

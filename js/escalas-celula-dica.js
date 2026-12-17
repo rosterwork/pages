@@ -3,10 +3,11 @@
    Calendário): por que aquela linha está na escala, uma frase por
    linha da dica (a guarnição, a troca com quem, a Parte e o RW, a
    folga e o motivo dela, o pontual, a extrajornada, o remanejado, a
-   mudança de dia, a saída da guarnição, o serviço e a extra no mesmo
-   horário, o afastamento, a autorização de viagem com os destinos e,
-   no Fora da escala, o motivo de estar fora e a entrada marcada) e,
-   embaixo, a regra do militar no dia, a do escudo da linha.
+   mudança de dia, a saída da guarnição, a extra junto com a escala
+   comum ou com o posto da Op. Verão, o afastamento, a autorização
+   de viagem com os destinos e, no Fora da escala, o motivo de estar
+   fora e a entrada marcada) e, embaixo, a regra do militar no dia, a
+   do escudo da linha.
    A grade (ler_escala_mes) traz a origem de cada linha; o resto vem
    da leitura escala_motivos (a letra da guarnição, as trocas, o
    motivo da folga e a unidade do remanejado), feita depois que as
@@ -110,7 +111,7 @@
     if (p.remanejado) {
       frases.push(p.grupo && p.grupo !== 'remanejado' ? d.tambem(m.para) : parte(p) ? d.veioParte(m.de, parte(p)) : d.veio(m.de));
     }
-    if (p.extra_servico && p.extra_servico.length) frases.push(t.extraServicoDica);
+    RW.escalasCelula.doisLugares(p).forEach(function (f) { frases.push(f); });
     return frases.join('\n');
   }
 
@@ -165,14 +166,14 @@
     });
   }
 
-  /* a dica de uma linha, com o que se sabe agora; com os erros dele, a cor do pior (o vermelho de serviço e extra no
-     mesmo horário, que a grade já marca, vale como o pior) e os textos deles no fim */
+  /* a dica de uma linha, com o que se sabe agora; com os erros dele, a cor do pior (o vermelho de quem está de extra e na
+     escala comum ou na Op. Verão ao mesmo tempo, que a grade já marca, vale como o pior) e os textos deles no fim */
   function escrever(linha) {
     var p = pessoas.get(linha), cel = linha.closest('.escala-mes-celula');
     if (!p || !cel) return;
     var erros = errosDaLinha(p, cel);
     var vermelho = erros.some(function (e) { return e.nivel === 1; });
-    var extra = !!(p.extra_servico && p.extra_servico.length);
+    var extra = RW.escalasCelula.doisLugares(p).length > 0;
     linha.classList.toggle('linha-escalado--erro', vermelho);
     linha.classList.toggle('linha-escalado--alerta', !vermelho && !extra && erros.length > 0);
     var frases = [texto(p, motivos[cel.dataset.iso], cel.dataset.unidadeId)];

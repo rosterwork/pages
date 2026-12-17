@@ -62,7 +62,10 @@
    outro dia da mudança), tirar_mudanca ([{ id, contabilizar, dia }]:
    sai do dia novo e o de antes vira folga), remarcar_mudanca ([{ id,
    para, onde, dia }]: o Muda para outra data, no dia novo; dia = o de
-   antes, que continua com a mesma marca), automatico (o
+   antes, que continua com a mesma marca), mudar_estagio ([{ cpf, para,
+   periodos }]: o Mudar o dia do estágio; o estagiário sai daqui inteiro
+   e o banco o põe no dia novo, no mesmo horário; periodos, só para a
+   frase), automatico (o
    sistema decide o dia de novo, sem devolver cada um ao lugar de
    antes: o Soltar fixados com a caixa Automático marcada e o Adicionar
    com O sistema distribui), dia_automatico (a caixa Automático do dia,
@@ -254,10 +257,10 @@
   }
   function difOnde() { return Object.keys(ondeMudou()).length; }
 
-  /* a mudança de dia no rascunho (mudar, desfazer, tirar ou remarcar)? */
+  /* a mudança de dia no rascunho (mudar, desfazer, tirar ou remarcar; ou o dia do estágio)? */
   function comMudancaDeDia() {
     return rasc.mudar_dia.length > 0 || rasc.desfazer_mudanca.length > 0 || rasc.tirar_mudanca.length > 0
-      || rasc.remarcar_mudanca.length > 0;
+      || rasc.remarcar_mudanca.length > 0 || rasc.mudar_estagio.length > 0;
   }
 
   /* o rascunho muda a escala do dia? (funções, pontuais, folgas dadas ou canceladas, funções abertas, remanejados ou
@@ -279,7 +282,7 @@
     rasc = { ajustes: copiar(base.ajustes), pontuais: copiar(base.pontuais), estagio_onde: copiar(base.estagio_onde || {}),
       estornar: [], folgas: [], folgas_cancelar: [], folgas_horario: [],
       observacoes: { adicionar: [], remover: [] }, abertas: [], remanejar: [], devolver: [], unidades: [], vez: {},
-      mudar_dia: [], desfazer_mudanca: [], tirar_mudanca: [], remarcar_mudanca: [], postos: [],
+      mudar_dia: [], desfazer_mudanca: [], tirar_mudanca: [], remarcar_mudanca: [], mudar_estagio: [], postos: [],
       dia_automatico: null, linhas: null, calcular: false, calculado: false };
   }
 
@@ -366,6 +369,7 @@
     if (rasc.remarcar_mudanca.length) {
       r.remarcar_mudanca = rasc.remarcar_mudanca.map(function (x) { return { id: x.id, para: x.para, onde: x.onde }; });
     }
+    if (rasc.mudar_estagio.length) r.mudar_estagio = rasc.mudar_estagio.map(function (x) { return { cpf: x.cpf, para: x.para }; });
     /* a caixa Automático do dia; desmarcada, as funções de que o dia parte e o Calcular automático */
     if (rasc.dia_automatico !== null) r.dia_automatico = rasc.dia_automatico;
     if (automatico()) {
@@ -822,26 +826,37 @@
       .concat([{ id: id, para: para, onde: copiar(onde), dia: dia }]);
   }
 
+  /* Mudar o dia do estágio: x = { cpf, para (o dia novo, AAAA-MM-DD), periodos (o estágio dele aqui, só para a frase) }.
+     Ele sai daqui inteiro, como no Remover deste dia (o pontual e as colocações manuais), e com o Onde fica dele; o banco
+     o põe no dia novo, no mesmo horário, e o sistema distribui */
+  function mudarEstagio(x) {
+    tirarPontual(x.cpf, false);
+    delete rasc.estagio_onde[x.cpf];
+    rasc.mudar_estagio = rasc.mudar_estagio.filter(function (m) { return m.cpf !== x.cpf; }).concat([copiar(x)]);
+  }
+
   /* os outros dias que o rascunho do Dia muda (a mudança de dia mexe em dois dias): AAAA-MM-DD, sem repetir */
   function outrosDias() {
     if (!rasc) return [];
     var dias = [], iso = donoIso();
     rasc.mudar_dia.map(function (x) { return x.de && x.de !== iso ? x.de : x.para; })
       .concat(rasc.desfazer_mudanca.map(function (x) { return x.dia; }), rasc.tirar_mudanca.map(function (x) { return x.dia; }),
-        rasc.remarcar_mudanca.map(function (x) { return x.dia; }), rasc.remarcar_mudanca.map(function (x) { return x.para; }))
+        rasc.remarcar_mudanca.map(function (x) { return x.dia; }), rasc.remarcar_mudanca.map(function (x) { return x.para; }),
+        rasc.mudar_estagio.map(function (x) { return x.para; }))
       .forEach(function (d) { if (d && d !== iso && dias.indexOf(d) < 0) dias.push(d); });
     return dias;
   }
 
-  /* quem passa o serviço daqui para outro dia no rascunho (a frase da lista do rodapé largo; quem vem de outro dia entra na
-     frase de quem entrou numa função): { cpf: { para: 'DD/MM', horas } } */
+  /* quem passa o serviço (ou o estágio) daqui para outro dia no rascunho (a frase da lista do rodapé largo; quem vem de
+     outro dia entra na frase de quem entrou numa função): { cpf: { para: 'DD/MM', horas, estagio } } */
   function mapaMudancas() {
     var r = {};
-    ((rasc && rasc.mudar_dia) || []).forEach(function (x) {
-      if (x.de && x.de !== donoIso()) return;
+    function anotar(x, estagio) {
       var p = String(x.para || '').split('-');
-      r[x.cpf] = { para: p.length === 3 ? p[2] + '/' + p[1] : '', horas: textoPeriodos(x.periodos || []) };
-    });
+      r[x.cpf] = { para: p.length === 3 ? p[2] + '/' + p[1] : '', horas: textoPeriodos(x.periodos || []), estagio: estagio };
+    }
+    ((rasc && rasc.mudar_dia) || []).forEach(function (x) { if (!x.de || x.de === donoIso()) anotar(x, false); });
+    ((rasc && rasc.mudar_estagio) || []).forEach(function (x) { anotar(x, true); });
     return r;
   }
 
@@ -1216,9 +1231,9 @@
     });
     diferenca(antes, depois).forEach(function (x) {
       if (comUnidades[x.cpf]) return;
-      /* quem passou o serviço daqui para outro dia: a frase da mudança de dia */
+      /* quem passou o serviço (ou o estágio) daqui para outro dia: a frase da mudança de dia */
       var md = mudancas[x.cpf];
-      var frase = md ? L.mudouDia(x.nome, md.para, md.horas) : fraseMudou(x, leituras, semFuncao);
+      var frase = md ? (md.estagio ? L.mudouEstagio : L.mudouDia)(x.nome, md.para, md.horas) : fraseMudou(x, leituras, semFuncao);
       if (frase) frases.push(frase);
     });
     return frases;
@@ -2751,6 +2766,7 @@
       desfazerMudanca: desfazerMudanca,
       tirarMudanca: tirarMudanca,
       remarcarMudanca: remarcarMudanca,
+      mudarEstagio: mudarEstagio,
       postoFeminino: postoFeminino,
       tirarPontual: tirarPontual,
       pontualSalvo: pontualSalvo,

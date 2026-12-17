@@ -6,8 +6,10 @@
    (a viatura com a CNH), Mín. · Ideal · Máx. e o selo Reserva
    (-efetivo) e, embaixo, as frases do efetivo, as mudanças com data e
    os erros; na viatura, as setas da ordem na escala ao lado da seta
-   do cartão. Aberto: na viatura, o prefixo (vale ao sair do campo;
-   fora do formato fica só no campo, em vermelho) e a CNH; as
+   do cartão. Na viatura, a troca de nome marcada numa nota (fechado
+   e aberto). Aberto: na viatura, o prefixo (vale ao sair do campo;
+   fora do formato fica só no campo, em vermelho), a CNH e os Nomes
+   da viatura (um por período, só para ver); as
    mudanças com data (-caixas; a caixa aberta toma o lugar do resto
    do cartão); o efetivo e as funções por nível (-efetivo); e os
    botões Substituir temporariamente (só a viatura), Tirar da escala
@@ -218,6 +220,82 @@
     if (a.faltaCnh) P().erroCampo(erros, M().cnhEscolha);
     erros.classList.toggle('oculto', !erros.children.length);
     lugar.appendChild(campos);
+    avisoNome(lugar, ctx, api, v, i);
+    listaNomes(lugar, ctx, api, v);
+  }
+
+  /* ---------- os nomes da viatura (o histórico do prefixo; do banco, em prefixos) ---------- */
+
+  function br(iso) { return iso ? RosterWork.data.isoParaBR(iso) : ''; }
+
+  /* os nomes da viatura gravada, um por período, do mais antigo ao mais novo (só no lado da unidade) */
+  function nomesDe(ctx, api, v) {
+    var d = api.dados() || {};
+    if (!v.id || ctx.lado !== 'unidade') return [];
+    return (d.prefixos || []).filter(function (p) { return p.posto_id === v.id; });
+  }
+
+  /* a troca de nome marcada que o cartão mostra (o primeiro nome que começa depois de hoje, com o de antes): "muda" com
+     o nome de antes no cartão (a troca vem na mudança agendada), "continua" com o nome novo; nenhuma com o prefixo ou a
+     CNH mudados no rascunho */
+  function nomeMarcado(ctx, api, v) {
+    var d = api.dados() || {};
+    var gravada = ((d.atual && d.atual.respostas && d.atual.respostas.viaturas) || []).filter(function (x) { return x.id === v.id; })[0];
+    if (!gravada || gravada.nome !== v.nome || gravada.cnh !== v.cnh) return null;
+    var nomes = nomesDe(ctx, api, v);
+    for (var k = 1; k < nomes.length; k++) {
+      var antes = nomes[k - 1];
+      var novo = nomes[k];
+      if (novo.inicio <= d.hoje) continue;
+      if (v.nome === antes.prefixo && v.cnh === antes.cnh) {
+        return { frase: 'muda', prefixo: novo.prefixo, cnh: novo.cnh, data: br(novo.inicio), inicio: novo.inicio };
+      }
+      if (v.nome === novo.prefixo && v.cnh === novo.cnh) {
+        return { frase: 'continua', prefixo: antes.prefixo, cnh: antes.cnh, data: br(antes.fim) };
+      }
+    }
+    return null;
+  }
+
+  /* a nota da troca de nome marcada, no cartão fechado e no aberto: Ver a mudança (a troca na mudança agendada, vendo a
+     em vigor) ou Voltar ao nome de antes (o prefixo e a CNH de antes no rascunho, um passo do Desfazer); devolve se pôs */
+  function avisoNome(lugar, ctx, api, v, i) {
+    var m = nomeMarcado(ctx, api, v);
+    if (!m) return false;
+    var d = api.dados() || {};
+    var no = P().tpl('nome-marcado');
+    no.querySelectorAll('[data-frase]').forEach(function (x) { x.classList.toggle('oculto', x.getAttribute('data-frase') !== m.frase); });
+    no.querySelectorAll('[data-campo]').forEach(function (x) { x.textContent = m[x.getAttribute('data-campo')] || ''; });
+    var ver = no.querySelector('.nova-distribuicao-nome-ver');
+    var voltar = no.querySelector('.nova-distribuicao-nome-voltar');
+    ver.classList.toggle('oculto', m.frase !== 'muda' || !d.agendada || d.agendada.inicio !== m.inicio || !!(ctx.agenda && ctx.agenda.vendo));
+    ver.addEventListener('click', function () { api.verAgendada(); });
+    voltar.classList.toggle('oculto', m.frase !== 'continua');
+    voltar.disabled = ctx.soLeitura;
+    voltar.addEventListener('click', function () { api.renomear(ctx.lado, i, v.nome, m.prefixo, m.cnh); });
+    lugar.appendChild(no);
+    return true;
+  }
+
+  /* os nomes da viatura no cartão aberto, do mais novo ao mais antigo, só para ver: o de hoje e o que ainda vai começar
+     com o selo */
+  function listaNomes(lugar, ctx, api, v) {
+    var nomes = nomesDe(ctx, api, v);
+    if (!nomes.length) return;
+    var hoje = (api.dados() || {}).hoje;
+    var bloco = P().tpl('nomes');
+    var lista = bloco.querySelector('.nova-distribuicao-nomes-lista');
+    nomes.slice().reverse().forEach(function (p) {
+      var linha = P().tpl('nome');
+      var valores = { prefixo: p.prefixo, cnh: p.cnh, inicio: br(p.inicio), fim: br(p.fim) };
+      var frase = p.fim ? 'entre' : 'desde';
+      linha.querySelectorAll('[data-frase]').forEach(function (x) { x.classList.toggle('oculto', x.getAttribute('data-frase') !== frase); });
+      linha.querySelectorAll('[data-campo]').forEach(function (x) { x.textContent = valores[x.getAttribute('data-campo')] || ''; });
+      linha.querySelector('.nova-distribuicao-nome-hoje').classList.toggle('oculto', !(p.inicio <= hoje && (!p.fim || p.fim >= hoje)));
+      linha.querySelector('.nova-distribuicao-nome-marcada').classList.toggle('oculto', !(p.inicio > hoje));
+      lista.appendChild(linha);
+    });
+    lugar.appendChild(bloco);
   }
 
   /* base = quantas instalações vêm antes (o Nº da viatura continua a contagem delas) */
@@ -242,7 +320,8 @@
       });
     }, !v.nome || !v.cnh || comFalta(linhas) || !d.completo, {
       numeros: d.completo ? d.efetivo : M().efetivoFalta, reserva: d.reserva, aberto: !!v.id && postoCaixa === v.id,
-      muda: v.nome ? ['viatura:' + v.nome, 'efetivo:' + v.nome] : [], notas: notasDe(ctx, api, v.id),
+      muda: v.nome ? ['viatura:' + v.nome, 'efetivo:' + v.nome] : [],
+      notas: function (onde) { return (avisoNome(onde, ctx, api, v, i) ? 1 : 0) + notasDe(ctx, api, v.id)(onde); },
       setas: {
         i: i, total: total, mover: function (passo) {
           api.esquecerInvalidos(ctx.lado);

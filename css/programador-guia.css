@@ -632,6 +632,7 @@
 .guia-amostra[data-cor="fundo-superficie"] { background-color: var(--fundo-superficie); }
 .guia-amostra[data-cor="fundo-suave"] { background-color: var(--fundo-suave); }
 .guia-amostra[data-cor="fundo-medio"] { background-color: var(--fundo-medio); }
+.guia-amostra[data-cor="fundo-medio-hover"] { background-color: var(--fundo-medio-hover); }
 .guia-amostra[data-cor="fundo-contraste"] { background-color: var(--fundo-contraste); }
 .guia-amostra[data-cor="fundo-contraste-hover"] { background-color: var(--fundo-contraste-hover); }
 .guia-amostra[data-cor="fundo-flutuante"] { background-color: var(--fundo-flutuante); }

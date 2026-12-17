@@ -78,6 +78,12 @@
 
   /* ---------- o aviso do topo ---------- */
 
+  /* Ver a mudança: abre a mudança agendada (o do aviso do topo e o da troca de nome marcada no cartão da viatura) */
+  function verAgendada(c) {
+    var ag = c.dados && c.dados.agendada;
+    if (ag) c.confirmar(function () { c.carregar(ag.id); });
+  }
+
   function aviso(conteudo, c) {
     var ag = c.dados && c.dados.agendada;
     if (!ag) return;
@@ -91,7 +97,7 @@
     var voltar = no.querySelector('.nova-distribuicao-aviso-voltar');
     ver.classList.toggle('oculto', vendo);
     voltar.classList.toggle('oculto', !vendo);
-    ver.addEventListener('click', function () { c.confirmar(function () { c.carregar(ag.id); }); });
+    ver.addEventListener('click', function () { verAgendada(c); });
     voltar.addEventListener('click', function () { c.confirmar(function () { c.carregar(null); }); });
     no.querySelector('.nova-distribuicao-aviso-data').addEventListener('click', function () { mudarData(c, ag); });
     no.querySelector('.nova-distribuicao-aviso-cancelar').addEventListener('click', function () { cancelar(c, ag); });
@@ -279,6 +285,6 @@
   }
 
   window.RosterWork.novaDistribuicaoVersoes = {
-    aviso: aviso, salvar: salvar, comecar: comecar, semRespostas: semRespostas
+    aviso: aviso, verAgendada: verAgendada, salvar: salvar, comecar: comecar, semRespostas: semRespostas
   };
 })();

@@ -38,14 +38,20 @@
    antes (o Mudar o dia do serviço da linha riscada da mudança,
    mudancaDaFolga): a mudança leva o paraIso (o dia novo dela), que o
    calendário e a frase usam no lugar do dia aberto.
+   O Mudar o dia do estágio (opcoes.estagio: o estagiário do dia, pelo
+   menu dele): ele chega escolhido e o estágio vai inteiro, no mesmo
+   horário (sem o Qual parte e sem o Horário); o calendário é o dele (a
+   escala_mudar_dia_dias o reconhece pelo estágio) e a resposta vai ao
+   rascunho como mudar_estagio.
    API: RosterWork.escalasPainelMudarDia.abrir(opcoes) (a sub-tela do
-   painel; opcoes = { cpf }: chega com ele escolhido, o menu da linha),
+   painel; opcoes = { cpf, estagio }: chega com ele escolhido, o menu da linha),
    criar(opcoes, pendurar) (as perguntas em outro lugar, a caixa 2 da
    célula e o Remover deste dia: pendurar(tela) põe a tela na página;
    opcoes.mudanca: o Muda para outra data dessa mudança dele;
    opcoes.dentro: sem o título e sem o Quem, dentro de outra sub-tela;
    devolve { pelaMetade(), marcarFalta() }), podeMudar(cpf) (ele está na
    lista Quem, pelo ciclo ou por troca, ou veio de outro dia),
+   podeMudarEstagio(cpf) (o estagiário do dia, com o estágio nesta unidade e só nela),
    mudancaDe(mil) e mudancaDaFolga(f, iso) (a mudança da linha riscada
    do dia de antes, para o opcoes.mudanca).
    ============================================================ */
@@ -150,6 +156,15 @@
       || !!mudancaDe(ed().militarDoDia(cpf));
   }
 
+  /* o estágio do estagiário do dia nesta unidade (as horas dele como pontual), que muda inteiro; vazio: não muda por aqui
+     (nem em outra unidade, pelo Editar em quais unidades fica: ele volta só para esta antes) */
+  function estagioDe(cpf) {
+    var dd = ed().dados(), mil = ed().militarDoDia(cpf);
+    if (!dd || !dd.estagios || !dd.estagios[cpf] || !mil || !mil.daUnidade || mil.remanejado || mil.parteFora) return [];
+    return mil.janelas.filter(function (j) { return j.origem === 'pontual'; });
+  }
+  function podeMudarEstagio(cpf) { return estagioDe(cpf).length > 0; }
+
   /* a sub-tela do painel. opcoes = { cpf }: chega com ele escolhido (o menu da linha) */
   function abrir(opcoes) {
     if (!ed().dados()) return;
@@ -228,10 +243,11 @@
       atualizar();
     }
 
-    /* Qual parte muda: só com o serviço pelo ciclo ou por troca dividido no dia (uma parte de cada vez) */
+    /* Qual parte muda: só com o serviço pelo ciclo ou por troca dividido no dia (uma parte de cada vez; o estágio vai
+       inteiro) */
     function montarJanelas() {
       el.janelasLista.textContent = '';
-      if (est.item.janelas.length < 2) return;
+      if (est.item.estagio || est.item.janelas.length < 2) return;
       var nome = 'escala-mudar-dia-janela-' + (++conta);
       est.item.janelas.forEach(function (j) {
         var op = RosterWork.tpl('tpl-escala-remover-parte');
@@ -305,7 +321,7 @@
     function escolherDia(diaIso) {
       var G = RosterWork.escalasRascunhoDias;
       if (G && G.porDia().some(function (d) { return String(d.unidadeId) === String(uid) && d.iso === diaIso; })) {
-        RosterWork.avisar({ tipo: 'aviso', mensagem: M().salveAntes(diaMes(diaIso)) });
+        RosterWork.avisar({ tipo: 'aviso', mensagem: M().salveAntes(diaMes(diaIso), !!est.item.estagio) });
         return;
       }
       est.para = diaIso;
@@ -348,14 +364,15 @@
       var falta = (function () {
         if (!est.item) return true;
         var diaServico = est.item.veio && est.item.veio.paraIso ? diaMes(est.item.veio.paraIso) : data;   // onde ele está de serviço
-        el.servico.textContent = M().servico(diaServico, textoJanelas(est.item.janelas), soTroca(est.item.janelas),
-          est.item.veio ? est.item.veio.de : '');
-        if (est.item.janelas.length > 1) { mostra(el.janelas, true); if (!est.janela) return true; }
+        el.servico.textContent = est.item.estagio ? M().estagio(data, textoJanelas(est.item.janelas))
+          : M().servico(diaServico, textoJanelas(est.item.janelas), soTroca(est.item.janelas), est.item.veio ? est.item.veio.de : '');
+        if (!est.item.estagio && est.item.janelas.length > 1) { mostra(el.janelas, true); if (!est.janela) return true; }
         mostra(el.dia, true);
         if (!est.para) return true;
         el.situacao.textContent = textoDoDia(respostaDoDia(est.para));
         mostra(el.situacao, !!el.situacao.textContent);
-        /* o Muda para outra data leva o serviço inteiro: sem o Horário */
+        /* o Muda para outra data e o estágio vão inteiros: sem o Horário */
+        if (est.item.estagio) return false;
         mostra(el.horario, !est.item.veio);
         var periodo = periodoQueMuda();
         if (!periodo) { metade = true; return true; }
@@ -367,16 +384,18 @@
         return false;
       })();
       if (falta) { api.aoVivo(null, metade); return; }
-      var v = est.item.veio;
-      /* no dia novo, o sistema distribui as funções */
-      var item = { cpf: est.item.cpf, para: est.para, periodos: [periodoQueMuda()], onde: { tipo: 'sistema' } };
+      var v = est.item.veio, estagio = !!est.item.estagio;
+      /* no dia novo, o sistema distribui as funções (o estágio vai inteiro: só o dia novo e, para a frase, as horas) */
+      var item = estagio ? { cpf: est.item.cpf, para: est.para, periodos: est.item.janelas.map(function (j) { return { hi: j.hi, hf: j.hf }; }) }
+        : { cpf: est.item.cpf, para: est.para, periodos: [periodoQueMuda()], onde: { tipo: 'sistema' } };
       if (v) item.remarcar = v.id;
       var chave = JSON.stringify(item);
       var c = conf.resultado(chave);
       recusa = metade = !!c && !!c.erro;
       api.aoVivo(function () {
+        if (estagio) api.mudarEstagio(item);
         /* pelo dia de antes: o outro dia é o dia novo de agora, e as colocações do dia aberto não mudam */
-        if (v) api.remarcarMudanca(v.id, item.para, item.onde, v.paraIso || v.deIso, v.paraIso ? null : item.cpf, v.paraIso ? null : v.periodos);
+        else if (v) api.remarcarMudanca(v.id, item.para, item.onde, v.paraIso || v.deIso, v.paraIso ? null : item.cpf, v.paraIso ? null : v.periodos);
         else api.mudarDia(item);
       }, recusa);
       conf.mostrar(c);
@@ -412,11 +431,21 @@
       ja.veio = veio;
       inp.disabled = true;
     }
+    /* o estagiário (o Mudar o dia do estágio): chega escolhido, com o estágio dele aqui, e o Quem não troca */
+    var estagio = opcoes && opcoes.estagio && pedidoCpf ? estagioDe(pedidoCpf) : [];
+    if (estagio.length) {
+      var milE = api.militarDoDia(pedidoCpf);
+      ja = RosterWork.escalasPainelQuem.itemServico({ cpf: milE.cpf, grad: milE.grad, nome: milE.nome, disp: estagio });
+      ja.mil = milE;
+      ja.janelas = estagio;
+      ja.estagio = true;
+      inp.disabled = true;
+    }
     if (ja) { escolher(ja); combo.mostrarAtual(); }
     else atualizar();
     return { pelaMetade: function () { return metade; }, marcarFalta: marcarFalta };
   }
 
-  window.RosterWork.escalasPainelMudarDia = { abrir: abrir, criar: criar, podeMudar: podeMudar, mudancaDe: mudancaDe,
-    mudancaDaFolga: mudancaDaFolga };
+  window.RosterWork.escalasPainelMudarDia = { abrir: abrir, criar: criar, podeMudar: podeMudar, podeMudarEstagio: podeMudarEstagio,
+    mudancaDe: mudancaDe, mudancaDaFolga: mudancaDaFolga };
 })();

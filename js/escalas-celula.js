@@ -348,6 +348,15 @@
     'viagem', 'afastamento', 'op-verao'];
   function regrasDaLinha(p, iso) { return p && SEM_ESCUDO.indexOf(p.origem) < 0 ? regrasDoDia(p.cpf, iso) : null; }
 
+  /* de extra e em outro lugar ao mesmo tempo (o banco marca): as frases da dica, a da escala comum (extra_servico) e a do
+     posto da Op. Verão (extra_op_verao); [] sem nenhum dos dois */
+  function doisLugares(p) {
+    var t = RosterWork.mensagens.escala, frases = [];
+    if (p && p.extra_servico && p.extra_servico.length) frases.push(t.extraServicoDica);
+    if (p && p.extra_op_verao && p.extra_op_verao.length) frases.push(t.extraOpVeraoDica);
+    return frases;
+  }
+
   /* uma linha de militar: ícone de origem (+ o escudo de quem tem regra no dia; o cadeado só no sobreaviso fixado) + grad +
      nome + horário (curto: o posto curto). D = a dica da linha (escalas-celula-dica.js, só com a Escala na tela): ela
      guarda o militar, e as dicas daqui vão nela. iso = o dia da célula (o escudo) */
@@ -366,10 +375,11 @@
     if (naGuarnicao) linha.classList.add('linha-escalado--afastado-guarnicao');
     /* a folga ou a mudança de dia da linha riscada (uma linha por uma): o menu dela age só nela */
     if (p.lancamento_id) linha.setAttribute('data-lancamento', p.lancamento_id);
-    /* de serviço e de extra no mesmo horário (o banco marca): o nome em vermelho, com a dica */
-    if (p.extra_servico && p.extra_servico.length) {
+    /* de extra e na escala comum ou num posto da Op. Verão ao mesmo tempo (o banco marca): o nome em vermelho, com a dica */
+    var lugares = doisLugares(p);
+    if (lugares.length) {
       linha.classList.add('linha-escalado--extra-servico');
-      if (!D) linha.setAttribute('data-dica', RosterWork.mensagens.escala.extraServicoDica);
+      if (!D) linha.setAttribute('data-dica', lugares.join('\n'));
     }
 
     var icones = linha.querySelector('.linha-escalado-icones');
@@ -615,6 +625,8 @@
        PDF das grades; o texto delas é o RosterWork.mensagens.escala.regra.texto, o mesmo do escudo do painel do dia) */
     guardarRegras: guardarRegras,
     regrasDaLinha: regrasDaLinha,
+    /* as frases de quem está de extra e na escala comum ou na Op. Verão ao mesmo tempo (a dica da linha) */
+    doisLugares: doisLugares,
     /* o Oficial de Área no título do dia das grades: as linhas dele (também no PDF) e o da última leitura de cada dia
        (undefined: o dia não foi lido) */
     preencherOficial: preencherOficial,

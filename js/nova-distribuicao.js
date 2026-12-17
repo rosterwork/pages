@@ -5,10 +5,10 @@
    e as respostas em edição; cada mudança aparece na hora e pede a
    conta ao banco (-conta: abrir a unidade, a conta a cada mudança, a
    resposta mais nova vence; com a outra versão, o banco diz o que
-   muda); desenha o menu dos 9 blocos, o corpo e o rodapé.
+   muda); desenha o menu dos 8 blocos, o corpo e o rodapé.
    Blocos: -ritmo (1), -postos com o efetivo de cada posto em
-   -efetivo (2), -funcoes (3), -acumulos (4), -blocos (5 e 6),
-   -militares (7), -graduacao (8), -conferir (9); peças comuns em -pecas; as
+   -efetivo (2), -funcoes (3), -acumulos (4), -blocos (5),
+   -militares (6), -graduacao (7), -conferir (8); peças comuns em -pecas; as
    mudanças dos postos com data em -caixas; o aviso, o Salvar com a
    data e o começo da unidade em -versoes; o Desfazer e o Refazer
    em -historico (a foto e a volta a ela moram aqui). Cancelar e a unidade
@@ -133,8 +133,9 @@
 
   /* a viatura mudou de prefixo: as funções dela (nos acúmulos fixos e por falta, na ordem, em quem
      escolher e onde ficam as funções especiais) vão junto; o banco recebe a troca no Salvar (para
-     as substituições dela e a mudança agendada irem junto) */
-  function renomear(lado, indice, velho, novo) {
+     as substituições dela e a mudança agendada irem junto). cnh (opcional) muda junto, no mesmo
+     passo do Desfazer (o Voltar ao nome de antes) */
+  function renomear(lado, indice, velho, novo, cnh) {
     alterar(lado, function (x) {
       if (velho) {
         var lista = E.renomeadas[lado];
@@ -145,6 +146,7 @@
       var r = velho ? JSON.parse(JSON.stringify(x).split('· ' + velho + '"').join('· ' + novo + '"')) : x;
       function trocar(n) { return n === velho ? novo : n; }
       r.viaturas[indice].nome = novo;
+      if (cnh) r.viaturas[indice].cnh = cnh;
       if (velho && r.papel && r.papel.postos) r.papel.postos = r.papel.postos.map(trocar);
       if (velho && r.oficial_postos) r.oficial_postos = r.oficial_postos.map(trocar);
       Object.keys(r).forEach(function (k) { x[k] = r[k]; });
@@ -160,6 +162,8 @@
     abrir: function (id) { E.aberto = E.aberto === id ? null : id; desenhar(); },
     aberto: function () { return E.aberto; },
     dados: function () { return E.dados; },
+    /* o Ver a mudança da troca de nome marcada (o mesmo do aviso do topo) */
+    verAgendada: function () { V().verAgendada(contextoVersoes()); },
     copiarCompanhia: function (botao) { V().comecar(contextoVersoes(), E.companhia.unidade.id, botao); },
     /* mudou algo que não redesenha a página (a substituição aberta): só o rodapé */
     atualizarRodape: function () { desenharRodape(); },
@@ -198,11 +202,13 @@
 
   /* blocos prontos (o Ritmo, data-bloco 9, sempre; as Regras por graduação, data-bloco 10, vêm do banco depois do de
      tudo); os Postos (data-bloco 0) juntam os postos (0) e o efetivo (1) do banco; os Acúmulos (data-bloco 3) juntam o
-     Sempre (3) e o Se faltar (5) do banco; no pelotão, Funções especiais e Conferir dependem também da companhia */
+     Sempre (3) e o Se faltar (5) do banco; a Ordem de importância (data-bloco 4) junta a ordem (4) e quem cada linha
+     escolhe (6); no pelotão, Funções especiais e Conferir dependem também da companhia */
   function prontos() {
     var r = ((E.calc && E.calc.prontos) || []).slice(0, 9);
     r[0] = !!(r[0] && r[1]);
     r[3] = !!(r[3] && r[5]);
+    r[4] = !!(r[4] && r[6]);
     r[9] = true;
     r[10] = !!(E.calc && E.calc.prontos && E.calc.prontos[9]);
     if (ehPelotao()) {
@@ -219,8 +225,8 @@
     var pr = prontos();
     var lista = el('nova-distribuicao-blocos');
     /* o que muda no efetivo (o bloco 1 do banco) marca os Postos (data-bloco 0); no Se faltar (o bloco 5 do banco), os
-       Acúmulos (data-bloco 3) */
-    var blocosMudam = ((E.calc && E.calc.diferencas) || []).map(function (d) { return d.bloco === 1 ? 0 : (d.bloco === 5 ? 3 : d.bloco); });
+       Acúmulos (data-bloco 3); em quem cada linha escolhe (o bloco 6 do banco), a Ordem de importância (data-bloco 4) */
+    var blocosMudam = ((E.calc && E.calc.diferencas) || []).map(function (d) { return d.bloco === 1 ? 0 : (d.bloco === 5 ? 3 : (d.bloco === 6 ? 4 : d.bloco)); });
     var dica = E.dados && E.dados.agendada
       ? (E.vendoAgendada ? M().blocoDiferente : P().texto(M().blocoMuda, { data: RosterWork.data.isoParaBR(E.dados.agendada.inicio) })) : '';
     lista.classList.toggle('oculto', !E.periodo);
@@ -291,7 +297,7 @@
       function () { R.novaDistribuicaoAcumulos.acumulos(conteudo, ctx, api); },
       function () { R.novaDistribuicaoBlocos.ordem(conteudo, ctx, api); },
       function () { R.novaDistribuicaoAcumulos.acumulos(conteudo, ctx, api); },   /* o 5 (Se faltar) mora nos Acúmulos */
-      function () { R.novaDistribuicaoBlocos.escolher(conteudo, ctx, api); },
+      function () { R.novaDistribuicaoBlocos.ordem(conteudo, ctx, api); },   /* o 6 (quem cada linha escolhe) mora na Ordem */
       function () { R.novaDistribuicaoMilitares.regras(conteudo, ctx, api); },
       function () { R.novaDistribuicaoConferir.desenhar(conteudo, ctx, api); },
       function () { R.novaDistribuicaoRitmo.ritmo(conteudo, ctx, api); },

@@ -88,10 +88,13 @@
    entrada dele, o Mudar e o Cancelar a entrada no lugar do Remover e
    do Mudar de guarnição.
    O estagiário, no dia, só tem o Mudar o horário do estágio (o mesmo
-   código do Mudar o horário do serviço) e o Remover deste dia e, deste
-   dia em diante, o Adicionar afastamento e o Adicionar autorização de
+   código do Mudar o horário do serviço), o Mudar o dia do estágio (o
+   mesmo do Mudar o dia do serviço; some enquanto ele está em outra
+   unidade), o Editar em quais unidades fica (o mesmo do militar; lá
+   ele continua estagiário) e o Remover deste dia e, deste dia em
+   diante, o Adicionar afastamento e o Adicionar autorização de
    viagem: sem troca de serviço (o administrador remove e adiciona),
-   folga, guarnição, outra unidade nem outro dia.
+   folga nem guarnição.
    Os itens da extrajornada (no Neste dia, antes do que tira), de quem está de extra no dia e para quem
    mexe nela (o administrador da companhia, no mês lançado): Editar os
    dias e horários da extra, Editar em quais unidades fica a extra e
@@ -176,7 +179,7 @@
   /* o estagiário de serviço no dia (Ajustes › Estágios) */
   function estagiario(cpf) { var dd = ed().dados() || {}; return !!(dd.estagios && dd.estagios[cpf]); }
   /* os itens do dia que o estagiário não tem */
-  var SO_MILITAR = ['horario-dia', 'mudar-dia', 'mudar-unidade', 'oficial-area', 'registrar-troca', 'editar-troca',
+  var SO_MILITAR = ['horario-dia', 'mudar-dia', 'oficial-area', 'registrar-troca', 'editar-troca',
     'cancelar-troca', 'folga-dia', 'remover-guarnicao', 'mudar-guarnicao', 'mudar-saida', 'cancelar-saida',
     'mudar-entrada', 'cancelar-entrada'];
 
@@ -259,10 +262,12 @@
     r['mudar-entrada'] = entrada;
     r['cancelar-entrada'] = entrada;
     if (entrada) { r['remover-guarnicao'] = false; r['mudar-guarnicao'] = false; }
-    /* o estagiário: do dia, só o Mudar o horário do estágio (o mesmo código do Mudar o horário do serviço) e o Remover
-       deste dia; sem troca de serviço (o administrador remove e adiciona), folga, guarnição, outra unidade nem outro dia */
+    /* o estagiário: do dia, só o Mudar o horário do estágio (o mesmo código do Mudar o horário do serviço), o Mudar o dia
+       do estágio (o mesmo do Mudar o dia do serviço), o Editar em quais unidades fica (o mesmo do militar) e o Remover
+       deste dia; sem troca de serviço (o administrador remove e adiciona), folga nem guarnição */
     if (estagiario(cpf)) {
       r['horario-estagio'] = r['horario-dia'];
+      r['mudar-estagio'] = !!RW.escalasPainelMudarDia && RW.escalasPainelMudarDia.podeMudarEstagio(cpf);
       SO_MILITAR.forEach(function (k) { r[k] = false; });
     }
     /* o Editar onde fica, na parte do lugar (no alto, é da função e não do dia): todo militar de serviço, também o
@@ -547,6 +552,7 @@
     'horario-estagio': function (cfg) { RosterWork.escalasPainelHorarioDia.abrir({ cpf: cfg.militar.cpf }); },
     'onde-estagio': aoLado(function (cfg, item) { RosterWork.escalasEstagioPosto.abrirMudar(cfg.militar.cpf, item); }),
     'mudar-dia': function (cfg) { RosterWork.escalasPainelMudarDia.abrir({ cpf: cfg.militar.cpf }); },
+    'mudar-estagio': function (cfg) { RosterWork.escalasPainelMudarDia.abrir({ cpf: cfg.militar.cpf, estagio: true }); },
     'registrar-troca': function (cfg) { ed().registrarTroca(cfg.militar.cpf); },
     'remover-dia': function (cfg, opcoes) {
       largarMudanca(cfg.militar.cpf, 'vem', function () { removerDoDia(cfg, opcoes && opcoes.trocaId); });
@@ -572,7 +578,7 @@
   /* os itens que abrem um menu ao lado: o menu da linha fica aberto */
   var AO_LADO = { 'outra-funcao': true, 'por-funcao': true, 'onde-estagio': true, 'por-aqui': true, 'horario-funcao': true };
   /* os que a célula da grade abre na caixa 2: no painel, a mesma caixa ao lado do menu da linha, com o mesmo código */
-  var NA_CAIXA = { 'horario-dia': true, 'horario-estagio': true, 'mudar-dia': true, 'mudar-unidade': true, 'oficial-area': true, 'remover-dia': true,
+  var NA_CAIXA = { 'horario-dia': true, 'horario-estagio': true, 'mudar-dia': true, 'mudar-estagio': true, 'mudar-unidade': true, 'oficial-area': true, 'remover-dia': true,
     'folga-dia': true, 'remover-guarnicao': true, 'mudar-guarnicao': true, 'mudar-saida': true, 'mudar-entrada': true,
     'horario-folga': true, 'mudar-mudanca': true, 'folga-mudanca': true, devolver: true, afastamento: true, viagem: true,
     'afastamento-folga': true, 'extra-horario': true, 'extra-unidade': true, 'extra-remover': true,

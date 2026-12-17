@@ -107,9 +107,18 @@
   color: var(--texto-suave);
 }
 
-/* a pessoa com o horário (ou a caixa de um botão dela) aberto fica cinza, como o item escolhido */
-.lista-dia-linha:has([aria-expanded="true"]) {
+/* o bloco aberto: a pessoa com algo aberto (o horário embaixo dela, a caixa de um botão dela ou a pergunta embaixo
+   dela) fica num bloco cinza só, o nome e o que abriu, como o item escolhido; dentro dele, o mouse por cima e o
+   escolhido usam o tom acima (--fundo-medio-hover), para aparecer no cinza */
+.lista-dia-item:has(> .lista-dia-linha [aria-expanded="true"]),
+.lista-dia-item:has(> .lista-dia-abaixo:not(.oculto)) {
+  border-radius: var(--raio-medio);
   background-color: var(--fundo-medio);
+}
+
+.lista-dia-item:has(> .lista-dia-linha [aria-expanded="true"]) > *,
+.lista-dia-item:has(> .lista-dia-abaixo:not(.oculto)) > * {
+  --fundo-medio: var(--fundo-medio-hover);
 }
 
 .lista-dia-nome {
@@ -189,7 +198,7 @@
   justify-content: flex-end;
 }
 
-/* o que abre embaixo da pessoa: os campos do horário e a pergunta dela */
+/* o que abre embaixo da pessoa: os campos do horário e a pergunta dela (no bloco aberto, com o nome) */
 .lista-dia-abaixo {
   display: flex;
   flex-direction: column;

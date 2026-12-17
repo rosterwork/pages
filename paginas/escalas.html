@@ -935,18 +935,23 @@
 <template id="tpl-op-verao-sem-condutor">
   <div class="linha-escalado linha-escalado--erro op-verao-sem-condutor" data-situacao="op-verao"><span class="linha-escalado-nome">Sem condutor de embarcação</span><span class="linha-escalado-hora"></span></div>
 </template>
-<!-- a caixa 1 do clique no dia: o título e os turnos (os itens vêm dos Ajustes), e os mesmos turnos no Adicionar extra (o
-     turno extra do guarda-vidas civil, op-verao-extras.js) -->
+<!-- a caixa 1 do clique no dia: Quem trabalha no dia, com o Guarda-vidas e o Guarda-vidas civis (a lista de quem trabalha,
+     op-verao-quem-trabalha.js; os dois também no menu do título do quadro da Operação Verão do painel do dia,
+     escalas-painel-op-verao.js), e os turnos dos Ajustes no Adicionar extra (o turno extra do guarda-vidas civil,
+     op-verao-extras.js) -->
 <template id="tpl-op-verao-caixa-dia">
   <div class="op-verao-caixa">
-    <div class="dropdown-titulo">Adicionar no dia</div>
-    <div class="op-verao-caixa-itens"></div>
+    <div class="dropdown-titulo">Quem trabalha no dia</div>
+    <div class="op-verao-caixa-itens">
+      <button type="button" class="dropdown-item" data-acao="militares"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span>Guarda-vidas</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+      <button type="button" class="dropdown-item" data-acao="civis"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span>Guarda-vidas civis</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
+    </div>
     <div class="dropdown-divisor"></div>
     <div class="dropdown-titulo">Adicionar extra</div>
     <div class="op-verao-caixa-extras"></div>
   </div>
 </template>
-<!-- um turno (o nome e o horário dos Ajustes) e o Horário personalizado, nas caixas do Adicionar -->
+<!-- um turno (o nome e o horário dos Ajustes) e o Horário personalizado, na caixa do Adicionar extra -->
 <template id="tpl-op-verao-item-turno">
   <button type="button" class="dropdown-item"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span class="op-verao-item-texto"></span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
 </template>
@@ -1030,8 +1035,41 @@
     </div>
   </div>
 </template>
-<!-- a caixa 2 de quem trabalha: o horário (no personalizado), o campo com a lista (componente geral-combo-militar) e o
-     Adicionar guarda-vidas civil (o painel direito) -->
+<!-- a lista de quem trabalha no dia (op-verao-quem-trabalha.js), com o visual do Editar em quais unidades fica
+     (#tpl-escala-unidades do index.html): o título na linha do X da caixa (o Guarda-vidas ou o Guarda-vidas civis) e a
+     lista; dos militares, os grupos (#tpl-combo-militar-titulo do index.html, que abre e fecha); enquanto carrega e sem
+     ninguém, a frase (#tpl-combo-militar-vazio). No fim, só na página Op. Verão e nos civis, o Adicionar guarda-vidas
+     civil (o painel direito) -->
+<template id="tpl-op-verao-quem-trabalha">
+  <div class="escala-funcoes escala-unidades op-verao-quem-trabalha caixa-flutuante-com-titulo">
+    <div class="escala-ao-lado-cabeca">
+      <div class="dropdown-titulo">
+        <span class="op-verao-quem-trabalha-titulo-militares">Guarda-vidas</span>
+        <span class="op-verao-quem-trabalha-titulo-civis oculto">Guarda-vidas civis</span>
+      </div>
+    </div>
+    <div class="escala-unidades-lista"></div>
+    <div class="op-verao-quem-trabalha-fim oculto">
+      <div class="dropdown-divisor"></div>
+      <button type="button" class="botao-discreto op-verao-cadastrar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-novo-usuario"/></svg><span>Adicionar guarda-vidas civil</span></button>
+    </div>
+  </div>
+</template>
+<!-- uma pessoa na lista de quem trabalha: a caixa de marcar (o molde #tpl-escala-marcar entra no lugar dela, com o nome e,
+     mais apagado, o que ele é no dia, e o selo Sai quando quem estava no dia fica desmarcado) e o horário dele no dia
+     (vazio em quem não está), que abre embaixo, no bloco aberto, a lista de horários -->
+<template id="tpl-op-verao-quem-trabalha-linha">
+  <div class="escala-funcoes-item">
+    <div class="escala-funcoes-linha">
+      <span class="escala-funcoes-caixa"></span>
+      <button type="button" class="botao-discreto escala-funcoes-hora" aria-expanded="false"></button>
+    </div>
+    <span class="escala-remanejar-unidade-cidade"></span>
+    <div class="escala-funcoes-abaixo oculto"></div>
+  </div>
+</template>
+<!-- a caixa 2 do Adicionar extra: o horário (no personalizado), o campo com a lista dos guarda-vidas civis (componente
+     geral-combo-militar) e o Adicionar guarda-vidas civil (o painel direito) -->
 <template id="tpl-op-verao-quem">
   <div class="op-verao-quem">
     <div class="op-verao-quem-horario oculto"></div>

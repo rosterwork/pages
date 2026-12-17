@@ -810,6 +810,28 @@
   background-color: var(--fundo-medio);
 }
 
+/* o bloco aberto (o mesmo da lista do dia, geral-lista-dia.css): o item com algo aberto embaixo dele (a lista de
+   horários dos Próximos dias de extra e da lista de quem trabalha da Operação Verão) fica num bloco cinza só, a linha
+   e o que abriu; dentro dele, o mouse por cima e o escolhido usam o tom acima (--fundo-medio-hover) e a linha fica sem
+   o cinza próprio */
+.escala-funcoes-item:has(> .escala-funcoes-abaixo:not(.oculto)) {
+  border-radius: var(--raio-medio);
+  background-color: var(--fundo-medio);
+}
+
+.escala-funcoes-item:has(> .escala-funcoes-abaixo:not(.oculto)) > * {
+  --fundo-medio: var(--fundo-medio-hover);
+}
+
+.escala-funcoes-item:has(> .escala-funcoes-abaixo:not(.oculto)) > .escala-funcoes-linha {
+  background: none;
+}
+
+/* o que abre embaixo, recuado até o texto da caixa de marcar */
+.escala-funcoes-abaixo {
+  padding: 0 4px 4px 24px;
+}
+
 /* o Horário do menu do horário, na largura do menu */
 .escala-funcoes-horario-periodos {
   padding: 4px 8px;
@@ -1035,40 +1057,66 @@
     grid-template-columns: minmax(0, 1fr) auto auto;
   }
 
-  /* os menus ao lado: o das funções e o do Mudar onde fica abrem embaixo do item, e o do horário embaixo da função,
-     recuados com a linha-guia, como a caixa ao lado dos Filtros; o cinza do item aberto sai (a linha-guia já mostra) */
+  /* os menus ao lado abrem embaixo do item que os abriu, no bloco aberto (como a lista do dia e a caixa ao lado dos
+     Filtros): o item (cinza, como aberto) com os cantos de cima e o que abriu, no mesmo cinza, com os de baixo. O das
+     funções, o do Mudar onde fica e a caixa 2 num menu do painel do dia ficam embaixo do item; a caixa do nome da
+     função, embaixo do bloco dela, que fica no mesmo cinza; o do horário, embaixo da função, faz o bloco com ela.
+     Dentro do bloco, o mouse por cima e o escolhido usam o tom acima (--fundo-medio-hover) */
   html[data-celular] .escala-funcoes,
   html[data-celular] .escala-onde-estagio,
-  html[data-celular] .escala-funcoes-horario {
-    width: auto;
-    margin-left: 16px;
-    padding: 0 0 0 8px;
-    overflow: visible;
-    border: none;
-    border-left: 1px solid var(--borda);
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  /* a caixa 2 num menu do painel do dia: embaixo do item, recuada com a linha-guia, como o menu das funções; a do nome
-     da função, embaixo do bloco dela */
   html[data-celular] .escala-edicao-opcoes-menu .caixa-flutuante,
   html[data-celular] .escala-funcao-menu .caixa-flutuante,
   html[data-celular] .painel-lateral .escala-edicao-menu-itens .caixa-flutuante,
   html[data-celular] .escala-edicao-grupo + .caixa-flutuante {
     width: auto;
     min-width: 0;
-    margin-left: 16px;
-    padding: 0 0 0 8px;
+    margin-left: 0;
+    padding: 0 4px 8px;
     overflow: visible;
     border: none;
-    border-left: 1px solid var(--borda);
-    border-radius: 0;
-    background: none;
+    border-radius: 0 0 var(--raio-medio) var(--raio-medio);
+    background-color: var(--fundo-medio);
     box-shadow: none;
     opacity: 1;
     transform: none;
+  }
+
+  html[data-celular] .escala-funcoes > *,
+  html[data-celular] .escala-onde-estagio > *,
+  html[data-celular] .escala-edicao-opcoes-menu .caixa-flutuante > *,
+  html[data-celular] .escala-funcao-menu .caixa-flutuante > *,
+  html[data-celular] .painel-lateral .escala-edicao-menu-itens .caixa-flutuante > *,
+  html[data-celular] .escala-edicao-grupo + .caixa-flutuante > * {
+    --fundo-medio: var(--fundo-medio-hover);
+  }
+
+  html[data-celular] .escala-edicao-opcoes-menu .dropdown-item--ao-lado[aria-expanded="true"],
+  html[data-celular] .escala-funcao-menu .dropdown-item--ao-lado[aria-expanded="true"],
+  html[data-celular] .painel-lateral .escala-edicao-menu-itens .dropdown-item--ao-lado[aria-expanded="true"],
+  html[data-celular] .escala-edicao-grupo:has(+ .caixa-flutuante) {
+    border-radius: var(--raio-medio) var(--raio-medio) 0 0;
+    background-color: var(--fundo-medio);
+  }
+
+  /* o do horário: logo depois do item da função, que fica com os cantos de cima */
+  html[data-celular] .escala-funcoes-horario {
+    width: auto;
+    margin-left: 0;
+    padding: 0 4px 8px;
+    overflow: visible;
+    border: none;
+    border-radius: 0 0 var(--raio-medio) var(--raio-medio);
+    background-color: var(--fundo-medio);
+    box-shadow: none;
+  }
+
+  html[data-celular] .escala-funcoes-horario > * {
+    --fundo-medio: var(--fundo-medio-hover);
+  }
+
+  html[data-celular] .escala-funcoes-item:has(+ .escala-funcoes-horario) {
+    border-radius: var(--raio-medio) var(--raio-medio) 0 0;
+    background-color: var(--fundo-medio);
   }
 
   /* o Editar os militares enche a largura do menu, que não muda com o cartão embaixo do nome */
@@ -1087,11 +1135,9 @@
     display: none;
   }
 
-  html[data-celular] .escala-edicao-opcoes-menu .dropdown-item--ao-lado[aria-expanded="true"],
-  html[data-celular] .escala-funcao-menu .dropdown-item--ao-lado[aria-expanded="true"],
-  html[data-celular] .painel-lateral .escala-edicao-menu-itens .dropdown-item--ao-lado[aria-expanded="true"],
-  html[data-celular] .escala-edicao-funcao > .escala-funcao-botao[aria-expanded="true"],
-  html[data-celular] .escala-funcoes-linha:has(.escala-funcoes-hora[aria-expanded="true"]) {
+  /* no bloco, a linha e o nome da função ficam sem o cinza próprio (o bloco já é o cinza) */
+  html[data-celular] .escala-edicao-grupo:has(+ .caixa-flutuante) .escala-edicao-funcao > .escala-funcao-botao[aria-expanded="true"],
+  html[data-celular] .escala-funcoes-item:has(+ .escala-funcoes-horario) > .escala-funcoes-linha {
     background: none;
   }
 
