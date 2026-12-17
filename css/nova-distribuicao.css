@@ -617,24 +617,7 @@
 
 .nova-distribuicao-grupo-titulo:first-child { margin-top: 0; }
 
-/* ---- a mudança agendada: o aviso do topo, a frase do que muda e a marca pequena ---- */
-.nova-distribuicao-aviso { align-items: flex-start; }
-
-.nova-distribuicao-aviso-corpo {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.nova-distribuicao-aviso-corpo p { margin: 0; }
-
-.nova-distribuicao-aviso-acoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-}
-
+/* ---- a mudança agendada: a frase do que muda e a marca pequena ---- */
 .nova-distribuicao-muda-linha {
   display: flex;
   align-items: center;
@@ -653,7 +636,7 @@
   vertical-align: middle;
 }
 
-/* ---- o Salvar (dentro do modal de data): o que muda, o que vai e os conflitos ---- */
+/* ---- o Salvar (dentro do modal de data): o que muda, para onde vai, o que vai também e o que continua como está ---- */
 .nova-distribuicao-salvar {
   display: flex;
   flex-direction: column;
@@ -664,42 +647,23 @@
 .nova-distribuicao-salvar p { margin: 0; }
 
 .nova-distribuicao-salvar-lista,
+.nova-distribuicao-salvar-destino,
 .nova-distribuicao-salvar-vai,
-.nova-distribuicao-salvar-vai-lista,
-.nova-distribuicao-salvar-conflitos,
-.nova-distribuicao-salvar-conflitos-lista {
+.nova-distribuicao-salvar-fica {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
+/* cada título que não é o primeiro (outra mudança agendada, outra unidade) separa o grupo dele */
+.nova-distribuicao-salvar-destino > .rotulo-secao:not(:first-child),
+.nova-distribuicao-salvar-vai > .rotulo-secao:not(:first-child) {
+  margin-top: 8px;
+}
+
 .nova-distribuicao-salvar-item {
   font-size: var(--fonte-padrao);
   color: var(--texto);
-}
-
-.nova-distribuicao-conflito {
-  align-items: flex-start;
-  padding: 4px 8px;
-}
-
-.nova-distribuicao-conflito .caixa-selecao { margin-top: 2px; }
-
-.nova-distribuicao-conflito-corpo {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.nova-distribuicao-conflito-rotulo {
-  font-weight: 600;
-  color: var(--texto-forte);
-}
-
-.nova-distribuicao-conflito-lado {
-  font-size: 12px;
-  color: var(--texto-suave);
-  white-space: normal;
 }
 
 /* ---- vazio e carregando ---- */
@@ -753,6 +717,12 @@
 
   html[data-celular] .nova-distribuicao-blocos-menu > .seletor {
     width: 100%;
+  }
+
+  /* o período da versão numa linha só dele, em cima; embaixo dele, as ações da mudança agendada vista */
+  html[data-celular] .pagina-subcabecalho > .nova-distribuicao-periodo {
+    order: 0;
+    flex-basis: 100%;
   }
 
   /* o nome do bloco que não cabe corta com reticências: a seta fica dentro da moldura */

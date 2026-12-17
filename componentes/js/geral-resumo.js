@@ -91,8 +91,14 @@
       conPara.classList.add('oculto');
       para.classList.add('oculto');
       de.textContent = mudanca.de != null ? String(mudanca.de) : '';
+    } else if (mudanca.de == null || mudanca.de === '') {
+      /* sem valor antigo: só "rótulo: valor", sem o "de" vazio */
+      conDe.classList.add('oculto');
+      de.classList.add('oculto');
+      conPara.classList.add('oculto');
+      para.textContent = mudanca.para != null ? String(mudanca.para) : '';
     } else {
-      de.textContent = mudanca.de != null ? String(mudanca.de) : '';
+      de.textContent = String(mudanca.de);
       para.textContent = mudanca.para != null ? String(mudanca.para) : '';
     }
     return linha;

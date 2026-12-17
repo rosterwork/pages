@@ -156,8 +156,9 @@
   /* um item por turno dos Ajustes e o Horário personalizado; semSeta: o item faz na hora (sem caixa depois); atual: o
      horário de agora da pessoa (o Mudar o horário), que faz a lista de horários, como a da Extrajornada: a bolinha
      (marcada no turno igual a ele; em nenhum, no Personalizado), as horas e o nome à direita, e no Personalizado os dois
-     campos, que chamam aoPersonalizado(inicio, fim) a cada horário que vale (o fim depois do início) */
-  function turnos(lugar, s, aoTurno, aoPersonalizado, semSeta, atual) {
+     campos, que chamam aoPersonalizado(inicio, fim) a cada horário que vale (o fim depois do início); campos: as horas
+     deles (sem ela, o dia todo da Operação Verão) */
+  function turnos(lugar, s, aoTurno, aoPersonalizado, semSeta, atual, campos) {
     var marcou = false;
     (s.turnos || []).forEach(function (t) {
       var b = RW.tpl(atual ? 'tpl-op-verao-item-horario' : 'tpl-op-verao-item-turno');
@@ -177,7 +178,7 @@
       lugar.appendChild(b);
     });
     if (atual) {
-      var c = comCampos(atual, !marcou, aoPersonalizado);
+      var c = comCampos(atual, !marcou, aoPersonalizado, campos);
       if (c) lugar.appendChild(c);
       return;
     }
@@ -196,7 +197,7 @@
 
   /* o Personalizado com os dois campos no lugar das horas (como o da Extrajornada): sem ele marcado, os campos repetem em
      cinza as horas do turno marcado; o clique num campo marca a bolinha dele, e cada horário que vale vai na hora */
-  function comCampos(atual, marcado, aoHorario) {
+  function comCampos(atual, marcado, aoHorario, campos) {
     var el = RW.tpl('tpl-op-verao-item-campos');
     if (!el) return null;
     var o = el.querySelector('.geral-opcao-bolinha'), lugar = el.querySelector('.op-verao-item-campos-horario');
@@ -208,10 +209,10 @@
       o.classList.add('geral-opcao-bolinha--marcada');
     }
     function escolheu() { marcar(); if (h.fim > h.inicio) aoHorario(h.inicio, h.fim); }
-    var campos = RW.horario.linha({ hi: h.inicio, hf: h.fim, opcoes: horas(), semAcoes: true,
+    var linha = RW.horario.linha({ hi: h.inicio, hf: h.fim, opcoes: campos || horas(), semAcoes: true,
       aoInicio: function (v) { h.inicio = v; escolheu(); },
       aoFim: function (v) { h.fim = v; escolheu(); } });
-    if (campos) lugar.appendChild(campos);
+    if (linha) lugar.appendChild(linha);
     lugar.addEventListener('focusin', marcar);
     return el;
   }

@@ -257,8 +257,8 @@
     return null;
   }
 
-  /* a nota da troca de nome marcada, no cartão fechado e no aberto: Ver a mudança (a troca na mudança agendada, vendo a
-     em vigor) ou Voltar ao nome de antes (o prefixo e a CNH de antes no rascunho, um passo do Desfazer); devolve se pôs */
+  /* a nota da troca de nome marcada, no cartão fechado e no aberto: Ver a mudança (abre a mudança agendada do dia da
+     troca, vendo outra versão) ou Voltar ao nome de antes (o prefixo e a CNH de antes no rascunho, um passo do Desfazer); devolve se pôs */
   function avisoNome(lugar, ctx, api, v, i) {
     var m = nomeMarcado(ctx, api, v);
     if (!m) return false;
@@ -268,8 +268,9 @@
     no.querySelectorAll('[data-campo]').forEach(function (x) { x.textContent = m[x.getAttribute('data-campo')] || ''; });
     var ver = no.querySelector('.nova-distribuicao-nome-ver');
     var voltar = no.querySelector('.nova-distribuicao-nome-voltar');
-    ver.classList.toggle('oculto', m.frase !== 'muda' || !d.agendada || d.agendada.inicio !== m.inicio || !!(ctx.agenda && ctx.agenda.vendo));
-    ver.addEventListener('click', function () { api.verAgendada(); });
+    var naData = (d.agendadas || []).filter(function (a) { return a.inicio === m.inicio; })[0];
+    ver.classList.toggle('oculto', m.frase !== 'muda' || !naData || !!(d.atual && d.atual.id === naData.id));
+    ver.addEventListener('click', function () { api.verMudanca(m.inicio); });
     voltar.classList.toggle('oculto', m.frase !== 'continua');
     voltar.disabled = ctx.soLeitura;
     voltar.addEventListener('click', function () { api.renomear(ctx.lado, i, v.nome, m.prefixo, m.cnh); });

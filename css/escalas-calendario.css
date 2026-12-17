@@ -31,8 +31,9 @@
 }
 
 /* passar o mouse e a seleção valem para o bloquinho inteiro (escalas-mes.css › a da célula): a borda por dentro, sem
-   mudar o fundo; com o mouse num nome de quem edita o dia, a borda fica só no nome. A borda é o ::before, por cima dos
-   nomes e das linhas tracejadas (a célula de dentro fica sem a dela) */
+   mudar o fundo; com o mouse num nome de quem edita o dia, a borda fica só no nome (com o painel aberto em outro dia, na
+   Escala, no bloquinho inteiro: escalas-mes.css). A borda é o ::before, por cima dos nomes e das linhas tracejadas (a
+   célula de dentro fica sem a dela) */
 .escala-calendario-unidade:hover::before,
 .escala-calendario-unidade:has(.escala-mes-celula--selecionada)::before,
 .escala-calendario-unidade.caixa-flutuante-escolhida::before,
@@ -46,7 +47,7 @@
   pointer-events: none;
 }
 
-.escala-calendario-unidade:has(.escala-mes-celula--edita :is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .escala-pagina--op-verao .linha-escalado[data-op-verao], .linha-escalado--op-verao-edita):hover):not(.caixa-flutuante-escolhida):not(:has(.escala-mes-celula--selecionada))::before {
+.escala-calendario-unidade:has(.escala-mes-celula--edita :is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .escala-pagina--op-verao .linha-escalado[data-op-verao], .linha-escalado--op-verao-edita):hover):not(.caixa-flutuante-escolhida):not(:has(.escala-mes-celula--selecionada)):not(.conteudo:has(> .painel-lateral--aberto) .pagina:has(#escala-modos):not(.escala-pagina--op-verao) *)::before {
   content: none;
 }
 

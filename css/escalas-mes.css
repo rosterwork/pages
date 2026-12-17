@@ -279,9 +279,10 @@
 /* passar o mouse e a seleção da célula (o dia aberto no painel, ou a caixa da célula, .caixa-flutuante-escolhida): a
    borda por dentro, sem mudar o fundo nem o tamanho (Guia visual › Grade da escala): com o mouse, a cor de foco;
    escolhida, a forte (o padrão dos campos). Com o mouse num nome de quem edita o dia, a borda fica só no nome (na
-   Extrajornada, a vaga e a bolinha do militar em foco). A borda é o ::before, por cima dos nomes e das linhas
-   tracejadas (como a do dia não salvo): as linhas com fundo (o afastado) e as linhas com dica ficam por cima de uma
-   borda comum */
+   Extrajornada, a vaga e a bolinha do militar em foco); com o painel aberto em outro dia, na Escala, ela fica na célula
+   inteira, porque o clique só leva o painel para ela (escalas-celula-editar.js › soLevarPainel). A borda é o ::before,
+   por cima dos nomes e das linhas tracejadas (como a do dia não salvo): as linhas com fundo (o afastado) e as linhas
+   com dica ficam por cima de uma borda comum */
 .escala-mes-celula:hover::before,
 .escala-mes-celula--selecionada::before,
 .escala-mes-celula.caixa-flutuante-escolhida::before,
@@ -295,7 +296,7 @@
   pointer-events: none;
 }
 
-.escala-mes-celula--edita:has(:is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .linha-escalado--sobreaviso-falta, .escala-pagina--op-verao .linha-escalado[data-op-verao], .linha-escalado--op-verao-edita):hover):not(.escala-mes-celula--selecionada):not(.caixa-flutuante-escolhida)::before {
+.escala-mes-celula--edita:has(:is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .linha-escalado--sobreaviso-falta, .escala-pagina--op-verao .linha-escalado[data-op-verao], .linha-escalado--op-verao-edita):hover):not(.escala-mes-celula--selecionada):not(.caixa-flutuante-escolhida):not(.conteudo:has(> .painel-lateral--aberto) .pagina:has(#escala-modos):not(.escala-pagina--op-verao) *)::before {
   content: none;
 }
 
@@ -315,8 +316,8 @@
    (.linha-escalado--op-verao-edita, op-verao-celula.js): para os outros, o clique nele abre o que o espaço vazio abre
    (escalas-celula-editar.js); na Extrajornada, a escala completa à vista fica de fora (o clique nela abre a caixa do
    pelotão: extrajornada-por-dia.js). Na página Op. Verão, o nome é o do guarda-vidas, com ou sem CPF (o civil pode não
-   ter: op-verao-celula.js) */
-.escala-mes-celula--edita :is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .linha-escalado--sobreaviso-falta, .escala-pagina--op-verao .linha-escalado[data-op-verao], .linha-escalado--op-verao-edita):not(.caixa-flutuante-escolhida):hover {
+   ter: op-verao-celula.js). Com o painel aberto em outro dia, na Escala, os nomes ficam sem ela (a borda é da célula) */
+.escala-mes-celula--edita:is(.escala-mes-celula--selecionada, :not(.conteudo:has(> .painel-lateral--aberto) .pagina:has(#escala-modos):not(.escala-pagina--op-verao) *)) :is(:is(.linha-escalado:not(.extrajornada-dist-cal *), .extrajornada-vaga, .extrajornada-foco-ponto)[data-cpf]:not([data-op-verao]), .linha-escalado--sobreaviso-falta, .escala-pagina--op-verao .linha-escalado[data-op-verao], .linha-escalado--op-verao-edita):not(.caixa-flutuante-escolhida):hover {
   outline: 1px solid var(--foco);
   outline-offset: -1px;
   border-radius: var(--raio-pequeno);

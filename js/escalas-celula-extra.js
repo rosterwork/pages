@@ -114,7 +114,7 @@
     if (C().estaAberto(+d.unidadeId, d.iso, cpf)) return true;
     var E = RW.escalasCelulaEditar, S = RW.escalasPainelSalvar;
     if (S && S.pendente()) E.fechar(); else E.largar();
-    E.painelNoDia(d);   // com o painel aberto, ele vai junto para o dia
+    E.painelNoDia(d);   // com o painel aberto no dia, o lápis aberto nele fecha
     var nome = [linha.querySelector('.linha-escalado-grad').textContent, linha.querySelector('.linha-escalado-nome').textContent].join(' ').trim();
     C().abrirNome('escala', d.unidadeId, d.iso, cpf, nome, preparar(d));
     return true;

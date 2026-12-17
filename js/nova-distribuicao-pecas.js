@@ -100,9 +100,19 @@
                                           : texto(M().mudaEm, { data: ctx.agenda ? ctx.agenda.data : '', texto: d.la });
   }
 
-  /* a frase embaixo do que muda, em destino; com cartao, também a borda escura nele. Devolve se mudou */
-  function marcarMuda(destino, ctx, chave, cartao) {
-    var d = diferenca(ctx, chave);
+  /* na função com pessoa própria, a linha da ordem compara só o que ela escolhe: o banco manda o de antes de cada lugar
+     com exceção (nulo, não mudou) e o dos demais. lugar = o 1º, o 2º... da linha (nulo, a função de um lugar só, que
+     segue a regra); sem lugar, ou sem a conta por lugar, a função inteira */
+  function doLugar(d, lugar) {
+    if (!d || lugar === undefined || !d.lugares) return d;
+    var la = lugar != null && Object.prototype.hasOwnProperty.call(d.lugares, String(lugar)) ? d.lugares[String(lugar)] : d.demais;
+    return la == null ? null : { la: la };
+  }
+
+  /* a frase embaixo do que muda, em destino; com cartao, também a borda escura nele; lugar, o da linha (doLugar).
+     Devolve se mudou */
+  function marcarMuda(destino, ctx, chave, cartao, lugar) {
+    var d = doLugar(diferenca(ctx, chave), lugar);
     if (!d) return false;
     var linha = tpl('muda');
     linha.querySelector('.nova-distribuicao-muda-texto').textContent = fraseMuda(ctx, d);

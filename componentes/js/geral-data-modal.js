@@ -1,8 +1,9 @@
 /* ============================================================
    MODAL DE DATA — pergunta "a partir de quando vale"
    RosterWork.pedirData({ titulo, mensagem, pergunta, textoConfirmar, confirmarPerigo,
-                          data, conteudo, passado, minimo, mensagemMinimo,
-                          aoConfirmar(iso), aoCancelar })
+                          data, marcada, conteudo, dataDoConteudo, passado, minimo,
+                          mensagemMinimo, aoMudarData(iso, botao), aoConfirmar(iso),
+                          aoCancelar })
    Três respostas, nenhuma marcada: do próximo serviço, do serviço de hoje
    (o dia vira às 08h: de madrugada ainda é o de ontem) e de outra data (o
    campo, com máscara e calendário, só aparece nela). O Confirmar fica
@@ -13,9 +14,14 @@
    antes do mínimo não aparece; o futuro não tem teto. Sem passado, o
    calendário apaga os dias antes do mínimo (data-minimo no campo).
    data (AAAA-MM-DD) é a resposta de agora (mudar uma data): já vem marcada
-   e o Confirmar só liga quando ela muda. titulo, mensagem (em cima) e
-   pergunta trocam os textos do HTML; conteudo (um elemento) entra embaixo
-   e sai ao fechar. Fecha só pelos botões. O #veu-data é fixo no shell; aqui
+   e o Confirmar só liga quando ela muda; marcada (AAAA-MM-DD) também vem
+   marcada, com o Confirmar ligado. titulo, mensagem (em cima) e pergunta
+   trocam os textos do HTML; conteudo (um elemento) entra embaixo e sai ao
+   fechar. aoMudarData: a data escolhida mudou (inteira e depois do
+   mínimo; dataDoConteudo, ou marcada, é a do conteudo de agora): devolve
+   a promessa do conteudo novo (null fica o de agora), com o Confirmar
+   desligado enquanto espera (vale a última; botao = o Confirmar, para os
+   pontinhos). Fecha só pelos botões. O #veu-data é fixo no shell; aqui
    só preenchemos e mostramos/escondemos (o geral-modal cuida do Tab
    preso/foco).
    ============================================================ */
@@ -34,6 +40,10 @@
   var mensagemMinimo = '';     /* a frase de quando a data vem antes dela */
   var dias = {};               /* o dia (AAAA-MM-DD) das respostas fixas: { proximo, hoje } */
   var dataAtual = null;        /* a resposta de agora (AAAA-MM-DD), quando é mudar uma data */
+  var aoMudarData = null;
+  var dataDoConteudo = null;   /* a data (AAAA-MM-DD) que o conteudo de agora descreve */
+  var esperando = 0;           /* o pedido do conteudo em curso (0: nenhum; vale o último) */
+  var pedidos = 0;
 
   function preparar() {
     if (veu) return true;
@@ -62,7 +72,7 @@
     veu.querySelector('.data-modal-opcoes').addEventListener('change', function (evento) {
       if (evento.target.name === 'data-modal-opcao') escolher();
     });
-    input.addEventListener('input', atualizarConfirmar);
+    input.addEventListener('input', function () { atualizarConfirmar(); avisarData(); });
     input.addEventListener('keydown', function (evento) {
       /* Enter confirma aqui mesmo (vale também para o botão perigoso); o stopPropagation evita que o Enter global do
          geral-modal dispare em dobro */
@@ -122,13 +132,39 @@
     return null;
   }
 
-  /* o Confirmar liga com uma resposta (na outra data, escrita inteira) e, ao mudar uma data, só quando ela muda */
-  function atualizarConfirmar() {
+  /* o dia da resposta marcada (na outra data, escrita inteira); sem resposta, null */
+  function diaMarcado() {
     var resposta = marcada();
-    var dia = resposta === 'outra'
+    return resposta === 'outra'
       ? (input.value.length === 10 ? (RosterWork.data.paraISO(input.value) || input.value) : null)
       : (resposta ? dias[resposta] : null);
-    btnConfirmar.disabled = !dia || (!!dataAtual && dia === dataAtual);
+  }
+
+  /* o Confirmar liga com uma resposta (na outra data, escrita inteira) e, ao mudar uma data, só quando ela muda; com o
+     conteudo da data nova a caminho, espera */
+  function atualizarConfirmar() {
+    var dia = diaMarcado();
+    btnConfirmar.disabled = !!esperando || !dia || (!!dataAtual && dia === dataAtual);
+  }
+
+  /* a data escolhida mudou (válida e depois do mínimo): quem chama manda o conteudo dela; vale o último pedido */
+  function avisarData() {
+    var D = RosterWork.data;
+    var dia = diaMarcado();
+    var dt = dia ? D.paraData(D.isoParaBR(dia)) : null;
+    if (!aoMudarData || !dt || (minimoAtual && dt < minimoAtual) || dia === dataDoConteudo) return;
+    dataDoConteudo = dia;
+    var meu = ++pedidos;
+    esperando = meu;
+    atualizarConfirmar();
+    function pronto(novo) {
+      if (meu !== pedidos) return;
+      esperando = 0;
+      if (novo && veu.classList.contains('modal-veu--aberto')) { conteudoEl.textContent = ''; conteudoEl.appendChild(novo); }
+      if (!novo) dataDoConteudo = null;   /* sem o conteudo dela, a mesma data pede de novo */
+      atualizarConfirmar();
+    }
+    Promise.resolve(aoMudarData(dia, btnConfirmar)).then(pronto, function () { pronto(null); });
   }
 
   /* marcou uma resposta: o campo só aparece na outra data (e já recebe o foco) */
@@ -138,13 +174,14 @@
     limparErro();
     if (outra) input.focus();
     atualizarConfirmar();
+    avisarData();
   }
 
   function confirmar() {
     var D = RosterWork.data;
     var M = RosterWork.mensagens;
     var resposta = marcada();
-    if (!resposta || btnConfirmar.disabled) return;
+    if (!resposta || btnConfirmar.disabled || esperando) return;
     limparErro();
     var iso = dias[resposta];
     if (resposta === 'outra') {
@@ -188,15 +225,20 @@
     var semHoje = hoje < minimoAtual;
     opcaoProximo.classList.toggle('oculto', semProximo);
     opcaoHoje.classList.toggle('oculto', semHoje);
-    /* a resposta de agora já vem marcada; sem ela, nenhuma */
+    /* a resposta de agora (ou a já escolhida) vem marcada; sem ela, nenhuma */
     dataAtual = opcoes.data || null;
+    var inicial = dataAtual || opcoes.marcada || null;
     var marcar = null;
-    if (dataAtual) {
-      marcar = dataAtual === dias.proximo && !semProximo ? 'proximo'
-        : (dataAtual === dias.hoje && !semHoje ? 'hoje' : 'outra');
+    if (inicial) {
+      marcar = inicial === dias.proximo && !semProximo ? 'proximo'
+        : (inicial === dias.hoje && !semHoje ? 'hoje' : 'outra');
     }
     for (var i = 0; i < radios.length; i++) radios[i].checked = radios[i].value === marcar;
-    input.value = marcar === 'outra' ? D.isoParaBR(dataAtual) : '';
+    input.value = marcar === 'outra' ? D.isoParaBR(inicial) : '';
+    aoMudarData = opcoes.aoMudarData || null;
+    dataDoConteudo = opcoes.dataDoConteudo || opcoes.marcada || null;
+    esperando = 0;
+    pedidos++;
     campoEl.classList.toggle('oculto', marcar !== 'outra');
     atualizarConfirmar();
     aoConfirmar = opcoes.aoConfirmar || null;

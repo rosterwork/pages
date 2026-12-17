@@ -732,13 +732,11 @@
 
 /* ---------- os menus ao lado do menu da linha (escalas-painel-ao-lado.js): o Editar onde fica (escalas-painel-funcoes.js
    e -funcoes-horario.js) e o Mudar onde fica do estagiário (escalas-estagio-posto.js) ---------- */
-/* o menu das funções e o do Mudar onde fica (ao lado do menu da linha) e o do horário de uma função (ao lado do das
-   funções): o visual dos menus, colados no de fora (cobrem 4px da borda); a posição e a altura máxima vêm do
-   geral-flutuante. O texto longo quebra a linha. Rolam só para baixo: a dica escondida do horário passa da borda direita
-   e criaria a barra para o lado */
+/* o menu das funções e o do Mudar onde fica (ao lado do menu da linha): o visual dos menus, colados no de fora (cobrem
+   4px da borda); a posição e a altura máxima vêm do geral-flutuante. O texto longo quebra a linha. Rolam só para baixo:
+   a dica escondida do horário passa da borda direita e criaria a barra para o lado */
 .escala-funcoes,
-.escala-onde-estagio,
-.escala-funcoes-horario {
+.escala-onde-estagio {
   z-index: 10;
   overflow-x: hidden;
   overflow-y: auto;
@@ -755,10 +753,6 @@
 .escala-funcoes,
 .escala-onde-estagio {
   width: 300px;
-}
-
-.escala-funcoes-horario {
-  width: 250px;
 }
 
 /* a linha do alto: o título e o X (no computador), que desiste e fecha, como o da caixa 2 da célula */
@@ -800,8 +794,8 @@
   overflow-x: hidden;
 }
 
-/* o item que abre o menu ao lado, o nome da função com a caixa dele aberta e a função com o menu do horário aberto ficam
-   cinza, como o item escolhido */
+/* o item que abre o menu ao lado, o nome da função com a caixa dele aberta e a função com o horário aberto na linha
+   ficam cinza, como o item escolhido */
 .escala-edicao-opcoes-menu .dropdown-item--ao-lado[aria-expanded="true"],
 .escala-funcao-menu .dropdown-item--ao-lado[aria-expanded="true"],
 .painel-lateral .escala-edicao-menu-itens .dropdown-item--ao-lado[aria-expanded="true"],
@@ -832,9 +826,49 @@
   padding: 0 4px 4px 24px;
 }
 
-/* o Horário do menu do horário, na largura do menu */
+/* o horário de uma função aberto (escalas-painel-funcoes-horario.js): o primeiro, com os campos baixos, na própria
+   linha, no lugar do horário; os outros horários e o que acontece abrem embaixo, no bloco aberto com a função (a função
+   com os cantos de cima e eles com os de baixo, no mesmo cinza; dentro, o mouse por cima no tom acima). Sem nada
+   embaixo, só a linha fica cinza */
+.escala-funcoes-horario-na-linha {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.escala-funcoes-horario {
+  padding: 0 0 4px;
+  border-radius: 0 0 var(--raio-medio) var(--raio-medio);
+  background-color: var(--fundo-medio);
+}
+
+.escala-funcoes-horario > *,
+.escala-funcoes-item:has(+ .escala-funcoes-horario:not(.oculto)) > * {
+  --fundo-medio: var(--fundo-medio-hover);
+}
+
+.escala-funcoes-item:has(+ .escala-funcoes-horario:not(.oculto)) {
+  border-radius: var(--raio-medio) var(--raio-medio) 0 0;
+  background-color: var(--fundo-medio);
+}
+
+.escala-funcoes-item:has(+ .escala-funcoes-horario:not(.oculto)) > .escala-funcoes-linha {
+  background: none;
+}
+
+/* os outros horários, um embaixo do outro, na coluna do primeiro: alinhados à direita, antes do lugar do cadeado (no
+   Editar em quais unidades fica, sem ele, como as linhas) */
+.escala-funcoes-horario-outros {
+  display: flex;
+  gap: 4px;
+}
+
 .escala-funcoes-horario-periodos {
-  padding: 4px 8px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
 }
 
 /* cada função: a caixa de marcar com o nome, o horário, que abre o menu do horário, e o cadeado, na ponta direita */
@@ -1060,8 +1094,8 @@
   /* os menus ao lado abrem embaixo do item que os abriu, no bloco aberto (como a lista do dia e a caixa ao lado dos
      Filtros): o item (cinza, como aberto) com os cantos de cima e o que abriu, no mesmo cinza, com os de baixo. O das
      funções, o do Mudar onde fica e a caixa 2 num menu do painel do dia ficam embaixo do item; a caixa do nome da
-     função, embaixo do bloco dela, que fica no mesmo cinza; o do horário, embaixo da função, faz o bloco com ela.
-     Dentro do bloco, o mouse por cima e o escolhido usam o tom acima (--fundo-medio-hover) */
+     função, embaixo do bloco dela, que fica no mesmo cinza. Dentro do bloco, o mouse por cima e o escolhido usam o tom
+     acima (--fundo-medio-hover) */
   html[data-celular] .escala-funcoes,
   html[data-celular] .escala-onde-estagio,
   html[data-celular] .escala-edicao-opcoes-menu .caixa-flutuante,
@@ -1098,27 +1132,6 @@
     background-color: var(--fundo-medio);
   }
 
-  /* o do horário: logo depois do item da função, que fica com os cantos de cima */
-  html[data-celular] .escala-funcoes-horario {
-    width: auto;
-    margin-left: 0;
-    padding: 0 4px 8px;
-    overflow: visible;
-    border: none;
-    border-radius: 0 0 var(--raio-medio) var(--raio-medio);
-    background-color: var(--fundo-medio);
-    box-shadow: none;
-  }
-
-  html[data-celular] .escala-funcoes-horario > * {
-    --fundo-medio: var(--fundo-medio-hover);
-  }
-
-  html[data-celular] .escala-funcoes-item:has(+ .escala-funcoes-horario) {
-    border-radius: var(--raio-medio) var(--raio-medio) 0 0;
-    background-color: var(--fundo-medio);
-  }
-
   /* o Editar os militares enche a largura do menu, que não muda com o cartão embaixo do nome */
   html[data-celular] .escala-funcao-menu .escala-posto-militares {
     width: 480px;
@@ -1136,8 +1149,7 @@
   }
 
   /* no bloco, a linha e o nome da função ficam sem o cinza próprio (o bloco já é o cinza) */
-  html[data-celular] .escala-edicao-grupo:has(+ .caixa-flutuante) .escala-edicao-funcao > .escala-funcao-botao[aria-expanded="true"],
-  html[data-celular] .escala-funcoes-item:has(+ .escala-funcoes-horario) > .escala-funcoes-linha {
+  html[data-celular] .escala-edicao-grupo:has(+ .caixa-flutuante) .escala-edicao-funcao > .escala-funcao-botao[aria-expanded="true"] {
     background: none;
   }
 

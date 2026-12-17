@@ -20,8 +20,10 @@
    Pôr como Oficial de Área, com a mesma pergunta e o mesmo
    remanejamento (podeSer, perguntarComo na caixa 2 da célula e do
    menu da linha do painel). O dia de mais de 7
-   dias atrás abre o aviso (o painel só por ele); o painel aberto, o
-   dia na fila do recálculo e o Calendário do celular abrem o painel.
+   dias atrás abre o aviso (o painel só por ele); o dia na fila do
+   recálculo e o Calendário do celular abrem o painel; o painel aberto
+   em outro dia só vai para o dia da companhia (a caixa, no clique
+   seguinte).
    O título ganha a borda no mouse (quem mexe) e a tracejada com
    mudança da companhia não salva, quando a célula dela não está na
    tela. Não cria HTML nem escreve estilo.
@@ -80,8 +82,7 @@
     var d = diaDo(o);
     if (!podeMexer(d)) return false;
     function painel() { RW.escalasPainel.abrirDia(d, null); }
-    /* com o painel aberto, a caixa abre do mesmo jeito e o painel vai junto para o dia (escalas-celula-editar.js ›
-       painelNoDia); no celular, o painel cobre a tela e vai para o dia */
+    /* no celular, o painel cobre a tela e vai para o dia */
     var painelAberto = !!(RW.painel && RW.painel.estaAberto()), celular = !!(RW.celular && RW.celular());
     if ((painelAberto && celular) || (RW.escalaAtualizando && RW.escalaAtualizando.pendente(d.unidadeId, d.iso))
       || (celular && o.closest('.geral-calendario-mes-dia')) || (painelAberto && d.iso < C().limite())) {
@@ -89,6 +90,9 @@
       painel();
       return true;
     }
+    /* com o painel aberto em outro dia, o clique só leva o painel para o dia da companhia, e a caixa abre no clique
+       seguinte (escalas-celula-editar.js › soLevarPainel) */
+    if (C().soLevarPainel(d)) return true;
     var titulo = L().noDia(nomeDo(o), diaMes(d.iso));
     if (d.iso < C().limite()) {
       C().fechar();

@@ -196,9 +196,9 @@
 }
 
 /* os campos de escolher dentro da caixa (o de militar e os de hora): a altura das linhas do menu (.dropdown-item, 30px)
-   e a letra dos campos */
+   e a letra dos campos; o campo baixo (o horário na própria linha, geral-horario.css) fica com a medida dele */
 .caixa-flutuante .campo-entrada,
-.caixa-flutuante .horario .dropdown-numeros-btn {
+.caixa-flutuante .horario:not(.horario--baixo) .dropdown-numeros-btn {
   min-height: 30px;
   font-size: var(--campo-fonte);
 }

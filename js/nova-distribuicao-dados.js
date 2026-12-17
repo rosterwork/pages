@@ -26,7 +26,7 @@
 
   window.RosterWork.novaDistribuicaoDados = {
     /* a companhia e os pelotões, a distribuição em vigor, a mudança agendada e as substituições
-       (sem unidade: a lotação do programador; com versaoId = a da mudança agendada, ela) */
+       (sem unidade: a lotação do programador; com versaoId = a de uma mudança agendada, ela) */
     ler: function (unidadeId, versaoId) {
       return rpc('nova_distribuicao_ler', { p_unidade_id: unidadeId || null, p_periodo_id: versaoId || null });
     },
@@ -52,25 +52,26 @@
     guarnicaoSalvar: function (unidadeId, data) {
       return rpc('ajustes_guarnicao_salvar', { p_unidade_id: unidadeId, p_data: data });
     },
-    /* grava [{ periodo_id, respostas, renomeadas }] a partir de aPartirDe (a em vigor; a mudança agendada
-       não pede data); levar = os conflitos que vão do conserto para a agendada; previa = só mostra, não grava;
+    /* grava [{ periodo_id, respostas, renomeadas }] a partir de aPartirDe (sem ela, do próximo serviço ou do começo
+       da mudança agendada vista); previa = só mostra, não grava;
        substituicoes = as substituições temporárias mudadas ([{ id, unidade_id, viatura, prefixo, cnh, inicio,
        fim }] ou [{ id, excluir }]); ritmo = o ritmo mudado ({ unidade_id, ritmo }), a partir da mesma data; tudo
        gravado junto, tudo ou nada */
-    salvar: function (itens, aPartirDe, levar, previa, substituicoes, ritmo) {
+    salvar: function (itens, aPartirDe, previa, substituicoes, ritmo) {
       var corpo = {
         p_itens: (itens || []).map(function (it) { return it && it.respostas ? Object.assign({}, it, { respostas: jeitoNovo(it.respostas) }) : it; }),
-        p_a_partir_de: aPartirDe || null, p_levar: levar && levar.length ? levar : null, p_previa: !!previa,
+        p_a_partir_de: aPartirDe || null, p_previa: !!previa,
         p_substituicoes: substituicoes && substituicoes.length ? substituicoes : null
       };
       if (ritmo) corpo.p_ritmo = ritmo;   // só com ritmo: sem ele, a chamada é a mesma de antes
       return rpc('nova_distribuicao_salvar', corpo);
     },
-    agendadaData: function (unidadeId, inicio) {
-      return rpc('nova_distribuicao_agendada_data', { p_unidade_id: unidadeId, p_inicio: inicio });
+    /* a mudança agendada periodoId (sem ela, a primeira): a data nova ou o cancelamento */
+    agendadaData: function (unidadeId, inicio, periodoId) {
+      return rpc('nova_distribuicao_agendada_data', { p_unidade_id: unidadeId, p_inicio: inicio, p_periodo_id: periodoId || null });
     },
-    agendadaCancelar: function (unidadeId) {
-      return rpc('nova_distribuicao_agendada_cancelar', { p_unidade_id: unidadeId });
+    agendadaCancelar: function (unidadeId, periodoId) {
+      return rpc('nova_distribuicao_agendada_cancelar', { p_unidade_id: unidadeId, p_periodo_id: periodoId || null });
     }
   };
 })();

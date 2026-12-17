@@ -98,10 +98,14 @@
 
   /* ---------- a conta ---------- */
 
-  /* a outra versão, para o banco dizer o que muda: vendo a em vigor, a agendada; vendo a agendada, a em vigor */
+  /* a outra versão, para o banco dizer o que muda: vendo a em vigor, a primeira mudança agendada; vendo uma mudança
+     agendada, a versão de antes dela */
   function outraVersao() {
     var e = E();
-    if (e.vendoAgendada) return e.dados.em_vigor ? e.dados.em_vigor.respostas : null;
+    if (e.vendoAgendada) {
+      var antes = e.dados.anterior || e.dados.em_vigor;
+      return antes ? antes.respostas : null;
+    }
     return e.dados.agendada ? e.dados.agendada.respostas : null;
   }
 

@@ -4164,19 +4164,20 @@
     </div>
   </template>
 
-  <!-- o menu do horário de uma função no Editar onde fica (escalas-painel-funcoes-horario.js; o de uma unidade no Editar as
-       unidades neste dia também): ao lado do menu das funções
-       (no celular, embaixo da linha dela), com o nome da função e o X no alto (no computador: desiste só do horário), o Horário (o componente geral-horario: Início, Fim e o
-       Adicionar horário, nas horas do serviço dele) e o que acontece com a função ou com o posto -->
+  <!-- o horário de uma função no Editar onde fica (escalas-painel-funcoes-horario.js; o de uma unidade no Editar em quais
+       unidades fica também): o primeiro horário, com os campos baixos do Horário (o componente geral-horario: Início, Fim
+       e o Adicionar horário, nas horas do serviço dele), na própria linha, no lugar do horário (-na-linha, com o nome da
+       função para o leitor de tela); embaixo da linha, no bloco aberto, os outros horários (antes do lugar do cadeado,
+       para ficarem na coluna do primeiro) e o que acontece com a função ou com o posto -->
+  <template id="tpl-escala-funcoes-horario-na-linha">
+    <div class="escala-funcoes-horario-na-linha" role="group"></div>
+  </template>
   <template id="tpl-escala-funcoes-horario">
     <div class="escala-funcoes-horario">
-      <div class="escala-ao-lado-cabeca">
-        <div class="dropdown-titulo escala-funcoes-horario-titulo"></div>
-        <button type="button" class="botao-discreto escala-ao-lado-fechar" aria-label="Fechar" data-dica="Fechar">
-          <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
-        </button>
+      <div class="escala-funcoes-horario-outros">
+        <div class="escala-funcoes-horario-periodos"></div>
+        <span class="escala-funcoes-cadeado-lugar" aria-hidden="true"></span>
       </div>
-      <div class="escala-funcoes-horario-periodos"></div>
       <div class="escala-funcoes-aviso escala-funcoes-aviso--alerta escala-funcoes-horario-efeito oculto"></div>
     </div>
   </template>

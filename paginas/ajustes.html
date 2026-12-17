@@ -29,8 +29,10 @@
     </div>
   </div>
 
-  <!-- barra de controles da Distribuição (só na aba Distribuição): a unidade e, só no celular, o menu dos blocos: lá, o
-       painel esquerdo inteiro mora dentro dele (nova-distribuicao.js) -->
+  <!-- barra de controles da Distribuição (só na aba Distribuição): a versão (a em vigor e as mudanças agendadas: as
+       setas passam de uma a outra, o nome abre a lista das datas e o Em vigor volta a ela), as ações da mudança agendada
+       vista, a unidade e, só no celular, o menu dos blocos: lá, o painel esquerdo inteiro mora dentro dele
+       (nova-distribuicao.js e nova-distribuicao-versoes.js) -->
   <div class="pagina-subcabecalho oculto" id="nova-distribuicao-barra">
     <div class="dropdown nova-distribuicao-blocos-menu" id="nova-distribuicao-blocos-menu">
       <button type="button" class="seletor">
@@ -39,6 +41,20 @@
       </button>
       <div class="dropdown-menu"></div>
     </div>
+    <div class="geral-periodo nova-distribuicao-periodo oculto" id="nova-distribuicao-periodo">
+      <button type="button" class="botao botao--icone" id="nova-distribuicao-versao-anterior" aria-label="Versão anterior">
+        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-esquerda"/></svg>
+      </button>
+      <span class="dropdown">
+        <button type="button" class="geral-periodo-nome" id="nova-distribuicao-versao-nome" aria-label="Escolher a versão"></button>
+        <div class="dropdown-menu" id="nova-distribuicao-versoes"></div>
+      </span>
+      <button type="button" class="botao botao--icone" id="nova-distribuicao-versao-proxima" aria-label="Próxima versão">
+        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg>
+      </button>
+    </div>
+    <button type="button" class="botao oculto" id="nova-distribuicao-mudar-data">Mudar a data</button>
+    <button type="button" class="botao oculto" id="nova-distribuicao-cancelar-mudanca">Cancelar a mudança</button>
     <div class="abas abas--seletor" id="nova-distribuicao-unidades" role="tablist" aria-label="Unidade"></div>
   </div>
 
@@ -1054,21 +1070,9 @@
   <p class="nota-texto"></p>
 </template>
 
-<!-- a mudança agendada: o aviso do topo, vendo a em vigor e vendo a agendada -->
-<template id="tpl-nova-distribuicao-agendada">
-  <div class="nota nova-distribuicao-aviso">
-    <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-agendado"/></svg>
-    <div class="nova-distribuicao-aviso-corpo">
-      <p class="nota-titulo nova-distribuicao-aviso-titulo"></p>
-      <p class="nota-texto nova-distribuicao-aviso-texto"></p>
-      <div class="nova-distribuicao-aviso-acoes">
-        <button type="button" class="botao nova-distribuicao-aviso-ver">Ver a mudança</button>
-        <button type="button" class="botao nova-distribuicao-aviso-voltar oculto">Voltar para a em vigor</button>
-        <button type="button" class="botao nova-distribuicao-aviso-data">Mudar a data</button>
-        <button type="button" class="botao nova-distribuicao-aviso-cancelar">Cancelar a mudança</button>
-      </div>
-    </div>
-  </div>
+<!-- uma versão na lista do período da barra: a em vigor ou uma mudança agendada -->
+<template id="tpl-nova-distribuicao-versao">
+  <button type="button" class="dropdown-item"></button>
 </template>
 
 <!-- o que muda num campo (o calendário e a frase), embaixo dele; e a marca pequena, na linha da ordem -->
@@ -1082,34 +1086,22 @@
   <span class="nova-distribuicao-muda-marca"><svg class="icone" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-agendado"/></svg></span>
 </template>
 
-<!-- o Salvar: o que muda e, com uma mudança agendada, o que vai para ela e os conflitos para escolher -->
+<!-- o Salvar: o que muda e, com a data escolhida, para onde vai (a mudança agendada daquele dia, que já existe ou
+     nasce), o que vai também para as mudanças agendadas seguintes e o que continua como está nelas -->
 <template id="tpl-nova-distribuicao-salvar">
   <div class="nova-distribuicao-salvar">
     <p class="rotulo-secao">O que muda</p>
     <div class="nova-distribuicao-salvar-lista"></div>
-    <div class="nova-distribuicao-salvar-vai oculto">
-      <p class="rotulo-secao nova-distribuicao-salvar-vai-titulo"></p>
-      <div class="nova-distribuicao-salvar-vai-lista"></div>
-    </div>
-    <div class="nova-distribuicao-salvar-conflitos oculto">
-      <p class="rotulo-secao">A mudança agendada também muda estes campos</p>
-      <p class="nova-distribuicao-ajuda">Marque os que devem ir do seu conserto para ela. Os outros ficam como estão na mudança agendada.</p>
-      <div class="nova-distribuicao-salvar-conflitos-lista"></div>
-    </div>
+    <div class="nova-distribuicao-salvar-destino oculto"></div>
+    <div class="nova-distribuicao-salvar-vai oculto"></div>
+    <div class="nova-distribuicao-salvar-fica oculto"></div>
   </div>
+</template>
+<template id="tpl-nova-distribuicao-salvar-titulo">
+  <p class="rotulo-secao"></p>
 </template>
 <template id="tpl-nova-distribuicao-salvar-item">
   <p class="nova-distribuicao-salvar-item"></p>
-</template>
-<template id="tpl-nova-distribuicao-conflito">
-  <button type="button" class="geral-opcao nova-distribuicao-marca nova-distribuicao-conflito" role="checkbox" aria-checked="false">
-    <span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span>
-    <span class="nova-distribuicao-conflito-corpo">
-      <span class="nova-distribuicao-conflito-rotulo"></span>
-      <span class="nova-distribuicao-conflito-lado"><span>Seu conserto: </span><span class="nova-distribuicao-conflito-conserto"></span></span>
-      <span class="nova-distribuicao-conflito-lado"><span>Na mudança agendada: </span><span class="nova-distribuicao-conflito-agendada"></span></span>
-    </span>
-  </button>
 </template>
 
 <!-- unidade do seletor da barra -->

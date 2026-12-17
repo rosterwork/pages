@@ -1004,7 +1004,8 @@
      index.html, com as mesmas classes): o título na linha do X da caixa. Do militar guarda-vidas, no alto, as Funções
      especiais (#tpl-escala-funcoes-linha do index.html: o Coordenador de Setor, travado, e o Condutor de Embarcação, com o
      cadeado) e, depois do traço, os Postos; do guarda-vidas civil, só os postos, com o título Onde fica. Uma linha por
-     posto dos Ajustes (#tpl-op-verao-onde-fica-linha); no fim, depois do traço (#tpl-escala-funcoes-grupo, sem o título),
+     posto dos Ajustes (#tpl-op-verao-onde-fica-linha, com o lugar embaixo, no bloco aberto, da lista de horários,
+     #tpl-op-verao-lista); no fim, depois do traço (#tpl-escala-funcoes-grupo, sem o título),
      as horas do dia dele sem posto (#tpl-escala-funcoes-fixa) e, embaixo, o aviso dos dois postos no mesmo horário -->
 <template id="tpl-op-verao-onde-fica">
   <div class="escala-funcoes escala-unidades caixa-flutuante-com-titulo">
@@ -1033,6 +1034,7 @@
       <button type="button" class="botao-discreto escala-funcoes-hora" aria-haspopup="true" aria-expanded="false"></button>
       <span class="escala-funcoes-cadeado escala-funcoes-cadeado--lugar oculto" aria-hidden="true"></span>
     </div>
+    <div class="escala-funcoes-abaixo oculto"></div>
   </div>
 </template>
 <!-- a lista de quem trabalha no dia (op-verao-quem-trabalha.js), com o visual do Editar em quais unidades fica

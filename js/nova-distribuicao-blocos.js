@@ -287,7 +287,8 @@
     lugar.appendChild(caixa);
   }
 
-  /* o cartão de uma linha (o do posto): o Nº, "Posto · Função" e a seta do cartão no botão; fora dele, as setas da ordem */
+  /* o cartão de uma linha (o do posto): o Nº, "Posto · Função" e a seta do cartão no botão; fora dele, as setas da ordem;
+     muda = { chave, lugar }, a marca do que muda só desta linha */
   function cartaoLinha(destino, api, ctx, id, numero, titulo, linhas, montar, comErro, setasLinha, muda) {
     var caixa = P().tpl('cartao-posto');
     var cab = caixa.querySelector('.nova-distribuicao-cartao-cabecalho');
@@ -306,7 +307,7 @@
       opcoes.classList.remove('oculto');
       montar(opcoes);
     }
-    if (muda) P().marcarMuda(caixa, ctx, muda, caixa);
+    if (muda) P().marcarMuda(caixa, ctx, muda.chave, caixa, muda.lugar);
     destino.appendChild(caixa);
     return caixa;
   }
@@ -370,7 +371,7 @@
           movida = { lado: ctx.lado, nome: nome, passo: passo };
           api.mudar(ctx.lado, function (x) { P().mover(x.ordem, i, passo); });
         }, ctx.soLeitura, { sobe: s.sobe === false ? s.sobe_motivo : null, desce: s.desce === false ? s.desce_motivo : null });
-      }, dono ? 'quem:' + dono.g.grupo : null);
+      }, dono ? { chave: 'quem:' + dono.g.grupo, lugar: dono.g.lugares.length > 1 ? dono.k : null } : null);
       marcarLinha(caixa, ctx, nome);
       if (marcada && marcada.nome === nome) mostrarMovida(caixa, n, marcada.passo, api);
     });

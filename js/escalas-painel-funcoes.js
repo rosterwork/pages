@@ -20,8 +20,8 @@
    - um grupo por posto, na ordem do painel, com as funções dele (as
      mesmas do Pôr um militar aqui: sem o Chefe de Socorro e o Oficial
      de Área; a vaga nova, quando o posto ainda cabe gente), cada uma
-     só com o nome. Onde ele já está, marcada e com o horário, que abre
-     o menu do horário dela (escalas-painel-funcoes-horario.js); a
+     só com o nome. Onde ele já está, marcada e com o horário, que vira
+     os campos na própria linha (escalas-painel-funcoes-horario.js); a
      mesma função em dois horários, com alguém no meio, vem duas vezes
      (os pedaços que se encostam, o fixado e o do sistema, numa só).
      As outras, desmarcadas e sem horário: marcada uma delas, o banco
@@ -370,7 +370,7 @@
     C().pintar(a);
   }
 
-  /* a lista inteira (a marca de uma função mudou); o menu do horário aberto fecha */
+  /* a lista inteira (a marca de uma função mudou); o horário aberto fecha */
   function desenhar(a, focoAntes) {
     if (FH()) FH().fechar();
     var foco = focoAntes || focoNaLista(a);
@@ -453,14 +453,14 @@
     });
   }
 
-  /* o horário de uma função: o menu do horário ao lado (o clique de novo no horário fecha, guardando) */
+  /* o horário de uma função: os campos na própria linha (escalas-painel-funcoes-horario.js) */
   function abrirHorario(a, l) {
     var F = FH(), botao = l.el && l.el.querySelector('.escala-funcoes-hora');
     if (!F || !botao || aberto !== a) return;
     if (F.abertoEm(botao)) { F.fecharGuardando(); return; }
     var api = ed(), H = api.horas, mil = api.militarDoDia(a.cpf);
     F.abrir({
-      botao: botao, linha: l.el, caixa: a.el,
+      botao: botao, linha: l.el,
       titulo: api.funcaoNoPosto(l.funcao, l.posto, a.cpf, true),
       periodos: l.periodos,
       servico: a.servico,
@@ -654,7 +654,7 @@
     desenhar(a);
   }
 
-  /* ao fechar: o menu do horário fecha junto; o horário que se cruzava volta ao último que valia (fora o 'largar', que
+  /* ao fechar: o horário aberto fecha junto; o que se cruzava volta ao último que valia (fora o 'largar', que
      sai sem guardar, e o 'desistir', em que o dia volta a como estava quando ele abriu) */
   function aoFechar(a, modo) {
     if (FH()) FH().fechar();
@@ -668,7 +668,7 @@
     }
   }
 
-  /* o Esc com o menu do horário aberto fecha só ele, desistindo do horário (o foco volta ao horário da função) */
+  /* o Esc com o horário aberto fecha só ele, desistindo do horário (o foco volta ao horário da função) */
   function escMenuHorario() {
     if (!FH() || !FH().aberto()) return false;
     FH().desistir();

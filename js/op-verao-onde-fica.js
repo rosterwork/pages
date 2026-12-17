@@ -26,10 +26,13 @@
    posto; sem nenhuma, no dia todo dele, junto com os outros (dois
    postos no mesmo horário: o vermelho). Desmarcar tira (o selo Sai no
    que era dele); sem nenhum marcado, ele fica no Sem posto. O horário
-   do marcado abre o menu do horário (escalas-painel-funcoes-horario.js,
-   no relógio do dia: a Operação Verão vai de 00h a 23h, com o fim
-   depois do início), que muda as horas só daquele posto, dentro do dia
-   dele. No fim, as horas do dia dele sem posto (Sem posto, mais
+   do marcado abre embaixo, no bloco aberto, a mesma lista de horários
+   do Quem trabalha no dia (op-verao-caixa.js › turnos: os turnos que
+   cabem no dia dele e o Personalizado com os campos nas horas do dia
+   dele; no relógio do dia, a Operação Verão vai de 00h a 23h, com o
+   fim depois do início), que muda as horas só daquele posto; um aberto
+   por vez, o turno escolhido fecha a lista, o clique de novo no
+   horário também, e o Esc desiste só do horário. No fim, as horas do dia dele sem posto (Sem posto, mais
    apagado, como o Sem função do Editar onde fica).
    Dois postos no mesmo horário: o aviso em vermelho embaixo, e o Salvar
    e o clique fora esperam até corrigir (o X e o Esc desistem). Cada
@@ -47,13 +50,14 @@
   var RW = window.RosterWork = window.RosterWork || {};
 
   function H() { return RW.horario; }
-  function FH() { return RW.escalasPainelFuncoesHorario; }
+  function K() { return RW.opVeraoCaixa; }
   function L() { return RW.mensagens.escala.linha; }
   function msg() { return RW.mensagens.opVerao; }
   function F() { return RW.opVeraoFuncoes; }
   function C() { return RW.opVeraoCelula; }
   function copiar(p) { return { hi: p.hi, hf: p.hf }; }
   function minutos(fs) { return fs.reduce(function (s, f) { return s + f[1] - f[0]; }, 0); }
+  var conta = 0;   // os ids do que abre embaixo de cada posto
 
   /* ---------- o relógio do dia (a Operação Verão: de 00h a 23h, o fim depois do início) ---------- */
 
@@ -272,12 +276,19 @@
     RW.escalasPainelQuem.marcar(it.querySelector('.escala-funcoes-caixa'), [{ texto: p.nome, marcado: p.marcado }], function (sim) {
       marcar(a, p, sim.length > 0);
     });
-    var hora = it.querySelector('.escala-funcoes-hora');
+    var hora = it.querySelector('.escala-funcoes-hora'), abaixo = it.querySelector('.escala-funcoes-abaixo');
     pintarHora(hora, p.periodos);
     hora.setAttribute('aria-label', L().unidadesHorario(p.nome));
     if (p.marcado) hora.setAttribute('data-dica', L().funcoesHorarioDica);
     hora.disabled = !p.marcado;
+    abaixo.id = 'op-verao-onde-fica-abaixo-' + (++conta);
+    hora.setAttribute('aria-controls', abaixo.id);
     hora.addEventListener('click', function () { abrirHorario(a, p); });
+    /* o turno escolhido embaixo não é a escolha do menu em volta (no painel do dia, a caixa fica dentro do menu do nome,
+       que fecharia com ela): o clique para aqui */
+    abaixo.addEventListener('click', function (ev) { if (ev.target.closest('[role="menuitemradio"]')) ev.stopPropagation(); });
+    p.hora = hora;
+    p.abaixo = abaixo;
     it.querySelector('.escala-funcoes-cadeado--lugar').classList.toggle('oculto', !a.cond);
     it.classList.toggle('escala-funcoes-item--dele', p.original.length > 0);
     p.el = it;
@@ -309,9 +320,9 @@
     if (a.nota && !dois) { a.nota.remove(); a.nota = null; }
   }
 
-  /* a lista inteira; o menu do horário aberto fecha e o foco volta ao mesmo posto */
+  /* a lista inteira; o horário aberto fecha e o foco volta ao mesmo posto */
   function desenhar(a) {
-    if (FH()) FH().fechar();
+    a.aberta = null;
     var foco = a.postos.filter(function (p) { return p.el && p.el.contains(document.activeElement); })[0];
     a.lista.textContent = '';
     a.fim = [];
@@ -336,22 +347,47 @@
     desenhar(a);
   }
 
-  /* o horário de um posto: o menu do horário ao lado, no relógio do dia (o clique de novo no horário fecha, guardando) */
+  /* o horário de um posto: embaixo dele, a lista de horários, com os turnos que cabem no dia dele e o Personalizado nas
+     horas do dia dele (o clique de novo no horário fecha; cada escolha já está no rascunho) */
   function abrirHorario(a, p) {
-    var F = FH(), botao = p.el && p.el.querySelector('.escala-funcoes-hora');
-    if (!F || !botao) return;
-    if (F.abertoEm(botao)) { F.fecharGuardando(); return; }
-    F.abrir({
-      botao: botao, linha: p.el, caixa: a.el.closest('.caixa-flutuante') || a.el,
-      titulo: p.nome, periodos: p.periodos, servico: a.servico, opcoes: opcoes(a.servico), relogio: relogio,
-      aoMudar: function (periodos) {
-        p.periodos = periodos.map(copiar);
-        if (!sobrepostos(periodos)) p.valido = periodos.map(copiar);
-        pintarHora(botao, p.periodos);
-        aplicar(a);
-        desenharFim(a);
-      }
-    });
+    var era = a.aberta, el = RW.tpl('tpl-op-verao-lista');
+    fecharHorario(a);
+    if (era === p || !el || !K() || !p.periodos.length) return;
+    var dia = { turnos: ((a.o.s || {}).turnos || []).filter(function (t) { return cabeNoDia(a, t); }) };
+    p.antes = p.periodos.map(copiar);
+    K().turnos(el, dia, function (t) { fecharHorario(a); novoHorario(a, p, t.inicio, t.fim); p.hora.focus(); }, function (inicio, fim) {
+      novoHorario(a, p, inicio, fim);
+    }, true, { inicio: p.periodos[0].hi, fim: p.periodos[p.periodos.length - 1].hf }, opcoes(a.servico));
+    p.abaixo.appendChild(el);
+    p.abaixo.classList.remove('oculto');
+    p.hora.setAttribute('aria-expanded', 'true');
+    a.aberta = p;
+  }
+  function fecharHorario(a) {
+    var p = a.aberta;
+    a.aberta = null;
+    if (!p) return;
+    p.abaixo.textContent = '';
+    p.abaixo.classList.add('oculto');
+    p.hora.setAttribute('aria-expanded', 'false');
+  }
+  /* o turno inteiro dentro do dia dele (sem mudar as horas dele no dia: só onde ele fica) */
+  function cabeNoDia(a, t) {
+    var f = relogio.faixa({ hi: t.inicio, hf: t.fim });
+    return f[1] > f[0] && a.servico.some(function (s) { return s[0] <= f[0] && f[1] <= s[1]; });
+  }
+  /* o horário novo do posto, um só (o fim depois do início) */
+  function novoHorario(a, p, inicio, fim) {
+    var per = { hi: String(inicio).slice(0, 5), hf: String(fim).slice(0, 5) };
+    if (relogio.invalido(per)) return;
+    mudarHorario(a, p, [per]);
+  }
+  function mudarHorario(a, p, periodos) {
+    p.periodos = periodos.map(copiar);
+    if (!sobrepostos(periodos)) p.valido = periodos.map(copiar);
+    pintarHora(p.hora, p.periodos);
+    aplicar(a);
+    desenharFim(a);
   }
 
   /* ---------- abrir e fechar ---------- */
@@ -363,7 +399,7 @@
     var deles = linhas.filter(function (l) { return daPessoa(l, clicada); });
     var a = { el: el, lista: el.querySelector('.escala-unidades-lista'), o: o, chave: o.chave, pessoa: clicada, dele: deles,
       outras: linhas.filter(function (l) { return deles.indexOf(l) < 0; }), servico: faixas(deles.map(periodoDa)),
-      postos: [], fim: [], nota: null, especiais: el.querySelector('.op-verao-onde-fica-especiais'),
+      postos: [], fim: [], nota: null, aberta: null, especiais: el.querySelector('.op-verao-onde-fica-especiais'),
       /* do militar guarda-vidas, o Condutor de Embarcação: o cadeado (fixar, impedir ou null) e o motivo em vermelho */
       cond: clicada.cpf && F() && C() ? { trava: travaDe(deles), naoPode: '' } : null };
     [el.querySelector('.op-verao-onde-fica-titulo-especiais'), a.especiais, el.querySelector('.op-verao-onde-fica-postos')]
@@ -388,11 +424,11 @@
       el: el,
       pelaMetade: function () { return cruzam(a); },
       marcarFalta: function () { marcarFalta(a); },
-      esc: escMenuHorario,
-      /* a caixa fechou: o menu do horário fecha junto (o rascunho já tem a última escolha que valia) */
+      esc: function () { return escHorario(a); },
+      /* a caixa fechou: o horário aberto fecha junto (o rascunho já tem a última escolha) */
       fechar: function () {
         window.removeEventListener('rosterwork_op_verao_funcoes', a.aoChegar);
-        if (FH() && FH().aberto() && a.el.contains(FH().botao())) FH().fechar();
+        fecharHorario(a);
       }
     };
   }
@@ -407,10 +443,13 @@
     a.el.appendChild(a.nota);
   }
 
-  /* o Esc com o menu do horário aberto fecha só ele */
-  function escMenuHorario() {
-    if (!FH() || !FH().aberto()) return false;
-    FH().desistir();
+  /* o Esc com o horário aberto fecha só ele, e o horário do posto volta ao de quando abriu (o foco, ao horário) */
+  function escHorario(a) {
+    var p = a.aberta;
+    if (!p) return false;
+    fecharHorario(a);
+    if (JSON.stringify(p.periodos) !== JSON.stringify(p.antes)) mudarHorario(a, p, p.antes);
+    if (p.hora.isConnected) p.hora.focus();
     return true;
   }
 

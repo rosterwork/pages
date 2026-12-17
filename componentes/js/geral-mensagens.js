@@ -1566,7 +1566,7 @@
         ninguemDeServico: 'Ninguém de serviço nesse horário',
         /* Editar onde fica: quem não pode na função marcada (o motivo do banco, embaixo dela) */
         naoPodeFuncao: function (militar, motivo) { return 'O ' + militar + ' não pode nesta função.' + (motivo ? ' ' + motivo + '.' : ''); },
-        /* Editar onde fica: a dica do horário de uma função dele, que abre o menu do horário (o nome da função está ao
+        /* Editar onde fica: a dica do horário de uma função dele, que vira os campos na própria linha (o nome da função está ao
            lado; o leitor de tela ouve o nome junto) */
         funcoesHorarioDica: 'Mudar o horário',
         funcoesHorario: function (funcao) { return 'Mudar o horário no ' + funcao; },
@@ -2476,27 +2476,38 @@
       postoPessoas: '{posto} ({pessoas} de {n})',
       membroCnh: '{nome} (CNH {cnh})',
       membroSemCnh: '{nome} (sem CNH)',
-      /* a mudança agendada */
-      avisoTitulo: 'Mudança agendada para {data}',
-      avisoTexto: 'A partir desse dia, a distribuição muda em: {lista}. Os campos que mudam estão marcados com o calendário.',
-      avisoTextoGeral: 'A partir desse dia, a distribuição muda. Os campos que mudam estão marcados com o calendário.',
-      vendoTitulo: 'Você está vendo a mudança agendada para {data}',
-      vendoTexto: 'O que você salvar aqui vale a partir desse dia. Os campos marcados com o calendário são diferentes da distribuição em vigor.',
+      /* as versões: o período da barra (a versão vista e a lista das datas) */
+      versaoEmVigor: 'Em vigor, desde {data}',
+      versaoMuda: 'Muda em {data}',
+      versaoMudaLista: 'Muda em {data}: {lista}',
       mudaEm: 'Muda em {data}: {texto}',
       antes: 'Antes: {texto}',
       blocoMuda: 'Muda em {data}',
       blocoDiferente: 'Diferente da em vigor',
+      blocoDiferenteAgendada: 'Diferente da mudança agendada para {data}',
       lista: { e: ' e ', virgula: ', ' },
       salvarTitulo: 'Salvar a distribuição',
       /* a em vigor que só começa no próximo serviço (salva hoje): o mínimo do Salvar */
       antesDoInicio: 'A distribuição em vigor começa em {data}. Escolha essa data ou uma depois.',
+      /* vendo uma mudança agendada: o mínimo do Salvar é o começo dela */
+      antesDaAgendada: 'A mudança agendada começa em {data}. Escolha essa data ou uma depois.',
+      /* o resumo do Salvar, para a data escolhida */
+      destinoJunta: 'Entra na mudança agendada para {data}',
+      destinoNova: 'Vira uma mudança agendada nova para {data}',
+      ateNadaMuda: 'Até {data}, nada muda.',
       vaiTitulo: 'Vai também para a mudança agendada para {data}:',
+      vaiTituloVarias: 'Vai também para as mudanças agendadas para {datas}:',
+      /* o campo que uma mudança agendada seguinte já muda do jeito dela fica o dela, porque ela vem depois */
+      continuaComoEsta: 'Na mudança de {data} continua como está: {lista}.',
       mudarDataTitulo: 'Mudar a data da mudança agendada',
       mudarDataPergunta: 'A partir de quando vale a mudança agendada?',
-      /* o mínimo do Mudar a data: o próximo serviço, ou o dia depois do começo da em vigor */
+      /* o mínimo do Mudar a data: o próximo serviço, ou o dia depois do começo da versão de antes */
       mudarDataAntesDoProximo: 'Escolha o próximo serviço ou um dia depois.',
       mudarDataDepoisDoInicio: 'A distribuição em vigor começa em {data}. Escolha um dia depois.',
+      mudarDataDepoisDaAnterior: 'A mudança agendada de antes começa em {data}. Escolha um dia depois.',
       cancelarConfirmar: 'Cancelar a mudança agendada para {data}? A distribuição em vigor continua valendo.',
+      cancelarConfirmarAgendada: 'Cancelar a mudança agendada para {data}? A mudança agendada para {antes} continua valendo.',
+      cancelarSeguintes: 'O que ela mudava sai também das mudanças agendadas seguintes, menos o que cada uma mudou do seu jeito.',
       botaoCancelarMudanca: 'Cancelar a mudança',
       botaoManter: 'Manter',
       botaoSalvar: 'Salvar',
@@ -3467,6 +3478,7 @@
       ajustesPrevia: function (v) {
         var passos = ['Conferindo o que muda'];
         if (v.agendada) passos.push('Comparando com a mudança agendada de ' + v.agendada);
+        if (v.varias) passos.push('Comparando com as mudanças agendadas');
         return { titulo: 'Conferindo a distribuição do ' + v.unidade, passos: passos };
       },
       ajustesGuarnicao: { titulo: 'Salvando o dia da guarnição A', passos: ['Gravando o dia', 'Atualizando a tela'] },

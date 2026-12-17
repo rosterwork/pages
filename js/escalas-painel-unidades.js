@@ -11,8 +11,8 @@
    (a leitura do dia, picker › unidades).
    Marcar põe ele na unidade, nas horas do serviço que ainda não têm
    unidade; sem nenhuma, no serviço todo, junto com as outras. Desmarcar
-   tira (o selo Sai na que era dele). O horário da marcada abre o menu
-   do horário (o do Editar onde fica, escalas-painel-funcoes-horario.js),
+   tira (o selo Sai na que era dele). O horário da marcada vira os
+   campos na própria linha (os do Editar onde fica, escalas-painel-funcoes-horario.js),
    que muda as horas só daquela unidade; no serviço pontual e na mudança
    de dia, ele fica travado: o serviço vai inteiro.
    No fim, em vermelho, a hora do serviço sem unidade (Sem unidade) e
@@ -28,7 +28,7 @@
        na página. opcoes (o Remanejar militar): { dados (a leitura do
        dia em que ele está), nome, el (a lista já na página, sem o
        título próprio) }. Devolve { pelaMetade(), marcarFalta(), esc()
-       (o Esc fecha só o menu do horário), fechar(modo) }
+       (o Esc fecha só o horário aberto), fechar(modo) }
    ============================================================ */
 (function () {
   'use strict';
@@ -183,7 +183,7 @@
     if (a.nota && !pelaMetade(a)) { a.nota.remove(); a.nota = null; }
   }
 
-  /* a lista inteira; o menu do horário aberto fecha e o foco volta à mesma unidade */
+  /* a lista inteira; o horário aberto fecha e o foco volta à mesma unidade */
   function desenhar(a) {
     if (FH()) FH().fechar();
     var foco = a.linhas.filter(function (l) { return l.el && l.el.contains(document.activeElement); })[0];
@@ -215,13 +215,13 @@
     desenhar(a);
   }
 
-  /* o horário de uma unidade: o menu do horário ao lado (o clique de novo no horário fecha, guardando) */
+  /* o horário de uma unidade: os campos na própria linha (escalas-painel-funcoes-horario.js) */
   function abrirHorario(a, l) {
     var F = FH(), H = ed().horas, botao = l.el && l.el.querySelector('.escala-funcoes-hora');
     if (!F || !botao) return;
     if (F.abertoEm(botao)) { F.fecharGuardando(); return; }
     F.abrir({
-      botao: botao, linha: l.el, caixa: a.el.closest('.caixa-flutuante') || a.el,
+      botao: botao, linha: l.el,
       titulo: l.nome, periodos: l.periodos, servico: a.servico, opcoes: H.opcoesHoras(a.servico.map(H.periodo)),
       aoMudar: function (periodos) {
         l.periodos = periodos.map(copiar);
@@ -267,7 +267,7 @@
     a.el.appendChild(a.nota);
   }
 
-  /* ao fechar: o menu do horário fecha junto; o horário que se cruzava volta ao último que valia (fora o 'largar' e o
+  /* ao fechar: o horário aberto fecha junto; o que se cruzava volta ao último que valia (fora o 'largar' e o
      'desistir', em que o dia volta a como estava) */
   function aoFechar(a, modo) {
     if (FH()) FH().fechar();
@@ -278,7 +278,7 @@
     aplicar(a);
   }
 
-  /* o Esc com o menu do horário aberto fecha só ele */
+  /* o Esc com o horário aberto fecha só ele */
   function escMenuHorario() {
     if (!FH() || !FH().aberto()) return false;
     FH().desistir();

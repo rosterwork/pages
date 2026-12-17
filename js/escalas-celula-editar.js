@@ -34,9 +34,10 @@
    o que ficou pela metade sai), e o X e o Esc fecham desistindo do
    item aberto (o que ele fez sai do rascunho); trocar
    de dia não pergunta (o rascunho de cada dia fica guardado,
-   escalas-rascunho-dias.js). Com o painel aberto, a caixa abre do
-   mesmo jeito e o painel vai junto para o dia clicado, na aba dele
-   (painelNoDia); no dia do painel, a caixa trabalha no rascunho dele
+   escalas-rascunho-dias.js). Com o painel aberto em outro dia (ou em
+   outra unidade), o clique só leva o painel para o dia clicado, na
+   aba dele (soLevarPainel), e a caixa abre no clique seguinte; no dia
+   do painel, a caixa trabalha no rascunho dele
    (sub.ouvir), e o que muda numa aparece na outra. O dia de
    mais de 7 dias atrás abre a caixa com o aviso (o painel só por
    ela; com o painel aberto, ele vai para o dia); o dia na fila do
@@ -117,13 +118,22 @@
 
   function ativo() { var x = api().diaAberto(); return !!dia && !!x && mesmo(x, dia.unidadeId, dia.iso); }
 
-  /* com o painel aberto, ele vai junto para o dia clicado, na aba em que estava (a vista da volta de férias, não: ela é do
-     dia dela); no mesmo dia, o lápis ou a sub-tela aberta nele fecha guardando o que foi respondido */
+  /* com o painel aberto, ele vai para o dia clicado, na aba em que estava (a vista da volta de férias, não: ela é do dia
+     dela); no mesmo dia, o lápis ou a sub-tela aberta nele fecha guardando o que foi respondido */
   function painelNoDia(d) {
     if (!painelAberto() || !RW.escalasPainel) return;
     var p = RW.escalasPainel.contexto();
     if (mesmo(p, d.unidadeId, d.iso)) { api().fecharAbertos(); return; }
     RW.escalasPainel.abrirDia(d, p && p.secao !== 'volta' ? p.secao : null);
+  }
+
+  /* o painel aberto em outro dia (ou em outra unidade, ou com outra coisa): o clique na grade só leva o painel para o dia
+     clicado, e a caixa abre no clique seguinte, com o painel já no dia. true: o painel foi */
+  function soLevarPainel(d) {
+    if (!painelAberto() || !RW.escalasPainel || RW.escalasPainel.abertoNoDia(d.unidadeId, d.iso)) return false;
+    fecharTudo();
+    painelNoDia(d);
+    return true;
   }
 
   /* começa (ou continua) o dia da célula; seguir() roda com o dia já pedido. A mudança não salva de outro dia fica
@@ -387,6 +397,7 @@
        outros, o painel no bloco dele (escalas-celula-sobreaviso-caixa.js) */
     var sob = RW.escalasCelulaSobreavisoCaixa ? RW.escalasCelulaSobreavisoCaixa.alvo(ev, cel) : null;
     if (sob && !sob.pode) return false;
+    if (soLevarPainel(diaDe(cel))) return true;
     if (pode === 'antigo') { avisoAntigo(cel); return true; }
     /* o nome da Operação Verão (op-verao-celula.js) não é da escala: o menu dele, para quem administra a companhia
        (cliqueNaOpVerao); para os outros, vale como o espaço vazio do dia */
@@ -402,7 +413,7 @@
   }
 
   /* a linha do afastado ou da autorização de viagem: a caixa da página Afastamentos (afastamentos-celula.js), com o Abrir
-     o painel do dia no fim; com o painel aberto, ele vai junto para o dia clicado */
+     o painel do dia no fim; com o painel aberto no dia, o lápis aberto nele fecha */
   function cliqueNoAfastamento(cel, linha) {
     var d = diaDe(cel);
     fecharTudo();
@@ -411,7 +422,7 @@
   }
 
   /* o nome do grupo da Operação Verão: o menu dele (op-verao-caixa.js › abrirNaEscala, o mesmo do lápis do quadro dela no
-     painel do dia); com o painel aberto, ele vai junto para o dia clicado. false: quem não administra a companhia (o
+     painel do dia); com o painel aberto no dia, o lápis aberto nele fecha. false: quem não administra a companhia (o
      clique vale como o espaço vazio do dia) */
   function cliqueNaOpVerao(cel, linha) {
     var K = RW.opVeraoCaixa;
@@ -613,6 +624,8 @@
     acertarAlto: acertarAlto,
     /* com o painel aberto, ele vai para o dia clicado (a caixa da extra, escalas-celula-extra.js, também) */
     painelNoDia: painelNoDia,
+    /* com o painel aberto em outro dia, o clique só leva o painel (o Oficial de Área do título, escalas-celula-oficial.js) */
+    soLevarPainel: soLevarPainel,
     /* o Oficial de Área do título (escalas-celula-oficial.js): a caixa, a peça nova com a grade refeita e o hoje − 7; a
        caixa do sobreaviso fora da grade de células (escalas-celula-sobreaviso-caixa.js) */
     abrirOficial: abrirOficial, acharDeNovo: acharDeNovo, limite: limite, abrirSobreaviso: abrirSobreaviso

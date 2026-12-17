@@ -2,7 +2,8 @@
    HORÁRIO EM CAMPOS e RÉGUA DO DIA — componente compartilhado
    (painel do dia da Escala e formulários da Folgas e das Trocas).
    O horário: início → fim em campos que abrem a lista de horas
-   (geral-dropdown-numeros), com o ✕ e o Adicionar horário.
+   (geral-dropdown-numeros), com o ✕ e o Adicionar horário; o campo
+   baixo (.horario--baixo), na própria linha do Editar onde fica.
    A régua: o dia de serviço (08h às 08h) com os pedaços.
    Moldes no index.html (#tpl-horario, -fixo, #tpl-regua,
    #tpl-regua-pedaco, #tpl-periodo-servico); JS em geral-horario.js.
@@ -135,6 +136,26 @@
   cursor: default;
 }
 
+/* o campo baixo: o horário que vira campo na própria linha (o Editar onde fica), da altura dela, com o Adicionar horário
+   ao lado dos campos; o ✕ que não vale sai (o Adicionar horário que não vale guarda o lugar, e as linhas de baixo
+   ficam alinhadas com a de cima) */
+.horario--baixo .dropdown-numeros-btn {
+  width: 40px;
+  min-width: 40px;
+  min-height: var(--botao-altura-pequeno);
+  padding: 0 4px;
+  font-size: 12px;
+}
+
+.horario--baixo .botao-discreto {
+  min-width: var(--botao-altura-pequeno);
+  min-height: var(--botao-altura-pequeno);
+}
+
+.horario--baixo .horario-remover.horario-acao--vazia {
+  display: none;
+}
+
 /* ---------- período dentro de um serviço: os dois campos, já com o serviço inteiro ---------- */
 .periodo-servico {
   display: flex;
@@ -214,9 +235,19 @@
 /* ============================================================
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
    O período em datas: as duas datas dividem a linha toda e os dias
-   descem para a linha de baixo.
+   descem para a linha de baixo. O campo baixo fica na altura do dedo,
+   como os outros campos.
    ============================================================ */
 @media (max-width: 767px) {
+  html[data-celular] .horario--baixo .dropdown-numeros-btn {
+    min-height: var(--botao-altura);
+  }
+
+  html[data-celular] .horario--baixo .botao-discreto {
+    min-width: var(--botao-altura);
+    min-height: var(--botao-altura);
+  }
+
   html[data-celular] .horario-datas .horario-par {
     flex: 1 1 100%;
   }

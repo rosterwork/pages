@@ -162,8 +162,8 @@
     abrir: function (id) { E.aberto = E.aberto === id ? null : id; desenhar(); },
     aberto: function () { return E.aberto; },
     dados: function () { return E.dados; },
-    /* o Ver a mudança da troca de nome marcada (o mesmo do aviso do topo) */
-    verAgendada: function () { V().verAgendada(contextoVersoes()); },
+    /* o Ver a mudança da troca de nome marcada: abre a mudança agendada daquele dia */
+    verMudanca: function (inicio) { V().verMudanca(contextoVersoes(), inicio); },
     copiarCompanhia: function (botao) { V().comecar(contextoVersoes(), E.companhia.unidade.id, botao); },
     /* mudou algo que não redesenha a página (a substituição aberta): só o rodapé */
     atualizarRodape: function () { desenharRodape(); },
@@ -220,6 +220,13 @@
     return r;
   }
 
+  /* vendo uma mudança agendada, a dica do calendário do bloco: diferente da versão de antes dela */
+  function diferenteDa() {
+    var antes = E.dados.anterior;
+    if (!antes || (E.dados.em_vigor && antes.id === E.dados.em_vigor.id)) return M().blocoDiferente;
+    return P().texto(M().blocoDiferenteAgendada, { data: RosterWork.data.isoParaBR(antes.inicio) });
+  }
+
   /* o menu: o sinal de pronto ou de falta e, no bloco que muda na mudança agendada, o calendário */
   function desenharMenu() {
     var pr = prontos();
@@ -227,8 +234,7 @@
     /* o que muda no efetivo (o bloco 1 do banco) marca os Postos (data-bloco 0); no Se faltar (o bloco 5 do banco), os
        Acúmulos (data-bloco 3); em quem cada linha escolhe (o bloco 6 do banco), a Ordem de importância (data-bloco 4) */
     var blocosMudam = ((E.calc && E.calc.diferencas) || []).map(function (d) { return d.bloco === 1 ? 0 : (d.bloco === 5 ? 3 : (d.bloco === 6 ? 4 : d.bloco)); });
-    var dica = E.dados && E.dados.agendada
-      ? (E.vendoAgendada ? M().blocoDiferente : P().texto(M().blocoMuda, { data: RosterWork.data.isoParaBR(E.dados.agendada.inicio) })) : '';
+    var dica = E.dados && E.dados.agendada ? (E.vendoAgendada ? diferenteDa() : P().texto(M().blocoMuda, { data: RosterWork.data.isoParaBR(E.dados.agendada.inicio) })) : '';
     lista.classList.toggle('oculto', !E.periodo);
     lista.classList.remove('nova-distribuicao-blocos--lendo');
     lista.querySelectorAll('.nova-distribuicao-bloco').forEach(function (botao) {
@@ -287,7 +293,6 @@
     var conteudo = P().tpl('conteudo');
     var ctxs = contextos();
     var ctx = ctxs[ctxs.length - 1];
-    V().aviso(conteudo, contextoVersoes());
     resumoErros(conteudo);
     var R = RosterWork;
     [
@@ -367,7 +372,8 @@
     V().semRespostas(contextoVersoes(), P().mostrarNoCorpo('sem-respostas'));
   }
 
-  /* a barra: a unidade (seletor), só as da área do administrador */
+  /* a barra: a unidade (seletor), só as da área do administrador, e a versão vista (o período e as ações da mudança
+     agendada vista, em -versoes) */
   function desenharBarra() {
     el('nova-distribuicao-barra').classList.remove('oculto');
     var trilho = el('nova-distribuicao-unidades');
@@ -379,6 +385,7 @@
       aba.classList.toggle('aba--ativa', u.id === E.unidadeId);
       trilho.appendChild(aba);
     });
+    V().barra(contextoVersoes());
   }
 
   /* ---------- gravar ---------- */
