@@ -5,7 +5,7 @@
    (extrajornada-dia-outros.js): 24 horas, Dia e Noite, um clique cada, e o
    Personalizado, com os dois campos sempre à vista: com um horário
    pronto marcado, repetem as horas dele em cinza, e marcar o
-   Personalizado (a bolinha ou o clique num campo) começa delas; sem
+   Personalizado (o clique num campo) começa delas; sem
    horário nenhum, ficam em branco. Marcado, ele continua assim até
    outra opção ou a caixa fechar. Vale quando os dois campos estão
    preenchidos: até lá, a extra fica como estava. Os campos só têm as
@@ -14,15 +14,15 @@
    O horário que não cabe, porque ele está de serviço naquela hora (ou,
    com o pedido aberto, porque só dá para tirar), fica apagado, e a dica
    diz por quê.
+   Desenhada pelas peças da lista de horários (geral-lista-horarios.js).
    Muda o rascunho por RosterWork.extrajornadaGrade.mudar.
-   Não cria HTML (clona o molde do index.html) nem escreve estilo.
+   Não cria HTML (clona os moldes do index.html) nem escreve estilo.
    RosterWork.extrajornadaHorarios.
    ============================================================ */
 (function () {
   'use strict';
 
   var RW = window.RosterWork = window.RosterWork || {};
-  var conta = 0;      // nome único para as bolinhas de cada lista
 
   function G() { return RW.extrajornadaGrade; }
   function H() { return RW.horario; }
@@ -78,19 +78,22 @@
   /* a lista do militar no dia, no pelotão uid: { el, desenhar(desligada) }. O desenhar acerta a lista pelo rascunho de agora
      (desligada: ele já está de extra em outro pelotão), sem mexer nela quando nada mudou (a lista de horas aberta fica) */
   function criar(m, k, uid) {
-    var el = RW.tpl('tpl-extrajornada-horarios');
-    if (!el) return null;
+    var L = RW.listaHorarios, el = L.lista(), livre = L.personalizado();
+    if (!el || !livre) return null;
     var desligada = false, desenhado = null;
-    var nome = 'extrajornada-horario-' + (++conta);
-    var radios = [].slice.call(el.querySelectorAll('input[type="radio"]'));
-    var livre = radios.filter(function (r) { return r.value === 'livre'; })[0];
-    var prontos = radios.filter(function (r) { return r !== livre; });
-    var campos = el.querySelector('.extrajornada-horarios-campos');
+    /* os turnos do dia de serviço (24 horas, Dia e Noite), com as horas desde as 08h */
+    var prontos = L.turnosServico().map(function (t) {
+      var b = L.turno(t), h = { ini: H().emMin(t.inicio) / 60, fim: H().emMin(t.fim) / 60 || 24 };
+      if (!b) return null;
+      b.addEventListener('click', function () { marcado = null; por(h); });
+      el.appendChild(b);
+      return { b: b, h: h };
+    }).filter(Boolean);
+    el.appendChild(livre.el);
     var st = { ini: null, fim: null };   // os dois campos do Personalizado (horas desde as 08h; null: em branco)
     var marcado = null;                  // o Personalizado marcado nesta lista: { ini, fim }, como st
 
     function inteiro(x) { return !!x && x.ini != null && x.fim != null; }
-    function horasDo(radio) { var p = radio.value.split('-'); return { ini: +p[0], fim: +p[1] }; }
     function atual() {
       var v = G().vagaDe(m.cpf, k);
       return v && G().naUnidade(v, uid) ? faixaDe(v) : null;
@@ -107,23 +110,23 @@
       if (!f && inteiro(marcado)) marcado = null;   // a extra saiu do dia: nada fica marcado
       if (desenhado === retrato()) return;
       desenhado = retrato();
-      prontos.forEach(function (r) {
-        var h = horasDo(r), sim = cabe(m, k, h.ini, h.fim, f), rotulo = r.closest('.geral-opcao');
-        r.disabled = desligada || !sim;
-        if (!desligada && !sim) rotulo.setAttribute('data-dica', porque(m, k, h.ini, h.fim)); else rotulo.removeAttribute('data-dica');
-        if (f && f.ini === h.ini && f.fim === h.fim) pronto = r;
+      prontos.forEach(function (x) {
+        var sim = cabe(m, k, x.h.ini, x.h.fim, f);
+        L.apagar(x.b, desligada ? true : sim ? '' : porque(m, k, x.h.ini, x.h.fim));
+        if (f && f.ini === x.h.ini && f.fim === x.h.fim) pronto = x;
       });
       /* os campos: o Personalizado pela metade ou, em qualquer opção, as horas da extra */
       var horas = marcado && !inteiro(marcado) ? marcado : f;
       st = { ini: horas ? horas.ini : null, fim: horas ? horas.fim : null };
-      radios.forEach(function (r) { r.checked = marcado ? r === livre : !!f && r === (pronto || livre); });
+      prontos.forEach(function (x) { L.bolinha(x.b, !marcado && x === pronto); });
+      L.bolinha(livre.el, marcado ? true : !!f && !pronto);
       desenharCampos();
     }
 
     /* os campos: no fim, só as horas que combinam com o começo escolhido (e, sem ele, o contrário) */
     function desenharCampos() {
-      var lista = possiveis(m, k, atual()), inicios = [], fins = [];
-      livre.disabled = desligada || !lista.length;
+      var lista = possiveis(m, k, atual()), inicios = [], fins = [], fora = desligada || !lista.length;
+      L.apagar(livre.el, fora ? true : '');
       lista.forEach(function (f) {
         var combina = st.ini != null || st.fim == null || f.fim === st.fim;
         if (combina && inicios.indexOf(f.ini) < 0) inicios.push(f.ini);
@@ -132,7 +135,7 @@
       function horas(l) { return l.sort(function (x, y) { return x - y; }).map(function (h) { return relogio(h).slice(0, 2); }); }
       var linha = H().linha({
         hi: st.ini == null ? '' : relogio(st.ini), hf: st.fim == null ? '' : relogio(st.fim),
-        semAcoes: true, desligado: livre.disabled, opcoes: { inicios: horas(inicios), fins: horas(fins) },
+        semAcoes: true, desligado: fora, opcoes: { inicios: horas(inicios), fins: horas(fins) },
         aoInicio: function (t) {
           var antes = st.ini, fim = st.fim;
           st.ini = H().emMin(t) / 60;
@@ -143,8 +146,8 @@
         },
         aoFim: function (t) { st.fim = H().emMin(t) / 60 || 24; mudou(); }
       });
-      campos.textContent = '';
-      if (linha) campos.appendChild(linha);
+      livre.campos.textContent = '';
+      if (linha) livre.campos.appendChild(linha);
     }
     function existe(ini, fim) { return possiveis(m, k, atual()).some(function (f) { return f.ini === ini && f.fim === fim; }); }
 
@@ -161,24 +164,16 @@
       desenhar();
     }
 
-    /* o Personalizado marcado (a bolinha ou o clique num campo): começa das horas da extra, que fica igual até um campo mudar */
+    /* o Personalizado marcado (o clique num campo): começa das horas da extra, que fica igual até um campo mudar */
     function marcarLivre() {
-      if (livre.disabled || marcado) return;
+      if (livre.el.classList.contains('lista-horarios-personalizado--desligado') || marcado) return;
       marcado = { ini: st.ini, fim: st.fim };
-      livre.checked = true;
+      prontos.forEach(function (x) { L.bolinha(x.b, false); });
+      L.bolinha(livre.el, true);
       desenhado = retrato();   // só a bolinha muda: os campos (o clicado está com a lista aberta) ficam
     }
 
-    radios.forEach(function (r) {
-      r.name = nome;
-      r.addEventListener('change', function () {
-        if (!r.checked) return;
-        if (r === livre) { marcarLivre(); return; }
-        marcado = null;
-        por(horasDo(r));
-      });
-    });
-    campos.addEventListener('focusin', marcarLivre);
+    livre.campos.addEventListener('focusin', marcarLivre);
     desenhar();
     return { el: el, desenhar: desenhar };
   }

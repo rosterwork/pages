@@ -1,0 +1,83 @@
+/* ============================================================
+   COMPONENTE — a lista de horários (geral-lista-horarios.js)
+   A mesma em todo o site (a Op. Verão, a Extrajornada e o
+   estagiário da Escala): a bolinha, o nome do turno e, na ponta
+   direita, as horas dele, na letra e na cor da coluna de horários
+   (.escala-distribuicao-hora, o mesmo tamanho das horas, então as
+   setas ficam alinhadas). O Personalizado com os campos no lugar das
+   horas, na linha do tamanho das do menu, sem o cinza do mouse (só os
+   campos clicam); onde a pessoa pode ter mais de um horário, os campos
+   baixos (.horario--baixo) com o Adicionar horário e os outros
+   horários embaixo, alinhados; sem ele marcado, as horas dos campos em
+   cinza. Apagado (o turno que não pode, ou o Personalizado sem nenhum
+   horário que caiba), o texto e as horas no fraco.
+   ============================================================ */
+
+.lista-horarios {
+  display: flex;
+  flex-direction: column;
+}
+
+.lista-horarios-horas {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+  margin-left: auto;
+  padding-left: 24px;
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.lista-horarios-inicio {
+  width: 23px;
+  text-align: right;
+}
+
+.lista-horarios-fim {
+  width: 23px;
+  text-align: left;
+}
+
+.dropdown-item:disabled .lista-horarios-horas {
+  color: var(--texto-fraco);
+}
+
+.lista-horarios-personalizado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: var(--fonte-padrao);
+  color: var(--texto);
+  white-space: nowrap;
+}
+
+.lista-horarios-campos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin-left: auto;
+  padding: 4px 0;
+}
+
+.lista-horarios-personalizado:has(> .geral-opcao-bolinha:not(.geral-opcao-bolinha--marcada)) .horario .dropdown-numeros-btn {
+  color: var(--texto-fraco);
+}
+
+.lista-horarios-personalizado--desligado {
+  color: var(--texto-fraco);
+}
+
+/* ============================================================
+   CELULAR (até 767px; liga só com a marca data-celular no <html>)
+   A linha do Personalizado na altura e na letra dos itens da folha.
+   ============================================================ */
+@media (max-width: 767px) {
+  html[data-celular] .lista-horarios-personalizado {
+    min-height: var(--toque-altura-celular);
+    font-size: var(--fonte-padrao-celular);
+  }
+}

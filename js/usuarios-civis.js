@@ -62,7 +62,7 @@
     ctx.selecionar(item, chave);
   }
 
-  /* o Adicionar guarda-vidas civil da barra: a companhia da tela (com mais de uma, o painel pergunta) */
+  /* o Adicionar novo guarda-vidas civil da barra: a companhia da tela (com mais de uma, o painel pergunta) */
   function adicionar() {
     var lista = companhiasDaTela;
     if (!lista.length) return;
@@ -80,7 +80,7 @@
       nome_completo: c.nome_completo, rg: c.rg, usuario_id: c.cpf || '', situacao: c.ativo ? 'Ativo' : 'Inativo' };
   }
 
-  /* a companhia que o Adicionar guarda-vidas civil oferece (a do bloco ou a de cima do pelotão), uma vez só, se quem está
+  /* a companhia que o Adicionar novo guarda-vidas civil oferece (a do bloco ou a de cima do pelotão), uma vez só, se quem está
      logado a administra */
   function oferecer(companhia) {
     if (!companhia || COMPANHIAS.indexOf(companhia.tipo) < 0) return;
@@ -153,7 +153,7 @@
   }
 
   /* fim da passada da árvore: o que ela desenhou (a contagem do título da página e se há civis para o filtro de Graus)
-     e o Adicionar guarda-vidas civil à vista só com uma companhia que quem está logado administra na tela (ela ou um
+     e o Adicionar novo guarda-vidas civil à vista só com uma companhia que quem está logado administra na tela (ela ou um
      pelotão dela) */
   function fimDaPassada() {
     var feita = passada;

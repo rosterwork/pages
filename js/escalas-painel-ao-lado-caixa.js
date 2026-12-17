@@ -159,7 +159,7 @@
   }
 
   /* o item do menu do título e do lápis do quadro da Operação Verão: a caixa 2 da página Op. Verão ao lado do menu; o
-     clique fora guarda (com dois postos no mesmo horário no Mudar onde fica, ele espera), e o X e o Esc desistem */
+     clique fora guarda, e o X e o Esc desistem */
   function fazerNaOpVerao(acao, item, o) {
     var K = RW.opVeraoCaixa;
     if (!K || !comecar(item)) return false;
@@ -179,7 +179,6 @@
             if (o.fechou) o.fechou(modo);
           },
           esc: function () { return K.escDentro(); },
-          podeFechar: function (alvo) { return K.podeFechar(alvo); },
           mudou: function () { return K.mudouNaCaixa(); }
         });
         if (!abriu) { fechada = true; K.terminouNoPainel(false); return; }

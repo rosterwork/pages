@@ -883,6 +883,14 @@
   color: var(--alerta);
 }
 
+/* o guarda-vidas da Operação Verão (a página Op. Verão e o grupo dela na Escala, op-verao-celula.js) em mais de um posto
+   ao mesmo tempo (o administrador pode pôr; nada trava): a graduação e o nome em amarelo (os postos e as horas na dica);
+   com o conflito, o vermelho de baixo fica por cima */
+.linha-escalado--op-verao-varios .linha-escalado-grad,
+.linha-escalado--op-verao-varios .linha-escalado-nome {
+  color: var(--alerta);
+}
+
 /* o guarda-vidas da Operação Verão (a página Op. Verão e o grupo dela na Escala, op-verao-celula.js) afastado ou de
    serviço na escala no mesmo horário: a graduação e o nome em vermelho (o porquê na dica) */
 .linha-escalado--op-verao-conflito .linha-escalado-grad,

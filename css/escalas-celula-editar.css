@@ -148,13 +148,31 @@
 }
 
 /* as perguntas do painel (a guarnição, a folga e a mudança) e o Mudar onde fica do estagiário, sem a moldura delas; e,
-   embaixo do nome nas listas de quem está no dia, as notas de quem entra na guarnição e o Horário e o Posto do estagiário */
+   embaixo do nome nas listas de quem está no dia, as notas de quem entra na guarnição */
 .escala-celula-perguntas,
-.escala-celula-guarnicao,
-.escala-celula-estagiario {
+.escala-celula-guarnicao {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* o Horário e onde fica do estagiário que entra, embaixo do nome na lista dos estagiários (escalas-estagio-onde-fica.js),
+   com o visual do Mudar o horário e onde fica da Operação Verão: a caixa um pouco mais larga que a caixa 2, para os
+   campos baixos do Personalizado com o Adicionar horário caberem na linha (no celular, a folha na largura dela); o
+   horário do dia com mais de um horário, um embaixo do outro, na coluna dos horários; as funções dos postos uma embaixo
+   da outra, como as linhas do Mudar o horário e onde fica */
+.caixa-flutuante--segunda:not(.caixa-flutuante--folha):has(.escala-celula-estagiario) {
+  width: 344px;
+}
+
+.escala-celula-estagiario-dia .escala-funcoes-hora {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.escala-celula-estagiario .escala-estagio-posto-lista {
+  gap: 0;
 }
 
 .escala-celula-perguntas {
@@ -301,5 +319,10 @@
 
   html[data-celular] .caixa-flutuante .escala-unidades > * {
     --fundo-medio: inherit;
+  }
+
+  /* o Horário e onde fica do estagiário na caixa que abre embaixo do item do painel: na largura dela */
+  html[data-celular] .caixa-flutuante--segunda:has(.escala-celula-estagiario) {
+    width: auto;
   }
 }

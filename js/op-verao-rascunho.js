@@ -19,8 +19,8 @@
    cada passo entra na ordem dos passos dela (escalas-rascunho-dias.js,
    pela gaveta) e o rodapé largo dela conta, desfaz, refaz, cancela e
    salva (escalas-painel-salvar.js, pelo pedido, junto com o resto, no
-   escala_painel_salvar_dias). O Onde fica com dois postos no mesmo
-   horário trava o Salvar (travar) até ser corrigido.
+   escala_painel_salvar_dias). O Mudar o horário e onde fica com um
+   horário pela metade trava o Salvar (travar) até ser corrigido.
    Não cria HTML nem escreve estilo.
    RosterWork.opVeraoRascunho.{ ligar, naEscala, mudar, comecar, terminar, caixaMudou, nova, copia, contar, pedido,
    esquecer, limpar, marcarSalvando, marcado, marcarOnde, naCelula, travar, travado, gaveta }
@@ -37,7 +37,7 @@
   var salvando = false;
   var raiz = null;      // a página aberta (o rodapé dela)
   var escala = false;   // a página é a Escala: o rodapé, o Desfazer e o Salvar são os dela
-  var trava = false;    // o Onde fica com dois postos no mesmo horário: o Salvar espera
+  var trava = false;    // o Mudar o horário e onde fica com um horário pela metade: o Salvar espera
   var onde = null;      // na Escala, o dia do painel da última mudança: { unidadeId, iso, unidadeNome }
 
   function C() { return RW.opVeraoCelula; }
@@ -51,14 +51,14 @@
   /* uma linha nova: sem id, ela entra no Salvar */
   function nova(dados) {
     return Object.assign({ id: null, chave: 'novo-' + (++seq), oficial: false, cpf: null, civil_id: null, posto_id: null,
-      posto_nome: null, conflito: null, condutor: null, extra: false }, dados);
+      posto_nome: null, conflito: null, condutor: null, condutor_inicio: null, condutor_fim: null, extra: false }, dados);
   }
 
-  /* o que se grava de uma linha (para comparar com o gravado), com o cadeado do Condutor de Embarcação e o turno extra do
-     guarda-vidas civil */
+  /* o que se grava de uma linha (para comparar com o gravado), com o cadeado do Condutor de Embarcação, o horário do
+     fixado e o turno extra do guarda-vidas civil */
   function forma(l) {
     return [l.id || '', l.oficial ? 1 : 0, l.cpf || '', l.civil_id || '', l.inicio, l.fim, l.posto_id || '', l.condutor || '',
-      l.extra ? 1 : 0].join('|');
+      l.condutor_inicio || '', l.condutor_fim || '', l.extra ? 1 : 0].join('|');
   }
   function iguais(a, b) {
     if (a.length !== b.length) return false;
@@ -181,7 +181,8 @@
       if (!porCia[d.cia]) { porCia[d.cia] = { unidade: Number(d.cia), dias: [] }; lista.push(porCia[d.cia]); }
       porCia[d.cia].dias.push({ dia: d.iso, linhas: C().linhasDoDia(d.cia, d.iso).map(function (l) {
         return { id: l.id || null, oficial: !!l.oficial, cpf: l.cpf || null, civil_id: l.civil_id || null, inicio: l.inicio,
-          fim: l.fim, posto_id: l.posto_id || null, condutor: l.condutor || null, extra: !!l.extra };
+          fim: l.fim, posto_id: l.posto_id || null, condutor: l.condutor || null, condutor_inicio: l.condutor_inicio || null,
+          condutor_fim: l.condutor_fim || null, extra: !!l.extra };
       }) });
     });
     return lista;
@@ -301,7 +302,7 @@
     /* o dia do painel em que a mudança entrou (o dia do rodapé, com o painel fechado) */
     marcarOnde: function (o) { onde = o || null; },
     naCelula: function () { return total() ? onde : null; },
-    /* o Onde fica com dois postos no mesmo horário (sim) e corrigido (não) */
+    /* o Mudar o horário e onde fica com um horário pela metade (sim) e corrigido (não) */
     travar: function (sim) { if (trava === !!sim) return; trava = !!sim; atualizar(); },
     travado: function () { return trava; },
     /* para a ordem dos passos da Escala (escalas-rascunho-dias.js): dá para andar, anda um passo e, com o passo de outra

@@ -6,11 +6,12 @@
    "funcoes" e o dia com "sem_condutor"); no dia com ela (também a já
    gravada, até a leitura nova chegar), a prévia das linhas de agora
    (op_verao_funcoes_previa), pedida de novo só quando o que a conta usa
-   muda (quem, o horário e o cadeado do condutor; só vale a última).
+   muda (quem, o horário, o cadeado do condutor e o horário do fixado;
+   só vale a última).
    Enquanto a prévia não chega, fica na tela a de antes (no começo, a do
    dia lido), com "esperando"; quando ela chega, o aviso
    rosterwork_op_verao_funcoes { cia, iso }, e a célula, o quadro do
-   painel do dia e o Mudar onde fica se refazem.
+   painel do dia e o Mudar o horário e onde fica se refazem.
    Não cria HTML nem escreve estilo.
    RosterWork.opVeraoFuncoes.{ doDia, funcaoDe, daLinha, habilitado }
    ============================================================ */
@@ -29,7 +30,7 @@
   /* o que a conta usa de uma linha */
   function daConta(l) {
     return { chave: String(l.chave), cpf: l.cpf || null, oficial: !!l.oficial, inicio: l.inicio, fim: l.fim,
-      condutor: l.condutor || null };
+      condutor: l.condutor || null, condutor_inicio: l.condutor_inicio || null, condutor_fim: l.condutor_fim || null };
   }
 
   /* as funções do dia lido: { funcoes: { chave: [...] }, sem } */

@@ -14,7 +14,8 @@
    Coordenador de Setor e o Condutor de Embarcação (op-verao-funcoes.js:
    no dia com mudança ainda não salva, a prévia, e o quadro se refaz
    quando ela chega), com o horário sem condutor em vermelho, o
-   cadeado na linha de quem foi fixado como condutor e, no condutor de
+   cadeado na linha de quem foi fixado como condutor (no horário em que
+   ele foi fixado; fora dele, o sistema escolhe) e, no condutor de
    outra graduação que a pedida nos Ajustes, o nome da função em
    amarelo ou vermelho (o aviso dos Ajustes), com o porquê na dica. Para
    quem edita, cada pessoa delas tem o lápis do posto dela (o mesmo
@@ -24,19 +25,20 @@
    (op-verao-caixa.js), ao lado do menu (escalas-painel-ao-lado-caixa.js
    › fazerNaOpVerao):
    - o nome do título (Editar a Operação Verão): Quem trabalha no dia,
-     com o Guarda-vidas e o Guarda-vidas civis (ao lado, a lista com a
-     caixa de marcar: marcar põe no dia e desmarcar tira,
-     op-verao-quem-trabalha.js) e, sem Oficial de Praia no dia, depois
-     do traço, o Adicionar Oficial de Praia;
-   - o lápis do guarda-vidas: Mudar onde fica, Mudar o horário e
-     Remover do dia;
-   - o lápis do Oficial de Praia: Editar o Oficial de Praia (a lista do
-     dia), Mudar o horário e Remover do dia.
+     com o Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis
+     extras (ao lado, a lista com a caixa de marcar: marcar põe no dia e
+     desmarcar tira, op-verao-quem-trabalha.js) e, sem Oficial de Praia
+     no dia, depois do traço, o Adicionar Oficial de Praia;
+   - o lápis do guarda-vidas: Mudar o horário e onde fica e Remover do
+     dia;
+   - o lápis do Oficial de Praia: Editar o Oficial de Praia (a lista com
+     a caixa de marcar dos oficiais e do Sub.Ten., a mesma do Adicionar),
+     Mudar o horário e Remover do dia.
    O que se escolhe vai ao rascunho da Operação Verão
    (op-verao-rascunho.js), que entra no rodapé largo da Escala (conta,
    desfaz, refaz, cancela e salva junto com o resto); a linha nova leva
    o "Novo" e a mudada, a barra. Com a caixa aberta ao lado, o quadro
-   espera ela fechar para se refazer. Sem o Adicionar guarda-vidas civil
+   espera ela fechar para se refazer. Sem o Adicionar novo guarda-vidas civil
    (só na página Op. Verão: ele abre no lugar do painel do dia). Fora
    disso (quem não administra a companhia, o dia antigo, a Extrajornada
    e as páginas Sobreaviso e Estágios), só para ver.
@@ -81,7 +83,7 @@
   function marcaDe(t) {
     var d = funcoesDoDia(t);
     return JSON.stringify([d.funcoes, d.sem].concat(linhasDe(t).map(function (l) {
-      return [l.chave, l.id, l.oficial, l.posto_id, l.inicio, l.fim, l.condutor || null];
+      return [l.chave, l.id, l.oficial, l.posto_id, l.inicio, l.fim, l.condutor || null, l.condutor_inicio || null, l.condutor_fim || null];
     })));
   }
 
@@ -211,7 +213,9 @@
         pessoa.appendChild(vazio);
         if (h) linha.querySelector('.escala-distribuicao-horas').appendChild(h);
       } else {
-        var fixado = f.nome === RW.mensagens.opVerao.funcoes.condutor && x.l.condutor === 'fixar';
+        /* o cadeado no fixado como condutor: no horário dele (sem horário, o dia todo); fora dele, o sistema escolheu */
+        var fixado = f.nome === RW.mensagens.opVerao.funcoes.condutor && x.l.condutor === 'fixar'
+          && (!x.l.condutor_inicio || (x.hi < x.l.condutor_fim && x.l.condutor_inicio < x.hf));
         linha = P.linhaMilitar({ cpf: x.l.cpf || null, grad: x.l.grad, nome: x.l.nome, nome_completo: x.l.nome_completo,
           origem: 'op-verao', periodos: [{ hi: x.hi, hf: x.hf }], fixado: fixado, fixado_por: fixado ? x.l.condutor_por || null : null }, {});
         if (linha && t.editavel) lapis(t, linha, x.l, false);
@@ -221,14 +225,22 @@
     return grupo.linhas.children.length ? grupo.el : null;
   }
 
-  /* uma pessoa do quadro: o nome e o horário (a linha nova com o "Novo"; a de posto ou horário mudado, com a barra) e,
+  /* uma pessoa do quadro: o nome e o horário (a linha nova com o "Novo"; a de posto ou horário mudado, com a barra; quem
+     está em mais de um posto ao mesmo tempo, em amarelo, com os postos e as horas na dica, em cima do que o clique faz) e,
      para quem edita, o lápis */
   function linhaDe(t, l, gravadas, oficial) {
     var g = l.id ? gravadas.filter(function (x) { return x.id === l.id; })[0] : null;
     var mudou = !!g && (g.inicio !== l.inicio || g.fim !== l.fim || (g.posto_id || null) !== (l.posto_id || null)
-      || (g.condutor || null) !== (l.condutor || null));
+      || (g.condutor || null) !== (l.condutor || null) || (g.condutor_inicio || null) !== (l.condutor_inicio || null)
+      || (g.condutor_fim || null) !== (l.condutor_fim || null));
     var el = ed().lista.linhaMilitar({ cpf: l.cpf || null, grad: l.grad, nome: l.nome, nome_completo: l.nome_completo,
       origem: 'op-verao', periodos: [{ hi: l.inicio, hf: l.fim }] }, { novo: !g, alterada: mudou });
+    var varios = el && !oficial && C() ? C().variosDaLinha(linhasDe(t), l, t.op) : [];
+    if (varios.length) {
+      var antes = el.getAttribute('data-dica');
+      el.classList.add('escala-edicao-linha--alerta');
+      el.setAttribute('data-dica', (antes ? antes + '\n' : '') + varios.join('\n'));
+    }
     if (el && t.editavel) lapis(t, el, l, oficial);
     return el;
   }

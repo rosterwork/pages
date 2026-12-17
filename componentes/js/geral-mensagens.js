@@ -403,26 +403,41 @@
         afastado: function (nome, ate) { return 'Afastado no dia: ' + nome + ' até ' + ate + '.'; },
         servico: function (unidade, inicio, fim) { return 'De serviço na escala no mesmo horário: ' + unidade + ', ' + inicio + ' às ' + fim + '.'; }
       },
-      /* as caixas do clique (op-verao-caixa.js) */
-      turno: function (nome, inicio, fim) { return nome + ', ' + inicio + ' às ' + fim; },
+      /* em mais de um posto ao mesmo tempo (o administrador pode pôr; o amarelo, sem travar), um pedaço do dia por frase:
+         na dica do nome na célula e no painel do dia e embaixo da caixa do Mudar o horário e onde fica
+         (op-verao-celula.js › emVariosPostos) */
+      emVariosPostos: function (inicio, fim, postos) { return 'Em mais de um posto das ' + inicio + ' às ' + fim + ': ' + juntarComE(postos) + '.'; },
+      /* a lista de quem trabalha (op-verao-quem-trabalha.js): os grupos e o que ele é no dia; nas listas do extra e do
+         Oficial de Praia, quem já trabalha o dia todo */
       grupos: { em_op: 'Em Op. Verão neste dia', civis: 'Guarda-vidas civis', outros: 'Outros militares da companhia',
         oficiais: 'Oficiais da companhia' },
-      info: { servico: 'de serviço', oa: 'Oficial de Área no dia', noDia: 'já no dia neste horário', oficial: 'Oficial de Praia no dia' },
-      /* a lista de quem trabalha (op-verao-quem-trabalha.js): a dica do horário travado de quem está em mais de um posto */
-      variosPostos: 'Em mais de um posto neste dia. O horário muda pelo Mudar onde fica dele.',
+      info: { servico: 'de serviço', oa: 'Oficial de Área no dia', oficial: 'Oficial de Praia no dia',
+        diaTodo: 'já no dia o dia todo' },
+      /* a lista de quem trabalha (op-verao-quem-trabalha.js), na do extra: a dica do horário travado de quem está em mais de
+         um posto; na do extra e na do Oficial de Praia, a do turno que cruza com as outras linhas dele */
+      variosPostos: 'Em mais de um posto neste dia. O horário muda pelo Mudar o horário e onde fica dele.',
+      jaNoHorario: 'Já no dia neste horário.',
+      /* a lista do Guarda-vidas, do Guarda-vidas civis e do Oficial de Praia (op-verao-quem-trabalha.js): o quadradinho de
+         cada pessoa, que põe e tira (o nome para o leitor de tela e a dica), e o nome, que abre embaixo o Mudar o horário e
+         onde fica (no Oficial de Praia, o horário; o de quem não está no dia põe no dia e abre) */
+      noDia: function (nome) { return nome + ' no dia'; },
+      porNoDia: 'Pôr no dia',
+      tirarDoDia: 'Tirar do dia',
+      ondeFicaDe: function (nome) { return 'Mudar o horário e onde fica de ' + nome; },
+      porEOndeFica: function (nome) { return 'Pôr ' + nome + ' no dia e mudar o horário e onde fica'; },
+      porEHorario: function (nome) { return 'Pôr ' + nome + ' no dia e mudar o horário'; },
       semNinguem: 'Ninguém para escolher neste dia.',
-      filtroVazio: 'Ninguém encontrado.',
       carregando: 'Carregando…',
       falhaLista: 'Não foi possível carregar a lista. Feche e tente de novo.',
-      fimAntes: 'O fim tem que ser depois do início.',
       /* o turno extra do guarda-vidas civil: na dica do nome na célula (op-verao-celula.js) e, na aba Guarda-vidas
          (op-verao-militares.js), quantos ele fez no mês, embaixo do nome */
       extraDica: 'Turno extra',
       civilSubExtras: function (n) { return 'Guarda-vidas civil, ' + n + (n === 1 ? ' extra' : ' extras') + ' no mês'; },
-      /* o Mudar onde fica (op-verao-onde-fica.js): as horas do dia dele sem posto, no fim, e o vermelho de dois postos ao
-         mesmo tempo */
-      semPostoRotulo: 'Sem posto',
-      doisPostos: 'Escolha um posto só em cada horário.',
+      /* o Mudar o horário e onde fica (op-verao-onde-fica.js): o nome do horário do dia sem turno igual (também com mais de
+         um horário) e o rótulo do horário do dia para o leitor de tela (o Sem função do fim é o
+         RosterWork.mensagens.escala.semFuncaoRotulo; o amarelo de dois postos ao mesmo tempo, o emVariosPostos) */
+      personalizado: 'Personalizado',
+      horarioDoDia: 'Mudar o horário do dia',
       /* o rodapé (op-verao-rascunho.js) */
       descartar: function (n) { return n === 1 ? 'Descartar a alteração não salva?' : 'Descartar as ' + n + ' alterações não salvas?'; },
       /* a aba Guarda-vidas (op-verao-militares.js): os dois blocos de cada companhia */
@@ -441,9 +456,11 @@
          condutor de outra graduação que a pedida nos Ajustes, na dica do nome dele e na do nome da função (op-verao-funcoes.js) */
       semCondutor: 'Sem condutor de embarcação',
       condutorOutroGrau: 'Condutor de Embarcação de outra graduação que a pedida nos Ajustes.',
-      /* o Condutor de Embarcação do Mudar onde fica (op-verao-onde-fica.js): o motivo em vermelho de quem não pode ser
-         fixado */
+      /* o Condutor de Embarcação do Mudar o horário e onde fica (op-verao-onde-fica.js): o motivo em vermelho de quem não pode ser
+         fixado; a dica do horário dele na função, que abre embaixo a lista de horários, e a do turno fora do dia dele */
       naoHabilitado: 'Não está marcado na ficha como condutor de embarcação.',
+      condutorHorario: 'Mudar o horário de Condutor de Embarcação',
+      foraDoDia: 'Fora do horário dele no dia.',
       /* o cadastro do guarda-vidas civil aberto pela Op. Verão (geral-guarda-vidas-civil.js): a página do resumo e o
          texto embaixo do título */
       civil: {
@@ -2039,6 +2056,12 @@
       listaDestinos: function (destinos) { return juntarComE(destinos || []); },
       /* o Adicionar neste dia de quem está fora da escala, sem horas livres no dia (escalas-celula-fora.js) */
       foraSemHoras: 'Este militar não tem horas livres neste dia.',
+      /* o Horário e onde fica do estagiário que entra (escalas-estagio-onde-fica.js): o nome do horário do dia sem turno igual
+         (também com mais de um horário), o rótulo do horário do dia para o leitor de tela e a dica do turno fora das horas
+         livres dele */
+      horarioPersonalizado: 'Personalizado',
+      horarioDoDia: 'Mudar o horário do dia',
+      foraDasHorasLivres: 'Fora das horas livres dele neste dia.',
       /* Observações do dia (notas do admin, trocas, folgas, outra unidade, remanejados) — o banco manda os dados, aqui vira texto */
       observacoesTitulo: 'Observações',
       /* o Copiar do título da caixa: a dica depois de copiar e o aviso quando o navegador não deixa */

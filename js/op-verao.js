@@ -119,7 +119,7 @@
     if (pagina) pagina.classList.add('escala-pagina--op-verao');
     var ajuda = conteudo.querySelector('.pagina-ajuda');
     if (ajuda) ajuda.setAttribute('data-manual', 'op-verao');
-    /* o Adicionar guarda-vidas civil, na barra, depois do mês (só na aba Guarda-vidas, pelo CSS; só para quem administra) */
+    /* o Adicionar novo guarda-vidas civil, na barra, depois do mês (só na aba Guarda-vidas, pelo CSS; só para quem administra) */
     var periodo = conteudo.querySelector('.escala-barra > .geral-periodo'), botao = RW.tpl('tpl-op-verao-barra-cadastrar');
     if (periodo && botao) {
       botao.classList.add('oculto');

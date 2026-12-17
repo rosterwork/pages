@@ -714,13 +714,14 @@
 }
 
 /* o selo Sai ao lado do lugar desmarcado do Onde ele já está (de onde quem entra sai, e no Editar onde fica, a função
-   que era dele e que ele deixa); nas outras perguntas, nunca */
+   que era dele e que ele deixa); nas outras perguntas, nunca. Só na linha do próprio item: o que abre embaixo dele (o
+   Mudar o horário e onde fica na lista de quem trabalha da Operação Verão) marca o dele */
 .escala-marcar .escala-marcar-sai {
   display: none;
 }
 
 .escala-linha-deixa-lista .escala-marcar[aria-checked="false"] .escala-marcar-sai,
-.escala-funcoes-item--dele .escala-marcar[aria-checked="false"] .escala-marcar-sai {
+.escala-funcoes-item--dele > .escala-funcoes-linha .escala-marcar[aria-checked="false"] .escala-marcar-sai {
   display: inline-flex;
 }
 
@@ -821,9 +822,10 @@
   background: none;
 }
 
-/* o que abre embaixo, recuado até o texto da caixa de marcar */
+/* o que abre embaixo, recuado até o texto da caixa de marcar; na direita, sem recuo: as horas da lista de horários na
+   coluna das do horário da linha (os dois com o recuo de 8px) */
 .escala-funcoes-abaixo {
-  padding: 0 4px 4px 24px;
+  padding: 0 0 4px 24px;
 }
 
 /* o horário de uma função aberto (escalas-painel-funcoes-horario.js): o primeiro, com os campos baixos, na própria
@@ -978,6 +980,13 @@
 .escala-funcoes-fixa--erro,
 .escala-funcoes-fixa--erro .escala-distribuicao-hora {
   color: var(--erro);
+}
+
+/* a linha só para ver que avisa, em amarelo: o Sem função do Mudar o horário e onde fica da Operação Verão
+   (op-verao-onde-fica.js), as horas do dia sem posto */
+.escala-funcoes-fixa--alerta,
+.escala-funcoes-fixa--alerta .escala-distribuicao-hora {
+  color: var(--alerta);
 }
 
 .escala-unidades > .nota {

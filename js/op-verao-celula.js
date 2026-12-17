@@ -14,7 +14,10 @@
    título do dia, no lugar do Oficial de Área, os Oficiais de Praia
    (um embaixo do outro, com o horário) ou o "Sem Oficial de Praia".
    Quem está afastado ou de serviço na escala no mesmo horário fica
-   com o nome em vermelho e o porquê na dica. A dica do nome também diz
+   com o nome em vermelho e o porquê na dica; quem está em mais de um
+   posto ao mesmo tempo (o administrador pode pôr; nada trava), com o
+   nome em amarelo nos postos e os postos e as horas na dica (a mesma
+   conta do painel do dia e da caixa: emVariosPostos). A dica do nome também diz
    a função de cada um (Coordenador de Setor, Condutor de Embarcação ou
    Guarda-vidas) e o alto da célula, antes dos postos, as funções
    especiais, como no painel do dia: o título do Coordenador de Setor
@@ -149,13 +152,62 @@
     return msg().conflito.servico(c.unidade || '', curta(c.inicio), curta(c.fim));
   }
 
+  /* ---------- em mais de um posto ao mesmo tempo ---------- */
+
+  function horaDe(t) { return String(t || '').slice(0, 5); }
+
+  /* os pedaços do dia em que a pessoa da linha l (o militar pelo CPF, o civil pelo cadastro) está em dois ou mais postos ao
+     mesmo tempo, entre as linhas, com os postos na ordem dos Ajustes do dia s: [{ inicio, fim, postos: [{ id, nome }] }].
+     O administrador pode pôr: fica o amarelo, sem travar. A mesma conta na célula, no painel do dia
+     (escalas-painel-op-verao.js) e no Mudar o horário e onde fica (op-verao-onde-fica.js) */
+  function emVariosPostos(linhas, l, s) {
+    if (!l || l.oficial) return [];
+    var deles = (linhas || []).filter(function (x) {
+      return !x.oficial && !!x.posto_id && (l.cpf ? x.cpf === l.cpf : !!l.civil_id && x.civil_id === l.civil_id);
+    });
+    var ordem = ((s && s.postos) || []).map(function (p) { return p.id; }), marcos = [], saida = [];
+    function lugar(id) { var i = ordem.indexOf(id); return i < 0 ? ordem.length : i; }
+    deles.forEach(function (x) {
+      [horaDe(x.inicio), horaDe(x.fim)].forEach(function (t) { if (marcos.indexOf(t) < 0) marcos.push(t); });
+    });
+    marcos.sort();
+    marcos.slice(0, -1).forEach(function (inicio, i) {
+      var fim = marcos[i + 1], ps = [];
+      deles.forEach(function (x) {
+        if (horaDe(x.inicio) <= inicio && horaDe(x.fim) >= fim && !ps.some(function (p) { return p.id === x.posto_id; })) {
+          ps.push({ id: x.posto_id, nome: x.posto_nome || '' });
+        }
+      });
+      if (ps.length < 2) return;
+      ps.sort(function (a, b) { return lugar(a.id) - lugar(b.id); });
+      var ult = saida[saida.length - 1], ids = ps.map(function (p) { return p.id; }).join('|');
+      if (ult && ult.fim === inicio && ult.postos.map(function (p) { return p.id; }).join('|') === ids) ult.fim = fim;
+      else saida.push({ inicio: inicio, fim: fim, postos: ps });
+    });
+    return saida;
+  }
+  /* as frases de um ou mais pedaços (o amarelo da caixa e o da dica do nome) */
+  function frasesVarios(pedacos) {
+    return pedacos.map(function (v) {
+      return msg().emVariosPostos(curta(v.inicio), curta(v.fim), v.postos.map(function (p) { return p.nome; }));
+    });
+  }
+  /* a dica do amarelo da linha l: os pedaços dela, no posto dela, em mais de um posto ([] sem nenhum) */
+  function variosDaLinha(linhas, l, s) {
+    return frasesVarios(emVariosPostos(linhas, l, s).filter(function (v) {
+      return v.postos.some(function (p) { return p.id === l.posto_id; }) && horaDe(l.inicio) <= v.inicio && horaDe(l.fim) >= v.fim;
+    }));
+  }
+
   /* a linha de um guarda-vidas: a mesma da grade, com a origem "op-verao" (o ícone da boia e a situação do filtro); a dica
-     com os textos de antes (a função; na Escala, também o lugar) e, no conflito, o porquê */
-  function linha(l, curto, antes) {
+     com os textos de antes (a função; na Escala, também o lugar), os postos ao mesmo tempo (varios: o nome em amarelo) e,
+     no conflito, o porquê (o vermelho, que fica por cima do amarelo) */
+  function linha(l, curto, antes, varios) {
     var el = RW.escalasCelula.montarPessoa({ cpf: l.cpf || null, grad: l.grad, nome: l.nome, nome_completo: l.nome_completo,
       origem: 'op-verao', periodos: [{ inicio: l.inicio, fim: l.fim }] }, curto, null);
     if (!el) return null;
     el.setAttribute('data-op-verao', l.chave);
+    if (varios && varios.length) el.classList.add('linha-escalado--op-verao-varios');
     if (l.conflito) el.classList.add('linha-escalado--op-verao-conflito');
     /* o turno extra do guarda-vidas civil: o ícone da extrajornada ao lado da boia */
     var icones = l.extra ? el.querySelector('.linha-escalado-icones') : null, marca = icones ? RW.tpl('tpl-escala-mes-origem') : null;
@@ -163,17 +215,21 @@
       marca.querySelector('use').setAttribute('href', 'icones/todos.svg#icone-extrajornada');
       icones.appendChild(marca);
     }
-    var dica = (l.extra ? [msg().extraDica] : []).concat(antes || [], l.conflito ? [dicaConflito(l.conflito)] : []);
+    var dica = (l.extra ? [msg().extraDica] : []).concat(antes || [], varios || [], l.conflito ? [dicaConflito(l.conflito)] : []);
     if (dica.length) el.setAttribute('data-dica', dica.join('\n'));
     return el;
   }
 
-  /* o título de um posto (sem: o Sem posto, em amarelo) e as linhas dele, com a função de cada um na dica */
-  function bloco(celula, titulo, linhas, curto, sem, cia, iso) {
+  /* o título de um posto (sem: o Sem posto, em amarelo) e as linhas dele, com a função de cada um na dica (todas: as
+     linhas do dia s, para quem está em mais de um posto ao mesmo tempo) */
+  function bloco(celula, titulo, linhas, curto, sem, s, iso, todas) {
     var t = RW.escalasCelulaGrupos.tituloPosto(titulo, sem);
     if (!t) return;
     celula.appendChild(t);
-    linhas.forEach(function (l) { var el = linha(l, curto, F().funcaoDe(cia, iso, l)); if (el) celula.appendChild(el); });
+    linhas.forEach(function (l) {
+      var el = linha(l, curto, F().funcaoDe(s.companhia_id, iso, l), variosDaLinha(todas, l, s));
+      if (el) celula.appendChild(el);
+    });
   }
 
   /* os postos do dia s com quem está neles (as linhas de agora, com o rascunho): os postos dos Ajustes na ordem deles,
@@ -256,7 +312,7 @@
       return;
     }
     funcoesEspeciais(celula, curto, s.companhia_id, iso, linhas);
-    postos.forEach(function (p) { bloco(celula, p.nome, p.linhas, curto, p.sem, s.companhia_id, iso); });
+    postos.forEach(function (p) { bloco(celula, p.nome, p.linhas, curto, p.sem, s, iso, linhas); });
   }
 
   /* ---------- o título do dia ---------- */
@@ -342,8 +398,9 @@
     if (!caixa) return;
     /* a marca de quem mexe no nome (op-verao-caixa.js › podeNaEscala): a borda do mouse fica nele (escalas-mes.css) */
     var mexe = !!RW.opVeraoCaixa && RW.opVeraoCaixa.podeNaEscala(celula);
+    var s = doDia(celula.dataset.unidadeId, celula.dataset.iso), todas = linhasDoDia(s.companhia_id, celula.dataset.iso);
     lista.forEach(function (x) {
-      var el = linha(x.l, curto, [x.lugar].concat(x.funcao));
+      var el = linha(x.l, curto, [x.lugar].concat(x.funcao), variosDaLinha(todas, x.l, s));
       if (!el) return;
       el.classList.toggle('linha-escalado--op-verao-edita', mexe);
       caixa.appendChild(el);
@@ -480,5 +537,6 @@
     grupo: grupo, naFolha: naFolha,
     companhia: companhia, linhasDoDia: linhasDoDia, gravadas: gravadas, rascunho: rascunho, temRascunho: temRascunho, colunas: colunas, pode: pode,
     limite: limite, limpar: limpar, diasComRascunho: diasComRascunho, gravou: gravou, esperarLeitura: esperarLeitura,
-    guardarDia: guardarDia, postosDoDia: postosDoDia, daCompanhia: daCompanhia, mostraRascunho: mostraRascunho };
+    guardarDia: guardarDia, postosDoDia: postosDoDia, daCompanhia: daCompanhia, mostraRascunho: mostraRascunho,
+    emVariosPostos: emVariosPostos, frasesVarios: frasesVarios, variosDaLinha: variosDaLinha };
 })();

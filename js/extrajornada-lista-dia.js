@@ -147,12 +147,12 @@
 
     /* o horário que falta escolher: a borda de erro nele e a frase embaixo da lista */
     function marcarFalta(sim) {
-      [].forEach.call(lista.el.querySelectorAll('.extrajornada-horarios--falta, .escala-celula-falta'), function (e) {
-        if (e.classList.contains('escala-celula-falta')) e.remove(); else e.classList.remove('extrajornada-horarios--falta');
+      [].forEach.call(lista.el.querySelectorAll('.lista-horarios--falta, .escala-celula-falta'), function (e) {
+        if (e.classList.contains('escala-celula-falta')) e.remove(); else e.classList.remove('lista-horarios--falta');
       });
       var nota = sim ? RW.tpl('tpl-escala-nota') : null;
       if (!nota) return;
-      if (horario) horario.el.querySelector('.extrajornada-horarios').classList.add('extrajornada-horarios--falta');
+      if (horario) horario.el.querySelector('.lista-horarios').classList.add('lista-horarios--falta');
       nota.classList.add('nota--erro', 'escala-celula-falta');
       nota.querySelector('.nota-texto').textContent = RW.mensagens.escala.responderOuDesistir;
       lista.el.appendChild(nota);

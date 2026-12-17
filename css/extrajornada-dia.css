@@ -487,15 +487,14 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
   color: var(--erro);
 }
 
-/* a caixa do horário: a lista de horários e as notas, recuadas; na Extrajornada, embaixo, os outros dias dele, de ponta a
-   ponta */
+/* a caixa do horário: a lista de horários (geral-lista-horarios.css) e as notas, recuadas; na Extrajornada, embaixo, os
+   outros dias dele, de ponta a ponta */
 .extrajornada-caixa-horario {
   display: flex;
   flex-direction: column;
   padding: 4px 0;
 }
 
-.extrajornada-caixa-horario > .extrajornada-horarios,
 .extrajornada-caixa-horario-notas { padding: 0 8px; }
 
 .extrajornada-caixa-horario-notas > .nota {
@@ -534,38 +533,14 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
 
 .extrajornada-outro--sai .extrajornada-outro-hora { color: var(--texto-debil); }
 
-/* a lista de horários (extrajornada-horarios.js): a bolinha, as horas e, à direita, o nome do horário; no Personalizado,
-   os dois campos no lugar das horas */
-.extrajornada-horarios {
-  display: flex;
-  flex-direction: column;
-}
-
-.extrajornada-horarios-hora {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.extrajornada-horarios-nome {
-  margin-left: auto;
-  color: var(--texto-suave);
-}
-
-.extrajornada-horarios-opcao:has(input:disabled) .extrajornada-horarios-nome { color: var(--texto-fraco); }
-
-/* sem o Personalizado marcado, os campos repetem, em cinza, o horário da opção marcada */
-.extrajornada-horarios-opcao:has(> input:not(:checked)) .horario .dropdown-numeros-btn { color: var(--texto-fraco); }
-
 /* embaixo do nome, na lista do dia (extrajornada-lista-dia.js): o recuo é o dela */
 .lista-dia-horario > .extrajornada-caixa-horario,
-.lista-dia-horario .extrajornada-horarios,
 .lista-dia-horario .extrajornada-caixa-horario-notas { padding: 0; }
 
 /* o horário que falta escolher (o clique fora): a borda e o fundo de erro da pergunta que falta
    (.escala-celula-pergunta--falta) */
-.lista-dia-horario .extrajornada-horarios--falta {
-  padding: 8px;
+.lista-dia-horario .lista-horarios--falta {
+  padding: 4px 0;
   background-color: var(--erro-fundo);
   border: 1px solid var(--erro);
   border-radius: var(--raio-medio);
@@ -611,12 +586,6 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
   }
 
   html[data-celular] .extrajornada-caixa-quem .dropdown-cabecalho-detalhe { font-size: var(--fonte-padrao-celular); }
-
-  /* a lista de horários, na altura do dedo e na letra do celular */
-  html[data-celular] .extrajornada-horarios-opcao {
-    min-height: var(--toque-altura-celular);
-    font-size: var(--fonte-padrao-celular);
-  }
 
   /* os próximos dias da caixa do horário: a caixa de marcar na altura do dedo; o horário na letra do celular */
   html[data-celular] .extrajornada-caixa-outros .escala-marcar {

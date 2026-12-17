@@ -658,8 +658,9 @@
 
   /* o Esc com o menu do horário do Editar em quais unidades fica aberto: fecha só ele (a caixa fica) */
   function escDentro(c) {
-    var a = c.a, dentro = a && a.perguntas;
-    return !!dentro && !!dentro.esc && dentro.esc();
+    var a = c.a;
+    /* o que está aberto dentro da caixa 2: as perguntas ou, numa lista do dia, o que abriu embaixo do nome */
+    return !!a && [a.perguntas, a.lista].some(function (d) { return !!d && !!d.esc && d.esc(); });
   }
 
   /* ---------- a caixa 2 do Editar onde fica (o estagiário, na página Estágios) ---------- */

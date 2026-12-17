@@ -1,17 +1,19 @@
 /* ============================================================
    ESCALAS — as perguntas do estagiário: o Estágio e o Posto, no
    Adicionar estagiário do painel do dia (escalas-painel-adicionar.js),
-   e o Posto na lista dos estagiários do menu do dia
-   (escalas-celula-estagiario-caixa.js) e no Mudar onde fica (a caixa 2 do
-   nome na célula e, no painel, o menu ao lado do menu da linha,
-   aqui), com o mesmo código.
+   e o Posto no Mudar onde fica (a caixa 2 do nome na célula e, no
+   painel, o menu ao lado do menu da linha, aqui), com o mesmo código.
+   A lista dos estagiários do menu do dia usa as funções daqui (postos,
+   naoDirige e aplicarFuncoes) no Horário e onde fica de quem entra
+   (escalas-estagio-onde-fica.js).
    - Estágio: uma bolinha por estágio da unidade no dia (o primeiro
      marcado); com um só, o nome escrito, sem escolha.
    - Posto: O sistema distribui pelo rodízio OU Escolher os postos, e
      só embaixo desta as caixas de marcar das linhas dadas (no
      Adicionar estagiário e na lista dos estagiários, todas as funções
-     dos postos do dia, as do Editar onde fica: funcoesDoDia; o Efetivo,
-     o nome do posto; outra função, a função no posto; o Condutor da
+     dos postos do dia, as do Editar onde fica: funcoesDoDia; na
+     instalação, só o nome da função; na viatura, o prefixo e a função,
+     "ABTR-11382 · Condutor"; o Condutor da
      viatura que a CNH dele não dirige, desligado, com a dica),
      desmarcadas; pelo menos uma (sem nenhuma, a pergunta está pela
      metade). Uma marcada, ele fica nela, junto (a mais); duas ou mais,
@@ -31,7 +33,7 @@
        devolve { el, indices() (null = o rodízio), falta() }
      inicial(cpf, linhas, dados), aplicar(cpf, indices, linhas, dados), funcoesDoDia(dados), abrirMudar(cpf, item)
      noLugar(cpf, posto, funcao), comVaga(cpf, posto, funcao), naoDirige(dirige, posto, funcao),
-     aplicarFuncoes(cpf, funcoes), escolhido(cpf), voltarAoAutomatico(cpf), removerFuncao(cpf, posto, funcao, periodos)
+     aplicarFuncoes(cpf, funcoes, dia), escolhido(cpf), voltarAoAutomatico(cpf), removerFuncao(cpf, posto, funcao, periodos)
    Não cria HTML (clona os moldes) nem escreve estilo.
    ============================================================ */
 (function () {
@@ -55,7 +57,7 @@
       var po = ed().acharPosto(l.posto, l.posto, dados);
       if (!po || !l.funcao) return;
       lista.push({ chave: po.tipo + ':' + po.id + '|' + l.funcao, posto: po, funcao: l.funcao,
-        texto: l.funcao === 'Efetivo' ? po.nome : ed().funcaoNoPosto(l.funcao, po) });
+        texto: po.tipo === 'instalacao' ? l.funcao : RosterWork.mensagens.escala.lugarNaLista(po.nome, l.funcao) });
     });
     return lista;
   }
@@ -115,10 +117,11 @@
 
   /* as funções dele no rascunho, as do Editar onde fica: [{ posto, funcao, vaga, periodos }] viram as linhas do
      estagio_onde, uma por horário (sem hi e hf, o serviço todo dele); a lista vazia o deixa sem função. O que o
-     administrador fixou dele sai: as funções dele são só estas */
-  function aplicarFuncoes(cpf, funcoes) {
+     administrador fixou dele sai: as funções dele são só estas. dia: o horário dele no dia, de quem está entrando (sem ele,
+     o da leitura do dia) */
+  function aplicarFuncoes(cpf, funcoes, dia) {
     var api = ed(), H = api.horas, r = api.rascunho(), mil = api.militarDoDia(cpf);
-    var servico = JSON.stringify(H.uniao(((mil && mil.janelas) || []).map(H.faixa)));
+    var servico = JSON.stringify(H.uniao((dia || (mil && mil.janelas) || []).map(H.faixa)));
     var linhas = [];
     funcoes.forEach(function (f) {
       var todo = !f.periodos.length || JSON.stringify(H.uniao(f.periodos.map(H.faixa))) === servico;

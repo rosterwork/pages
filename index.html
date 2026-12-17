@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="componentes/css/geral-treino.css" />
   <link rel="stylesheet" href="componentes/css/geral-bloco.css" />
   <link rel="stylesheet" href="componentes/css/geral-horario.css" />
+  <link rel="stylesheet" href="componentes/css/geral-lista-horarios.css" />
   <link rel="stylesheet" href="componentes/css/geral-subtela.css" />
   <link rel="stylesheet" href="componentes/css/geral-nota.css" />
   <link rel="stylesheet" href="componentes/css/geral-modal.css" />
@@ -4111,8 +4112,9 @@
   <!-- uma função no Editar onde fica: a caixa de marcar (o molde #tpl-escala-marcar entra no lugar dela, com o nome da
        função e o selo Sai quando a que era dele fica desmarcada), o horário, que abre o menu do horário dela (vazio na
        que ele não tem), e o cadeado (escalas-painel-funcoes-cadeado.js; a dica e o nome vêm do JS; na função especial, só
-       o lugar dele); embaixo, o aviso: o do posto que fica abaixo do mínimo sem ele ou, em vermelho, o motivo de ele
-       não poder na função marcada -->
+       o lugar dele); embaixo, o lugar do que abre embaixo dela (no Mudar o horário e onde fica da Operação Verão, a
+       lista de horários do Condutor de Embarcação) e o aviso: o do posto que fica abaixo do mínimo sem ele ou, em
+       vermelho, o motivo de ele não poder na função marcada -->
   <template id="tpl-escala-funcoes-linha">
     <div class="escala-funcoes-item">
       <div class="escala-funcoes-linha">
@@ -4123,6 +4125,7 @@
           <svg class="icone escala-funcoes-cadeado-solto" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado-aberto"/></svg>
         </button>
       </div>
+      <div class="escala-funcoes-abaixo oculto"></div>
       <div class="escala-funcoes-aviso escala-funcoes-aviso--alerta oculto"></div>
     </div>
   </template>
@@ -4482,9 +4485,10 @@
     </div>
   </template>
 
-  <!-- o Posto do estagiário (escalas-estagio-posto.js; o Adicionar estagiário e o Mudar onde fica, na célula e no painel):
-       com um posto só, o nome escrito; senão, O sistema distribui pelo rodízio ou Escolher os postos e, só embaixo desta,
-       as caixas de marcar dos postos (as do tpl-escala-marcar, o texto vem do JS) -->
+  <!-- o Posto do estagiário (escalas-estagio-posto.js; o Adicionar estagiário e o Mudar onde fica, na célula e no painel;
+       no Horário e onde fica de quem entra pela lista dos estagiários, escalas-estagio-onde-fica.js): com um posto só, o
+       nome escrito; senão, O sistema distribui pelo rodízio ou Escolher os postos e, só embaixo desta, as caixas de marcar
+       dos postos (as do tpl-escala-marcar, o texto vem do JS; no Horário e onde fica, as linhas com o horário de cada um) -->
   <template id="tpl-escala-estagio-posto">
     <div class="escala-estagio-posto">
       <span class="escala-estagio-escrito oculto"></span>
@@ -5079,7 +5083,7 @@
   </template>
 
   <!-- a caixa do horário da extra (extrajornada-celula.js): o dia e o pelotão, que sobem para a linha do alto da caixa (na
-       lista do dia, o JS tira), a lista de horários (#tpl-extrajornada-horarios), as notas (já em outro pelotão, a autorização de viagem e quem passou da cota) e, na
+       lista do dia, o JS tira), a lista de horários (#tpl-lista-horarios), as notas (já em outro pelotão, a autorização de viagem e quem passou da cota) e, na
        página Extrajornada e na grade da Escala, os outros dias dele (#tpl-extrajornada-caixa-outros) -->
   <template id="tpl-extrajornada-caixa-horario">
     <div class="extrajornada-caixa-horario">
@@ -5088,18 +5092,6 @@
         <span class="dropdown-cabecalho-detalhe"></span>
       </div>
       <div class="extrajornada-caixa-horario-notas"></div>
-    </div>
-  </template>
-
-  <!-- a lista de horários da extra (extrajornada-horarios.js): uma bolinha por horário pronto (o valor são as horas desde
-       as 08h) e, por último, o Personalizado, com os dois campos à vista (clicar num campo já marca a bolinha dele; em
-       branco enquanto vale um horário pronto) -->
-  <template id="tpl-extrajornada-horarios">
-    <div class="extrajornada-horarios" role="radiogroup" aria-label="Horário da extrajornada">
-      <label class="geral-opcao extrajornada-horarios-opcao"><input type="radio" value="0-24" /><span class="extrajornada-horarios-hora">08h<svg class="icone horario-seta" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita-longa"/></svg>08h</span><span class="extrajornada-horarios-nome">24 horas</span></label>
-      <label class="geral-opcao extrajornada-horarios-opcao"><input type="radio" value="0-12" /><span class="extrajornada-horarios-hora">08h<svg class="icone horario-seta" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita-longa"/></svg>20h</span><span class="extrajornada-horarios-nome">Dia</span></label>
-      <label class="geral-opcao extrajornada-horarios-opcao"><input type="radio" value="12-24" /><span class="extrajornada-horarios-hora">20h<svg class="icone horario-seta" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita-longa"/></svg>08h</span><span class="extrajornada-horarios-nome">Noite</span></label>
-      <label class="geral-opcao extrajornada-horarios-opcao"><input type="radio" value="livre" /><span class="extrajornada-horarios-campos"></span><span class="extrajornada-horarios-nome">Personalizado</span></label>
     </div>
   </template>
 
@@ -6253,6 +6245,28 @@
   </template>
   <template id="tpl-horario-fixo">
     <span class="horario-fixo"></span>
+  </template>
+
+  <!-- ===== a lista de horários (componente geral-lista-horarios; Op. Verão, Extrajornada e o estagiário da Escala) =====
+       o lugar da lista; um turno (a bolinha, marcada no horário de agora da pessoa, o nome e, na ponta direita, as horas);
+       e o Personalizado, com os campos no lugar das horas (só os campos clicam; onde a pessoa pode ter mais de um horário,
+       com o Adicionar horário e os outros horários embaixo) -->
+  <template id="tpl-lista-horarios">
+    <div class="lista-horarios" role="group" aria-label="Horário"></div>
+  </template>
+  <template id="tpl-lista-horarios-turno">
+    <button type="button" class="dropdown-item" role="menuitemradio" aria-checked="false"><span class="geral-opcao-bolinha" aria-hidden="true"></span><span class="lista-horarios-nome"></span><span class="lista-horarios-horas"><span class="lista-horarios-inicio"></span><svg class="icone horario-seta" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita-longa"/></svg><span class="lista-horarios-fim"></span></span></button>
+  </template>
+  <!-- os turnos do dia de serviço, das 08h às 08h (a Extrajornada e o estagiário da Escala): o nome e as horas de cada um -->
+  <template id="tpl-lista-horarios-servico">
+    <div class="lista-horarios-servico">
+      <span data-inicio="08:00" data-fim="08:00">24 horas</span>
+      <span data-inicio="08:00" data-fim="20:00">Dia</span>
+      <span data-inicio="20:00" data-fim="08:00">Noite</span>
+    </div>
+  </template>
+  <template id="tpl-lista-horarios-personalizado">
+    <div class="lista-horarios-personalizado"><span class="geral-opcao-bolinha" aria-hidden="true"></span><span class="lista-horarios-nome">Personalizado</span><span class="lista-horarios-campos"></span></div>
   </template>
 
   <!-- a régua do dia de serviço (08h às 08h) com as horas embaixo -->

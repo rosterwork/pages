@@ -13,7 +13,7 @@
    pagamento). A mudança ainda não salva (op-verao-rascunho.js) vale.
    Para o administrador da companhia, o nome do guarda-vidas civil abre
    o cadastro dele no painel direito (geral-guarda-vidas-civil.js) e a barra traz
-   o Adicionar guarda-vidas civil (o css/op-verao.css o mostra só nesta
+   o Adicionar novo guarda-vidas civil (o css/op-verao.css o mostra só nesta
    aba). O dia não abre nada.
    Não cria HTML (clona os moldes) nem escreve estilo.
    RosterWork.opVeraoMilitares.{ ler, chips, linha, blocos, vazia }
@@ -149,7 +149,7 @@
     nome.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(); } });
   }
 
-  /* o Adicionar guarda-vidas civil da barra: à vista para quem administra uma companhia da tela */
+  /* o Adicionar novo guarda-vidas civil da barra: à vista para quem administra uma companhia da tela */
   function barra() {
     var b = document.querySelector('.conteudo .op-verao-barra-cadastrar');
     if (!b) return;

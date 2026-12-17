@@ -10,7 +10,7 @@
    de Praia no título do dia (um embaixo do outro, com o horário), o
    nome em vermelho de quem está afastado ou de serviço no mesmo
    horário, a caixa 2 de quem trabalha, a lista de horários do Mudar o
-   horário, o Adicionar guarda-vidas civil da barra (só na aba
+   horário, o Adicionar novo guarda-vidas civil da barra (só na aba
    Guarda-vidas) e a mão e o mouse só onde o clique abre algo.
    Carrega com a Escala (index-navegacao.js): a caixa 2 de quem
    trabalha e a lista de horários abrem também ao lado do quadro da
@@ -61,7 +61,7 @@
   content: none;
 }
 
-/* o Adicionar guarda-vidas civil, na barra, depois do mês: só na aba Guarda-vidas */
+/* o Adicionar novo guarda-vidas civil, na barra, depois do mês: só na aba Guarda-vidas */
 .escala-barra:has(#escala-sub-militares.oculto) > .op-verao-barra-cadastrar {
   display: none;
 }
@@ -158,69 +158,106 @@
   color: var(--texto-suave);
 }
 
-/* a caixa 2 de quem trabalha: o horário (no personalizado), o campo e o Cadastrar, um embaixo do outro */
-.op-verao-quem {
-  display: flex;
+/* a caixa do Mudar o horário e onde fica (op-verao-onde-fica.js): um pouco mais larga que a caixa 2, para os campos baixos
+   do Personalizado com o Adicionar horário caberem na linha (no celular, a folha na largura dela) */
+.caixa-flutuante--segunda:not(.caixa-flutuante--folha):has(> .caixa-flutuante-corpo > .op-verao-onde-fica) {
+  width: 344px;
+}
+
+/* com as Funções especiais, o lugar do cadeado na direita das linhas: os turnos da lista de horários terminam antes dele,
+   com as horas na coluna das dos postos (o Personalizado vai até a ponta, para os campos com o Adicionar horário caberem) */
+.op-verao-onde-fica--cadeado .lista-horarios > .dropdown-item {
+  width: calc(100% - 30px);
+}
+
+/* o horário do dia com mais de um horário: um embaixo do outro, na coluna dos horários */
+.op-verao-onde-fica-dia .escala-funcoes-hora {
   flex-direction: column;
-  gap: 8px;
-  padding: 4px;
+  align-items: flex-end;
+  gap: 2px;
 }
 
-.op-verao-quem-horario {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+/* a lista do Guarda-vidas e do Guarda-vidas civis (op-verao-quem-trabalha.js): o quadradinho, que põe e tira, e o nome,
+   que abre embaixo o Mudar o horário e onde fica, cada um com o cinza do mouse na área dele; o nome na coluna do texto
+   das caixas de marcar (o que abre embaixo, recuado até ele), o selo Sai logo depois e o dia dele na ponta direita, os
+   pedaços um embaixo do outro */
+.op-verao-quem-trabalha-marcar {
+  flex-shrink: 0;
+  padding: 0 4px 0 8px;
 }
 
-.op-verao-cadastrar {
-  align-self: flex-start;
+.op-verao-quem-trabalha-nome {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px 0 4px;
+  text-align: left;
+}
+
+.op-verao-quem-trabalha-texto {
+  min-width: 0;
+}
+
+/* em dois postos no mesmo horário (o administrador pode pôr; nada trava): a graduação e o nome em amarelo, como na célula
+   (.linha-escalado--op-verao-varios), com os postos e as horas na dica */
+.op-verao-quem-trabalha-nome--varios .op-verao-quem-trabalha-texto {
+  color: var(--alerta);
+}
+
+.op-verao-quem-trabalha-hora {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* a lista de horários do Mudar o horário, como a da Extrajornada (extrajornada-dia.css): a bolinha, as horas do turno
-   (08h → 13h) e, à direita, o nome dele em cinza */
-.op-verao-item-horas {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.op-verao-item-nome {
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: flex-end;
+  gap: 2px;
   margin-left: auto;
-  padding-left: 24px;
-  color: var(--texto-suave);
 }
 
-/* o Personalizado: os dois campos no lugar das horas, na linha do tamanho das do menu, sem o cinza do mouse (só os
-   campos clicam); sem ele marcado, as horas dos campos em cinza */
-.op-verao-item-campos {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 30px;
-  padding: 0 8px;
-  font-size: var(--fonte-padrao);
-  color: var(--texto);
-  white-space: nowrap;
+/* o selo Sai: em quem estava no dia quando a lista abriu e ficou desmarcado */
+.op-verao-quem-trabalha-sai {
+  display: none;
 }
 
-.op-verao-item-campos-horario {
-  padding: 4px 0;
+.escala-funcoes-item--dele:has(> .escala-funcoes-linha > .op-verao-quem-trabalha-marcar[aria-checked="false"]) > .escala-funcoes-linha .op-verao-quem-trabalha-sai {
+  display: inline-flex;
 }
 
-.op-verao-item-campos:has(> .geral-opcao-bolinha:not(.geral-opcao-bolinha--marcada)) .horario .dropdown-numeros-btn {
-  color: var(--texto-fraco);
+/* com o Mudar o horário e onde fica aberto embaixo de um nome, a caixa da lista na largura dele (a da caixa do nome, 344px,
+   mais o recuo do bloco aberto, 24px) */
+.caixa-flutuante--segunda:not(.caixa-flutuante--folha):has(.op-verao-onde-fica--na-lista) {
+  width: 368px;
 }
 
 /* ============================================================
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
-   A linha do Personalizado na altura e na letra dos itens da folha.
+   A caixa do Mudar o horário e onde fica no menu do painel do dia, na
+   largura do menu, com os turnos antes do lugar do cadeado, que tem a
+   largura do dedo. Na lista de quem trabalha, o quadradinho e o nome
+   na altura do dedo, o quadradinho também na largura dele, e o que abre
+   embaixo do nome recuado até o texto dele.
    ============================================================ */
 @media (max-width: 767px) {
-  html[data-celular] .op-verao-item-campos {
+  html[data-celular] .caixa-flutuante--segunda:has(> .caixa-flutuante-corpo > .op-verao-onde-fica),
+  html[data-celular] .caixa-flutuante--segunda:has(.op-verao-onde-fica--na-lista) {
+    width: auto;
+  }
+
+  html[data-celular] .op-verao-quem-trabalha-marcar,
+  html[data-celular] .op-verao-quem-trabalha-nome {
     min-height: var(--toque-altura-celular);
-    font-size: var(--fonte-padrao-celular);
+  }
+
+  html[data-celular] .op-verao-quem-trabalha-marcar {
+    justify-content: center;
+    min-width: var(--toque-altura-celular);
+    padding: 0;
+  }
+
+  /* o recuo: o quadradinho (a largura do dedo) e o espaço antes do nome, menos o espaço antes da caixa de marcar de dentro */
+  html[data-celular] .op-verao-quem-trabalha-pessoa > .escala-funcoes-abaixo {
+    padding-left: calc(var(--toque-altura-celular) - 4px);
+  }
+
+  html[data-celular] .op-verao-onde-fica--cadeado .lista-horarios > .dropdown-item {
+    width: calc(100% - var(--toque-altura-celular));
   }
 }
