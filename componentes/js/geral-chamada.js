@@ -5,13 +5,17 @@
    index-avisos.js chama definir(grupos)): cada grupo que entra traz
    a `faixa` do banco (quantos, a data mais próxima, os dias até
    ela e se é urgente; no do militar, o primeiro pedido visto por
-   ele). Uma linha só, a do militar: o assunto mais urgente entre
-   a troca para responder (Ver detalhes · Recusar · Aceitar), o
-   prazo da extra (Responder) e o aceite que falta (Ver detalhes ·
-   Aceitar; sempre amarelo, a troca já vale), com o Ver todos
-   quando há mais de um pedido. O que é de administração mora na
-   Pendências (o militar e o administrador se dizem pelo campo adm
-   do banco). A faixa fica vermelha quando há urgente. O X oculta até trocar
+   ele). Duas linhas no máximo:
+     · a do militar: o assunto mais urgente entre a troca para
+       responder (Ver detalhes · Recusar · Aceitar), o prazo da
+       extra (Responder) e o aceite que falta (Ver detalhes ·
+       Aceitar; sempre amarelo, a troca já vale), com o Ver todos
+       quando há mais de um pedido
+     · a do administrador (ADM): os pedidos urgentes para aprovar
+       e o Ver pedidos (a Pendências; o militar e o administrador
+       se dizem pelo campo adm do banco)
+   O resto do que é de administração mora na Pendências. A faixa
+   fica vermelha quando há urgente. O X oculta até trocar
    de página ou recarregar e ela volta na hora se chegar pedido
    novo ou algum ficar urgente (nada fica guardado no navegador).
    O roteador chama porNaPagina a cada página: trocar de página só
@@ -77,12 +81,24 @@
     return { grupo: candidatos[0], urgente: urgente(candidatos[0]), total: total };
   }
 
+  /* a linha do administrador: os pedidos urgentes para aprovar (o banco só manda a faixa com urgente) */
+  function linhaDoAdministrador() {
+    var deAdmin = grupos.filter(function (g) { return g.adm && g.faixa && Number(g.faixa.quantos) > 0; });
+    if (!deAdmin.length) return null;
+    var quantos = 0, maisPerto = null;
+    deAdmin.forEach(function (g) {
+      quantos += Number(g.faixa.quantos) || 0;
+      if (!maisPerto || Number(g.faixa.dias) < Number(maisPerto.dias)) maisPerto = g.faixa;
+    });
+    return { quantos: quantos, data: maisPerto.data, dias: Number(maisPerto.dias) || 0 };
+  }
+
   /* o que a faixa mostra, resumido: depois do X, um pedido novo, mais pedidos ou um urgente novo a trazem de volta */
-  function retrato(mil) {
+  function retrato(mil, adm) {
     return {
       chaves: mil ? [mil.grupo.tipo + ':' + ((mil.grupo.faixa.primeiro || {}).registro_id || '')] : [],
-      total: mil ? mil.total : 0,
-      urgente: !!(mil && mil.urgente)
+      total: (mil ? mil.total : 0) + (adm ? adm.quantos : 0),
+      urgente: !!((mil && mil.urgente) || adm)
     };
   }
   function trazDeVolta(agora) {
@@ -206,20 +222,32 @@
     return linha;
   }
 
+  function montarLinhaAdministrador(adm) {
+    var c = M().chamada;
+    var linha = RW.tpl('tpl-chamada-linha-adm');
+    if (!linha) return null;
+    linha.querySelector('.chamada-quem').textContent = c.admPedidos(adm.quantos);
+    linha.querySelector('.chamada-meta').textContent = ' · ' + c.admMeta(dia(adm.data));
+    linha.querySelector('.chamada-selo').textContent = textoDias(adm.dias);
+    linha.querySelector('[data-chamada="pedidos"]').addEventListener('click', function () { ir('pendencias'); });
+    return linha;
+  }
+
   /* põe a faixa como o primeiro elemento da página (o topo do celular a leva junto com o título) */
   function desenhar() {
     var velha = document.querySelector('.conteudo > .pagina > .chamada:not(.chamada--manutencao)');
     if (velha) velha.parentNode.removeChild(velha);
-    var mil = linhaDoMilitar();
-    var agora = retrato(mil);
+    var mil = linhaDoMilitar(), adm = linhaDoAdministrador();
+    var agora = retrato(mil, adm);
     if (oculta && trazDeVolta(agora)) { oculta = false; antes = null; }
     var pagina = document.querySelector('.conteudo > .pagina');
-    if (oculta || !pagina || !mil) return;
+    if (oculta || !pagina || (!mil && !adm)) return;
     var faixa = RW.tpl('tpl-chamada');
     if (!faixa) return;
     var fechar = faixa.querySelector('.chamada-fechar');
-    var linha = montarLinhaMilitar(mil);
-    if (linha) faixa.insertBefore(linha, fechar);
+    [mil ? montarLinhaMilitar(mil) : null, adm ? montarLinhaAdministrador(adm) : null].forEach(function (linha) {
+      if (linha) faixa.insertBefore(linha, fechar);
+    });
     faixa.classList.toggle('chamada--urgente', agora.urgente);
     fechar.addEventListener('click', function () { oculta = true; antes = agora; desenhar(); });
     pagina.insertBefore(faixa, pagina.firstChild);

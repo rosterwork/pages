@@ -3233,7 +3233,7 @@
   </template>
 
   <!-- A FAIXA "Esperando a sua resposta" (componente geral-chamada): acima do título de todas as páginas.
-       Uma linha só, a do militar (o assunto mais urgente), e o X no canto de cima -->
+       A linha do militar (o assunto mais urgente), a do administrador (só o urgente para aprovar) e o X no canto de cima -->
   <template id="tpl-chamada">
     <section class="chamada" aria-label="Esperando a sua resposta">
       <button type="button" class="botao botao--icone chamada-fechar" aria-label="Ocultar" data-dica="Ocultar">
@@ -3281,6 +3281,19 @@
         <button type="button" class="botao oculto" data-chamada="recusar">Recusar</button>
         <button type="button" class="botao botao--primario oculto" data-chamada="aceitar">Aceitar</button>
         <button type="button" class="botao botao--primario oculto" data-chamada="responder">Responder</button>
+      </div>
+    </div>
+  </template>
+
+  <!-- a linha do administrador: a etiqueta ADM, o texto, o selo do prazo e o Ver pedidos -->
+  <template id="tpl-chamada-linha-adm">
+    <div class="chamada-linha">
+      <span class="chamada-marca"><span class="etiqueta-adm">ADM</span></span>
+      <span class="chamada-texto"><span class="chamada-quem"></span><span class="chamada-meta"></span></span>
+      <span class="selo selo--erro chamada-selo"></span>
+      <span class="espacador-flex"></span>
+      <div class="chamada-botoes">
+        <button type="button" class="botao" data-chamada="pedidos">Ver pedidos</button>
       </div>
     </div>
   </template>

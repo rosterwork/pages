@@ -1552,7 +1552,7 @@
           <!-- ========== FAIXA "ESPERANDO A SUA RESPOSTA" ========== -->
           <section class="guia-secao oculto" data-secao="faixa">
             <h2 class="guia-titulo">Faixa "Esperando a sua resposta"</h2>
-            <p class="guia-texto">A faixa acima do título de todas as páginas, com o que espera a resposta de quem está logado: amarela; vermelha quando há urgente (serviço em até 5 dias). Uma linha só, a do militar (o assunto mais urgente), e o X sempre no canto de cima. O que é de administração mora na Pendências.</p>
+            <p class="guia-texto">A faixa acima do título de todas as páginas, com o que espera a resposta de quem está logado: amarela; vermelha quando há urgente (serviço em até 5 dias). Em cima, a linha do militar (o assunto mais urgente); embaixo, só para o administrador, a linha ADM com os pedidos urgentes para aprovar, que deixa a faixa vermelha; e o X sempre no canto de cima. O resto do que é de administração mora na Pendências.</p>
             <div class="guia-palco guia-palco--rolavel">
               <div class="guia-pagina-exemplo">
                 <div class="chamada">
@@ -1592,6 +1592,22 @@
             </div>
             <div class="guia-palco guia-palco--rolavel">
               <div class="guia-pagina-exemplo">
+                <div class="chamada chamada--urgente">
+                  <div class="chamada-linha">
+                    <span class="chamada-marca"><span class="etiqueta-adm">ADM</span></span>
+                    <span class="chamada-texto"><span class="chamada-quem">1 pedido urgente para aprovar</span><span class="chamada-meta"> · o mais próximo com serviço em 21/12 (seg)</span></span>
+                    <span class="selo selo--erro chamada-selo">Faltam 3 dias</span>
+                    <span class="espacador-flex"></span>
+                    <div class="chamada-botoes">
+                      <button type="button" class="botao">Ver pedidos</button>
+                    </div>
+                  </div>
+                  <button type="button" class="botao botao--icone chamada-fechar" aria-label="Ocultar" data-dica="Ocultar"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg></button>
+                </div>
+              </div>
+            </div>
+            <div class="guia-palco guia-palco--rolavel">
+              <div class="guia-pagina-exemplo">
                 <div class="chamada chamada--manutencao">
                   <div class="chamada-linha">
                     <span class="chamada-marca"><svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg></span>
@@ -1604,12 +1620,12 @@
             <div class="guia-bloco">
               <span class="rotulo-secao">Regras completas</span>
               <ul class="guia-regras">
-                <li><code>.chamada</code> (<code>geral-chamada.css</code>; moldes <code>#tpl-chamada</code> e <code>#tpl-chamada-linha</code> no <code>index.html</code>; montada pelo <code>geral-chamada.js</code>, que a põe como primeiro filho da <code>.pagina</code>, acima do cabeçalho): coluna com gap 4px, margem <code>--respiro-pagina</code> em cima e dos lados, <code>padding 4px 32px 4px 4px</code> (os 32px da direita guardam a coluna do X), <code>--raio-medio</code>, fundo <code>--alerta-fundo</code>; com urgente, <code>.chamada--urgente</code>, fundo <code>--erro-fundo</code>. A cor da faixa é a do pedido mostrado.</li>
+                <li><code>.chamada</code> (<code>geral-chamada.css</code>; moldes <code>#tpl-chamada</code>, <code>#tpl-chamada-linha</code> e <code>#tpl-chamada-linha-adm</code> no <code>index.html</code>; montada pelo <code>geral-chamada.js</code>, que a põe como primeiro filho da <code>.pagina</code>, acima do cabeçalho): coluna com gap 4px, margem <code>--respiro-pagina</code> em cima e dos lados, <code>padding 4px 32px 4px 4px</code> (os 32px da direita guardam a coluna do X), <code>--raio-medio</code>, fundo <code>--alerta-fundo</code>; com urgente, <code>.chamada--urgente</code>, fundo <code>--erro-fundo</code>. A cor da faixa é uma só: vermelha quando a linha do militar é urgente ou quando há a linha do administrador.</li>
                 <li><strong>O X</strong> (<code>.chamada-fechar</code>, <code>.botao--icone</code> com o <code>icone-fechar</code> de 14px, <code>aria-label</code> e dica "Ocultar"): absoluto, <code>top: 8px</code>, <code>right: 0</code>, sempre no canto de cima, à direita, nunca no meio da altura do texto. Os botões terminam na coluna antes dele.</li>
                 <li><strong>A linha</strong> (<code>.chamada-linha</code>): flex, gap 8px, altura mínima 40px, <code>padding 4px 0</code>. A marca (<code>.chamada-marca</code>) numa coluna de 36px: o ícone do assunto (16px; <code>icone-trocas</code> ou <code>icone-extrajornada</code>) em <code>--alerta</code> (<code>--erro</code> na faixa urgente). O texto (<code>.chamada-texto</code>, <code>--fonte-padrao</code>, <code>--texto-suave</code>) fica numa linha só e, sem espaço, encurta com "…" (<code>text-overflow: ellipsis</code>); o selo e os botões nunca encolhem. Quem pede (<code>.chamada-quem</code>) em peso 600 <code>--texto-forte</code>; o resto (<code>.chamada-meta</code>) começa com " · ".</li>
                 <li><strong>O selo do prazo</strong> (<code>.chamada-selo</code>): "Faltam N dias" ou "Falta 1 dia" em <code>.selo--alerta</code>; com 5 dias ou menos, <code>.selo--erro</code>; "Amanhã" e "Hoje" nos últimos. O aceite que falta leva "Falta aceitar", sempre <code>.selo--alerta</code> (a troca já vale), e o prazo da extra fica sem selo (o texto já diz o prazo).</li>
                 <li><strong>Os botões</strong> (<code>.chamada-botoes</code>, gap 8px; 32px, como nas barras): Ver detalhes e Recusar brancos; <strong>Aceitar</strong> e Responder escuros (<code>--primario</code>), a exceção à regra de um escuro por tela (ver Botão). Com mais de um pedido, antes dos botões, o <code>.botao--texto</code> "Ver todos (N)" (<code>.chamada-todos</code>).</li>
-                <li><strong>Uma linha só</strong>, a do militar (o assunto mais urgente). Os pedidos para aprovar e a volta de férias ou de afastamento ficam na Pendências, no bloco Administração, e tocam no celular do administrador mais próximo.</li>
+                <li><strong>No máximo duas linhas</strong>: a do militar (o assunto mais urgente) em cima e, só para o administrador, a <strong>linha ADM</strong> embaixo (18/12/2026, por decisão do dono; molde <code>#tpl-chamada-linha-adm</code>): a <code>.etiqueta-adm</code> na coluna da marca, no lugar do ícone, "1 pedido urgente para aprovar" em <code>.chamada-quem</code>, o dia do mais próximo em <code>.chamada-meta</code>, o selo do prazo sempre <code>.selo--erro</code> e o <strong>Ver pedidos</strong> branco, que leva à Pendências. Só as trocas e as folgas com o dia em até 5 dias, da área do papel. A volta de férias ou de afastamento e os outros pedidos ficam só na Pendências, no bloco Administração.</li>
                 <li><strong>No celular</strong> (bloco do fim do <code>geral-chamada.css</code>): gap 12px, margem <code>--respiro-pagina-celular</code>, <code>padding 8px 32px 8px 4px</code>; o X a 4px do alto (<code>html[data-celular] .chamada &gt; .chamada-fechar</code>, porque o botão de ícone do celular ganha <code>position: relative</code> na folga de toque). A linha vira grade (32px + o resto): "marca texto" / ". selo" / "botoes botoes", gap 8px; o texto quebra, o selo fica embaixo dele e os botões dividem a largura (<code>flex: 1 1 0</code>); o Ver todos e o espaçador somem (a Pendências da barra de baixo já mostra o número). Sobe com a linha do título quando o topo recolhe.</li>
                 <li>Acessibilidade: a faixa é uma <code>section</code> com <code>aria-label="Esperando a sua resposta"</code>, e a cor nunca aparece sozinha: o selo escreve o prazo.</li>
                 <li><strong>A faixa do aviso de manutenção</strong> (<code>.chamada--manutencao</code>, molde <code>#tpl-manutencao-faixa</code>, <code>geral-manutencao.js</code>): a mesma faixa amarela, com o <code>icone-alerta</code>, o texto e o X, sem selo e sem botões. Entra logo acima do cabeçalho, abaixo da "Esperando a sua resposta", e o X esconde até a próxima troca de página. No celular, a grade fica só com "marca texto". O pedido de desculpas fica só no bloqueio (ver Vazio e carregando). Regra: REGRAS §8.5.</li>

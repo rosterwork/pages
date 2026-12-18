@@ -2708,6 +2708,9 @@
       /* as várias trocas: quantos serviços dele há no registro e o primeiro dia */
       varias: function (n, dia) { return (n === 1 ? '1 serviço seu' : n + ' serviços seus') + ', o primeiro em ' + dia; },
       aceitarVarias: function (quem) { return 'Aceitar as trocas com ' + quem; },
+      /* a linha do administrador: só o urgente para aprovar */
+      admPedidos: function (n) { return n === 1 ? '1 pedido urgente para aprovar' : n + ' pedidos urgentes para aprovar'; },
+      admMeta: function (dia) { return 'o mais próximo com serviço em ' + dia; },
       /* o selo do prazo */
       faltam: function (n) { return n === 1 ? 'Falta 1 dia' : 'Faltam ' + n + ' dias'; },
       amanha: 'Amanhã',
