@@ -1,6 +1,7 @@
 /* ============================================================
    ESCALAS — o menu ao lado do menu da linha do Dia (só admin)
-   O Editar onde fica (escalas-painel-funcoes.js), o Mudar onde fica do
+   O Mudar o horário e onde fica do militar e o Editar onde fica do
+   estagiário (escalas-painel-funcoes.js), o Mudar onde fica do
    estagiário (escalas-estagio-posto.js), as perguntas da caixa 2 da
    célula da grade (escalas-painel-ao-lado-caixa.js) e o cartão do Pôr
    um militar aqui e do horário do estagiário (escalas-painel-linha.js)

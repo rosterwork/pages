@@ -13,7 +13,8 @@
    rosterwork_op_verao_funcoes { cia, iso }, e a célula, o quadro do
    painel do dia e o Mudar o horário e onde fica se refazem.
    Não cria HTML nem escreve estilo.
-   RosterWork.opVeraoFuncoes.{ doDia, funcaoDe, daLinha, habilitado }
+   RosterWork.opVeraoFuncoes.{ doDia, funcaoDe, daLinha, habilitado,
+   lerHabilitado }
    ============================================================ */
 (function () {
   'use strict';
@@ -93,5 +94,12 @@
       || (!!p && p.habilitados.indexOf(cpf) >= 0));
   }
 
-  RW.opVeraoFuncoes = { doDia: doDia, daLinha: daLinha, funcaoDe: funcaoDe, habilitado: habilitado };
+  /* quem ainda não está no dia (l: a linha com que ele entraria): a prévia só dela diz se ele está marcado na ficha */
+  function lerHabilitado(cia, l) {
+    return RW.rpc('op_verao_funcoes_previa', { p_unidade: Number(cia), p_linhas: [daConta(l)] }).then(function (r) {
+      return !!(r && r.ok && (r.habilitados || []).indexOf(l.cpf) >= 0);
+    }, function () { return false; });
+  }
+
+  RW.opVeraoFuncoes = { doDia: doDia, daLinha: daLinha, funcaoDe: funcaoDe, habilitado: habilitado, lerHabilitado: lerHabilitado };
 })();

@@ -39,6 +39,8 @@
   function msg() { return RW.mensagens.escala; }
   function L() { return RW.mensagens.escala.linha; }
   function copiar(p) { return { hi: p.hi, hf: p.hf }; }
+  /* os horários, com os que se tocam num só */
+  function juntos(periodos) { var H = RW.horario; return H.uniao(periodos.map(H.faixa)).map(H.periodo); }
   function textoDo(botao) { var s = botao && botao.querySelector('span'); return s ? (s.innerText || s.textContent).trim() : ''; }
 
   /* ---------- quem está no dia ---------- */
@@ -81,7 +83,7 @@
   function linhas(o) {
     return o.base.filter(function (m) { return !o.saem[m.cpf] || o.saem[m.cpf].falta; }).map(function (m) {
       var s = o.saem[m.cpf], h = o.horas[m.cpf];
-      return { chave: m.cpf, grad: m.grad, nome: m.nome, novo: m.novo, horas: h ? [h.valido] : m.periodos, horarioFixo: !m.muda,
+      return { chave: m.cpf, grad: m.grad, nome: m.nome, novo: m.novo, horas: h ? h.valido : m.periodos, horarioFixo: !m.muda,
         semTirar: m.como.tipo === 'outro', sai: !!s, abaixo: s ? s.pergunta : null };
     }).concat(o.entram.map(function (e) {
       return { chave: e.cpf, grad: e.grad, nome: e.nome, novo: true, horas: periodosDe(e), horarioFixo: !!e.servico, abaixo: e.pergunta };
@@ -175,7 +177,7 @@
     });
   }
 
-  /* o horário embaixo do nome: o de quem entra (os campos e o banco de horas) ou o do serviço de quem está (o do Mudar o
+  /* o horário embaixo do nome: o de quem entra (a lista de horários e o banco de horas) ou o do serviço de quem está (o do Mudar o
      horário do serviço) */
   function horario(o, cpf, lugar) {
     var e = dosNovos(o, cpf), h = null;
@@ -184,25 +186,23 @@
       if (!h) {
         var sessao = RW.escalasPainelHorarioDia.criar(cpf);
         if (!sessao) return;
-        h = o.horas[cpf] = { sessao: sessao, valido: copiar(sessao.est.periodo) };
+        h = o.horas[cpf] = { sessao: sessao, valido: juntos(sessao.est.periodos) };
         sessao.lerLivres(function () { if (o.horas[cpf] === h && o.lista.aberta() === cpf) desenhar(); });
       }
     }
-    function desenhar() {
+    function desenhar(oQue) {
       var cartao = e ? A().cartaoDaEntrada(e, mudouHora) : RW.tpl('tpl-escala-celula-cartao');
       if (!cartao) return;
       if (h) {
         A().horarioNoCartao(cartao, h.sessao, o.iso, mudouHora, { valor: h.sessao.est.motivo, aoEnter: function () { o.c.fecharTudo(); },
           aoMudar: function (t) { h.sessao.est.motivo = t; aplicar(o); } });
       }
-      lugar.textContent = '';
-      lugar.appendChild(cartao);
+      A().porCartao(lugar, cartao, oQue);
     }
-    function mudouHora() {
-      if (e) A().conferirEntrada(e);
-      else if (h.sessao.calcular().ok) h.valido = copiar(h.sessao.est.periodo);
+    function mudouHora(oQue) {
+      if (h && h.sessao.calcular().ok) h.valido = juntos(h.sessao.est.periodos);
       mudou(o);
-      desenhar();
+      desenhar(oQue);
     }
     desenhar();
   }
@@ -222,7 +222,7 @@
       if (r.fn) passos.push(r.fn);
     });
     o.entram.forEach(function (e) {
-      if (e.falta || (!e.servico && !e.ok)) travado = true;
+      if (e.falta) travado = true;
       if (!e.falta) passos.push(function () { noRascunho(o, e); });
     });
     A().vivo(o.a);
@@ -257,7 +257,7 @@
     var H = RW.horario, quem = [], cortes = [0, 1440], todos = [];
     function por(x, periodos) { quem.push({ cpf: x.cpf, grad: x.grad, nome: x.nome, faixas: periodos.map(H.faixa) }); }
     o.base.forEach(function (m) {
-      if (!o.saem[m.cpf] || o.saem[m.cpf].falta) por(m, o.horas[m.cpf] ? [o.horas[m.cpf].valido] : m.periodos);
+      if (!o.saem[m.cpf] || o.saem[m.cpf].falta) por(m, o.horas[m.cpf] ? o.horas[m.cpf].valido : m.periodos);
     });
     o.entram.forEach(function (e) { if (!e.falta) por(e, periodosDe(e)); });
     quem.forEach(function (q) { q.faixas.forEach(function (f) { cortes.push(f[0], f[1]); }); });
@@ -309,8 +309,7 @@
     });
   }
 
-  /* falta responder alguma coisa? (o horário fora de onde ele pode ficar, de quem está; o de quem entra vale o último que
-     cabia) */
+  /* falta responder alguma coisa? */
   function pelaMetade(a) {
     var o = a.oficial;
     if (!o) return false;

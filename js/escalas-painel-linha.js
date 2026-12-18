@@ -20,8 +20,8 @@
      neste dia sem o Horário e sem o aviso do mínimo;
    - horario (Mudar o horário nesta função, o do estagiário): só o
      horário dele nesta função.
-   As funções do militar mudam pelo Editar onde fica, no menu ao lado do
-   menu da linha (escalas-painel-funcoes.js), não aqui.
+   As funções do militar mudam pelo Mudar o horário e onde fica, ao lado
+   do menu da linha (escalas-painel-funcoes.js), não aqui.
    E o efeito em quem está em volta. A escolha entra no rascunho ao
    vivo (escalas-painel-editar.js › aoVivo) e as telas mostram como
    fica; ao fechar, a mudança vira um passo do desfazer e a lista

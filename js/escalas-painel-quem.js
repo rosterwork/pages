@@ -389,7 +389,68 @@
     return function (indices) { botoes.forEach(function (b, i) { pintar(b, indices.indexOf(i) >= 0); }); };
   }
 
+  /* ---------- A linha com horário ---------- */
+
+  var contaLinhas = 0;   // o id de cada lugar que abre embaixo de uma linha (o nome diz ao leitor de tela qual ele abre)
+
+  /* a linha com horário (molde tpl-escala-funcoes-linha: a função, a unidade, o posto e a pessoa do dia): o quadradinho, o
+     único que marca e desmarca, e o nome com o horário, um botão só, que abre o horário, também no desmarcado.
+     cfg = { texto, detalhe (depois do nome, mais apagado), rotulo (o do quadradinho para o leitor de tela; sem ele, o
+     texto), cadeado (true; 'lugar': só o lugar dele; sem ele, a linha não tem), abreEmbaixo (o nome abre o lugar embaixo
+     dela), aoMarcar(marcar), aoAbrir() }. Devolve as peças: el, caixa, nome, texto, horas, cadeado, abaixo, aviso,
+     marcar(sim) (só a marca) e pintar({ marcado, travado (o quadradinho e o nome não clicam), parado (só o nome não
+     clica), dica (a do nome; com o travado, a dos dois), dicaDaCaixa, fala (o nome para o leitor de tela) }) */
+  function linhaComHorario(cfg) {
+    var it = RosterWork.tpl('tpl-escala-funcoes-linha');
+    if (!it) return null;
+    function peca(nome) { return it.querySelector('.escala-funcoes-' + nome); }
+    var p = { el: it, caixa: peca('marcar'), nome: peca('nome'), texto: peca('texto'), horas: peca('horas'), cadeado: peca('cadeado'),
+      abaixo: peca('abaixo'), aviso: peca('aviso') };
+    function dica(b, texto) {
+      if (texto) b.setAttribute('data-dica', texto);
+      else b.removeAttribute('data-dica');
+    }
+    var detalhe = it.querySelector('.escala-remanejar-unidade-cidade');
+    p.texto.textContent = cfg.texto + (cfg.detalhe ? ' ' : '');
+    if (cfg.detalhe) { detalhe.textContent = cfg.detalhe; p.texto.appendChild(detalhe); }
+    else detalhe.remove();
+    p.caixa.setAttribute('aria-label', cfg.rotulo || cfg.texto);
+    if (!cfg.cadeado) p.cadeado.remove();
+    else if (cfg.cadeado === 'lugar') {
+      p.cadeado.classList.add('escala-funcoes-cadeado--lugar');
+      p.cadeado.disabled = true;
+    }
+    if (cfg.abreEmbaixo) {
+      p.abaixo.id = 'escala-funcoes-abaixo-' + (++contaLinhas);
+      p.nome.setAttribute('aria-controls', p.abaixo.id);
+      /* o turno escolhido embaixo não é a escolha do menu em volta (no painel do dia, a caixa fica dentro do menu, que
+         fecharia com ela): o clique para aqui */
+      p.abaixo.addEventListener('click', function (ev) { if (ev.target.closest('[role="menuitemradio"]')) ev.stopPropagation(); });
+    }
+    p.marcar = function (sim) {
+      p.caixa.setAttribute('aria-checked', sim ? 'true' : 'false');
+      p.caixa.querySelector('.caixa-selecao').classList.toggle('caixa-selecao--marcada', !!sim);
+    };
+    p.pintar = function (e) {
+      p.marcar(e.marcado);
+      p.caixa.disabled = !!e.travado;
+      p.nome.disabled = !!e.travado || !!e.parado;
+      dica(p.caixa, e.travado ? e.dica : e.dicaDaCaixa);
+      dica(p.nome, e.dica);
+      if (e.fala) p.nome.setAttribute('aria-label', e.fala);
+      else p.nome.removeAttribute('aria-label');
+    };
+    p.caixa.addEventListener('click', function () {
+      var sim = p.caixa.getAttribute('aria-checked') !== 'true';
+      p.marcar(sim);
+      cfg.aoMarcar(sim);
+    });
+    p.nome.addEventListener('click', function () { cfg.aoAbrir(); });
+    return p;
+  }
+
   window.RosterWork.escalasPainelQuem = { itensDaVaga: itensDaVaga, itensCobrir: itensCobrir, unidadesCobrir: unidadesCobrir,
     itemServico: itemServico, iconeDe: iconeDe, lugares: lugares, lugaresItens: lugaresItens, chaveLugar: chaveLugar,
-    marcar: marcar, nomeDe: nomeDe, comoNaTela: comoNaTela, acumulando: acumulando, unidadeDe: unidadeDe };
+    marcar: marcar, linhaComHorario: linhaComHorario, nomeDe: nomeDe, comoNaTela: comoNaTela, acumulando: acumulando,
+    unidadeDe: unidadeDe };
 })();

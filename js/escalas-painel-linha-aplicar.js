@@ -10,8 +10,8 @@
    - o horário nesta função, o "Ninguém" (a função fica vazia no
      horário; na função que o modelo acumula, o fixado sai e o acúmulo
      volta) e liberar (o ícone da linha);
-   - aplicarFuncoes: o menu Editar onde fica (escalas-painel-funcoes.js)
-     inteiro, dentro do aoVivo dele;
+   - aplicarFuncoes: as funções do Mudar o horário e onde fica
+     (escalas-painel-funcoes.js) inteiras, dentro do aoVivo dele;
    - deixou: quem sai da função inteira (a caixa desmarcada, a lixeira do
      Editar os militares e o Remover desta função) não deixa marca
      escondida: ou foi para outra função, ou não pode nela neste dia.
@@ -117,7 +117,7 @@
   }
 
   /* ele fica fixado no lugar (o posto e a função) nas horas em que as do lugar (doLugar) cruzam as janelas, fora as que
-     ele já tem postas ali: o automático não o tira dali (o trocar e o Editar onde fica) */
+     ele já tem postas ali: o automático não o tira dali (o trocar e o Mudar o horário e onde fica) */
   function fixarEm(cpf, posto, funcao, doLugar, janelas) {
     var api = ed(), H = api.horas, r = api.rascunho();
     janelas.forEach(function (w) {
@@ -131,7 +131,7 @@
     });
   }
 
-  /* ---------- o Editar onde fica ---------- */
+  /* ---------- as funções do Mudar o horário e onde fica ---------- */
 
   /* o ajuste x do rascunho é dele neste lugar (o posto e a função): o fixado, o tirar ou o "não pode neste dia"; no
      Efetivo da viatura, também o tirar do Chefe de Socorro (ou do Oficial de Área) que saiu da cadeira dele ali */
@@ -233,7 +233,7 @@
     if (horas.length) fixarEm(cpf, l.posto, l.funcao, l.periodos, horas);
   }
 
-  /* o Editar onde fica (escalas-painel-funcoes.js), sobre a foto de quando o menu abriu. linhas = [{ posto, funcao, m (ele
+  /* as funções da caixa (escalas-painel-funcoes.js), sobre a foto de quando o menu abriu. linhas = [{ posto, funcao, m (ele
      na lista do dia; nada na adicionada agora), original, periodos, marcada, trava ('fixar' ou 'impedir': o cadeado
      fechado por ele mesmo), livre (o cadeado aberto agora), papeis ([{ funcao, faixas }]: no Efetivo do posto em que ele é
      o Chefe de Socorro ou o Oficial de Área), lugar (esse Efetivo, quando é só o lugar dele, sem a função), automatica (o

@@ -8,7 +8,9 @@
      dá a folga) e quem não está: de folga (folgas: marcar cancela) e,
      com a caixa travada e o motivo, quem saiu numa troca, mudou para
      outro dia, foi para outra unidade ou está afastado;
-   - Por troca: travado (muda pelo menu dele);
+   - Por troca: quem entrou por uma (daFolga: desmarcar dá a folga dele, e
+     a troca continua valendo); o nome abre o menu dele, com o que é da
+     troca (soMenu);
    - Adicionados neste dia: o pontual (saida) e quem veio de outro dia
      (mudanca: três respostas);
    - Remanejados: quem veio de outra unidade (reman: Devolver ou Tirar do
@@ -61,14 +63,24 @@
 
   /* ---------- o menu do nome ---------- */
 
-  /* o que o menu precisa saber de quem está no dia (a mesma montagem do nome na célula, escalas-celula-editar.js › cfgDe) */
-  function menuDe(cpf) {
+  /* o que o menu precisa saber de quem está no dia (a mesma montagem do nome na célula, escalas-celula-editar.js › cfgDe),
+     com de onde ele veio (deOnde, escalas-celula-lista-menu.js) */
+  function menuDe(cpf, deOnde) {
     var mil = api().militarDoDia(cpf), periodos = mil ? (mil.janelas || []).map(copiar) : [];
     return mil && { tipo: 'militar', militar: { cpf: cpf, grad: mil.grad, nome: mil.nome, periodos: periodos }, periodos: periodos,
-      trocas: LM().trocasDeQuemEntrou(cpf) };
+      trocas: LM().trocasDeQuemEntrou(cpf), deOnde: deOnde };
   }
   function menuDaFolga(f) {
-    return { tipo: 'folga', militar: { cpf: f.cpf, grad: f.grad, nome: f.nome, periodos: [] }, folga: f };
+    return { tipo: 'folga', militar: { cpf: f.cpf, grad: f.grad, nome: f.nome, periodos: [] }, folga: f,
+      deOnde: f.mudanca ? { origem: 'mudanca_saida', mudanca_para: diaMes(f.mudanca.para_iso) || f.mudanca.para } : { origem: 'folga' } };
+  }
+  /* de onde veio quem está de serviço: m, a linha dele; partes, o serviço dele aqui (escalas-painel-remover-listas.js) */
+  function deOndeVeio(m, mil, partes) {
+    var p = mil.janelas.filter(deServico), mudou = p.filter(function (j) { return j.origem === 'mudanca'; })[0];
+    if (veio(mil)) return { remanejado: true, horaInicio: p.length === 1 ? p[0].hi : '', horaFim: p.length === 1 ? p[0].hf : '' };
+    if (partes.length > 1) return { jeitos: M().jeitos(partes.map(function (x) { return x.origem; })) };
+    if (mudou) return { origem: 'mudanca', mudanca_de: mudou.mudanca_de };
+    return { origem: { guarnicao: 'sistema', troca: 'troca', dia: 'pontual' }[m.grupo] };
   }
 
   /* ---------- quem está de serviço ---------- */
@@ -79,7 +91,7 @@
     var R = RW.escalasPainelRemover, cpf = mil.cpf, m = RW.escalasCelulaLista.noDia(mil), a = null;
     var partes = RW.escalasPainelRemoverListas.partesDe(mil), origens = partes.map(function (p) { return p.origem; });
     var aqui = { cpf: cpf, periodos: mil.janelas.filter(deServico).map(copiar) };
-    m.menu = function () { return menuDe(cpf); };
+    m.menu = function () { return menuDe(cpf, deOndeVeio(m, mil, partes)); };
     m.grupo = veio(mil) ? 'remanejado' : origens.indexOf('ciclo') >= 0 ? 'guarnicao' : origens.indexOf('troca') >= 0 ? 'troca' : 'dia';
     if (m.grupo !== 'dia') m.novo = false;
     if (veio(mil)) {
@@ -92,13 +104,13 @@
       m.novo = true;
       m.largar = function () { api().largarMudancaDia(cpf); };
     } else if (partes.length !== 1) travar(m, M().jeitos(origens));
-    else if (m.grupo === 'guarnicao') {
+    else if (m.grupo === 'guarnicao' || m.grupo === 'troca') {
       a = mil.remanejado ? (R.analisarRemanejado(cpf) || {}).tirar : R.analisarDoDia(Object.assign(aqui, { folga: true }));
       m.daFolga = a && a.tipo === 'folga' ? a : null;
       m.comHorario = !mil.remanejado;
+      m.soMenu = m.grupo === 'troca';
       if (!m.daFolga) travar(m);
-    } else if (m.grupo === 'troca') travar(m);
-    else if ((m.mudanca = R.analisarMudanca(cpf))) m.detalhe = RW.mensagens.escala.mudouDeDiaDe(m.mudanca.de);
+    } else if ((m.mudanca = R.analisarMudanca(cpf))) m.detalhe = RW.mensagens.escala.mudouDeDiaDe(m.mudanca.de);
     else {
       a = R.analisarDoDia(aqui);
       m.saida = a && a.tipo !== 'subtela' ? a : null;
@@ -202,6 +214,7 @@
 
   /* ---------- a lista ---------- */
 
+  function comOrigem(cfg, origem) { return cfg && Object.assign({}, cfg, { deOnde: { origem: origem } }); }
   /* quem é da guarnição e não está no dia, com o motivo à direita e o menu dele */
   function deFora(x, situacao, menu) {
     return { chave: 'fora|' + x.cpf, cpf: x.cpf, grad: x.grad || '', nome: x.nome || '', grupo: 'guarnicao', periodos: [], sessao: null,
@@ -255,7 +268,7 @@
     });
     lista.forEach(function (m) { if (m.daFolga) folgaPorLer(m); });
     (d.trocados || []).forEach(function (t) {
-      if (t.guarnicao) por(t, M().troca, function () { return LM().linhaDoTrocado(t.cpf); });
+      if (t.guarnicao) por(t, M().troca, function () { return comOrigem(LM().linhaDoTrocado(t.cpf), 'troca_saida'); });
     });
     (d.folgas || []).forEach(function (f) {
       if (!f.mudanca || estagiario(f.cpf)) return;
@@ -265,7 +278,7 @@
       (u.militares || []).forEach(function (pm) {
         var rm = pm.remanejado;
         if (!rm || rm.fica || rm.parte || String(rm.de) !== uid || estagiario(pm.cpf)) return;
-        por(pm, M().foiPara(rm.para_nome || ''), function () { return LM().linhaDoRemanejado(pm.cpf); });
+        por(pm, M().foiPara(rm.para_nome || ''), function () { return comOrigem(LM().linhaDoRemanejado(pm.cpf), 'remanejado_saida'); });
       });
     });
     (d.afastados_guarnicao || []).forEach(function (x) {

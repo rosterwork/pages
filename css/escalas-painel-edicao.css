@@ -731,8 +731,9 @@
   color: var(--texto-forte);
 }
 
-/* ---------- os menus ao lado do menu da linha (escalas-painel-ao-lado.js): o Editar onde fica (escalas-painel-funcoes.js
-   e -funcoes-horario.js) e o Mudar onde fica do estagiário (escalas-estagio-posto.js) ---------- */
+/* ---------- os menus ao lado do menu da linha (escalas-painel-ao-lado.js): o Mudar o horário e onde fica e, do
+   estagiário, o Editar onde fica (escalas-painel-funcoes.js, -funcoes-dia.js e -funcoes-horario.js) e o
+   Mudar onde fica dele (escalas-estagio-posto.js) ---------- */
 /* o menu das funções e o do Mudar onde fica (ao lado do menu da linha): o visual dos menus, colados no de fora (cobrem
    4px da borda); a posição e a altura máxima vêm do geral-flutuante. O texto longo quebra a linha. Rolam só para baixo:
    a dica escondida do horário passa da borda direita e criaria a barra para o lado */
@@ -801,7 +802,7 @@
 .escala-funcao-menu .dropdown-item--ao-lado[aria-expanded="true"],
 .painel-lateral .escala-edicao-menu-itens .dropdown-item--ao-lado[aria-expanded="true"],
 .escala-edicao-funcao > .escala-funcao-botao[aria-expanded="true"],
-.escala-funcoes-linha:has(.escala-funcoes-hora[aria-expanded="true"]) {
+.escala-funcoes-linha:has(> .escala-funcoes-nome[aria-expanded="true"]) {
   background-color: var(--fundo-medio);
 }
 
@@ -873,13 +874,87 @@
   min-width: 0;
 }
 
-/* cada função: a caixa de marcar com o nome, o horário, que abre o menu do horário, e o cadeado, na ponta direita */
+/* a linha com horário (escalas-painel-quem.js › linhaComHorario): o quadradinho, que marca e desmarca, o nome com o
+   horário, um botão só, que abre o horário, cada um com o cinza do mouse na área dele, e o cadeado, na ponta direita */
 .escala-funcoes-linha {
   display: flex;
   align-items: center;
-  gap: 4px;
   border-radius: var(--raio-pequeno);
 }
+
+.escala-funcoes-marcar {
+  flex-shrink: 0;
+  padding: 0 4px 0 8px;
+}
+
+.escala-funcoes-nome {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px 0 4px;
+  text-align: left;
+}
+
+/* sem o quadradinho (o Horário do dia): o nome na mesma coluna do das linhas com ele */
+.escala-funcoes-nome--sozinho {
+  padding-left: 32px;
+}
+
+.escala-funcoes-texto {
+  min-width: 0;
+}
+
+/* a caixa com o Horário do dia (o Mudar o horário e onde fica, escalas-painel-funcoes-dia.js): um pouco mais larga, para os
+   campos baixos do Personalizado com o Adicionar horário caberem na linha */
+.escala-funcoes--com-dia {
+  width: 352px;
+}
+
+/* o Horário do dia: com mais de um horário, um embaixo do outro; as horas dele e as da lista na coluna das horas das
+   funções, antes do lugar do cadeado (o Personalizado vai até a ponta, para os campos caberem); com a lista aberta, a linha
+   não as repete */
+.escala-funcoes-dia .escala-funcoes-horas {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin-right: 34px;
+}
+
+.escala-funcoes-dia .lista-horarios > .dropdown-item {
+  width: calc(100% - 34px);
+}
+
+.escala-funcoes-dia:has(.escala-celula-cartao-horario:not(.oculto)) .escala-funcoes-horas {
+  display: none;
+}
+
+.escala-funcoes-dia .escala-celula-cartao {
+  padding: 0;
+}
+
+/* o horário, na ponta direita do nome */
+.escala-funcoes-horas {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* com o nome aberto, a linha não repete as horas, que já estão embaixo dela */
+.escala-funcoes-item:has(> .escala-funcoes-abaixo:not(.oculto)) > .escala-funcoes-linha > .escala-funcoes-nome[aria-expanded="true"] > .escala-funcoes-horas {
+  display: none;
+}
+
+/* o selo Sai: no que era dele quando a lista abriu e ficou desmarcado; com os campos do horário na linha, ele espera eles
+   fecharem (o nome fica inteiro) */
+.escala-funcoes-sai {
+  display: none;
+}
+
+.escala-funcoes-item--dele > .escala-funcoes-linha:has(> .escala-funcoes-marcar[aria-checked="false"]):not(:has(> .escala-funcoes-horario-na-linha)) .escala-funcoes-sai {
+  display: inline-flex;
+}
+
+/* com o horário que não muda ali (#tpl-escala-unidades-linha): a caixa de marcar na linha toda e o horário só para ler */
 
 .escala-funcoes-caixa {
   display: flex;
@@ -892,7 +967,6 @@
   min-width: 0;
 }
 
-/* o horário com a altura e os cantos da linha: o cinza do mouse igual ao da caixa ao lado */
 .escala-funcoes-hora {
   flex-shrink: 0;
   gap: 4px;
@@ -901,12 +975,12 @@
   border-radius: var(--raio-pequeno);
 }
 
-.escala-funcoes-hora[aria-expanded="true"] {
-  background-color: var(--fundo-medio);
-}
-
-/* o horário da função desmarcada fica apagado; o da função especial (travada) fica na cor normal, como o texto dela */
-.escala-funcoes-item:not(.escala-funcoes-item--travada) .escala-funcoes-hora:disabled .escala-distribuicao-hora {
+/* o horário do desmarcado, o só para ler e o sugerido de quem ainda não está no dia ficam apagados; o da função especial
+   (travada) fica na cor normal, como o texto dela */
+.escala-funcoes-item:not(.escala-funcoes-item--travada) > .escala-funcoes-linha > .escala-funcoes-hora .escala-distribuicao-hora,
+.escala-funcoes-item:not(.escala-funcoes-item--travada) > .escala-funcoes-linha > .escala-funcoes-marcar[aria-checked="false"] + .escala-funcoes-nome .escala-distribuicao-hora,
+.escala-funcoes-item--sugerido > .escala-funcoes-linha .escala-funcoes-nome,
+.escala-funcoes-item--sugerido > .escala-funcoes-linha .escala-distribuicao-hora {
   color: var(--texto-debil);
 }
 
@@ -920,6 +994,7 @@
 
 .escala-funcoes-cadeado {
   min-height: 30px;
+  margin-left: 4px;
   padding: 0;
   border-radius: var(--raio-pequeno);
   color: var(--texto-debil);
@@ -968,8 +1043,12 @@
   display: none;
 }
 
-/* o nome e a cidade numa linha só, com o selo Sai e o horário ao lado */
-.escala-unidades .escala-funcoes-linha {
+/* o cadeado e o lugar dele encostados no horário, também na linha só para ver: os horários na mesma coluna */
+.escala-unidades .escala-funcoes-cadeado {
+  margin-left: 0;
+}
+
+.escala-unidades .escala-funcoes-fixa {
   gap: 0;
 }
 
@@ -1164,9 +1243,38 @@
 
   html[data-celular] .escala-funcoes .escala-marcar,
   html[data-celular] .escala-onde-estagio .geral-opcao,
+  html[data-celular] .escala-funcoes-marcar,
+  html[data-celular] .escala-funcoes-nome,
   html[data-celular] .escala-funcoes-cadeado,
   html[data-celular] .escala-funcoes-fixa {
     min-height: var(--toque-altura-celular);
+  }
+
+  /* o quadradinho também na largura do dedo; o Horário do dia, as linhas só para ver e os avisos, na coluna do nome, e o
+     que abre embaixo, recuado até ela */
+  html[data-celular] .escala-funcoes-marcar {
+    justify-content: center;
+    min-width: var(--toque-altura-celular);
+    padding: 0;
+  }
+
+  html[data-celular] .escala-funcoes-nome--sozinho,
+  html[data-celular] .escala-funcoes:has(.escala-funcoes-marcar) .escala-funcoes-fixa,
+  html[data-celular] .escala-funcoes-item:has(> .escala-funcoes-linha > .escala-funcoes-marcar) > .escala-funcoes-aviso {
+    padding-left: calc(var(--toque-altura-celular) + 4px);
+  }
+
+  html[data-celular] .escala-funcoes-item:has(> .escala-funcoes-linha > .escala-funcoes-nome) > .escala-funcoes-abaixo {
+    padding-left: calc(var(--toque-altura-celular) - 4px);
+  }
+
+  /* o Horário do dia: as horas antes do cadeado, que tem a largura do dedo */
+  html[data-celular] .escala-funcoes-dia .escala-funcoes-horas {
+    margin-right: calc(var(--toque-altura-celular) + 4px);
+  }
+
+  html[data-celular] .escala-funcoes-dia .lista-horarios > .dropdown-item {
+    width: calc(100% - var(--toque-altura-celular) - 4px);
   }
 
   /* o cadeado com a largura do dedo */

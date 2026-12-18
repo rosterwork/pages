@@ -25,11 +25,12 @@
    da dica, com os textos do painel do dia.
    O ícone de origem da linha do painel do dia usa o mesmo porquê
    (icone), pela mesma leitura dos motivos, e o alto do menu da linha,
-   uma frase só, sem os detalhes (alto, escalas-celula-alto.js).
+   uma frase só, sem os detalhes (alto, escalas-celula-alto.js), também
+   no menu do nome das listas do dia, que não é de uma linha (noMenu).
    Não cria HTML nem escreve estilo: só o data-dica (geral-dica) e as
    classes da cor (linha-escalado--erro e --alerta).
    RosterWork.escalasCelulaDica.{ ligada, marcar, celula, erros, icone,
-   alto, motivoFora } (motivoFora também no Fora da escala da aba
+   alto, noMenu, motivoFora } (motivoFora também no Fora da escala da aba
    Guarnições, com as frases dela).
    ============================================================ */
 (function () {
@@ -42,6 +43,7 @@
   var esperando = null;          // as células desenhadas que esperam a leitura: { unidades: {}, dias: {} }
   var icones = new WeakMap();    // o ícone de origem no painel do dia -> { p, iso, uid }
   var lidos = {};                // 'unidade|AAAA-MM-DD' -> os motivos dele já lidos
+  var daLista = null;            // o menu aberto pelo nome de uma lista do dia: { menu, nome, p, iso, uid }
 
   function msg() { return RW.mensagens.escala; }
   function diaMes(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : ''; }
@@ -215,6 +217,7 @@
         if (n && e.dias[n.iso] && e.unidades[n.uid]) escreverIcone(el);
       });
       if (RW.escalasCelulaEditar) RW.escalasCelulaEditar.acertarAlto();   // o alto do menu aberto
+      if (daLista && e.dias[daLista.iso] && e.unidades[daLista.uid]) escreverDaLista();
     });
   }
 
@@ -256,6 +259,20 @@
     if (iso && uid && (!lidos[uid + '|' + iso] || (S && S.tocaODia && S.tocaODia(iso)))) pedir(uid, iso);
   }
 
+  /* ---------- o menu do nome das listas do dia ----------
+     o alto dele (escalas-celula-lista-menu.js): o nome e de onde ele veio, a mesma frase do menu da linha da grade; p = a
+     origem dele no dia, como a da linha. Com os motivos do dia ainda não lidos, a mesma leitura, e a frase refeita quando
+     ela chega */
+  function escreverDaLista() {
+    var n = daLista;
+    RW.escalasCelulaAlto.escrever(n.menu, n.nome, origem(n.p, motivos[n.iso], n.uid));
+  }
+  function noMenu(menu, nome, p, iso, uid) {
+    daLista = { menu: menu, nome: nome, p: p, iso: iso, uid: String(uid) };
+    if (!lidos[uid + '|' + iso]) pedir(uid, iso);
+    escreverDaLista();
+  }
+
   /* os erros da unidade e do dia chegaram (escalas-celula-erros.js): a cor e a dica das linhas das células deles */
   function erros(uid, iso) {
     if (!ligada()) return;
@@ -263,5 +280,5 @@
   }
 
   RW.escalasCelulaDica = { ligada: ligada, marcar: marcar, celula: celula, erros: erros, icone: icone, alto: alto,
-    motivoFora: motivoFora };
+    noMenu: noMenu, motivoFora: motivoFora };
 })();

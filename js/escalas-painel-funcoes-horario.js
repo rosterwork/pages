@@ -1,11 +1,12 @@
 /* ============================================================
-   ESCALAS — o horário de uma função do Editar onde fica
-   O clique no horário de uma função do menu Editar onde fica
-   (escalas-painel-funcoes.js; também o de uma unidade do Editar em
-   quais unidades fica) troca o horário pelos campos baixos do Horário
-   (RosterWork.horario.linha, .horario--baixo: o início e o fim, o ✕
-   com mais de um horário e o Adicionar horário enquanto sobram horas
-   do serviço dele) na própria linha, no lugar dele e à direita, com o
+   ESCALAS — o horário de uma função do Mudar o horário e onde fica
+   O clique no nome de uma função da caixa Mudar o horário e onde fica
+   (do estagiário, o Editar onde fica), que leva o horário dela
+   (escalas-painel-funcoes.js; também o de uma unidade do
+   Editar em quais unidades fica), troca o horário pelos campos baixos
+   do Horário (RosterWork.horario.linha, .horario--baixo: o início e o
+   fim, o ✕ com mais de um horário e o Adicionar horário enquanto sobram
+   horas do serviço dele) na própria linha, no lugar dele e à direita, com o
    nome da função para o leitor de tela ("Condutor da AA-0020"); o que
    não cabe na linha abre embaixo dela, no bloco aberto com a função:
    os outros horários, alinhados à direita, e o que acontece com o
@@ -17,15 +18,20 @@
    campos, também no resto da linha, no menu das funções e no menu da
    linha (o clique faz o que foi clicado; o horário que se cruzava
    volta ao último que valia); o Esc desiste só do horário (ele volta
-   ao de quando abriu), com o foco de volta no horário da função (Guia
+   ao de quando abriu), com o foco de volta no nome da função (Guia
    visual › Menu suspenso › O que abre ao lado).
    API: RosterWork.escalasPainelFuncoesHorario.abrir(cfg), fechar() (fecha
    como está: o menu das funções se refez ou fechou), fecharGuardando(),
-   desistir(), aberto(), abertoEm(botao) e botao() (o horário que abriu).
-   cfg = { botao (o horário da função), linha (a função no menu das
+   desistir(), aberto(), abertoEm(botao) e botao() (o nome que abriu).
+   cfg = { botao (o nome da função), horas (o horário dentro dele, que
+   some enquanto os campos estão abertos), linha (a função no menu das
    funções), titulo (o nome dela, para o leitor de tela), periodos,
    servico (as faixas do serviço dele), opcoes (as horas dos campos),
-   efeito(periodos) (o texto do que acontece), aoMudar(periodos) }
+   efeito(periodos) (o texto do que acontece), aoMudar(periodos) }. Na
+   função desmarcada, que só o horário escolhido marca, também o
+   aoDesistir() (o Esc depois da escolha: a função volta a como estava;
+   sem ele, o aoMudar com o horário de quando abriu) e, nos campos que
+   voltam a abrir depois de o banco conferir a escolha, escolhido (true) }
    ============================================================ */
 (function () {
   'use strict';
@@ -33,7 +39,7 @@
   window.RosterWork = window.RosterWork || {};
 
   /* o horário aberto: { cfg, naLinha (o primeiro, na linha), el (embaixo da linha), periodos, inicio (os de quando abriu),
-     valido (o último que não se cruzava) } */
+     valido (o último que não se cruzava), escolhido (um horário que vale já foi escolhido) } */
   var aberto = null;
 
   function H() { return RosterWork.horario; }
@@ -104,9 +110,10 @@
   /* o horário mudou: o menu das funções leva ao rascunho e os campos se refazem com o que acontece */
   function mudou(a) {
     if (aberto !== a) return;
-    if (!sobrepostos(a.periodos)) a.valido = a.periodos.map(copiar);
+    if (!sobrepostos(a.periodos)) { a.valido = a.periodos.map(copiar); a.escolhido = true; }
     var foco = focoNoMenu(a);
     if (a.cfg.aoMudar) a.cfg.aoMudar(a.periodos.map(copiar));
+    if (aberto !== a) return;
     desenhar(a);
     voltarFoco(a, foco);
   }
@@ -119,11 +126,12 @@
     if (!a.periodos.length) a.periodos = [{ hi: '08:00', hf: '08:00' }];
     a.inicio = a.periodos.map(copiar);
     a.valido = a.periodos.map(copiar);
+    a.escolhido = !!cfg.escolhido;
     aberto = a;
     naLinha.setAttribute('aria-label', cfg.titulo || '');
     cfg.botao.setAttribute('aria-expanded', 'true');
     /* os campos no lugar do horário, que some enquanto eles estão abertos; o resto embaixo da função */
-    cfg.botao.classList.add('oculto');
+    cfg.horas.classList.add('oculto');
     cfg.botao.insertAdjacentElement('afterend', naLinha);
     cfg.linha.insertAdjacentElement('afterend', el);
     desenhar(a);
@@ -140,20 +148,22 @@
     fecharGuardando();
   }
 
-  /* fecha guardando o horário; o que se cruzava volta ao último que valia */
+  /* fecha guardando o horário; o que se cruzava volta ao último que valia (na função desmarcada, sem nenhum, ela continua
+     desmarcada) */
   function fecharGuardando() {
     var a = aberto;
     if (!a) return;
-    if (sobrepostos(a.periodos) && a.cfg.aoMudar) a.cfg.aoMudar(a.valido.map(copiar));
+    if (sobrepostos(a.periodos) && a.cfg.aoMudar && (a.escolhido || !a.cfg.aoDesistir)) a.cfg.aoMudar(a.valido.map(copiar));
     fechar();
   }
 
-  /* o Esc: o horário volta ao de quando abriu, e o foco ao horário da função */
+  /* o Esc: o horário volta ao de quando abriu, e o foco ao nome da função */
   function desistir() {
     var a = aberto;
     if (!a) return;
     var b = a.cfg.botao;
-    if (JSON.stringify(a.periodos) !== JSON.stringify(a.inicio) && a.cfg.aoMudar) a.cfg.aoMudar(a.inicio.map(copiar));
+    if (a.cfg.aoDesistir) { if (a.escolhido) a.cfg.aoDesistir(); }
+    else if (JSON.stringify(a.periodos) !== JSON.stringify(a.inicio) && a.cfg.aoMudar) a.cfg.aoMudar(a.inicio.map(copiar));
     fechar();
     if (b && b.isConnected) b.focus();
   }
@@ -167,7 +177,7 @@
     if (RosterWork.fecharDropdowns && a.cfg.linha.isConnected) RosterWork.fecharDropdowns(a.cfg.linha);
     a.naLinha.remove();
     a.el.remove();
-    a.cfg.botao.classList.remove('oculto');
+    a.cfg.horas.classList.remove('oculto');
     a.cfg.botao.setAttribute('aria-expanded', 'false');
   }
 

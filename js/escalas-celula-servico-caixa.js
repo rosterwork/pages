@@ -10,8 +10,8 @@
    perguntas embaixo do nome quando valem (escalas-celula-servico-
    sair.js); marcar traz de volta, e na folga a cancela. O nome abre o
    horário e o banco de horas ou, de quem não muda por aqui (a caixa
-   travada, com o motivo) e de quem está de folga, o menu dele
-   (escalas-celula-lista-menu.js).
+   travada, com o motivo), de quem entrou por troca e de quem está de
+   folga, o menu dele (escalas-celula-lista-menu.js).
    O Adicionar neste dia do nome do Fora da escala (já com ele): só as
    perguntas de quem entra.
    Não cria HTML (clona os moldes) nem escreve estilo.
@@ -46,7 +46,7 @@
   function horasDeFolga(x) {
     var H = api().horas, fs = [];
     valendo(x).forEach(function (f) { if (f.gravada || !x.hora) fs = fs.concat(f.periodos.map(H.faixa)); });
-    if (x.hora && x.grupo === 'guarnicao') fs = fs.concat(H.menos([H.faixa(x.sessao.servico)], [H.faixa(x.hora.valido)]));
+    if (x.hora && x.grupo === 'guarnicao') fs = fs.concat(H.menos(x.sessao.servicos.map(H.faixa), x.hora.valido.map(H.faixa)));
     return H.uniao(fs).map(H.periodo);
   }
 
@@ -69,13 +69,13 @@
       return Object.assign(l, { marcado: false, sai: !gravada, situacao: !x.folgas ? x.situacao : gravada ? M().folga : '',
         menu: menu, horarioFixo: !menu });
     }
-    var horas = x.hora ? [x.hora.valido] : x.periodos, folga = horasDeFolga(x);
+    var horas = x.hora ? x.hora.valido : x.periodos, folga = horasDeFolga(x);
     voltam.forEach(function (f) { horas = horas.concat(f.periodos); });
     l.horas = H.uniao(horas.map(H.faixa)).map(H.periodo);
     l.marcado = folga.length ? 'parte' : true;
     if (folga.length) l.detalhe = M().folgaDas(H.textoPeriodos(folga));
     l.horarioFixo = !!x.horarioFixo || voltam.length > 0;
-    l.menu = !l.horarioFixo && !!x.menu && (!x.sessao || !!x.travado);
+    l.menu = !l.horarioFixo && !!x.menu && (!x.sessao || !!x.travado || !!x.soMenu);
     return l;
   }
 

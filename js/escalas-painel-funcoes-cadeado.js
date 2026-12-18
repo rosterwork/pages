@@ -1,6 +1,7 @@
 /* ============================================================
-   ESCALAS — o cadeado das funções do Editar onde fica (só admin)
-   Cada função do menu Editar onde fica (escalas-painel-funcoes.js),
+   ESCALAS — o cadeado das funções do Mudar o horário e onde fica (só
+   admin; do estagiário, o Editar onde fica)
+   Cada função da caixa (escalas-painel-funcoes.js),
    menos as especiais, tem o cadeado na ponta da linha:
    - aberto: o sistema decide. O clique fecha: com a caixa marcada, ele
      fica fixado na função, nas horas dele (a dica "Fixar nesta
@@ -35,7 +36,8 @@
    que ele marca vale como está: sem a prévia.
    API: RosterWork.escalasPainelFuncoesCadeado.{ comecar(a) (o menu abriu),
    ligar(a, l) (o botão de uma função), pintar(a), soltos(a) (a lista),
-   livre(a, l), mexeu(a, l, soHorario) (a caixa ou o horário mudou), depois(a) (o
+   livre(a, l), mexeu(a, l, soHorario) (a caixa ou o horário mudou),
+   mexida(l, horaMudou) (o administrador mexeu nela?), depois(a) (o
    rascunho mudou), juntar(a, grupos, horaMudou) (as funções da leitura
    nova, com as que o administrador já mexeu), chave(l) }
    ============================================================ */
@@ -162,9 +164,9 @@
 
   /* ---------- onde ele ficou (a prévia) ---------- */
 
-  /* com algum cadeado aberto (ou um fixado que a caixa tirou), cada mudança pede o dia como vai ficar (o mesmo ensaio da
-     grade, uma vez só; sem mudança no rascunho, o dia gravado) e o menu mostra as funções dele nele. Só vale a última
-     leitura pedida */
+  /* com algum cadeado aberto, um fixado que a caixa tirou ou o horário do dia mudado, cada mudança pede o dia como vai
+     ficar (o mesmo ensaio da grade, uma vez só; sem mudança no rascunho, o dia gravado) e o menu mostra as funções dele
+     nele. Só vale a última leitura pedida */
   function depois(a) {
     if (a.estagio) return;
     if (!a.refaz && !Object.keys(a.soltos).length) return;
@@ -214,7 +216,7 @@
   }
 
   window.RosterWork.escalasPainelFuncoesCadeado = {
-    comecar: comecar, ligar: ligar, pintar: pintar, mexeu: mexeu, depois: depois, juntar: juntar, chave: chave,
+    comecar: comecar, ligar: ligar, pintar: pintar, mexeu: mexeu, mexida: mexida, depois: depois, juntar: juntar, chave: chave,
     soltos: function (a) { return Object.keys(a.soltos).map(function (k) { return a.soltos[k]; }); },
     livre: function (a, l) { return !!a.livres[chave(l)]; }
   };

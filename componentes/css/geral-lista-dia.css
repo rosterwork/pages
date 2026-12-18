@@ -5,11 +5,11 @@
    sobreaviso, o Oficial de Área, o Oficial de Praia e a
    extrajornada): o título na linha do alto, o campo de adicionar e,
    embaixo do traço, uma linha por pessoa, em grupos quando há: o
-   nome, o horário, que abre os campos embaixo dela, e a lixeira; na
-   lista em que a linha abre o menu da pessoa (os afastados do dia),
-   o lápis no fim. Na lista de marcar (De serviço, Extrajornada e
-   Estagiários), a caixa de marcar no lugar da lixeira, à esquerda, e o
-   nome todo é o botão.
+   nome com o horário, um botão só, que abre os campos embaixo dela, e
+   a lixeira; na lista em que a linha abre o menu da pessoa (os
+   afastados do dia), o lápis no fim. Na lista de marcar (De serviço,
+   Extrajornada e Estagiários), a caixa de marcar no lugar da lixeira,
+   à esquerda.
    ============================================================ */
 
 .lista-dia {
@@ -175,16 +175,33 @@
   text-decoration: line-through;
 }
 
-/* o horário (um embaixo do outro, quando a pessoa tem mais de um) e a lixeira: a altura e os cantos da linha */
+/* o nome com o horário, um botão só, com o cinza do mouse na área toda; o horário, na ponta direita dele (um embaixo do
+   outro, quando a pessoa tem mais de um) */
+.lista-dia-abre {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  text-align: left;
+}
+
+.lista-dia-abre > .lista-dia-nome {
+  padding-left: 0;
+}
+
 .lista-dia-hora {
+  display: inline-flex;
   flex-direction: column;
   flex-shrink: 0;
   align-items: flex-end;
-  min-height: 30px;
-  padding: 0 8px;
-  border-radius: var(--raio-pequeno);
+  gap: 2px;
 }
 
+/* com o nome aberto, a linha não repete as horas, que já estão embaixo dela (a lista de marcar tem a regra dela, no fim) */
+.lista-dia-item:not(.lista-dia-item--marcar):has(> .lista-dia-horario:not(:empty)) .lista-dia-abre > .lista-dia-hora {
+  display: none;
+}
+
+/* a lixeira: a altura e os cantos da linha */
 .lista-dia-tirar {
   flex-shrink: 0;
   width: 30px;
@@ -230,27 +247,13 @@
   padding: 0 4px 0 8px;
 }
 
-.lista-dia-abre {
-  flex: 1;
-  min-width: 0;
-  padding: 0 8px 0 4px;
-  text-align: left;
+.lista-dia-item--marcar > .lista-dia-linha > .lista-dia-abre {
+  padding-left: 4px;
 }
 
-.lista-dia-abre > .lista-dia-nome {
-  padding-left: 0;
-}
-
-.lista-dia-abre .lista-dia-grad {
+.lista-dia-item--marcar .lista-dia-grad {
   font-size: var(--fonte-padrao);
   color: var(--texto);
-}
-
-.lista-dia-abre > .lista-dia-hora {
-  display: inline-flex;
-  gap: 2px;
-  min-height: 0;
-  padding: 0;
 }
 
 .lista-dia-situacao {
@@ -270,6 +273,11 @@
   color: var(--texto-suave);
 }
 
+/* com a lista de horários aberta embaixo, a linha não repete as horas */
+.lista-dia-item--marcar:has(> .lista-dia-horario .lista-horarios) .lista-dia-abre > .lista-dia-hora {
+  display: none;
+}
+
 /* o que abre embaixo, recuado até o texto do nome */
 .lista-dia-item--marcar > .lista-dia-abaixo {
   padding: 0 8px 8px 32px;
@@ -277,7 +285,7 @@
 
 /* ============================================================
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
-   Na folha, a linha, o horário e a lixeira na altura do dedo (na de
+   Na folha, a linha, o nome e a lixeira na altura do dedo (na de
    marcar, o quadradinho também na largura dele); o título sai (a folha
    tem o dela).
    ============================================================ */
@@ -296,7 +304,7 @@
   }
 
   html[data-celular] .lista-dia-linha,
-  html[data-celular] .lista-dia-hora,
+  html[data-celular] .lista-dia-abre,
   html[data-celular] .lista-dia-tirar {
     min-height: var(--toque-altura-celular);
   }
@@ -310,14 +318,6 @@
     min-width: var(--toque-altura-celular);
     min-height: var(--toque-altura-celular);
     padding: 0;
-  }
-
-  html[data-celular] .lista-dia-abre {
-    min-height: var(--toque-altura-celular);
-  }
-
-  html[data-celular] .lista-dia-abre > .lista-dia-hora {
-    min-height: 0;
   }
 
   html[data-celular] .lista-dia-item--marcar > .lista-dia-abaixo {

@@ -1438,26 +1438,38 @@
     </div>
   </template>
 
-  <!-- uma pessoa da lista: o nome (com o detalhe embaixo dele, quando há: "Férias até 28/12"), o horário, que abre os
-       campos embaixo, e a lixeira (as dicas vêm do JS); na lista em que a linha abre o menu
-       da pessoa, o lápis no fim; embaixo, os campos do horário e a pergunta dela, quando há -->
+  <!-- uma pessoa da lista: o nome (com o detalhe embaixo dele, quando há) e o horário, um botão só, que abre os campos
+       embaixo, e a lixeira (as dicas vêm do JS); embaixo, os campos do horário e a pergunta dela, quando há -->
   <template id="tpl-lista-dia-linha">
     <div class="lista-dia-item">
       <div class="lista-dia-linha">
-        <span class="lista-dia-nome"><span class="lista-dia-grad"></span><span class="lista-dia-guerra"></span><span class="lista-dia-detalhe oculto"></span></span>
-        <button type="button" class="botao-discreto lista-dia-hora" aria-expanded="false"></button>
+        <button type="button" class="geral-opcao lista-dia-abre" aria-expanded="false">
+          <span class="lista-dia-nome"><span class="lista-dia-grad"></span><span class="lista-dia-guerra"></span><span class="lista-dia-detalhe oculto"></span></span>
+          <span class="lista-dia-hora"></span>
+        </button>
         <span class="lista-dia-fim">
           <button type="button" class="botao-discreto lista-dia-tirar">
             <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-lixeira"/></svg>
-          </button>
-          <!-- o lápis da lista em que a linha toda abre o menu da pessoa (a dica vem do JS) -->
-          <button type="button" class="botao-discreto lista-dia-editar oculto">
-            <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg>
           </button>
         </span>
       </div>
       <div class="lista-dia-abaixo lista-dia-horario oculto"></div>
       <div class="lista-dia-abaixo lista-dia-pergunta oculto"></div>
+    </div>
+  </template>
+
+  <!-- uma pessoa da lista em que a linha toda abre o menu dela (os afastados do dia): o nome, com o detalhe embaixo
+       ("Férias até 28/12"), e o lápis no fim (a dica vem do JS) -->
+  <template id="tpl-lista-dia-linha-editar">
+    <div class="lista-dia-item">
+      <div class="lista-dia-linha lista-dia-linha--editar">
+        <span class="lista-dia-nome"><span class="lista-dia-grad"></span><span class="lista-dia-guerra"></span><span class="lista-dia-detalhe oculto"></span></span>
+        <span class="lista-dia-fim">
+          <button type="button" class="botao-discreto lista-dia-editar">
+            <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-editar"/></svg>
+          </button>
+        </span>
+      </div>
     </div>
   </template>
 
@@ -4027,17 +4039,16 @@
        Deste dia em diante (a guarnição, o afastamento e a autorização de viagem). Cada parte começa pelo título dela ("Editar
        as funções", "Neste dia" e "Deste dia em diante"), que só aparece com duas ou mais partes no menu e com alguém na
        linha, cada item com o ícone dele e o que tira alguém por último, em vermelho; na Militares, embaixo do traço, o Ver as funções, que troca de aba já com ele. O
-       Editar onde fica (é da função, não do dia) fica sempre na parte do lugar, no alto: na linha sem lugar (os blocos só
-       para ver) ela tem só ele; o estagiário tem o Mudar
-       onde fica na parte do dia (os dois com o mesmo código). O JS mostra só
-       os itens que valem para a linha e põe o nome no rótulo do lápis ("Editar Sd. Lima"). A linha inteira também abre o
+       Mudar o horário e onde fica (o horário do serviço e as funções do militar) é o primeiro do Neste dia; o estagiário
+       tem o Editar onde fica na parte do lugar, no alto, e o Mudar onde fica na parte do dia (todos com o mesmo código).
+       O JS mostra só os itens que valem para a linha e põe o nome no rótulo do lápis ("Editar Sd. Lima"). A linha inteira também abre o
        menu. Os itens com perguntas (.dropdown-item--ao-lado, com a setinha) abrem ao lado do menu, que fica aberto: no
        painel, o menu ao lado (escalas-painel-ao-lado.js), com a caixa 2 da célula; o que abre uma tela do painel do dia
        leva o ícone do painel (com a dica; no Remover deste dia e no Editar a troca, o JS escolhe entre a setinha e
        ele). A célula da grade usa o mesmo menu na caixa flutuante (escalas-celula-editar.js): lá a setinha abre a caixa
-       2, aparece o Abrir o painel do dia (fora com o painel já aberto naquele dia), e somem o lápis e o Editar onde fica (as
-       funções só se editam no painel; o Mudar onde fica do estagiário, só na página Estágios). O cabeçalho fica, só com o
-       nome (no celular, sai também, porque a folha já tem o nome no título). O
+       2, aparece o Abrir o painel do dia (fora com o painel já aberto naquele dia), e somem o lápis e as funções (que só
+       se editam no painel: no lugar do Mudar o horário e onde fica, o Mudar o horário do serviço;
+       o Mudar onde fica do estagiário, só na página Estágios). O cabeçalho fica, só com o nome (no celular, sai também, porque a folha já tem o nome no título). O
        Adicionar afastamento e o Adicionar autorização de viagem ficam nos dois lugares, no Deste dia em diante. O
        Editar a troca e o Cancelar a troca ficam na linha riscada de quem saiu numa troca (na célula e na caixa Saiu por
        troca da aba Funções) e no dia de quem entrou por troca (no painel e na célula), com o mesmo código
@@ -4066,6 +4077,7 @@
         <div class="dropdown-divisor escala-edicao-opcoes-traco-dia"></div>
         <div class="escala-edicao-opcoes-parte" data-parte="dia">
           <div class="dropdown-titulo escala-edicao-opcoes-titulo">Neste dia</div>
+          <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="horario-onde-fica" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-funcao"/></svg><span>Mudar o horário e onde fica</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="horario-dia" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário do serviço</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="horario-estagio" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-relogio"/></svg><span>Mudar o horário do estágio</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
           <button type="button" class="dropdown-item dropdown-item--ao-lado" data-acao="mudar-estagio" aria-haspopup="true" aria-expanded="false"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-origem-mudanca"/></svg><span>Mudar o dia do estágio</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
@@ -4111,25 +4123,34 @@
     </div>
   </template>
 
-  <!-- o Editar onde fica do menu da linha (escalas-painel-funcoes.js): o menu ao lado do menu da linha, com o visual dos
-       menus e o X no alto (no computador: desiste e fecha também o menu da linha). Todas as funções que dá para
-       escolher, em grupos: no alto, as Funções especiais dele (o Chefe de Socorro, o Oficial de Área e o Cabo de Dia,
+  <!-- o Mudar o horário e onde fica do menu da linha (escalas-painel-funcoes.js; do estagiário, o Editar onde fica, sem o
+       Horário do dia): a caixa ao lado do menu da linha, com o visual dos menus e o X no alto (no computador: desiste e
+       fecha também o menu da linha). No alto, o Horário do dia (escalas-painel-funcoes-dia.js), que abre embaixo dele a
+       lista de horários do serviço e a pergunta do banco de horas. Depois, todas as funções que dá para
+       escolher, em grupos: primeiro, as Funções especiais dele (o Chefe de Socorro, o Oficial de Área e o Cabo de Dia,
        com a caixa marcada e travada); depois, um grupo por posto, na ordem do painel, com uma linha por função
-       (#tpl-escala-funcoes-linha, marcada onde ele já está). O título do primeiro grupo vai na linha do alto, ao lado do
-       X (o das Funções especiais é fixo; o do posto, o JS escreve); os outros, cada um com o traço
-       (#tpl-escala-funcoes-grupo). No fim, depois do traço, as linhas só para ver (#tpl-escala-funcoes-fixa: o Efetivo
+       (#tpl-escala-funcoes-linha, marcada onde ele já está), cada grupo com o traço (#tpl-escala-funcoes-grupo); no
+       estagiário, o título do primeiro grupo vai na linha do alto, ao lado do X (o das Funções especiais é fixo; o do
+       posto, o JS escreve). No fim, depois do traço, as linhas só para ver (#tpl-escala-funcoes-fixa: o Efetivo
        do Condutor e o Sem função). No celular, ele abre embaixo do item, dentro do menu. Só no painel: a grade não edita
        as funções -->
   <template id="tpl-escala-funcoes">
     <div class="escala-funcoes">
       <div class="escala-ao-lado-cabeca">
         <div class="dropdown-titulo">
+          <span class="escala-funcoes-titulo-dia oculto">Horário do dia</span>
           <span class="escala-funcoes-titulo-especiais oculto">Funções especiais</span>
           <span class="escala-funcoes-titulo-posto"></span>
         </div>
         <button type="button" class="botao-discreto escala-ao-lado-fechar" aria-label="Fechar" data-dica="Fechar">
           <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
         </button>
+      </div>
+      <div class="escala-funcoes-item escala-funcoes-dia oculto">
+        <div class="escala-funcoes-linha">
+          <button type="button" class="geral-opcao escala-funcoes-nome escala-funcoes-nome--sozinho" aria-expanded="false"><span class="escala-funcoes-texto"></span><span class="escala-funcoes-horas"></span></button>
+        </div>
+        <div class="escala-funcoes-abaixo oculto"></div>
       </div>
       <div class="escala-funcoes-lista"></div>
     </div>
@@ -4144,17 +4165,20 @@
     </div>
   </template>
 
-  <!-- uma função no Editar onde fica: a caixa de marcar (o molde #tpl-escala-marcar entra no lugar dela, com o nome da
-       função e o selo Sai quando a que era dele fica desmarcada), o horário, que abre o menu do horário dela (vazio na
-       que ele não tem), e o cadeado (escalas-painel-funcoes-cadeado.js; a dica e o nome vêm do JS; na função especial, só
-       o lugar dele); embaixo, o lugar do que abre embaixo dela (no Mudar o horário e onde fica da Operação Verão, a
-       lista de horários do Condutor de Embarcação) e o aviso: o do posto que fica abaixo do mínimo sem ele ou, em
-       vermelho, o motivo de ele não poder na função marcada -->
+  <!-- a linha com horário (escalas-painel-quem.js › linhaComHorario): uma função no Editar onde fica, uma unidade no Editar
+       em quais unidades fica, um posto ou uma função no Mudar o horário e onde fica da Operação Verão e no Horário e onde
+       fica do estagiário, e uma pessoa no Quem trabalha no dia. O quadradinho, o único que marca e desmarca; o nome (com o
+       que vem mais apagado depois dele, a cidade ou o que a pessoa é no dia, o selo Sai quando o que era dele fica
+       desmarcado e o horário, vazio no que ele não tem), um botão só, que abre o horário, também no desmarcado; e o
+       cadeado (escalas-painel-funcoes-cadeado.js; só onde ele vale: na função especial e nos postos, só o lugar dele).
+       Embaixo, o lugar do que abre embaixo dela (a lista de horários ou, da pessoa, o Mudar o horário e onde fica) e o
+       aviso: o do posto que fica abaixo do mínimo sem ele ou, em vermelho, o motivo de ele não poder na função marcada.
+       Os textos e as dicas vêm do JS -->
   <template id="tpl-escala-funcoes-linha">
     <div class="escala-funcoes-item">
       <div class="escala-funcoes-linha">
-        <span class="escala-funcoes-caixa"></span>
-        <button type="button" class="botao-discreto escala-funcoes-hora" aria-haspopup="true" aria-expanded="false"></button>
+        <button type="button" class="geral-opcao escala-funcoes-marcar" role="checkbox" aria-checked="false"><span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span></button>
+        <button type="button" class="geral-opcao escala-funcoes-nome" aria-expanded="false"><span class="escala-funcoes-texto"></span><span class="escala-remanejar-unidade-cidade"></span><span class="selo escala-funcoes-sai">Sai</span><span class="escala-funcoes-horas"></span></button>
         <button type="button" class="botao-discreto escala-funcoes-cadeado" aria-pressed="false">
           <svg class="icone escala-funcoes-cadeado-preso oculto" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado"/></svg>
           <svg class="icone escala-funcoes-cadeado-solto" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-cadeado-aberto"/></svg>
@@ -4176,8 +4200,9 @@
   </template>
 
   <!-- o Editar em quais unidades fica (escalas-painel-unidades.js), na caixa 2: o título na linha do X da caixa
-       (.caixa-flutuante-com-titulo), uma linha por unidade da companhia (#tpl-escala-unidades-linha), com o traço entre a
-       companhia e os pelotões (#tpl-escala-funcoes-grupo, sem o título); no fim, em vermelho, a hora do serviço sem
+       (.caixa-flutuante-com-titulo), uma linha por unidade da companhia (#tpl-escala-funcoes-linha, sem o cadeado; com o
+       horário que não muda ali, #tpl-escala-unidades-linha), com o traço entre a companhia e os pelotões
+       (#tpl-escala-funcoes-grupo, sem o título); no fim, em vermelho, a hora do serviço sem
        unidade (#tpl-escala-funcoes-fixa) e, embaixo, o aviso das unidades demais -->
   <template id="tpl-escala-unidades">
     <div class="escala-funcoes escala-unidades caixa-flutuante-com-titulo">
@@ -4189,14 +4214,14 @@
     </div>
   </template>
 
-  <!-- uma unidade no Editar em quais unidades fica: a caixa de marcar (o molde #tpl-escala-marcar entra no lugar dela, com
-       o nome e a cidade, mais apagada, e o selo Sai quando a que era dele fica desmarcada) e o horário, que abre o menu
-       do horário dela (vazio na que ele não tem) -->
+  <!-- uma unidade com o horário que não muda ali (o Editar em quais unidades fica do serviço que vai inteiro e o da extra): a
+       caixa de marcar na linha toda (o molde #tpl-escala-marcar entra no lugar dela, com o nome e a cidade, mais apagada, e
+       o selo Sai quando a que era dele fica desmarcada) e o horário, só para ler (vazio na que ele não tem) -->
   <template id="tpl-escala-unidades-linha">
     <div class="escala-funcoes-item">
       <div class="escala-funcoes-linha">
         <span class="escala-funcoes-caixa"></span>
-        <button type="button" class="botao-discreto escala-funcoes-hora" aria-haspopup="true" aria-expanded="false"></button>
+        <button type="button" class="botao-discreto escala-funcoes-hora" disabled></button>
       </div>
       <span class="escala-remanejar-unidade-cidade"></span>
     </div>
@@ -4694,8 +4719,8 @@
         </div>
         <span class="subtela-ajuda escala-remanejar-servico oculto"></span>
       </div>
-      <!-- em quais unidades ele fica: uma linha por unidade (#tpl-escala-unidades-linha) e, no fim, o aviso das unidades
-           demais -->
+      <!-- em quais unidades ele fica: uma linha por unidade (#tpl-escala-funcoes-linha; no serviço que vai inteiro,
+           #tpl-escala-unidades-linha) e, no fim, o aviso das unidades demais -->
       <div class="grupo-caixa subtela-pergunta escala-remanejar-quais-unidades oculto">
         <span class="rotulo-secao">Em quais unidades fica</span>
         <div class="escala-funcoes escala-unidades">
@@ -4929,14 +4954,14 @@
     </div>
   </template>
 
-  <!-- um dia de extra do militar na caixa do horário (extrajornada-dia-outros.js › naCaixa): a caixa de marcar (a do
-       #tpl-escala-marcar) com a data e o pelotão, e o selo Sai quando desmarcada; à direita, o horário, que abre embaixo
-       a lista de horários daquele dia (desmarcado, só para ver) -->
+  <!-- um dia de extra do militar na caixa do horário (extrajornada-dia-outros.js › naCaixa), com as peças da linha com
+       horário (#tpl-escala-funcoes-linha): o quadradinho, que tira e devolve o dia, e a data e o pelotão (com o selo Sai
+       quando desmarcado) e o horário, um botão só, que abre embaixo a lista de horários daquele dia -->
   <template id="tpl-extrajornada-caixa-outro">
     <div class="extrajornada-outro escala-funcoes-item escala-funcoes-item--dele">
       <div class="escala-funcoes-linha">
-        <span class="escala-funcoes-caixa"><button type="button" class="geral-opcao escala-marcar" role="checkbox" aria-checked="false"><span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span><span class="escala-marcar-texto"><span class="extrajornada-outro-dia"></span> <span class="extrajornada-outro-unidade"></span></span><span class="selo escala-marcar-sai">Sai</span></button></span>
-        <button type="button" class="botao-discreto escala-funcoes-hora extrajornada-outro-horario" aria-expanded="false"><span class="extrajornada-outro-hora"><span class="extrajornada-outro-ini"></span><svg class="icone horario-seta" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita-longa"/></svg><span class="extrajornada-outro-fim"></span></span></button>
+        <button type="button" class="geral-opcao escala-funcoes-marcar" role="checkbox" aria-checked="false"><span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span></button>
+        <button type="button" class="geral-opcao escala-funcoes-nome" aria-expanded="false"><span class="escala-funcoes-texto"><span class="extrajornada-outro-dia"></span> <span class="extrajornada-outro-unidade"></span></span><span class="selo escala-funcoes-sai">Sai</span><span class="escala-funcoes-horas"><span class="extrajornada-outro-hora"><span class="extrajornada-outro-ini"></span><svg class="icone horario-seta" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita-longa"/></svg><span class="extrajornada-outro-fim"></span></span></span></button>
       </div>
       <div class="extrajornada-outro-aberto escala-funcoes-abaixo oculto"></div>
     </div>

@@ -6,6 +6,8 @@
    direita, as horas dele; e o Personalizado, com os campos no lugar
    das horas. Sem o Personalizado marcado, os campos repetem em cinza
    as horas do turno marcado; o clique num campo marca a bolinha dele.
+   Com nada escolhido ainda (semEscolha), nenhuma bolinha vem marcada e
+   os campos trazem, em cinza, as horas sugeridas: só a escolha vale.
    O turno que não pode fica apagado, com a dica do porquê. Onde a
    pessoa pode ter mais de um horário, os campos baixos e o Adicionar
    horário no primeiro (o reloginho): mais um horário embaixo,
@@ -24,7 +26,8 @@
        um ou mais, sem se cruzar, na ordem do dia)), campos (as horas
        deles, { inicios, fins }; sem elas, o dia todo), varios,
        apagado(t) (o porquê de o turno não poder, ou vazio), servico (o
-       relógio do dia de serviço) }
+       relógio do dia de serviço), semEscolha (nada escolhido ainda: o
+       atual são as horas sugeridas) }
      turnosServico() -> os turnos do dia de serviço ([{ nome, inicio, fim }]:
        24 horas, Dia e Noite, do molde #tpl-lista-horarios-servico)
      Para a tela que desenha a lista do seu jeito (a Extrajornada, com
@@ -119,7 +122,7 @@
   function criar(cfg) {
     var el = lista();
     if (!el) return null;
-    var marcou = false, ps = cfg.atual ? periodosDe(cfg.atual) : [];
+    var marcou = !!cfg.semEscolha, ps = cfg.atual ? periodosDe(cfg.atual) : [];
     (cfg.turnos || []).forEach(function (t) {
       var b = turno(t);
       if (!b) return;
@@ -159,18 +162,25 @@
     function escolheu() {
       marcar();
       if (!valem()) return;
+      verAdicionar();
       if (varios) {
         cfg.aoPersonalizado(ps.slice().sort(function (x, y) { return faixa(x)[0] - faixa(y)[0]; })
           .map(function (p) { return { hi: p.hi, hf: p.hf }; }));
       } else cfg.aoPersonalizado(ps[0].hi, ps[0].hf);
     }
-    /* as horas cheias (minutos desde o começo do dia) que nenhum horário usa, dentro das dos campos */
+    /* as horas cheias (minutos desde o começo do dia) que nenhum horário usa, só as que os campos têm */
     function livres() {
       var ini = emMin(opcoes.inicios[0] + ':00', servico), fim = emMin(opcoes.fins[opcoes.fins.length - 1] + ':00', servico, true), r = [];
       for (var m = ini; m < fim; m += 60) {
+        if (opcoes.inicios.indexOf(relogio(m, servico).slice(0, 2)) < 0) continue;
         if (!ps.some(function (p) { var f = faixa(p); return f[0] <= m && m < f[1]; })) r.push(m);
       }
       return r;
+    }
+    /* o Adicionar horário, só enquanto sobra hora (a conta muda com os campos, que ficam como estão) */
+    function verAdicionar() {
+      var b = lugar.querySelector('.horario-adicionar');
+      if (b) b.classList.toggle('horario-acao--vazia', !livres().length);
     }
     /* mais um horário, de uma hora: a primeira livre depois do último (ou a primeira livre do dia) */
     function adicionar() {
@@ -195,15 +205,16 @@
           aoInicio: function (v) { p.hi = hora(v); escolheu(); },
           aoFim: function (v) { p.hf = hora(v); escolheu(); },
           aoRemover: varios && ps.length > 1 ? function () { remover(i); } : null,
-          aoAdicionar: varios && i === 0 && livres().length ? adicionar : null });
+          aoAdicionar: varios && i === 0 ? adicionar : null });
         if (!linha) return;
         if (varios) linha.classList.add('horario--baixo');
         lugar.appendChild(linha);
         if (i === focar) { var c = linha.querySelector('.dropdown-numeros-btn'); if (c) c.focus(); }
       });
+      verAdicionar();
     }
     desenhar(-1);
-    lugar.addEventListener('focusin', marcar);
+    if (!cfg.semEscolha) lugar.addEventListener('focusin', marcar);
     return el;
   }
 

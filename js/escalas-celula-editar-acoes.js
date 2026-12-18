@@ -212,7 +212,7 @@
 
   /* o conteúdo da caixa 2: no horário, os campos e a pergunta do banco de horas, quando vale; no Remover do dia, só a
      pergunta */
-  function desenhar(c) {
+  function desenhar(c, oQue) {
     var a = c.a, el = RW.tpl('tpl-escala-celula-cartao');
     if (!el || !a || !a.caixa) return;
     var q = function (s) { return el.querySelector(s); };
@@ -230,10 +230,12 @@
     } else if (a.acao === 'remover') {
       folgaNoCartao(el, a, function (p) { mudouFolga(c, p); }, function (v) { responder(c, v); }, motivoDaFolga(c));
     } else {
-      horarioNoCartao(el, a.sessao, a.iso, function () { mudouHorario(c); }, motivoDaFolga(c));
+      horarioNoCartao(el, a.sessao, a.iso, function (oQue) { mudouHorario(c, oQue); }, motivoDaFolga(c));
     }
+    if (oQue === 'campos' && a.el2 && a.el2.isConnected) { soAPergunta(a.el2, el); limparFalta(a); return; }
     a.el2 = el;   // a pergunta que falta é marcada nela (mostrarFalta)
     a.caixa.segunda(a.botao, el, textoDo(a.botao));
+    if (oQue === 'lista') focarTurno(el);
   }
 
   /* ---------- a folga (o Dar folga neste dia, o das listas do serviço da grade e o da lista dos militares do dia) ---------- */
@@ -270,22 +272,35 @@
       naoPrimeiro: folga, escolha: f.escolha, motivo: folga && !f.remocao.semMotivo && motivo }, aoResponder);
   }
 
-  /* o horário do serviço (s, a sessão do escalas-painel-horario-dia.js) no cartão el: os campos e a pergunta do banco de
-     horas, quando vale. mudou(): uma hora ou a resposta mudou na sessão; motivo: o Motivo da folga (campoMotivo) */
+  /* o horário do serviço (s, a sessão do escalas-painel-horario-dia.js) no cartão el: a lista de horários e a pergunta do
+     banco de horas, quando vale. mudou(oQue): um horário ('campos' ou 'lista') ou a resposta mudou na sessão; motivo: o
+     Motivo da folga (campoMotivo) */
   function horarioNoCartao(el, s, iso, mudou, motivo) {
-    var calc = s.calcular();
-    var campos = RW.horario.linha({
-      hi: s.est.periodo.hi, hf: s.est.periodo.hf, opcoes: s.opcoes(), erro: !calc.ok, semAcoes: true,
-      aoInicio: function (h) { s.est.periodo.hi = h; mudou(); },
-      aoFim: function (h) { s.est.periodo.hf = h; mudou(); }
-    });
-    if (campos) el.querySelector('.escala-celula-cartao-horario').appendChild(campos);
+    var calc = s.calcular(), lista = s.lista(mudou);
+    if (lista) el.querySelector('.escala-celula-cartao-horario').appendChild(lista);
     if (!calc.pergunta) return;
     pergunta(el.querySelector('.escala-celula-pergunta'), s.pontual
       ? { texto: '', sim: calc.sim, nao: calc.nao, naoPrimeiro: false, escolha: s.est.banco }
       : { texto: RW.escalasPainelRemoverListas.textoFolga(calc.folga.periodos, s.nome, calc.folga.horas, diaMes(iso)),
         sim: calc.sim, nao: L().naoDescontar, naoPrimeiro: true, escolha: s.est.banco, motivo: motivo },
     function (v) { s.est.banco = v; mudou(); });
+  }
+
+  /* o cartão refeito (novo) no lugar do de antes, embaixo do nome. oQue: 'campos', que ficam como estão, com o cursor (só a
+     pergunta muda); 'lista', o cursor volta à opção escolhida */
+  function porCartao(lugar, novo, oQue) {
+    var antes = lugar.querySelector('.escala-celula-cartao');
+    if (oQue === 'campos' && antes) { soAPergunta(antes, novo); return; }
+    lugar.textContent = '';
+    lugar.appendChild(novo);
+    if (oQue === 'lista') focarTurno(novo);
+  }
+  function soAPergunta(antes, novo) {
+    antes.querySelector('.escala-celula-pergunta').replaceWith(novo.querySelector('.escala-celula-pergunta'));
+  }
+  function focarTurno(cartao) {
+    var turno = cartao.querySelector('.lista-horarios [aria-checked="true"]');
+    if (turno) turno.focus();
   }
 
   /* o clique fora (ou no rodapé largo) pode fechar a caixa? Com a resposta pela metade, não: a pergunta que falta fica
@@ -341,11 +356,11 @@
   }
 
   /* o horário mudou num campo: a mudança vai ao rascunho ao vivo, e a caixa 2 mostra a pergunta, quando vale */
-  function mudouHorario(c) {
+  function mudouHorario(c, oQue) {
     var a = c.a;
     if (!a || a.acao !== 'horario') return;
     a.sessao.aplicar();
-    desenhar(c);
+    desenhar(c, oQue);
   }
 
   /* a resposta da pergunta da caixa 2 */
@@ -898,34 +913,25 @@
   /* ---------- quem entra no dia por uma lista: o horário e o banco de horas ---------- */
 
   /* a entrada de quem está de folga: nas horas livres dele (sem elas, o dia todo), com o Contabilizar marcado (o
-     estagiário, sem a pergunta). { livres, periodos (o que está nos campos), valido (o último que cabia), ok, banco } */
+     estagiário, sem a pergunta). { livres, periodos (o que está nos campos), valido (as mesmas horas, juntas), banco } */
   function entradaDe(item) {
     var livres = (item.m.livres || []).length ? item.m.livres.map(copiar) : [{ hi: '08:00', hf: '08:00' }];
-    return { livres: livres, periodos: livres.map(copiar), valido: livres.map(copiar), ok: true, banco: item.m.estagio ? null : 'sim' };
+    return { livres: livres, periodos: livres.map(copiar), valido: livres.map(copiar), banco: item.m.estagio ? null : 'sim' };
   }
 
-  /* os campos mudaram: cada horário cabe no seu pedaço de horas livres? */
-  function conferirEntrada(e) {
-    var H = api().horas;
-    e.ok = e.periodos.every(function (p, i) {
-      var f = H.faixa(p), w = H.faixa(e.livres[i]);
-      return f[1] > f[0] && f[0] >= w[0] && f[1] <= w[1];
-    });
-    if (e.ok) e.valido = e.periodos.map(copiar);
-  }
-
-  /* o cartão da entrada: o horário (um campo por pedaço de horas livres) e a pergunta do banco de horas. mudou(): uma hora
-     ou a resposta mudou na entrada */
+  /* o cartão da entrada: a lista de horários, nas horas livres dele, e a pergunta do banco de horas. mudou(oQue): um horário
+     ('campos' ou 'lista') ou a resposta mudou na entrada */
   function cartaoDaEntrada(e, mudou) {
     var H = api().horas, cartao = RW.tpl('tpl-escala-celula-cartao');
     if (!cartao) return null;
     var horario = cartao.querySelector('.escala-celula-cartao-horario');
-    e.periodos.forEach(function (p, i) {
-      var linha = RW.horario.linha({ hi: p.hi, hf: p.hf, opcoes: H.opcoesHoras([e.livres[i]]), erro: !e.ok, semAcoes: true,
-        aoInicio: function (h) { p.hi = h; mudou(); },
-        aoFim: function (h) { p.hf = h; mudou(); } });
-      if (linha) horario.appendChild(linha);
-    });
+    var lista = RW.escalasPainelHorarioDia.lista({ periodos: e.periodos, livres: e.livres, fora: msg().foraDasHorasLivres,
+      mudou: function (periodos, oQue) {
+        e.periodos = periodos;
+        e.valido = H.uniao(periodos.map(H.faixa)).map(H.periodo);
+        mudou(oQue);
+      } });
+    if (lista) horario.appendChild(lista);
     if (e.banco) {
       var minutos = H.uniao(e.valido.map(H.faixa)).reduce(function (t, f) { return t + f[1] - f[0]; }, 0);
       pergunta(cartao.querySelector('.escala-celula-pergunta'), { texto: '', sim: L().bancoSim(H.horasTexto(minutos)),
@@ -950,8 +956,8 @@
        página tem e o item, já com ele */
     podeAfastar: podeAfastar, temAfastamento: temAfastamento, adicionarAfastamento: adicionarAfastamento,
     /* e o que as listas de quem está no dia usam (escalas-celula-oficial.js e -caixa.js e escalas-celula-lista.js) */
-    pergunta: pergunta, vivo: vivo, limparFalta: limparFalta, entradaDe: entradaDe, conferirEntrada: conferirEntrada,
-    cartaoDaEntrada: cartaoDaEntrada, horarioNoCartao: horarioNoCartao,
+    pergunta: pergunta, vivo: vivo, limparFalta: limparFalta, entradaDe: entradaDe,
+    cartaoDaEntrada: cartaoDaEntrada, horarioNoCartao: horarioNoCartao, porCartao: porCartao,
     /* a folga de quem é desmarcado na lista De serviço (escalas-celula-servico-sair.js) */
     comecarFolga: comecarFolga, horarioDaFolga: horarioDaFolga, folgaNoCartao: folgaNoCartao
   };

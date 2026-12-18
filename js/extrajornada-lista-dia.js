@@ -6,14 +6,16 @@
    (escalas-celula-extra.js), com a lista de marcar de quem está no dia
    (geral-lista-dia): no alto, o campo de adicionar (os grupos do painel
    do dia), para quantos forem; embaixo, cada um com a caixa de marcar
-   e o horário, e o nome, que abre a lista de horários embaixo dele.
+   e o nome com o horário, que abre a lista de horários embaixo dele.
    - O escolhido no campo entra na lista já com os horários abertos,
      sem nenhum marcado, e a extra dele só vale com a escolha. Vários
      podem esperar o horário ao mesmo tempo: o clique fora espera por
      todos (o primeiro sem horário abre, com a borda de erro).
    - Desmarcar tira do dia: quem já estava salvo fica riscado no mesmo
      lugar até salvar, e marcar (ou escolher no campo) o traz de volta
-     com o horário que estava salvo; quem ainda não foi salvo some.
+     com o horário que estava salvo; o nome dele abre os horários sem
+     nenhum marcado, e o escolhido também o traz de volta; quem ainda não
+     foi salvo some.
    - Com o pedido aberto, sem o campo: só dá para tirar e mudar.
    Tudo vai ao rascunho do mês (RosterWork.extrajornadaGrade); quem
    abre a caixa faz dela um passo só do Desfazer.
@@ -95,7 +97,8 @@
     function linhaDe(cpf, v) {
       var m = u().militar(cpf), h = v ? RW.extrajornadaHorarios.faixa(v) : null, sai = !v && esperam.indexOf(cpf) < 0;
       return { chave: cpf, grad: m ? m.grad : '', nome: m ? m.nome : cpf, novo: !salva(cpf), horas: h ? [h] : [],
-        marcado: !sai, sai: sai, horarioFixo: !m || sai, travado: !m };
+        marcado: !sai, sai: sai, horarioFixo: !m || (sai && G().travado()), travado: !m,
+        dica: sai && m ? RW.mensagens.geral.listaDia.escolherHorarioDe(m.grad + ' ' + m.nome) : '' };
     }
     /* quem está de extra, quem espera o horário e quem estava salvo e saiu no rascunho */
     function linhas() {

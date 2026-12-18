@@ -3,7 +3,7 @@
    O Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis extras do Quem trabalha no dia (o menu do título do
    quadro da Operação Verão do painel do dia e a caixa do clique no dia da página Op. Verão, op-verao-caixa.js) abrem,
    na caixa 2, quem pode trabalhar no dia (a lista do banco, op_verao_candidatos, no Dia todo), com o visual do Editar
-   em quais unidades fica (os mesmos moldes da caixa de marcar):
+   em quais unidades fica (a linha com horário, #tpl-escala-funcoes-linha, sem o cadeado):
    - Guarda-vidas: os militares, em dois grupos (o título abre e fecha):
      Em Op. Verão neste dia (aberto) e Outros militares da companhia
      (fechado; aberto quando tem alguém no dia). Guarda-vidas civis: os
@@ -12,28 +12,29 @@
    - depois do nome, mais apagado: de serviço, Oficial de Área no dia
      ou, nos outros militares, a unidade; o Oficial de Praia do dia fica
      apagado, sem marcar, com o Oficial de Praia no dia.
-   - marcado é quem está no dia. No Guarda-vidas e no Guarda-vidas civis, o quadradinho põe no Dia todo, sem posto
-     (quem foi tirado e volta, como estava), e tira do dia (o selo Sai em quem estava); o nome, com o horário dele no dia
-     (os pedaços juntos, como o Horário do dia), abre embaixo, no bloco aberto, o Mudar o horário e onde fica dele
-     (op-verao-onde-fica.js, o mesmo da caixa do nome; o de quem não está no dia põe no dia antes), um aberto por vez, e
-     o clique de novo fecha. O turno extra do civil fica de fora: ele muda pelo Guarda-vidas civis extras. Outra escolha
+   - marcado é quem está no dia. Só o quadradinho põe e tira; o nome, com o horário dele no dia, é um botão só, que abre
+     embaixo, no bloco aberto, o horário dele, um aberto por vez, e o clique de novo fecha. Abrir o de quem não está no
+     dia não o põe: ele entra quando o horário ou o posto é escolhido, e o quadradinho marca na hora.
+   - No Guarda-vidas e no Guarda-vidas civis, o quadradinho põe no Dia todo, sem posto (quem foi tirado e volta, como
+     estava), e tira do dia (o selo Sai em quem estava); o nome, com os pedaços do dia juntos, como o Horário do dia,
+     abre o Mudar o horário e onde fica dele (op-verao-onde-fica.js, o mesmo da caixa do nome). O turno extra do civil
+     fica de fora: ele muda pelo Guarda-vidas civis extras. Outra escolha
      na lista fecha o bloco aberto antes (o que ele fez fica, também dois postos no mesmo horário, com o amarelo). Em
      dois postos no mesmo horário, o nome em amarelo, com os postos e as horas na dica (a conta da célula).
-   - Guarda-vidas civis extras: os civis, com os turnos extras (pagos à parte); o dia normal deles fica de fora. A caixa
-     de marcar com o nome põe e tira; marcado é quem está de extra no dia: marcar põe no primeiro horário livre dele (o
+   - Guarda-vidas civis extras: os civis, com os turnos extras (pagos à parte); o dia normal deles fica de fora. Marcado
+     é quem está de extra no dia: o quadradinho põe no primeiro horário livre dele (o
      Dia todo ou, se ele já trabalha num turno, o outro), no posto da regra dos Ajustes (op-verao-extras.js); quem já
-     trabalha o dia todo fica apagado, com o "já no dia o dia todo". O horário do marcado abre embaixo, no bloco aberto,
-     a lista de horários (a do Mudar o horário: os turnos dos Ajustes e o Personalizado com os dois campos), uma aberta
-     por vez; o turno muda e fecha, os campos mudam a cada horário que vale. O turno que cruza com o dia normal dele fica
+     trabalha o dia todo fica apagado, com o "já no dia o dia todo". O nome abre
+     a lista de horários (a do Mudar o horário: os turnos dos Ajustes e o Personalizado com os dois campos);
+     o turno muda e fecha, os campos mudam a cada horário que vale. O turno que cruza com o dia normal dele fica
      apagado, com a dica, e o horário mudado escolhe o posto de novo pela regra. Quem está em mais de um posto mostra
-     cada pedaço, com o horário travado e a dica de mudar pelo Mudar o horário e onde fica.
+     cada pedaço, com o nome travado e a dica de mudar pelo Mudar o horário e onde fica.
    - Oficial de Praia (o Editar o Oficial de Praia e o Adicionar Oficial de Praia do título do dia, op-verao-caixa.js): os
      oficiais e o Sub.Ten. da companhia (a lista do banco com o oficial), do mais antigo ao mais moderno, sem o título do
      grupo; marcado é quem é Oficial de Praia no dia. O quadradinho põe no primeiro horário livre dele (o Dia todo ou, se
      ele já está no dia como guarda-vidas num turno, o outro; quem foi tirado e volta, como estava) e tira do dia (o selo
-     Sai em quem estava); quem já está no dia o dia todo fica apagado, com o "já no dia o dia todo". O nome, com o
-     horário, abre embaixo, no bloco aberto, a lista de horários (sem o reloginho: um horário só), com o turno que cruza
-     com o dia dele como guarda-vidas apagado; o de quem não está no dia põe no dia antes.
+     Sai em quem estava); quem já está no dia o dia todo fica apagado, com o "já no dia o dia todo". O nome abre a lista
+     de horários (sem o reloginho: um horário só), com o turno que cruza com o dia dele como guarda-vidas apagado.
    Cada clique vai na hora ao rascunho (aoMudar: as linhas do dia) e a
    lista fica aberta; a caixa que a abriu faz dela um passo só. Na
    página, nos civis, o Adicionar novo guarda-vidas civil no fim (cadastrar).
@@ -49,8 +50,6 @@
   'use strict';
 
   var RW = window.RosterWork = window.RosterWork || {};
-
-  var conta = 0;   // o id de cada lugar que abre embaixo de uma pessoa (o horário diz ao leitor de tela qual ele abre)
 
   function C() { return RW.opVeraoCelula; }
   function R() { return RW.opVeraoRascunho; }
@@ -156,7 +155,7 @@
       var titulo = gs.length > 1 ? tituloDe(a, g, aberto) : null;
       if (titulo) a.lista.appendChild(titulo);
       g.pessoas.forEach(function (p) {
-        var it = a.o.extras ? linhaDe(a, p, dia) : pessoaDe(a, p, dia);
+        var it = pessoaDe(a, p, dia);
         if (!it) return;
         it.classList.toggle('oculto', !aberto);
         a.lista.appendChild(it);
@@ -176,118 +175,53 @@
       var abrir = t.getAttribute('aria-expanded') !== 'true';
       if (!abrir && g.pessoas.indexOf(a.aberta) >= 0) fecharEmbaixo(a);
       t.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-      g.pessoas.forEach(function (p) { if (p.el) p.el.classList.toggle('oculto', !abrir); });
+      g.pessoas.forEach(function (p) { if (p.pecas) p.pecas.el.classList.toggle('oculto', !abrir); });
     });
     return t;
   }
 
-  /* o que ele é no dia, mais apagado, depois do nome (no extra e no Oficial de Praia, quem já trabalha o dia todo); sem
-     nada, a peça sai */
-  function sobre(p, info, onde, semLivre) {
+  /* o que ele é no dia, mais apagado, depois do nome (no extra e no Oficial de Praia, quem já trabalha o dia todo) */
+  function sobre(p, semLivre) {
     var I = msg().info;
-    var texto = semLivre ? I.diaTodo : p.oficial ? I.oficial : p.m.oa ? I.oa : p.m.servico ? I.servico
+    return semLivre ? I.diaTodo : p.oficial ? I.oficial : p.m.oa ? I.oa : p.m.servico ? I.servico
       : p.grupo === 'outros' ? (p.m.unidade || '') : '';
-    if (texto) { info.textContent = texto; onde.appendChild(info); }
-    else info.remove();
-  }
-  function dica(el, texto) {
-    if (texto) el.setAttribute('data-dica', texto);
-    else el.removeAttribute('data-dica');
   }
 
-  /* uma pessoa no Guarda-vidas, no Guarda-vidas civis e no Oficial de Praia: o quadradinho põe e tira; o nome, com o que
-     ele é no dia e o horário dele, abre embaixo o Mudar o horário e onde fica (no Oficial de Praia, a lista de horários) */
+  /* uma pessoa da lista: o quadradinho põe e tira; o nome, com o que ela é no dia e o horário dela, abre embaixo o Mudar o
+     horário e onde fica (no extra e no Oficial de Praia, a lista de horários) */
   function pessoaDe(a, p, dia) {
-    var it = RW.tpl('tpl-op-verao-quem-trabalha-pessoa');
-    if (!it) return null;
-    var texto = it.querySelector('.op-verao-quem-trabalha-texto');
-    texto.textContent = nomeDe(p.m) + ' ';
-    sobre(p, it.querySelector('.escala-remanejar-unidade-cidade'), texto, !!a.o.oficial && !delas(a, dia, p).length && !livre(a, dia, p));
-    p.caixa = it.querySelector('.op-verao-quem-trabalha-marcar');
-    p.caixa.setAttribute('aria-label', msg().noDia(nomeDe(p.m)));
-    p.abre = it.querySelector('.op-verao-quem-trabalha-nome');
-    p.hora = it.querySelector('.op-verao-quem-trabalha-hora');
-    p.abaixo = it.querySelector('.escala-funcoes-abaixo');
-    p.abaixo.id = 'op-verao-quem-trabalha-abaixo-' + (++conta);
-    p.abre.setAttribute('aria-controls', p.abaixo.id);
-    p.caixa.addEventListener('click', function () { marcarPelaCaixa(a, p); });
-    p.abre.addEventListener('click', function () { abrirOnde(a, p); });
+    var semLivre = comOutras(a) && !delas(a, dia, p).length && !livre(a, dia, p);
+    p.pecas = RW.escalasPainelQuem.linhaComHorario({ texto: nomeDe(p.m), detalhe: sobre(p, semLivre), rotulo: msg().noDia(nomeDe(p.m)),
+      abreEmbaixo: true, aoMarcar: function (sim) { fecharEmbaixo(a); marcar(a, p, sim); }, aoAbrir: function () { abrir(a, p); } });
+    if (!p.pecas) return null;
+    p.pecas.el.classList.add('op-verao-quem-trabalha-pessoa');
     /* quem estava no dia quando a lista abriu: desmarcado, o selo Sai */
-    it.classList.toggle('escala-funcoes-item--dele', delas(a, a.antes, p).length > 0);
-    p.el = it;
+    p.pecas.el.classList.toggle('escala-funcoes-item--dele', delas(a, a.antes, p).length > 0);
     pintar(a, p, dia);
-    return it;
+    return p.pecas.el;
   }
 
-  /* uma pessoa no Guarda-vidas civis extras: a caixa de marcar com o nome e o que ele é no dia, mais apagado (quem já
-     trabalha o dia todo fica apagado), e o horário dele no dia, que abre embaixo a lista de horários */
-  function linhaDe(a, p, dia) {
-    var it = RW.tpl('tpl-op-verao-quem-trabalha-linha');
-    if (!it) return null;
-    var noDia = delas(a, dia, p).length > 0, semLivre = !noDia && !livre(a, dia, p);
-    p.pintarCaixa = RW.escalasPainelQuem.marcar(it.querySelector('.escala-funcoes-caixa'),
-      [{ texto: nomeDe(p.m) + ' ', marcado: noDia, desligado: (p.oficial && !noDia) || semLivre }], function (sim) { marcar(a, p, sim.length > 0); });
-    sobre(p, it.querySelector('.escala-remanejar-unidade-cidade'), it.querySelector('.escala-marcar-texto'), semLivre);
-    p.hora = p.abre = it.querySelector('.escala-funcoes-hora');
-    p.abaixo = it.querySelector('.escala-funcoes-abaixo');
-    p.abaixo.id = 'op-verao-quem-trabalha-abaixo-' + (++conta);
-    p.hora.setAttribute('aria-controls', p.abaixo.id);
-    /* o turno escolhido embaixo não é a escolha do menu em volta (no painel do dia, a caixa fica dentro do menu do
-       título, que fecharia com ela): o clique para aqui e a lista continua aberta */
-    p.abaixo.addEventListener('click', function (ev) { if (ev.target.closest('[role="menuitemradio"]')) ev.stopPropagation(); });
-    p.hora.addEventListener('click', function () {
-      var era = a.aberta;
-      fecharEmbaixo(a);
-      if (era !== p) abrirHorario(a, p);
-    });
-    /* quem estava no dia quando a lista abriu: desmarcado, o selo Sai */
-    it.classList.toggle('escala-funcoes-item--dele', delas(a, a.antes, p).length > 0);
-    p.el = it;
-    pintar(a, p, dia);
-    return it;
-  }
-
-  /* a marca e o horário da pessoa pelas linhas de agora */
+  /* a marca, o horário (os pedaços do dia juntos; no extra, cada turno) e as dicas do que o clique faz, pelas linhas de
+     agora; fora do dia, apagado o Oficial de Praia do dia (nas listas dos guarda-vidas) e quem já trabalha o dia todo (no
+     extra e no Oficial); no extra em mais de um posto, o nome travado; em dois postos no mesmo horário, o nome em amarelo
+     e, na dica, as frases antes da ação (a conta da célula, emVariosPostos) */
   function pintar(a, p, dia) {
-    if (a.o.extras) pintarLinha(a, p, dia);
-    else pintarPessoa(a, p, dia);
-  }
-  /* no Guarda-vidas, no Guarda-vidas civis e no Oficial de Praia: o dia dele (os pedaços juntos) e as dicas do que o
-     clique faz; fora do dia, apagado o Oficial de Praia do dia (nas listas dos guarda-vidas) e quem já trabalha o dia todo
-     (na do Oficial); em dois postos no mesmo horário, o nome em amarelo e, na dica, as frases antes da ação (a conta da
-     célula, emVariosPostos) */
-  function pintarPessoa(a, p, dia) {
     var M = msg(), L = RW.mensagens.geral.listaDia, dele = delas(a, dia, p), marcado = dele.length > 0, nome = nomeDe(p.m);
-    var desligado = !marcado && (p.oficial || (!!a.o.oficial && !livre(a, dia, p)));
-    var acao = desligado ? '' : a.o.oficial ? (marcado ? L.horarioDe(nome) : M.porEHorario(nome))
-      : marcado ? M.ondeFicaDe(nome) : M.porEOndeFica(nome);
-    var varios = marcado && !a.o.oficial ? C().frasesVarios(C().emVariosPostos(dia, dele[0], a.o.s)) : [];
-    var textos = varios.concat(acao ? [acao] : []);
-    p.caixa.setAttribute('aria-checked', marcado ? 'true' : 'false');
-    p.caixa.querySelector('.caixa-selecao').classList.toggle('caixa-selecao--marcada', marcado);
-    p.caixa.disabled = p.abre.disabled = desligado;
-    p.abre.classList.toggle('op-verao-quem-trabalha-nome--varios', varios.length > 0);
-    dica(p.caixa, desligado ? '' : marcado ? M.tirarDoDia : M.porNoDia);
-    dica(p.abre, textos.join('\n'));
-    if (textos.length) p.abre.setAttribute('aria-label', textos.join(' '));
-    else p.abre.removeAttribute('aria-label');
-    p.hora.textContent = '';
-    diaDe(dele).forEach(function (h) { var x = RW.escalasPainel.pecas.hora(h); if (x) p.hora.appendChild(x); });
-  }
-  /* no extra: em mais de um posto, o horário travado */
-  function pintarLinha(a, p, dia) {
-    var M = msg(), L = RW.mensagens.geral.listaDia, dele = delas(a, dia, p), marcado = dele.length > 0, travado = dele.length > 1;
-    p.pintarCaixa(marcado ? [0] : []);
-    p.hora.textContent = '';
-    dele.forEach(function (l) { var h = RW.escalasPainel.pecas.hora({ hi: l.inicio, hf: l.fim }); if (h) p.hora.appendChild(h); });
-    p.hora.disabled = !marcado || travado;
-    p.el.classList.toggle('escala-funcoes-item--travada', travado);
-    if (travado) p.hora.setAttribute('data-dica', M.variosPostos);
-    else if (marcado) p.hora.setAttribute('data-dica', L.horario);
-    else p.hora.removeAttribute('data-dica');
-    if (marcado && !travado) p.hora.setAttribute('aria-label', L.horarioDe(nomeDe(p.m)));
-    else p.hora.removeAttribute('aria-label');
-    if (a.aberta === p && p.hora.disabled) fecharEmbaixo(a);
+    var desligado = !marcado && (p.oficial || (comOutras(a) && !livre(a, dia, p))), travado = !!a.o.extras && dele.length > 1;
+    var acao = desligado ? '' : travado ? M.variosPostos : comOutras(a) ? (marcado ? L.horarioDe(nome) : L.escolherHorarioDe(nome))
+      : marcado ? M.ondeFicaDe(nome) : M.escolherOndeFicaDe(nome);
+    var varios = marcado && !comOutras(a) ? C().frasesVarios(C().emVariosPostos(dia, dele[0], a.o.s)) : [];
+    var textos = varios.concat(acao ? [acao] : []), x = p.pecas;
+    x.pintar({ marcado: marcado, travado: desligado, parado: travado, dica: textos.join('\n'), fala: textos.join(' '),
+      dicaDaCaixa: marcado ? M.tirarDoDia : M.porNoDia });
+    x.nome.classList.toggle('op-verao-quem-trabalha-nome--varios', varios.length > 0);
+    x.el.classList.toggle('escala-funcoes-item--travada', travado);
+    x.horas.textContent = '';
+    (a.o.extras ? dele.map(function (l) { return { hi: l.inicio, hf: l.fim }; }) : diaDe(dele)).forEach(function (h) {
+      var t = RW.escalasPainel.pecas.hora(h);
+      if (t) x.horas.appendChild(t);
+    });
+    if (a.aberta === p && x.nome.disabled) fecharEmbaixo(a);
   }
 
   /* ---------- as escolhas ---------- */
@@ -299,71 +233,63 @@
     a.pessoas.forEach(function (p) { pintar(a, p, dia); });
   }
 
-  /* marcar: no Dia todo, sem posto (quem foi tirado e volta, como estava); no extra, no primeiro horário livre dele, no
-     posto da regra; no Oficial de Praia, no primeiro horário livre dele; desmarcar: sai do dia (no extra, só o turno
-     extra; no Oficial, só a linha de Oficial) */
-  function marcar(a, p, sim) {
-    var novas = linhas(a);
-    if (!sim) { mudar(a, novas.filter(function (l) { return !dela(a, l, p); })); return; }
+  /* as linhas com que a pessoa entra no dia (dia: as de agora): no Dia todo, sem posto (quem foi tirado e volta, como
+     estava); no extra, no primeiro horário livre dela, no posto da regra; no Oficial de Praia, no primeiro horário livre
+     dela. Sem horário livre, nenhuma */
+  function entrada(a, p, dia) {
     var voltam = R().copia(C().gravadas(a.o.cia, a.o.iso)).filter(function (l) {
-      return dela(a, l, p) && !novas.some(function (x) { return x.chave === l.chave; })
-        && !(comOutras(a) && cruza(outras(a, novas, p), l.inicio, l.fim));
+      return dela(a, l, p) && !dia.some(function (x) { return x.chave === l.chave; })
+        && !(comOutras(a) && cruza(outras(a, dia, p), l.inicio, l.fim));
     });
-    if (!voltam.length) {
-      var h = comOutras(a) ? livre(a, novas, p) : K().horarioPadrao(a.o.s);
-      if (!h) { pintar(a, p, novas); return; }
-      var nova = R().nova({ oficial: !!a.o.oficial, cpf: p.civil ? null : p.id, civil_id: p.civil ? p.id : null, grad: p.m.grad,
-        nome: p.m.nome, nome_completo: p.m.nome_completo || null, inicio: h.inicio, fim: h.fim });
-      if (a.o.extras) RW.opVeraoExtras.noPosto(a.o.s, novas, nova);
-      voltam = [nova];
-    }
-    mudar(a, novas.concat(voltam));
+    if (voltam.length) return voltam;
+    var h = comOutras(a) ? livre(a, dia, p) : K().horarioPadrao(a.o.s);
+    if (!h) return [];
+    var nova = R().nova({ oficial: !!a.o.oficial, cpf: p.civil ? null : p.id, civil_id: p.civil ? p.id : null, grad: p.m.grad,
+      nome: p.m.nome, nome_completo: p.m.nome_completo || null, inicio: h.inicio, fim: h.fim });
+    if (a.o.extras) RW.opVeraoExtras.noPosto(a.o.s, dia, nova);
+    return [nova];
   }
 
-  /* o quadradinho (o Guarda-vidas, o Guarda-vidas civis e o Oficial de Praia): põe ou tira. O bloco aberto fecha antes (o
-     dele mesmo também) */
-  function marcarPelaCaixa(a, p) {
-    var sim = p.caixa.getAttribute('aria-checked') !== 'true';
-    fecharEmbaixo(a);
-    marcar(a, p, sim);
+  /* o quadradinho: marcar põe no dia; desmarcar tira (no extra, só o turno extra; no Oficial, só a linha de Oficial) */
+  function marcar(a, p, sim) {
+    var dia = linhas(a), novas = sim ? entrada(a, p, dia) : [];
+    if (sim && !novas.length) { pintar(a, p, dia); return; }
+    mudar(a, sim ? dia.concat(novas) : dia.filter(function (l) { return !dela(a, l, p); }));
   }
 
-  /* o nome: embaixo, no bloco aberto, o Mudar o horário e onde fica dele (sem os turnos extras, que mudam pelo Guarda-vidas
-     civis extras; no Oficial de Praia, que não tem posto, a lista de horários); quem não está no dia entra antes; o clique
-     de novo fecha */
-  function abrirOnde(a, p) {
+  /* o nome: embaixo, no bloco aberto, o Mudar o horário e onde fica (sem os turnos extras, que mudam pelo Guarda-vidas
+     civis extras) ou, no extra e no Oficial de Praia, a lista de horários; o clique de novo fecha */
+  function abrir(a, p) {
     var era = a.aberta;
     fecharEmbaixo(a);
     if (era === p) return;
-    if (!delas(a, linhas(a), p).length) marcar(a, p, true);
-    if (a.o.oficial) { abrirHorario(a, p); return; }
-    var dia = linhas(a), l = delas(a, dia, p)[0];
-    if (!l || !RW.opVeraoOndeFica) return;
-    p.onde = RW.opVeraoOndeFica.criar({ cia: a.o.cia, iso: a.o.iso, linhas: dia, chave: l.chave, s: a.o.s, semExtra: true,
-      naLista: true, aoMudar: function (novas) { mudar(a, novas); }, travar: function (sim) { if (a.o.travar) a.o.travar(sim); } });
-    if (!p.onde) return;
-    p.abaixo.appendChild(p.onde.el);
-    p.abaixo.classList.remove('oculto');
-    p.abre.setAttribute('aria-expanded', 'true');
+    var el = comOutras(a) ? horariosDe(a, p) : ondeDe(a, p);
+    if (!el) return;
+    p.pecas.abaixo.appendChild(el);
+    p.pecas.abaixo.classList.remove('oculto');
+    p.pecas.nome.setAttribute('aria-expanded', 'true');
     a.aberta = p;
   }
 
-  /* o horário dele no extra e no Oficial de Praia: a lista de horários embaixo, no bloco aberto (o turno que cruza com as
-     outras linhas dele apagado, com a dica) */
-  function abrirHorario(a, p) {
-    var dia = linhas(a), l = delas(a, dia, p)[0], n = outras(a, dia, p);
-    var el = l ? RW.listaHorarios.criar({ turnos: a.o.s.turnos, atual: { inicio: l.inicio, fim: l.fim },
+  /* o Mudar o horário e onde fica dele; quem não está no dia vai com as linhas com que entraria, sem nada escolhido */
+  function ondeDe(a, p) {
+    var dia = linhas(a), dele = delas(a, dia, p), fora = !dele.length;
+    if (fora) { dele = entrada(a, p, dia); dia = dia.concat(dele); }
+    if (!dele.length || !RW.opVeraoOndeFica) return null;
+    p.onde = RW.opVeraoOndeFica.criar({ cia: a.o.cia, iso: a.o.iso, linhas: dia, chave: dele[0].chave, s: a.o.s, semExtra: true,
+      naLista: true, foraDoDia: fora, aoMudar: function (novas) { mudar(a, novas); },
+      travar: function (sim) { if (a.o.travar) a.o.travar(sim); } });
+    return p.onde && p.onde.el;
+  }
+
+  /* a lista de horários do extra e do Oficial de Praia (o turno que cruza com as outras linhas dele apagado, com a dica);
+     quem não está no dia, sem nada escolhido, com o primeiro horário livre dele nos campos */
+  function horariosDe(a, p) {
+    var dia = linhas(a), l = delas(a, dia, p)[0], n = outras(a, dia, p), h = l || livre(a, dia, p);
+    return h ? RW.listaHorarios.criar({ turnos: a.o.s.turnos, atual: { inicio: h.inicio, fim: h.fim }, semEscolha: !l,
       aoTurno: function (t) { fecharEmbaixo(a); novoHorario(a, p, t.inicio, t.fim); },
       aoPersonalizado: function (inicio, fim) { novoHorario(a, p, inicio, fim); },
       apagado: function (t) { return cruza(n, t.inicio, t.fim) ? msg().jaNoHorario : ''; } }) : null;
-    if (!el) return;
-    /* no Oficial de Praia (o molde da pessoa), o turno escolhido não é a escolha do menu em volta (no painel do dia, a
-       caixa fica dentro do menu do título, que fecharia com ela): o clique para aqui, como no extra */
-    if (a.o.oficial) el.addEventListener('click', function (ev) { if (ev.target.closest('[role="menuitemradio"]')) ev.stopPropagation(); });
-    p.abaixo.appendChild(el);
-    p.abaixo.classList.remove('oculto');
-    p.abre.setAttribute('aria-expanded', 'true');
-    a.aberta = p;
   }
 
   /* o que está aberto embaixo de uma pessoa fecha (do Mudar o horário e onde fica, o rascunho já tem a última escolha que
@@ -377,16 +303,21 @@
       p.onde = null;
       if (a.o.travar) a.o.travar(false);
     }
-    p.abaixo.textContent = '';
-    p.abaixo.classList.add('oculto');
-    p.abre.setAttribute('aria-expanded', 'false');
+    p.pecas.abaixo.textContent = '';
+    p.pecas.abaixo.classList.add('oculto');
+    p.pecas.nome.setAttribute('aria-expanded', 'false');
   }
   function doAberto(a) { return a.aberta && a.aberta.onde; }
-  /* o horário novo vale com o fim depois do início e, no extra e no Oficial de Praia, sem cruzar com as outras linhas dele
-     (no extra, o posto de novo pela regra) */
+  /* o horário novo do extra e do Oficial de Praia vale com o fim depois do início e sem cruzar com as outras linhas dele
+     (no extra, o posto de novo pela regra); quem não está no dia entra com ele */
   function novoHorario(a, p, inicio, fim) {
     var novas = linhas(a), dele = delas(a, novas, p);
-    if (dele.length !== 1 || fim <= inicio || (comOutras(a) && cruza(outras(a, novas, p), inicio, fim))) return;
+    if (dele.length > 1 || fim <= inicio || cruza(outras(a, novas, p), inicio, fim)) return;
+    if (!dele.length) {
+      dele = entrada(a, p, novas).slice(0, 1);
+      if (!dele.length) return;
+      novas = novas.concat(dele);
+    }
     dele[0].inicio = inicio;
     dele[0].fim = fim;
     if (a.o.extras) RW.opVeraoExtras.noPosto(a.o.s, novas, dele[0]);

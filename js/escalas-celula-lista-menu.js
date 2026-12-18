@@ -3,8 +3,9 @@
    O clique no nome de quem não muda pela lista De serviço (a troca, a
    folga, quem foi para outra unidade, quem mudou de dia, quem está no
    dia de mais de um jeito): o menu dele, o mesmo do nome na grade
-   (escalas-painel-linha-menu.js › menuDaCelula), abre num nível da caixa
-   2, no lugar da lista, com a seta de voltar; o que cada item pergunta,
+   (escalas-painel-linha-menu.js › menuDaCelula), com de onde ele veio no
+   dia embaixo do nome, abre num nível da caixa 2, no lugar da lista, com
+   a seta de voltar; o que cada item pergunta,
    num nível abaixo dele (geral-caixa-flutuante.js). O afastado abre o
    menu do afastamento dele (afastamentos-celula.js › abrirNaLista).
    Enquanto nada é escolhido, a lista fica como estava e a seta volta a
@@ -12,8 +13,10 @@
    passo do desfazer) e a seta volta à lista lida de novo.
    Não cria HTML (clona os moldes) nem escreve estilo.
    RosterWork.escalasCelulaListaMenu.entrar(o, cfg, reabrir)
-     o = a lista (escalas-celula-lista.js); cfg = o do menu (ou
-     { afastado }); reabrir(botao, c) abre a lista
+     o = a lista (escalas-celula-lista.js); cfg = o do menu, com
+     deOnde, de onde ele veio no dia: a origem, como a da linha da grade
+     (escalas-celula-dica.js), ou { jeitos }, a frase de quem está de
+     mais de um (ou { afastado }); reabrir(botao, c) abre a lista
    ============================================================ */
 (function () {
   'use strict';
@@ -113,6 +116,8 @@
     if (cfg.afastado) { if (RW.afastamentosCelula) afastamento(cfg.afastado); return; }
     var nome = nomeDe(cfg.militar), menu = RW.escalasPainelLinhaMenu.menuDaCelula(cfg, escolher);
     if (!menu) return;
+    if (cfg.deOnde.jeitos) RW.escalasCelulaAlto.escrever(menu, nome, cfg.deOnde.jeitos);
+    else RW.escalasCelulaDica.noMenu(menu, nome, Object.assign({ cpf: cfg.militar.cpf }, cfg.deOnde), a.iso, a.unidadeId);
     A().sinais(menu, cfg.militar.cpf, cfg.trocas || []);
     caixa.aprofundar(menu, { texto: textoDo(botao), titulo: nome, aoVoltar: voltarALista });
   }

@@ -48,7 +48,7 @@
    horas a mais entram como turno comum (a linha nova só é extra nas
    horas em que a dele era).
    Uma lista de horários aberta por vez; o turno escolhido fecha a lista,
-   o clique de novo no horário também, e o Esc desiste só dela (o dia e
+   o clique de novo no nome também, e o Esc desiste só dela (o dia e
    os postos voltam a como estavam quando ela abriu); o clique em outro
    lugar da caixa fecha a lista, guardando, e faz o que foi clicado.
    Dois postos no mesmo horário: o administrador pode pôr, nada trava;
@@ -61,12 +61,16 @@
    A mesma caixa abre embaixo do nome, no bloco aberto, na lista do
    Guarda-vidas e do Guarda-vidas civis do Quem trabalha no dia
    (op-verao-quem-trabalha.js), sem os turnos extras do civil: eles
-   ficam como estão e mudam pelo Guarda-vidas civis extras.
+   ficam como estão e mudam pelo Guarda-vidas civis extras. Quem ainda
+   não está no dia (foraDoDia) vem com nada escolhido: o Horário do dia
+   sugerido, apagado, e tudo desmarcado; ele entra com a primeira
+   escolha, e o Esc que volta ao começo o tira de novo.
    Não cria HTML (clona os moldes) nem escreve estilo.
    API: RosterWork.opVeraoOndeFica.criar(o) -> { el, esc(), fechar() } ou null
      o = { cia, iso, linhas (as do dia, com o rascunho), chave (a linha dele clicada), s (o dia: os turnos e os postos dos
            Ajustes), aoMudar(linhas), travar(sim) (o Salvar espera), naLista (true: embaixo do nome, na lista de quem
-           trabalha), semExtra (true: sem os turnos extras dele) }
+           trabalha), semExtra (true: sem os turnos extras dele), foraDoDia (true: as linhas dele são as com que ele
+           entraria, e ele ainda não está no dia) }
    ============================================================ */
 (function () {
   'use strict';
@@ -81,7 +85,7 @@
   function copiar(p) { return { hi: p.hi, hf: p.hf }; }
   function hora(t) { return String(t || '').slice(0, 5); }
   function minutos(fs) { return fs.reduce(function (s, f) { return s + f[1] - f[0]; }, 0); }
-  var conta = 0;   // os ids do que abre embaixo do horário do dia e de cada posto
+  var conta = 0;   // o id do que abre embaixo do horário do dia
 
   /* ---------- o relógio do dia (a Operação Verão: de 00h a 23h, o fim depois do início) ---------- */
 
@@ -121,6 +125,8 @@
   function diaDele(a) { return H().uniao(a.base.concat(nosPostos(a))); }
   /* as horas do dia dele sem posto (o Sem função) */
   function semPosto(a) { return H().menos(diaDele(a), nosPostos(a)); }
+  /* as horas do posto que entra: as do dia dele que ainda não têm posto; sem nenhuma, o dia todo dele */
+  function horasNovas(a) { var sobra = semPosto(a); return (sobra.length ? sobra : diaDele(a)).map(relogio.periodo); }
   /* as horas de f dentro das faixas fs */
   function dentro(f, fs) {
     var r = [];
@@ -193,6 +199,7 @@
   /* a escolha de agora vai ao rascunho, também com dois postos no mesmo horário (o administrador pode pôr; fica o
      amarelo); o Salvar espera só com um horário pela metade no menu do horário */
   function aplicar(a) {
+    a.fora = false;
     a.o.travar(marcados(a).some(function (p) { return sobrepostos(p.periodos); }));
     a.o.aoMudar(linhasNovas(a));
   }
@@ -247,6 +254,9 @@
   /* o cadeado do Condutor: fechado (fixado ou "não pôr") ou aberto (o automático), com a dica do que o clique faz */
   function pintarCadeado(a, cad, e) {
     var fechado = !!a.cond.trava, dica = fechado ? L().automaticoBotao : e.marcado ? L().funcoesFixar : L().funcoesImpedir;
+    /* quem ainda não está no dia não tem o que travar: só o lugar dele */
+    cad.classList.toggle('escala-funcoes-cadeado--lugar', a.fora);
+    cad.disabled = a.fora;
     cad.classList.toggle('escala-funcoes-cadeado--fechado', fechado);
     cad.querySelector('.escala-funcoes-cadeado-preso').classList.toggle('oculto', !fechado);
     cad.querySelector('.escala-funcoes-cadeado-solto').classList.toggle('oculto', fechado);
@@ -255,100 +265,96 @@
     cad.setAttribute('aria-label', L().funcoesCadeado(dica, e.texto));
   }
 
-  /* uma função especial: a caixa de marcar, o horário e o cadeado (na travada, só o lugar dele); embaixo, o lugar da lista
-     de horários e o motivo em vermelho. O horário do Condutor marcado abre embaixo a lista de horários (a.linhaCond guarda
-     o horário e o lugar de agora) */
+  /* uma função especial: o quadradinho, o nome com o horário e o cadeado (na travada, só o lugar dele); embaixo, o lugar da
+     lista de horários, que o nome do Condutor abre, e o motivo em vermelho (a.linhaCond guarda as peças de agora dele) */
   function linhaEspecial(a, e) {
-    var it = RW.tpl('tpl-escala-funcoes-linha');
-    if (!it) return null;
-    RW.escalasPainelQuem.marcar(it.querySelector('.escala-funcoes-caixa'), [{ texto: e.texto, marcado: e.marcado,
-      desligado: e.travada, dica: e.dica }], function (sim) { marcarCondutor(a, sim.length > 0); });
-    var hora = it.querySelector('.escala-funcoes-hora'), abaixo = it.querySelector('.escala-funcoes-abaixo');
-    var muda = !!e.cadeado && e.marcado;
-    pintarEspecial(hora, e);
-    hora.setAttribute('aria-label', muda ? msg().condutorHorario : e.texto);
-    if (muda) hora.setAttribute('data-dica', msg().condutorHorario);
-    hora.disabled = !muda;
-    if (e.cadeado) {
-      abaixo.id = 'op-verao-onde-fica-abaixo-' + (++conta);
-      hora.setAttribute('aria-controls', abaixo.id);
-      hora.addEventListener('click', function () { abrirHorario(a, a.linhaCond); });
-      /* o turno escolhido embaixo não é a escolha do menu em volta (no painel do dia, a caixa fica dentro do menu do nome,
-         que fecharia com ela): o clique para aqui */
-      abaixo.addEventListener('click', function (ev) { if (ev.target.closest('[role="menuitemradio"]')) ev.stopPropagation(); });
-      a.linhaCond.hora = hora;
-      a.linhaCond.abaixo = abaixo;
-    }
-    var cad = it.querySelector('.escala-funcoes-cadeado');
-    if (e.cadeado) {
-      pintarCadeado(a, cad, e);
-      a.linhaCond.cadeado = cad;
-      a.linhaCond.caixa = it.querySelector('.escala-funcoes-caixa');
-      cad.addEventListener('click', function () { cadeadoCondutor(a, e.marcado); });
-    } else {
-      cad.classList.add('escala-funcoes-cadeado--lugar');
-      cad.disabled = true;
+    var p = RW.escalasPainelQuem.linhaComHorario({ texto: e.texto, cadeado: e.travada ? 'lugar' : true, abreEmbaixo: !e.travada,
+      aoMarcar: function (sim) { marcarCondutor(a, sim); }, aoAbrir: function () { abrirHorario(a, a.linhaCond); } });
+    if (!p) return null;
+    if (!e.travada) {
+      a.linhaCond.pecas = p;
+      p.cadeado.addEventListener('click', function () { cadeadoCondutor(a); });
     }
     /* a função especial: o horário é da conta, na cor normal */
-    it.classList.add('escala-funcoes-item--travada');
-    var aviso = it.querySelector('.escala-funcoes-aviso');
-    aviso.textContent = e.naoPode || '';
-    aviso.classList.toggle('oculto', !e.naoPode);
-    aviso.classList.toggle('escala-funcoes-aviso--erro', !!e.naoPode);
-    aviso.classList.toggle('escala-funcoes-aviso--alerta', !e.naoPode);
-    return it;
+    p.el.classList.add('escala-funcoes-item--travada');
+    pintarLinhaEspecial(a, p, e);
+    p.aviso.textContent = e.naoPode || '';
+    p.aviso.classList.toggle('oculto', !e.naoPode);
+    p.aviso.classList.toggle('escala-funcoes-aviso--erro', !!e.naoPode);
+    p.aviso.classList.toggle('escala-funcoes-aviso--alerta', !e.naoPode);
+    return p.el;
+  }
+  /* a marca, o horário, as dicas e o cadeado de agora */
+  function pintarLinhaEspecial(a, p, e) {
+    p.pintar({ marcado: e.marcado, travado: e.travada, dica: e.travada ? e.dica : L().funcoesHorarioDica(e.marcado) });
+    pintarEspecial(p.horas, e);
+    if (!e.travada) pintarCadeado(a, p.cadeado, e);
   }
 
   /* as Funções especiais no alto: o Coordenador de Setor (só quando ele é o coordenador em algum horário) e o Condutor de
      Embarcação, marcado quando fixado ou quando a conta o pôs (o Coordenador também, e fica com as duas). Com a lista de
-     horários do Condutor aberta, só o horário e o cadeado dele mudam (a lista fica, com o que está sendo escolhido); o
-     foco numa parte da linha do Condutor (a caixa, o horário ou o cadeado) fica na mesma parte da linha nova */
+     horários do Condutor aberta, só a linha dele muda (a lista fica, com o que está sendo escolhido); o foco numa parte da
+     linha do Condutor (o quadradinho, o nome ou o cadeado) fica na mesma parte da linha nova */
   function desenharEspeciais(a) {
     if (!a.cond) return;
     var M = msg(), dia = F().doDia(a.o.cia, a.o.iso) || {}, coord = horasNa(a, 'coordenador'), cond = horasNa(a, 'condutor');
     var marcado = a.cond.trava === 'fixar' || (a.cond.trava !== 'impedir' && cond.length > 0);
-    var e = { texto: M.funcoes.condutor, marcado: marcado, travada: false, horas: marcado ? cond : [], esperando: dia.esperando,
-      cadeado: true, naoPode: a.cond.naoPode };
-    var lc = a.linhaCond;
-    if (a.aberta === lc && lc.hora.isConnected) { pintarEspecial(lc.hora, e); pintarCadeado(a, lc.cadeado, e); return; }
-    var ativo = document.activeElement, foco = ['caixa', 'hora', 'cadeado'].filter(function (k) { return lc[k] && lc[k].contains(ativo); })[0];
+    var e = { texto: M.funcoes.condutor, marcado: marcado, travada: false, horas: marcado ? cond : [],
+      esperando: dia.esperando, naoPode: a.cond.naoPode };
+    var lc = a.linhaCond, antes = lc.pecas;
+    a.cond.marcado = marcado;
+    if (a.aberta === lc && antes.el.isConnected) { pintarLinhaEspecial(a, antes, e); return; }
+    var ativo = document.activeElement, foco = ['caixa', 'nome', 'cadeado'].filter(function (k) { return antes && antes[k].contains(ativo); })[0];
     a.especiais.textContent = '';
     [coord.length ? { texto: M.funcoes.coordenador, marcado: true, travada: true, dica: L().funcoesEspecialMaisAntigo, horas: coord,
       esperando: dia.esperando } : null, e
     ].filter(Boolean).forEach(function (x) { var it = linhaEspecial(a, x); if (it) a.especiais.appendChild(it); });
-    if (foco === 'caixa') { var marca = lc.caixa.querySelector('.escala-marcar'); if (marca) marca.focus(); }
-    else if (foco) lc[foco].focus();
+    if (foco) lc.pecas[foco].focus();
   }
 
-  /* a caixa do Condutor: marcar fixa no dia todo dele (só quem está marcado na ficha); desmarcar não o deixa ser */
-  function marcarCondutor(a, sim) {
-    a.cond.naoPode = '';
-    if (sim && !F().habilitado(a.o.cia, a.o.iso, a.pessoa.cpf)) a.cond.naoPode = msg().naoHabilitado;
-    else { a.cond.trava = sim ? 'fixar' : 'impedir'; a.cond.inicio = a.cond.fim = null; }
-    if (!a.cond.naoPode) aplicar(a);
+  /* ele está marcado na ficha como condutor? De quem ainda não está no dia, a resposta vem da leitura pedida quando a caixa
+     abriu (a.ficha), e a escolha espera por ela */
+  function saberFicha(a, fazer) {
+    var pode = F().habilitado(a.o.cia, a.o.iso, a.pessoa.cpf);
+    if (pode || !a.ficha) { fazer(pode); return; }
+    a.ficha.then(function (sim) { if (a.el.isConnected) fazer(sim); });
+  }
+  function naoHabilitado(a) {
+    a.cond.naoPode = msg().naoHabilitado;
+    if (a.aberta === a.linhaCond) fecharHorario(a);
     desenharEspeciais(a);
+  }
+
+  /* o que a escolha do Condutor muda vai ao rascunho (quem ainda não estava no dia entra com ela) */
+  function aplicarCondutor(a, trava, p) {
+    var entra = a.fora;
+    a.cond.naoPode = '';
+    a.cond.trava = trava;
+    a.cond.inicio = p ? p.hi : null;
+    a.cond.fim = p ? p.hf : null;
+    aplicar(a);
+    if (entra) { pintarDia(a); desenharFim(a); }
+    desenharEspeciais(a);
+  }
+
+  /* o quadradinho do Condutor: marcar fixa no dia todo dele (só quem está marcado na ficha); desmarcar não o deixa ser */
+  function marcarCondutor(a, sim) {
+    if (!sim) { aplicarCondutor(a, 'impedir'); return; }
+    saberFicha(a, function (pode) { if (pode) aplicarCondutor(a, 'fixar'); else naoHabilitado(a); });
   }
 
   /* o cadeado do Condutor: fechado, volta ao automático (o dia todo dele para o sistema); aberto, fixa no dia todo dele ou
-     não deixa, pela caixa */
-  function cadeadoCondutor(a, marcado) {
-    a.cond.naoPode = '';
-    a.cond.trava = a.cond.trava ? null : marcado ? 'fixar' : 'impedir';
-    a.cond.inicio = a.cond.fim = null;
-    aplicar(a);
-    desenharEspeciais(a);
+     não deixa, pelo quadradinho */
+  function cadeadoCondutor(a) {
+    aplicarCondutor(a, a.cond.trava ? null : a.cond.marcado ? 'fixar' : 'impedir');
   }
 
-  /* o horário escolhido para o Condutor fixa ele nesse horário (o cadeado fecha); fora dele, o sistema escolhe. O que não
-     tem nada do dia dele não vale */
+  /* o horário escolhido para o Condutor fixa ele nesse horário (o quadradinho marca e o cadeado fecha; só quem está marcado
+     na ficha); fora dele, o sistema escolhe. O que não tem nada do dia dele não vale */
   function mudarCondutor(a, p) {
     if (!dentro(relogio.faixa(p), diaDele(a)).length) return;
-    a.cond.naoPode = '';
-    a.cond.trava = 'fixar';
-    a.cond.inicio = p.hi;
-    a.cond.fim = p.hf;
-    aplicar(a);
-    desenharEspeciais(a);
+    if (a.cond.marcado) { aplicarCondutor(a, 'fixar', p); return; }
+    saberFicha(a, function (pode) { if (pode) aplicarCondutor(a, 'fixar', p); else naoHabilitado(a); });
   }
 
   /* ---------- o desenho ---------- */
@@ -359,67 +365,56 @@
   }
 
   /* o Horário do dia: o nome do turno igual a ele (sem nenhum, também com mais de um horário, o Personalizado) e o
-     horário, um embaixo do outro */
+     horário, um embaixo do outro; de quem ainda não está no dia, apagado (o sugerido) */
   function pintarDia(a) {
     var dia = diaDele(a), d = a.linhaDia;
     var t = dia.length === 1 ? ((a.o.s || {}).turnos || []).filter(function (x) {
       var f = relogio.faixa({ hi: x.inicio, hf: x.fim });
       return f[0] === dia[0][0] && f[1] === dia[0][1];
     })[0] : null;
-    d.texto.textContent = t ? t.nome : msg().personalizado;
-    pintarHora(d.hora, dia.map(relogio.periodo));
+    d.pecas.texto.textContent = t ? t.nome : msg().personalizado;
+    d.pecas.el.classList.toggle('escala-funcoes-item--sugerido', a.fora);
+    d.pecas.nome.setAttribute('data-dica', L().funcoesHorarioDica(!a.fora));
+    pintarHora(d.pecas.horas, dia.map(relogio.periodo));
   }
 
-  /* a linha do Horário do dia (no molde da caixa): o horário abre embaixo a lista de horários do dia */
+  /* a linha do Horário do dia (no molde da caixa): ela toda abre embaixo a lista de horários do dia */
   function montarDia(a) {
     var it = a.el.querySelector('.op-verao-onde-fica-dia');
-    var d = { dia: true, el: it, texto: it.querySelector('.escala-funcoes-fixa-texto'), hora: it.querySelector('.escala-funcoes-hora'),
-      abaixo: it.querySelector('.escala-funcoes-abaixo') };
-    d.hora.setAttribute('aria-label', msg().horarioDoDia);
-    d.hora.setAttribute('data-dica', L().funcoesHorarioDica);
-    d.abaixo.id = 'op-verao-onde-fica-abaixo-' + (++conta);
-    d.hora.setAttribute('aria-controls', d.abaixo.id);
-    d.hora.addEventListener('click', function () { abrirHorario(a, d); });
+    var d = { dia: true, pecas: { el: it, nome: it.querySelector('.escala-funcoes-nome'), texto: it.querySelector('.escala-funcoes-texto'),
+      horas: it.querySelector('.escala-funcoes-horas'), abaixo: it.querySelector('.escala-funcoes-abaixo') } };
+    d.pecas.abaixo.id = 'op-verao-onde-fica-abaixo-' + (++conta);
+    d.pecas.nome.setAttribute('aria-controls', d.pecas.abaixo.id);
+    d.pecas.nome.addEventListener('click', function () { abrirHorario(a, d); });
     /* o turno escolhido embaixo não é a escolha do menu em volta (no painel do dia, a caixa fica dentro do menu do nome,
        que fecharia com ela): o clique para aqui */
-    d.abaixo.addEventListener('click', function (ev) { if (ev.target.closest('[role="menuitemradio"]')) ev.stopPropagation(); });
-    /* com as Funções especiais, o lugar do cadeado, como nos postos */
-    it.querySelector('.escala-funcoes-cadeado--lugar').classList.toggle('oculto', !a.cond);
+    d.pecas.abaixo.addEventListener('click', function (ev) { if (ev.target.closest('[role="menuitemradio"]')) ev.stopPropagation(); });
+    /* com as Funções especiais, o lugar do cadeado, para o horário ficar na coluna dos postos */
+    it.querySelector('.escala-funcoes-cadeado').classList.toggle('oculto', !a.cond);
     a.linhaDia = d;
     pintarDia(a);
   }
 
-  /* um posto: a caixa de marcar com o nome e o horário (vazio no que ele não tem; no que era dele e foi desmarcado, o de
-     antes, apagado) */
+  /* um posto: o quadradinho e o nome com o horário (vazio no que ele não tem; no que era dele e foi desmarcado, o de antes,
+     apagado); com as Funções especiais, o lugar do cadeado delas, para o horário ficar na mesma coluna */
   function montarLinha(a, p) {
-    var it = RW.tpl('tpl-op-verao-onde-fica-linha');
-    if (!it) return null;
-    RW.escalasPainelQuem.marcar(it.querySelector('.escala-funcoes-caixa'), [{ texto: p.nome, marcado: p.marcado }], function (sim) {
-      marcar(a, p, sim.length > 0);
-    });
-    var hora = it.querySelector('.escala-funcoes-hora'), abaixo = it.querySelector('.escala-funcoes-abaixo');
-    pintarHora(hora, p.periodos);
-    hora.setAttribute('aria-label', L().unidadesHorario(p.nome));
-    if (p.marcado) hora.setAttribute('data-dica', L().funcoesHorarioDica);
-    hora.disabled = !p.marcado;
-    abaixo.id = 'op-verao-onde-fica-abaixo-' + (++conta);
-    hora.setAttribute('aria-controls', abaixo.id);
-    hora.addEventListener('click', function () { abrirHorario(a, p); });
-    /* o turno escolhido embaixo não é a escolha do menu em volta (no painel do dia, a caixa fica dentro do menu do nome,
-       que fecharia com ela): o clique para aqui */
-    abaixo.addEventListener('click', function (ev) { if (ev.target.closest('[role="menuitemradio"]')) ev.stopPropagation(); });
-    p.hora = hora;
-    p.abaixo = abaixo;
-    it.querySelector('.escala-funcoes-cadeado--lugar').classList.toggle('oculto', !a.cond);
-    it.classList.toggle('escala-funcoes-item--dele', p.original.length > 0);
-    p.el = it;
-    return it;
+    p.pecas = RW.escalasPainelQuem.linhaComHorario({ texto: p.nome, cadeado: a.cond ? 'lugar' : null, abreEmbaixo: true,
+      aoMarcar: function (sim) { marcar(a, p, sim); }, aoAbrir: function () { abrirHorario(a, p); } });
+    if (!p.pecas) return null;
+    p.pecas.el.classList.toggle('escala-funcoes-item--dele', p.original.length > 0);
+    pintarLinha(p);
+    return p.pecas.el;
+  }
+  /* a marca, o horário e as dicas de agora do posto */
+  function pintarLinha(p) {
+    p.pecas.pintar({ marcado: p.marcado, dica: L().funcoesHorarioDica(p.marcado) });
+    pintarHora(p.pecas.horas, p.periodos);
   }
 
-  /* o fim da lista: depois do traço, as horas sem posto (o Sem função, em amarelo); embaixo da lista, a frase amarela de
-     quem fica em mais de um posto ao mesmo tempo */
+  /* o fim da lista: depois do traço, as horas sem posto (o Sem função, em amarelo; de quem ainda não está no dia, nada);
+     embaixo da lista, a frase amarela de quem fica em mais de um posto ao mesmo tempo */
   function desenharFim(a) {
-    var sem = semPosto(a);
+    var sem = a.fora ? [] : semPosto(a);
     a.fim.forEach(function (e) { e.remove(); });
     a.fim = [];
     if (sem.length) {
@@ -445,10 +440,11 @@
     a.lista.insertAdjacentElement('afterend', a.nota);
   }
 
-  /* os postos e o fim; o horário aberto de um posto fecha (o do dia fica) e o foco volta ao mesmo posto */
+  /* os postos e o fim; o horário aberto de um posto fecha (o do dia fica) e o foco volta à mesma parte do mesmo posto */
   function desenhar(a) {
     if (a.aberta !== a.linhaDia && a.aberta !== a.linhaCond) a.aberta = null;
-    var foco = a.postos.filter(function (p) { return p.el && p.el.contains(document.activeElement); })[0];
+    var foco = a.postos.filter(function (p) { return p.pecas && p.pecas.el.contains(document.activeElement); })[0];
+    var parte = foco && foco.pecas.caixa.contains(document.activeElement) ? 'caixa' : 'nome';
     a.lista.textContent = '';
     a.fim = [];
     a.postos.forEach(function (p) {
@@ -456,7 +452,7 @@
       if (it) a.lista.appendChild(it);
     });
     desenharFim(a);
-    if (foco && foco.el) foco.el.querySelector('.escala-marcar').focus();
+    if (foco && foco.pecas) foco.pecas[parte].focus();
   }
 
   /* ---------- as escolhas ---------- */
@@ -464,9 +460,9 @@
   /* marcado: as horas do dia dele que ainda não têm posto; sem nenhuma, o dia todo dele. Desmarcado: o que era dele mostra o
      horário de antes, apagado (as horas ficam no Sem função; as que o posto pôs a mais no dia saem com ele) */
   function marcar(a, p, sim) {
-    var sobra = sim ? semPosto(a) : [], dia = diaDele(a);
+    var novas = sim ? horasNovas(a) : p.original;
     p.marcado = sim;
-    p.periodos = sim ? (sobra.length ? sobra : dia).map(relogio.periodo) : p.original.map(copiar);
+    p.periodos = novas.map(copiar);
     p.valido = p.periodos.map(copiar);
     aplicar(a);
     pintarDia(a);
@@ -484,14 +480,16 @@
   }
 
   /* o horário do dia, de um posto ou do Condutor: embaixo dele, a lista de horários, com todos os turnos e o Personalizado
-     com o Adicionar horário; no Condutor, um horário só, nas horas do dia dele (o turno que sai do dia dele, apagado). O
-     clique de novo no horário fecha; cada escolha já está no rascunho */
+     com o Adicionar horário; no Condutor, um horário só, nas horas do dia dele (o turno que sai do dia dele, apagado). No
+     posto e no Condutor desmarcados (e no dia de quem ainda não está nele), nada vem escolhido: abrir não marca, e a escolha
+     marca na hora. O clique de novo no nome fecha; cada escolha já está no rascunho */
   function abrirHorario(a, x) {
     var era = a.aberta, dia = diaDele(a), cond = x.cond ? condAgora(a) : null;
     fecharHorario(a);
-    var agora = x.dia ? dia.map(relogio.periodo) : x.cond ? (cond ? [relogio.periodo(cond)] : []) : x.periodos;
+    var escolhido = x.dia ? !a.fora : x.cond ? a.cond.marcado : x.marcado;
+    var agora = x.dia ? dia.map(relogio.periodo) : x.cond ? (cond ? [relogio.periodo(cond)] : []) : x.marcado ? x.periodos : horasNovas(a);
     if (era === x || !agora.length) return;
-    var el = RW.listaHorarios.criar({ turnos: (a.o.s || {}).turnos, atual: { periodos: agora }, varios: !x.cond,
+    var el = RW.listaHorarios.criar({ turnos: (a.o.s || {}).turnos, atual: { periodos: agora }, varios: !x.cond, semEscolha: !escolhido,
       campos: x.cond ? horasDoDia(dia) : null,
       apagado: x.cond ? function (t) {
         return H().menos([relogio.faixa({ hi: hora(t.inicio), hf: hora(t.fim) })], dia).length ? msg().foraDoDia : '';
@@ -499,23 +497,23 @@
       aoTurno: function (t) {
         fecharHorario(a);
         escolher(a, x, [{ hi: hora(t.inicio), hf: hora(t.fim) }]);
-        x.hora.focus();
+        x.pecas.nome.focus();
       },
       aoPersonalizado: function (periodos, fim) { escolher(a, x, x.cond ? [{ hi: hora(periodos), hf: hora(fim) }] : periodos); } });
     if (!el) return;
     x.antes = guardar(a);
-    x.abaixo.appendChild(el);
-    x.abaixo.classList.remove('oculto');
-    x.hora.setAttribute('aria-expanded', 'true');
+    x.pecas.abaixo.appendChild(el);
+    x.pecas.abaixo.classList.remove('oculto');
+    x.pecas.nome.setAttribute('aria-expanded', 'true');
     a.aberta = x;
   }
   function fecharHorario(a) {
     var x = a.aberta;
     a.aberta = null;
     if (!x) return;
-    x.abaixo.textContent = '';
-    x.abaixo.classList.add('oculto');
-    x.hora.setAttribute('aria-expanded', 'false');
+    x.pecas.abaixo.textContent = '';
+    x.pecas.abaixo.classList.add('oculto');
+    x.pecas.nome.setAttribute('aria-expanded', 'false');
   }
   /* o horário escolhido (um ou mais, o fim depois do início, sem se cruzar) vale no dia, no posto ou no Condutor */
   function escolher(a, x, periodos) {
@@ -539,11 +537,14 @@
     pintarDia(a);
     desenhar(a);
   }
-  /* o horário novo do posto: fora do dia, o dia aumenta junto */
+  /* o horário novo do posto, que marca o desmarcado: fora do dia, o dia aumenta junto. O dia só sugerido de quem ainda não
+     está nele não conta: ele entra com o horário do posto */
   function mudarHorario(a, p, periodos) {
+    if (a.fora) a.base = faixas(periodos);
+    p.marcado = true;
     p.periodos = periodos.map(copiar);
     p.valido = periodos.map(copiar);
-    pintarHora(p.hora, p.periodos);
+    pintarLinha(p);
     aplicar(a);
     pintarDia(a);
     desenharFim(a);
@@ -551,7 +552,7 @@
 
   /* o dia, os postos e o Condutor de agora (o Esc da lista de horários volta a eles) */
   function guardar(a) {
-    return { base: a.base.map(function (f) { return f.slice(); }), postos: a.postos.map(function (p) {
+    return { fora: a.fora, base: a.base.map(function (f) { return f.slice(); }), postos: a.postos.map(function (p) {
       return { marcado: p.marcado, periodos: p.periodos.map(copiar), valido: p.valido.map(copiar) };
     }), cond: a.cond ? { trava: a.cond.trava, inicio: a.cond.inicio, fim: a.cond.fim } : null };
   }
@@ -563,7 +564,9 @@
       p.valido = g.postos[i].valido;
     });
     if (a.cond && g.cond) Object.assign(a.cond, g.cond, { naoPode: '' });
-    aplicar(a);
+    /* quem ainda não estava no dia sai dele de novo */
+    if (g.fora) { a.fora = true; a.o.travar(false); a.o.aoMudar(a.outras); }
+    else aplicar(a);
     pintarDia(a);
     desenhar(a);
     desenharEspeciais(a);
@@ -576,14 +579,13 @@
     var clicada = linhas.filter(function (l) { return l.chave === o.chave; })[0];
     if (!el || !clicada || clicada.oficial) return null;
     var deles = linhas.filter(function (l) { return daPessoa(l, clicada) && !(o.semExtra && l.extra); });
-    var a = { el: el, lista: el.querySelector('.escala-unidades-lista'), o: o, chave: o.chave, pessoa: clicada, dele: deles,
+    var a = { el: el, lista: el.querySelector('.escala-unidades-lista'), o: o, chave: o.chave, pessoa: clicada, dele: deles, fora: !!o.foraDoDia,
       outras: linhas.filter(function (l) { return deles.indexOf(l) < 0; }), base: faixas(deles.map(periodoDa)),
       postos: [], fim: [], nota: null, aberta: null, especiais: el.querySelector('.op-verao-onde-fica-especiais'),
       /* do militar guarda-vidas, o Condutor de Embarcação: o cadeado (fixar, impedir ou null), o horário do fixado (null:
-         o dia todo dele) e o motivo em vermelho; a linhaCond, as partes da linha dele (a caixa, o horário, o lugar embaixo,
-         da lista de horários, e o cadeado) */
-      cond: clicada.cpf && F() && C() ? condDe(deles) : null,
-      linhaCond: { cond: true, caixa: null, hora: null, abaixo: null, cadeado: null } };
+         o dia todo dele), se ele está marcado agora e o motivo em vermelho; a linhaCond, com as peças da linha dele */
+      cond: clicada.cpf && F() && C() ? condDe(o.foraDoDia ? [] : deles) : null,
+      linhaCond: { cond: true, pecas: null }, ficha: null };
     [el.querySelector('.op-verao-onde-fica-titulo-especiais'), a.especiais].forEach(function (n) { n.classList.toggle('oculto', !a.cond); });
     /* com as Funções especiais, o lugar do cadeado na direita (a lista de horários acompanha a coluna); na lista de quem
        trabalha, dentro do bloco aberto do nome */
@@ -596,9 +598,12 @@
     });
     a.postos = postos.map(function (p) {
       var periodos = faixas(deles.filter(function (l) { return l.posto_id === p.id; }).map(periodoDa)).map(relogio.periodo);
+      if (a.fora) periodos = [];
       return { id: p.id, nome: p.nome, marcado: periodos.length > 0, original: periodos, periodos: periodos.map(copiar),
         valido: periodos.map(copiar) };
     });
+    /* de quem ainda não está no dia, a ficha (se ele pode ser o condutor) é lida já, para a escolha não esperar */
+    if (a.cond && a.fora && !F().habilitado(o.cia, o.iso, clicada.cpf)) a.ficha = F().lerHabilitado(o.cia, clicada);
     montarDia(a);
     desenhar(a);
     desenharEspeciais(a);
@@ -606,10 +611,10 @@
     a.aoChegar = function (ev) { if (ev.detail.cia === String(o.cia) && ev.detail.iso === o.iso && el.isConnected) desenharEspeciais(a); };
     if (a.cond) window.addEventListener('rosterwork_op_verao_funcoes', a.aoChegar);
     /* o clique em outro lugar da caixa (um título, outro posto, as Funções especiais) fecha a lista de horários aberta,
-       guardando o que já foi escolhido, e segue para o que foi clicado; o clique no horário dela fica com ele (fecha) */
+       guardando o que já foi escolhido, e segue para o que foi clicado; o clique no nome dela fica com ele (fecha) */
     el.addEventListener('click', function (ev) {
       var x = a.aberta;
-      if (x && !x.abaixo.contains(ev.target) && !x.hora.contains(ev.target)) fecharHorario(a);
+      if (x && !x.pecas.abaixo.contains(ev.target) && !x.pecas.nome.contains(ev.target)) fecharHorario(a);
     }, true);
     return {
       el: el,
@@ -623,13 +628,13 @@
   }
 
   /* o Esc com uma lista de horários aberta fecha só ela, e o dia, os postos e o Condutor voltam a como estavam quando ela
-     abriu (o foco, ao horário; no posto e no Condutor, o desenho refeito já pôs nele o botão novo) */
+     abriu (o foco, ao nome; no posto e no Condutor, o desenho refeito já pôs nele o botão novo) */
   function escHorario(a) {
     var x = a.aberta;
     if (!x) return false;
     fecharHorario(a);
     if (JSON.stringify(guardar(a)) !== JSON.stringify(x.antes)) voltar(a, x.antes);
-    if (x.hora.isConnected) x.hora.focus();
+    if (x.pecas.nome.isConnected) x.pecas.nome.focus();
     return true;
   }
 

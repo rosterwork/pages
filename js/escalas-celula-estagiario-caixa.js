@@ -47,7 +47,8 @@
       m.travado = !m.saida;
       m.soEstagio = mil.janelas.every(function (j) { return j.origem === 'pontual'; });
       m.menu = function () {
-        return { tipo: 'militar', militar: { cpf: mil.cpf, grad: mil.grad, nome: mil.nome, periodos: periodos }, periodos: periodos, trocas: [] };
+        return { tipo: 'militar', militar: { cpf: mil.cpf, grad: mil.grad, nome: mil.nome, periodos: periodos }, periodos: periodos, trocas: [],
+          deOnde: { origem: 'pontual', estagio: true } };
       };
       return comPosto(m, m.periodos);
     });
@@ -107,7 +108,7 @@
         var dia = EO().periodos(x.estado);
         if (!dia || !dia.length) return;
         x.valido = dia.map(copiar);
-        if (x.item) { x.periodos = dia.map(copiar); x.ok = true; }
+        if (x.item) x.periodos = dia.map(copiar);
         CL().mudou(o);
       } });
     if (x.antes === undefined) x.antes = resumo(x);

@@ -3,8 +3,9 @@
    O que abre embaixo do nome desmarcado na lista De serviço
    (escalas-celula-servico-caixa.js), com as mesmas respostas do menu do
    nome:
-   - folga: quem é da guarnição (o horário da folga, o banco de horas, já
-     no Não descontar, e o motivo). Com a folga só em parte do serviço,
+   - folga: quem é da guarnição ou entrou por troca, que continua valendo
+     (o horário da folga, o banco de horas, já no Não descontar, e o
+     motivo). Com a folga só em parte do serviço,
      ele continua no dia nas outras horas (ficam);
    - remanejado: quem veio de outra unidade (Devolver ou Tirar do dia,
      com a pergunta de sempre);

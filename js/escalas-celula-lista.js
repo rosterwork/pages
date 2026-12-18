@@ -129,7 +129,7 @@
     var H = api().horas, sessao = RW.escalasPainelHorarioDia.criar(mil.cpf, opcoes);
     return { chave: mil.cpf, cpf: mil.cpf, grad: mil.grad, nome: mil.nome, novo: mil.pontual && !api().pontualGravado(mil.cpf),
       periodos: H.uniao(mil.janelas.filter(function (j) { return j.origem !== 'extra'; }).map(H.faixa)).map(H.periodo), sessao: sessao,
-      inicial: sessao ? { periodo: copiar(sessao.est.periodo), banco: sessao.est.banco, motivo: sessao.est.motivo } : null,
+      inicial: sessao ? { periodos: sessao.est.periodos.map(copiar), banco: sessao.est.banco, motivo: sessao.est.motivo } : null,
       hora: null, sai: null };
   }
 
@@ -163,7 +163,6 @@
       return !!item && !!item.m.estagio === !!cfg.estagio && !(mil && mil.janelas.some(function (j) { return j.origem === 'pontual'; }));
     }).map(function (p) {
       var e = novo(entraram[chaveDe(p.cpf)]);
-      if (e.livres.length !== p.periodos.length) e.livres = p.periodos.map(copiar);
       e.periodos = p.periodos.map(copiar);
       e.valido = p.periodos.map(copiar);
       if (e.banco) e.banco = p.contabilizar ? 'sim' : 'nao';
@@ -234,26 +233,24 @@
         if (!x.sessao) return;
         h = x.hora || comecarHora(x);
       }
-      function desenhar() {
+      function desenhar(oQue) {
         var cartao = h ? RW.tpl('tpl-escala-celula-cartao') : A().cartaoDaEntrada(x, mudouHora);
         if (!cartao) return;
         if (h) {
           A().horarioNoCartao(cartao, x.sessao, o.iso, mudouHora, { valor: x.sessao.est.motivo, aoEnter: function () { o.c.fecharTudo(); },
             aoMudar: function (t) { x.sessao.est.motivo = t; aplicar(o); } });
         }
-        lugar.textContent = '';
-        lugar.appendChild(cartao);
+        A().porCartao(lugar, cartao, oQue);
       }
-      function mudouHora() {
-        if (!h) A().conferirEntrada(x);
-        else {
+      function mudouHora(oQue) {
+        if (h) {
           x.hora = h;
-          if (x.sessao.calcular().ok) h.valido = copiar(x.sessao.est.periodo);
+          if (x.sessao.calcular().ok) h.valido = x.sessao.est.periodos.map(copiar);
         }
         mudou(o);
-        desenhar();
+        desenhar(oQue);
       }
-      /* as horas livres chegam com os campos à vista */
+      /* as horas livres chegam com a lista à vista */
       if (h && !x.lidas) {
         x.lidas = true;
         x.sessao.lerLivres(function () { if (o.lista.aberta() === x.chave && lugar.isConnected) desenhar(); });
@@ -263,10 +260,10 @@
     /* o horário dele, como estava ao abrir a caixa */
     function comecarHora(x) {
       var i = x.inicial;
-      x.sessao.est.periodo = copiar(i.periodo);
+      x.sessao.est.periodos = i.periodos.map(copiar);
       x.sessao.est.banco = i.banco;
       x.sessao.est.motivo = i.motivo;
-      return { valido: copiar(i.periodo) };
+      return { valido: i.periodos.map(copiar) };
     }
 
     /* ---------- o rascunho ---------- */
@@ -290,7 +287,6 @@
         if (cfg.aoRascunho && cfg.aoRascunho(m, fns)) travado = true;
       });
       o.entram.forEach(function (e) {
-        if (!e.ok) travado = true;
         fns.push(function () {
           api().aplicarColocacao({ cpf: e.cpf, periodos: e.valido.map(copiar), sistema: true, refazer: true, pontual: { contabilizar: e.banco === 'sim' } });
         });
@@ -299,8 +295,7 @@
       return { fns: fns, travado: travado };
     };
 
-    /* falta responder alguma coisa? (a pergunta de quem sai; o horário de quem está, fora de onde ele pode ficar; o de quem
-       entra vale o último que cabia) */
+    /* falta responder alguma coisa? (a pergunta de quem sai; a do horário de quem está) */
     function faltaEm(x) {
       if (x.sai) return !!x.sai.falta;
       return (!!x.hora && x.sessao.resposta().travado) || !!(cfg.aoRascunho && cfg.aoRascunho(x, []));

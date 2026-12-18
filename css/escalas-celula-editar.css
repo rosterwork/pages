@@ -104,6 +104,29 @@
   gap: 4px;
 }
 
+/* com a lista de horários (o Mudar o horário do serviço e quem entra no dia): ela na largura toda e o resto da pergunta na
+   coluna das bolinhas dela; embaixo do nome, sem a margem do cartão; a caixa 2 larga como a do estagiário (mais abaixo) */
+.escala-celula-cartao-horario > .lista-horarios {
+  flex: 1;
+  min-width: 0;
+}
+
+.lista-dia-horario > .escala-celula-cartao:has(.lista-horarios) {
+  padding: 0;
+}
+
+.escala-celula-cartao:has(.lista-horarios) > .escala-celula-pergunta > :not(.geral-opcao) {
+  margin-right: 8px;
+  margin-left: 8px;
+}
+
+/* com o nome aberto, a linha não repete o que já está embaixo dele: o horário do dia do estagiário e a folga, que a frase
+   do banco de horas diz */
+.lista-dia-item--marcar:has(> .lista-dia-horario .escala-celula-estagiario) .lista-dia-abre > .lista-dia-hora,
+.lista-dia-item--marcar:has(> .lista-dia-horario .lista-horarios):has(> .lista-dia-horario .escala-celula-pergunta:not(.oculto)) .lista-dia-detalhe {
+  display: none;
+}
+
 /* a pergunta do banco de horas: a frase e as duas respostas (e a do remanejado, onde ele está, Devolver ou Tirar do dia, e
    a de quem veio de outro dia, de onde veio e as três respostas: a primeira da caixa, sem o traço de cima) */
 .escala-celula-pergunta {
@@ -161,11 +184,11 @@
    campos baixos do Personalizado com o Adicionar horário caberem na linha (no celular, a folha na largura dela); o
    horário do dia com mais de um horário, um embaixo do outro, na coluna dos horários; as funções dos postos uma embaixo
    da outra, como as linhas do Mudar o horário e onde fica */
-.caixa-flutuante--segunda:not(.caixa-flutuante--folha):has(.escala-celula-estagiario) {
+.caixa-flutuante--segunda:not(.caixa-flutuante--folha):has(.escala-celula-estagiario, .escala-celula-cartao .lista-horarios) {
   width: 344px;
 }
 
-.escala-celula-estagiario-dia .escala-funcoes-hora {
+.escala-celula-estagiario-dia .escala-funcoes-horas {
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
@@ -258,12 +281,6 @@
 
 .escala-celula-adicionar .combo-militar-menu { width: 280px; }
 
-/* o horário de quem entra numa lista de quem está no dia: um campo por pedaço de horas livres, um embaixo do outro */
-.lista-dia-horario .escala-celula-cartao-horario {
-  flex-direction: column;
-  align-items: flex-start;
-}
-
 /* o cartão da linha embaixo do nome, no Editar os militares (escalas-painel-posto-militares.js): o recuo é o da lista; com o
    Horário sozinho, sem o título */
 .caixa-flutuante .lista-dia-horario > .escala-linha > .escala-linha-corpo {
@@ -321,8 +338,9 @@
     --fundo-medio: inherit;
   }
 
-  /* o Horário e onde fica do estagiário na caixa que abre embaixo do item do painel: na largura dela */
-  html[data-celular] .caixa-flutuante--segunda:has(.escala-celula-estagiario) {
+  /* o Horário e onde fica do estagiário e a lista de horários do serviço na caixa que abre embaixo do item do painel: na
+     largura dela */
+  html[data-celular] .caixa-flutuante--segunda:has(.escala-celula-estagiario, .escala-celula-cartao .lista-horarios) {
     width: auto;
   }
 }

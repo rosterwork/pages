@@ -5,16 +5,19 @@
    lado do menu da linha, escalas-painel-ao-lado-caixa.js); a mesma
    lista é a segunda pergunta do Remanejar militar
    (escalas-painel-remanejar.js), com quem foi escolhido lá. Em quais
-   unidades da companhia ele fica naquele dia, cada uma com a caixa de
-   marcar e o horário: a companhia em cima e, depois do traço, os
-   pelotões, só as que você administra. Já vem marcado onde ele está
-   (a leitura do dia, picker › unidades).
-   Marcar põe ele na unidade, nas horas do serviço que ainda não têm
-   unidade; sem nenhuma, no serviço todo, junto com as outras. Desmarcar
-   tira (o selo Sai na que era dele). O horário da marcada vira os
-   campos na própria linha (os do Editar onde fica, escalas-painel-funcoes-horario.js),
-   que muda as horas só daquela unidade; no serviço pontual e na mudança
-   de dia, ele fica travado: o serviço vai inteiro.
+   unidades da companhia ele fica naquele dia, cada uma na linha com
+   horário (escalas-painel-quem.js › linhaComHorario): a companhia em
+   cima e, depois do traço, os pelotões, só as que você administra. Já
+   vem marcado onde ele está (a leitura do dia, picker › unidades).
+   Só o quadradinho marca e desmarca: marcar põe ele na unidade, nas
+   horas do serviço que ainda não têm unidade; sem nenhuma, no serviço
+   todo, junto com as outras. Desmarcar tira (o selo Sai na que era
+   dele). O nome com o horário, um botão só, troca o horário pelos
+   campos na própria linha (os do Editar onde fica,
+   escalas-painel-funcoes-horario.js), que mudam as horas só daquela
+   unidade; na desmarcada, eles abrem com as horas com que ela entraria,
+   e o horário escolhido a marca. No serviço pontual e na mudança de dia,
+   o horário não muda (o serviço vai inteiro), e a linha toda marca.
    No fim, em vermelho, a hora do serviço sem unidade (Sem unidade) e
    mais de três unidades ao mesmo tempo: o Salvar e o clique fora
    esperam. Cada mudança vai na hora ao rascunho do Dia
@@ -102,6 +105,8 @@
     });
   }
   function pelaMetade(a) { return semUnidade(a).length > 0 || demais(a); }
+  /* as horas da unidade que entra: as do serviço que ainda não têm unidade; sem nenhuma, o serviço todo */
+  function horasNovas(a) { var sobra = semUnidade(a); return (sobra.length ? sobra : a.servico).map(ed().horas.periodo); }
 
   /* em quais unidades ele fica e em que horas, para o banco e para comparar: [{ unidade, periodos }] */
   function escolha(linhas) {
@@ -139,8 +144,24 @@
     periodos.forEach(function (p) { var h = RosterWork.escalasPainel.pecas.hora(p); if (h) botao.appendChild(h); });
   }
 
-  /* uma unidade: a caixa de marcar com o nome e a cidade, mais apagada, e o horário (vazio na que ele não tem) */
+  /* uma unidade: o quadradinho e o nome, com a cidade, mais apagada, e o horário (vazio na que ele não tem) */
   function montarLinha(a, l) {
+    if (a.inteiro) return montarInteira(a, l);
+    l.pecas = RosterWork.escalasPainelQuem.linhaComHorario({ texto: l.nome, detalhe: l.cidade,
+      aoMarcar: function (sim) { marcar(a, l, sim); }, aoAbrir: function () { abrirHorario(a, l); } });
+    l.el = l.pecas && l.pecas.el;
+    if (!l.el) return null;
+    l.el.classList.toggle('escala-funcoes-item--dele', l.original.length > 0);
+    pintarLinha(l);
+    return l.el;
+  }
+  /* a marca, o horário e a dica de agora */
+  function pintarLinha(l) {
+    l.pecas.pintar({ marcado: l.marcada, dica: L().funcoesHorarioDica(l.marcada) });
+    pintarHora(l.pecas.horas, l.periodos);
+  }
+  /* a unidade do serviço que vai inteiro: a caixa de marcar na linha toda e o horário, só para ler */
+  function montarInteira(a, l) {
     var it = RosterWork.tpl('tpl-escala-unidades-linha');
     if (!it) return null;
     RosterWork.escalasPainelQuem.marcar(it.querySelector('.escala-funcoes-caixa'), [{ texto: l.nome + ' ', marcado: l.marcada }], function (sim) {
@@ -149,13 +170,8 @@
     var cidade = it.querySelector('.escala-remanejar-unidade-cidade');
     cidade.textContent = l.cidade;
     it.querySelector('.escala-marcar-texto').appendChild(cidade);
-    var hora = it.querySelector('.escala-funcoes-hora'), muda = l.marcada && !a.inteiro;
-    pintarHora(hora, l.periodos);
-    hora.setAttribute('aria-label', L().unidadesHorario(l.nome));
-    if (muda) hora.setAttribute('data-dica', L().funcoesHorarioDica);
-    hora.disabled = !muda;
-    hora.addEventListener('click', function () { abrirHorario(a, l); });
-    it.classList.toggle('escala-funcoes-item--travada', l.marcada && a.inteiro);
+    pintarHora(it.querySelector('.escala-funcoes-hora'), l.periodos);
+    it.classList.toggle('escala-funcoes-item--travada', l.marcada);
     it.classList.toggle('escala-funcoes-item--dele', l.original.length > 0);
     l.el = it;
     return it;
@@ -183,7 +199,7 @@
     if (a.nota && !pelaMetade(a)) { a.nota.remove(); a.nota = null; }
   }
 
-  /* a lista inteira; o horário aberto fecha e o foco volta à mesma unidade */
+  /* a lista inteira; o horário aberto fecha e o foco volta ao quadradinho da mesma unidade */
   function desenhar(a) {
     if (FH()) FH().fechar();
     var foco = a.linhas.filter(function (l) { return l.el && l.el.contains(document.activeElement); })[0];
@@ -199,7 +215,7 @@
       if (it) a.lista.appendChild(it);
     });
     desenharFim(a);
-    if (foco && foco.el) foco.el.querySelector('.escala-marcar').focus();
+    if (foco && foco.el) foco.el.querySelector('[role="checkbox"]').focus();
   }
 
   /* ---------- as escolhas ---------- */
@@ -207,29 +223,37 @@
   /* marcada: as horas que sobraram do serviço; sem nenhuma, o serviço todo. Desmarcada: a que era dele mostra o horário de
      antes, apagado */
   function marcar(a, l, sim) {
-    var H = ed().horas, sobra = sim ? semUnidade(a) : [];
+    var novas = sim ? horasNovas(a) : l.original;
     l.marcada = sim;
-    l.periodos = sim ? (sobra.length ? sobra : a.servico).map(H.periodo) : l.original.map(copiar);
+    l.periodos = novas.map(copiar);
     l.valido = l.periodos.map(copiar);
     aplicar(a);
     desenhar(a);
   }
 
-  /* o horário de uma unidade: os campos na própria linha (escalas-painel-funcoes-horario.js) */
+  /* o horário de uma unidade: os campos na própria linha (escalas-painel-funcoes-horario.js). Na desmarcada, com as horas
+     com que ela entraria, sem marcar; o horário escolhido marca (o que se cruza, não), e o Esc volta a como estava */
   function abrirHorario(a, l) {
-    var F = FH(), H = ed().horas, botao = l.el && l.el.querySelector('.escala-funcoes-hora');
-    if (!F || !botao) return;
+    var F = FH(), H = ed().horas, botao = l.pecas.nome, era = l.marcada, antes = l.periodos;
+    if (!F) return;
     if (F.abertoEm(botao)) { F.fecharGuardando(); return; }
+    function por(marcada, periodos, valido) {
+      l.marcada = marcada;
+      l.periodos = periodos.map(copiar);
+      l.valido = valido.map(copiar);
+      pintarLinha(l);
+      aplicar(a);
+      desenharFim(a);
+    }
     F.abrir({
-      botao: botao, linha: l.el,
-      titulo: l.nome, periodos: l.periodos, servico: a.servico, opcoes: H.opcoesHoras(a.servico.map(H.periodo)),
+      botao: botao, horas: l.pecas.horas, linha: l.el,
+      titulo: l.nome, periodos: era ? l.periodos : horasNovas(a), servico: a.servico, opcoes: H.opcoesHoras(a.servico.map(H.periodo)),
       aoMudar: function (periodos) {
-        l.periodos = periodos.map(copiar);
-        if (!sobrepostos(periodos)) l.valido = periodos.map(copiar);
-        pintarHora(botao, l.periodos);
-        aplicar(a);
-        desenharFim(a);
-      }
+        var cruzam = sobrepostos(periodos);
+        if (cruzam && !l.marcada) return;
+        por(true, periodos, cruzam ? l.valido : periodos);
+      },
+      aoDesistir: era ? null : function () { por(false, antes, antes); }
     });
   }
 

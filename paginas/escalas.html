@@ -303,7 +303,6 @@
   </div>
 </template>
 
-
 <!-- Como a escala foi feita (subcabeçalho do painel do dia, à esquerda do Imprimir; escalas-painel-como.js): abre o texto
      numa sub-tela, no lugar da lista do dia, com o Voltar ao dia. Desligado com alteração não salva (a dica diz o motivo) -->
 <template id="tpl-escala-dia-como">
@@ -639,7 +638,6 @@
   <span class="escala-mil-afast escala-mil-afast--viagem oculto" data-situacao="viagem">VIA</span>
 </template>
 
-
 <!-- linha de totais: rótulo fixo + um valor por dia (o JS anexa) -->
 <template id="tpl-escala-mil-total">
   <div class="escala-mil-linha escala-mil-total">
@@ -717,18 +715,17 @@
 </template>
 
 <!-- embaixo do nome na lista dos estagiários (escalas-estagio-onde-fica.js), com o visual do Mudar o horário e onde fica
-     da Operação Verão (as mesmas classes): o título Horário do dia e a linha do dia (o nome do turno e o horário, que abre
-     embaixo, no bloco aberto, a lista de horários, #tpl-lista-horarios do index.html); depois do traço, os Postos (o
-     #tpl-escala-estagio-posto do index.html entra no lugar: o rodízio ou Escolher os postos e, só embaixo deste, uma linha
-     por função dos postos do dia, #tpl-escala-estagio-onde-fica-linha, e no fim o Sem função, as horas do dia dele sem
-     posto, #tpl-escala-funcoes-fixa, em amarelo) -->
+     da Operação Verão (as mesmas classes): o título Horário do dia e a linha do dia (o nome do turno e o horário, um botão
+     só, que abre embaixo, no bloco aberto, a lista de horários, #tpl-lista-horarios do index.html); depois do traço, os
+     Postos (o #tpl-escala-estagio-posto do index.html entra no lugar: o rodízio ou Escolher os postos e, só embaixo deste,
+     uma linha por função dos postos do dia, #tpl-escala-funcoes-linha do index.html, sem o cadeado, e no fim o Sem função,
+     as horas do dia dele sem posto, #tpl-escala-funcoes-fixa, em amarelo) -->
 <template id="tpl-escala-celula-estagiario">
   <div class="escala-funcoes escala-unidades escala-celula-estagiario">
     <div class="dropdown-titulo">Horário do dia</div>
     <div class="escala-funcoes-item escala-celula-estagiario-dia">
-      <div class="escala-funcoes-fixa escala-funcoes-linha">
-        <span class="escala-funcoes-fixa-texto"></span>
-        <button type="button" class="botao-discreto escala-funcoes-hora" aria-haspopup="true" aria-expanded="false"></button>
+      <div class="escala-funcoes-linha">
+        <button type="button" class="geral-opcao escala-funcoes-nome escala-funcoes-nome--sozinho" aria-expanded="false"><span class="escala-funcoes-texto"></span><span class="escala-funcoes-horas"></span></button>
       </div>
       <div class="escala-funcoes-abaixo oculto"></div>
     </div>
@@ -737,17 +734,6 @@
       <div class="dropdown-titulo escala-funcoes-grupo-titulo">Postos</div>
     </div>
     <div class="escala-celula-estagiario-posto-lugar"></div>
-  </div>
-</template>
-<!-- uma função dos postos do dia no Horário e onde fica do estagiário: a caixa de marcar (o molde #tpl-escala-marcar entra
-     no lugar dela, com o nome) e o horário dele ali, que abre embaixo a lista de horários (vazio na que ele não tem) -->
-<template id="tpl-escala-estagio-onde-fica-linha">
-  <div class="escala-funcoes-item">
-    <div class="escala-funcoes-linha">
-      <span class="escala-funcoes-caixa"></span>
-      <button type="button" class="botao-discreto escala-funcoes-hora" aria-haspopup="true" aria-expanded="false"></button>
-    </div>
-    <div class="escala-funcoes-abaixo oculto"></div>
   </div>
 </template>
 
@@ -991,11 +977,11 @@
 </template>
 <!-- a caixa 2 do Mudar o horário e onde fica (op-verao-onde-fica.js), com o visual do Editar em quais unidades fica
      (#tpl-escala-unidades do index.html, com as mesmas classes): o título Horário do dia na linha do X da caixa e, embaixo
-     dele, a linha do dia (o nome do turno, como a linha só para ver, e o horário, que abre embaixo, no bloco aberto, a
-     lista de horários, #tpl-lista-horarios do index.html; com as Funções especiais, o lugar do cadeado). Do militar guarda-vidas,
-     depois do traço, as Funções especiais (#tpl-escala-funcoes-linha do index.html: o Coordenador de Setor, travado, e o
-     Condutor de Embarcação, com o cadeado); depois do traço, os Postos, uma linha por posto dos Ajustes
-     (#tpl-op-verao-onde-fica-linha, com o lugar embaixo da lista de horários); no fim, depois do traço
+     dele, a linha do dia (o nome do turno e o horário, um botão só, que abre embaixo, no bloco aberto, a lista de
+     horários, #tpl-lista-horarios do index.html; com as Funções especiais, o lugar do cadeado). Do militar guarda-vidas, depois do traço, as Funções especiais
+     (#tpl-escala-funcoes-linha do index.html: o Coordenador de Setor, travado, e o Condutor de Embarcação, com o
+     cadeado); depois do traço, os Postos, uma linha por posto dos Ajustes (o mesmo molde, com o lugar do cadeado quando há
+     as Funções especiais e o lugar embaixo da lista de horários); no fim, depois do traço
      (#tpl-escala-funcoes-grupo, sem o título), o Sem função, as horas do dia dele sem posto (#tpl-escala-funcoes-fixa, em
      amarelo) e, embaixo, a frase amarela de quem fica em mais de um posto ao mesmo tempo (o #tpl-escala-nota, que o JS
      põe) -->
@@ -1005,9 +991,8 @@
       <div class="dropdown-titulo">Horário do dia</div>
     </div>
     <div class="escala-funcoes-item op-verao-onde-fica-dia">
-      <div class="escala-funcoes-fixa escala-funcoes-linha">
-        <span class="escala-funcoes-fixa-texto"></span>
-        <button type="button" class="botao-discreto escala-funcoes-hora" aria-haspopup="true" aria-expanded="false"></button>
+      <div class="escala-funcoes-linha">
+        <button type="button" class="geral-opcao escala-funcoes-nome escala-funcoes-nome--sozinho" aria-expanded="false"><span class="escala-funcoes-texto"></span><span class="escala-funcoes-horas"></span></button>
         <span class="escala-funcoes-cadeado escala-funcoes-cadeado--lugar oculto" aria-hidden="true"></span>
       </div>
       <div class="escala-funcoes-abaixo oculto"></div>
@@ -1024,24 +1009,15 @@
     <div class="escala-unidades-lista"></div>
   </div>
 </template>
-<!-- um posto no Mudar o horário e onde fica: a caixa de marcar (o molde #tpl-escala-marcar entra no lugar dela, com o nome do posto e o
-     selo Sai quando o que era dele fica desmarcado) e o horário dele ali, que abre o menu do horário (vazio no posto que
-     ele não tem); com as Funções especiais, o lugar do cadeado delas, para o horário ficar na mesma coluna -->
-<template id="tpl-op-verao-onde-fica-linha">
-  <div class="escala-funcoes-item">
-    <div class="escala-funcoes-linha">
-      <span class="escala-funcoes-caixa"></span>
-      <button type="button" class="botao-discreto escala-funcoes-hora" aria-haspopup="true" aria-expanded="false"></button>
-      <span class="escala-funcoes-cadeado escala-funcoes-cadeado--lugar oculto" aria-hidden="true"></span>
-    </div>
-    <div class="escala-funcoes-abaixo oculto"></div>
-  </div>
-</template>
+
 <!-- a lista de quem trabalha no dia (op-verao-quem-trabalha.js), com o visual do Editar em quais unidades fica
      (#tpl-escala-unidades do index.html): o título na linha do X da caixa (o Guarda-vidas, o Guarda-vidas civis, o
-     Guarda-vidas civis extras ou o Oficial de Praia) e a lista; dos militares, os grupos (#tpl-combo-militar-titulo do index.html, que abre e fecha); enquanto carrega e sem
-     ninguém, a frase (#tpl-combo-militar-vazio). No fim, só na página Op. Verão e nos civis (também nos extras), o
-     Adicionar novo guarda-vidas civil (o painel direito) -->
+     Guarda-vidas civis extras ou o Oficial de Praia) e a lista, uma linha por pessoa (#tpl-escala-funcoes-linha do
+     index.html, sem o cadeado: o quadradinho põe no dia e tira; o nome abre embaixo, no bloco aberto, o Mudar o horário e
+     onde fica, #tpl-op-verao-onde-fica, ou, nos extras e no Oficial de Praia, a lista de horários); dos militares, os
+     grupos (#tpl-combo-militar-titulo do index.html, que abre e fecha); enquanto carrega e sem ninguém, a frase
+     (#tpl-combo-militar-vazio). No fim, só na página Op. Verão e nos civis (também nos extras), o Adicionar novo
+     guarda-vidas civil (o painel direito) -->
 <template id="tpl-op-verao-quem-trabalha">
   <div class="escala-funcoes escala-unidades op-verao-quem-trabalha caixa-flutuante-com-titulo">
     <div class="escala-ao-lado-cabeca">
@@ -1059,32 +1035,7 @@
     </div>
   </div>
 </template>
-<!-- uma pessoa na lista do Guarda-vidas, do Guarda-vidas civis e do Oficial de Praia: a caixa de marcar só com o
-     quadradinho, que põe no dia e tira, e o nome (com o que ele é no dia, mais apagado, o selo Sai quando quem estava no
-     dia fica desmarcado e o horário dele no dia, vazio em quem não está), que abre embaixo, no bloco aberto, o Mudar o
-     horário e onde fica (#tpl-op-verao-onde-fica; no Oficial de Praia, a lista de horários) -->
-<template id="tpl-op-verao-quem-trabalha-pessoa">
-  <div class="escala-funcoes-item op-verao-quem-trabalha-pessoa">
-    <div class="escala-funcoes-linha">
-      <button type="button" class="geral-opcao op-verao-quem-trabalha-marcar" role="checkbox" aria-checked="false"><span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span></button>
-      <button type="button" class="geral-opcao op-verao-quem-trabalha-nome" aria-expanded="false"><span class="op-verao-quem-trabalha-texto"></span><span class="escala-remanejar-unidade-cidade"></span><span class="selo op-verao-quem-trabalha-sai">Sai</span><span class="op-verao-quem-trabalha-hora"></span></button>
-    </div>
-    <div class="escala-funcoes-abaixo oculto"></div>
-  </div>
-</template>
-<!-- uma pessoa na lista do Guarda-vidas civis extras: a caixa de marcar (o molde #tpl-escala-marcar entra no lugar dela,
-     com o nome e, mais apagado, o que ele é no dia, e o selo Sai quando quem estava no dia fica desmarcado) e o horário
-     dele no dia (vazio em quem não está), que abre embaixo, no bloco aberto, a lista de horários -->
-<template id="tpl-op-verao-quem-trabalha-linha">
-  <div class="escala-funcoes-item">
-    <div class="escala-funcoes-linha">
-      <span class="escala-funcoes-caixa"></span>
-      <button type="button" class="botao-discreto escala-funcoes-hora" aria-expanded="false"></button>
-    </div>
-    <span class="escala-remanejar-unidade-cidade"></span>
-    <div class="escala-funcoes-abaixo oculto"></div>
-  </div>
-</template>
+
 <!-- a aba Guarda-vidas: o Adicionar novo guarda-vidas civil, na barra (só o administrador da companhia) -->
 <template id="tpl-op-verao-barra-cadastrar">
   <button type="button" class="botao op-verao-barra-cadastrar">Adicionar novo guarda-vidas civil</button>
