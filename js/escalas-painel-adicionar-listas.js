@@ -36,7 +36,9 @@
       var apagado = ja[m.cpf] || (comApagados && (!!m.aqui || !(m.livres || []).length));
       if (apagado && !comApagados) return;
       var ocupado = (m.ocupado || []).map(function (o) { return { hi: H.curta(o.hi), hf: H.curta(o.hf), tipo: o.tipo }; });
-      var item = { cpf: m.cpf, grad: m.grad, nome: m.nome, info: ocupado.length ? msg().ocupadoNoDia(ocupado) : L().infoLivre, m: m };
+      /* nas listas do menu do dia, só o que avisa alguma coisa (livre o dia todo, sem o texto) */
+      var livre = comApagados ? '' : L().infoLivre;
+      var item = { cpf: m.cpf, grad: m.grad, nome: m.nome, info: ocupado.length ? msg().ocupadoNoDia(ocupado) : livre, m: m };
       if (apagado) item.inativo = true;
       lista.push(item);
     });

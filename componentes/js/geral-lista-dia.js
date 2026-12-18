@@ -14,17 +14,29 @@
    abertos. Na lista em que a pessoa tem o menu dela (os afastados do
    dia, escalas-celula-fora-lista.js), a linha toda abre o menu, com o
    lápis no fim, e sem ninguém, a frase do vazio.
-   Clona os moldes do index.html (#tpl-lista-dia, -grupo, -linha).
+   Na lista de marcar (aoMarcar: De serviço, Extrajornada e
+   Estagiários, o Quem trabalha no dia), a caixa de marcar no lugar da
+   lixeira, à esquerda do nome: marcado, está no dia; desmarcar tira, e
+   quem já estava salvo fica à vista, riscado, com o selo Sai, até
+   salvar. O nome todo é o botão que abre embaixo o que é dele (ou o
+   menu dele, aoMenu); quem não muda por ali fica com a caixa travada e
+   o motivo à direita. Ninguém muda de lugar ao marcar.
+   Clona os moldes do index.html (#tpl-lista-dia, -grupo, -linha e, na de
+   marcar, -grupo-marcar e -linha-marcar).
    API: RosterWork.listaDia.criar(opcoes) -> lista
         opcoes = { titulo, campo (a peça do alto; sem ela, só a lista), linhas(), aoRemover(chave), aoHorario(chave, lugar)
                    (os campos do horário dele, no lugar), umPorVez (o Adicionar: sem ninguém na lista, a busca e os nomes
                    à vista na caixa; com alguém, sem o campo), aoEditar(chave, botao) (a linha toda abre o menu da pessoa,
-                   com o lápis no fim), vazio (a frase da lista sem ninguém e sem o campo) }. O aoRemover recebe também o
+                   com o lápis no fim), vazio (a frase da lista sem ninguém e sem o campo), aoMarcar(chave, marcar) (a lista
+                   de marcar), aoMenu(chave) (o clique no nome de quem tem o menu, nela) }. O aoRemover recebe também o
                    botão clicado
         linhas() -> [{ chave, grad, nome, novo, detalhe (embaixo do nome, em cinza: "Férias até 28/12"), horas: [{ hi, hf }], horarioFixo (o horário só para ler), semTirar (sem a
                    lixeira), sai (o nome riscado, sem o horário e sem a lixeira), grupo (o título em cima do primeiro de cada
                    grupo; as linhas vêm juntas por ele), abaixo (a peça que fica embaixo dele: a pergunta), editar (a dica do lápis e o
                    nome dele para quem ouve a tela: "Editar o afastamento do Cb. Vinícius") }]
+                   Na lista de marcar: marcado (true, false ou 'parte', só uma parte do serviço), travado (a caixa não muda
+                   por ali), situacao (o motivo à direita, no lugar do horário: "Troca"), menu (o nome abre o menu dele), sai
+                   (riscado, com o selo Sai) e, com sai, o que o nome abre embaixo continua (as perguntas)
         lista = { el, refazer(), abrir(chave) (o horário dele), fechar(), aberta() (a chave do que está aberto) }
         RosterWork.listaDia.nomearItem(item, temAlguem): o item do menu que abre a lista diz Editar ou Adicionar
    ============================================================ */
@@ -41,8 +53,11 @@
   function criar(opcoes) {
     var el = RW.tpl('tpl-lista-dia');
     if (!el) return null;
+    var deMarcar = !!opcoes.aoMarcar;
+    if (deMarcar) el.classList.add('lista-dia--marcar');
     var lugarDasLinhas = el.querySelector('.lista-dia-linhas');
     var itens = {};       // a linha de cada um, pela chave
+    var comMenu = {};     // na lista de marcar, quem abre o menu no clique do nome, pela chave
     var grupos = {};      // o título de cada grupo, pelo texto
     var aberta = null;    // a chave de quem está com o horário aberto
     el.querySelector('.lista-dia-titulo').textContent = opcoes.titulo || '';
@@ -58,11 +73,13 @@
 
     /* ---------- o horário embaixo da linha ---------- */
 
+    /* o que abre: o horário ou, na lista de marcar, o nome todo */
+    function quemAbre(it) { return it.querySelector(deMarcar ? '.lista-dia-abre' : '.lista-dia-hora'); }
     function fechar() {
       var it = aberta && itens[aberta];
       aberta = null;
       if (!it) return;
-      it.querySelector('.lista-dia-hora').setAttribute('aria-expanded', 'false');
+      quemAbre(it).setAttribute('aria-expanded', 'false');
       var lugar = it.querySelector('.lista-dia-horario');
       lugar.textContent = '';
       lugar.classList.add('oculto');
@@ -72,7 +89,7 @@
       var it = itens[chave];
       if (!it || !opcoes.aoHorario) return;
       aberta = chave;
-      it.querySelector('.lista-dia-hora').setAttribute('aria-expanded', 'true');
+      quemAbre(it).setAttribute('aria-expanded', 'true');
       var lugar = it.querySelector('.lista-dia-horario');
       lugar.classList.remove('oculto');
       opcoes.aoHorario(chave, lugar);
@@ -81,6 +98,7 @@
     /* ---------- as linhas ---------- */
 
     function novaLinha(chave) {
+      if (deMarcar) return novaDeMarcar(chave);
       var it = RW.tpl('tpl-lista-dia-linha');
       var hora = it.querySelector('.lista-dia-hora'), tirar = it.querySelector('.lista-dia-tirar');
       var lugar = it.querySelector('.lista-dia-horario');
@@ -101,12 +119,59 @@
       return it;
     }
 
+    /* a linha da lista de marcar: a caixa põe e tira; o nome abre embaixo o que é dele, ou o menu dele */
+    function novaDeMarcar(chave) {
+      var it = RW.tpl('tpl-lista-dia-linha-marcar');
+      var caixa = it.querySelector('.lista-dia-caixa'), abre = it.querySelector('.lista-dia-abre'), lugar = it.querySelector('.lista-dia-horario');
+      lugar.id = 'lista-dia-horario-' + (++conta);
+      caixa.addEventListener('click', function () { opcoes.aoMarcar(chave, caixa.getAttribute('aria-checked') !== 'true'); });
+      abre.addEventListener('click', function () {
+        if (comMenu[chave]) opcoes.aoMenu(chave);
+        else if (aberta === chave) fechar();
+        else abrir(chave);
+      });
+      return it;
+    }
+    /* a caixa, o selo Sai, o motivo e o que o clique no nome faz */
+    function preencherDeMarcar(it, x) {
+      var M = msg(), nome = nomeDe(x), parte = x.marcado === 'parte', marcado = !!x.marcado && !parte;
+      var caixa = it.querySelector('.lista-dia-caixa'), desenho = caixa.querySelector('.caixa-selecao');
+      var abre = quemAbre(it), lugar = it.querySelector('.lista-dia-horario');
+      comMenu[x.chave] = !!x.menu;
+      it.classList.toggle('lista-dia-item--fora', !x.marcado && !x.sai);
+      caixa.setAttribute('aria-checked', parte ? 'mixed' : marcado ? 'true' : 'false');
+      caixa.setAttribute('aria-label', nome);
+      caixa.disabled = !!x.travado;
+      desenho.classList.toggle('caixa-selecao--marcada', marcado);
+      desenho.classList.toggle('caixa-selecao--parcial', parte);
+      dica(caixa, x.travado ? '' : marcado ? M.tirarDoDia : M.porNoDia);
+      it.querySelector('.lista-dia-sai').classList.toggle('oculto', !x.sai);
+      var situacao = it.querySelector('.lista-dia-situacao');
+      situacao.textContent = x.situacao || '';
+      situacao.classList.toggle('oculto', !x.situacao);
+      /* o nome que não abre nada fica só para ler */
+      var abreEmbaixo = !x.menu && !x.horarioFixo && !!opcoes.aoHorario;
+      abre.disabled = !x.menu && !abreEmbaixo;
+      if (abreEmbaixo) {
+        abre.setAttribute('aria-controls', lugar.id);
+        abre.setAttribute('aria-expanded', aberta === x.chave ? 'true' : 'false');
+      } else {
+        abre.removeAttribute('aria-controls');
+        abre.removeAttribute('aria-expanded');
+      }
+      dica(abre, x.menu ? M.editar(nome) : abreEmbaixo ? (x.dica || M.horarioDe(nome)) : '');
+    }
+    function dica(el, texto) {
+      if (texto) el.setAttribute('data-dica', texto);
+      else el.removeAttribute('data-dica');
+    }
+
     function preencher(it, x) {
       var M = msg(), nome = nomeDe(x);
       it.querySelector('.lista-dia-grad').textContent = x.grad || '';
       it.querySelector('.lista-dia-guerra').textContent = x.nome || '';
       it.classList.toggle('lista-dia-item--sai', !!x.sai);
-      var lugarDoNome = it.querySelector('.lista-dia-nome'), selo = lugarDoNome.querySelector('.selo');
+      var lugarDoNome = it.querySelector('.lista-dia-nome'), selo = lugarDoNome.querySelector('.selo:not(.lista-dia-sai)');
       var detalhe = lugarDoNome.querySelector('.lista-dia-detalhe');
       if (x.novo && !selo) { selo = RW.tpl('tpl-escala-edicao-novo'); if (selo) lugarDoNome.insertBefore(selo, detalhe); }
       else if (!x.novo && selo) selo.remove();
@@ -117,13 +182,16 @@
       hora.textContent = '';
       horas.forEach(function (h) { var t = RW.horario.leitura(h.hi, h.hf); if (t) hora.appendChild(t); });
       hora.classList.toggle('oculto', !horas.length);
-      hora.disabled = fixo;
-      if (fixo) { hora.removeAttribute('data-dica'); hora.removeAttribute('aria-label'); }
-      else { hora.setAttribute('data-dica', M.horario); hora.setAttribute('aria-label', M.horarioDe(nome)); }
-      var tirar = it.querySelector('.lista-dia-tirar');
-      tirar.classList.toggle('oculto', !!x.sai || !!x.semTirar);
-      tirar.setAttribute('data-dica', M.remover(nome));
-      tirar.setAttribute('aria-label', M.remover(nome));
+      if (deMarcar) preencherDeMarcar(it, x);
+      else {
+        hora.disabled = fixo;
+        if (fixo) { hora.removeAttribute('data-dica'); hora.removeAttribute('aria-label'); }
+        else { hora.setAttribute('data-dica', M.horario); hora.setAttribute('aria-label', M.horarioDe(nome)); }
+        var tirar = it.querySelector('.lista-dia-tirar');
+        tirar.classList.toggle('oculto', !!x.sai || !!x.semTirar);
+        tirar.setAttribute('data-dica', M.remover(nome));
+        tirar.setAttribute('aria-label', M.remover(nome));
+      }
       if (opcoes.aoEditar) {
         var editar = it.querySelector('.lista-dia-editar');
         editar.setAttribute('data-dica', x.editar || '');
@@ -140,7 +208,7 @@
     /* o título de um grupo */
     function tituloDe(texto) {
       if (!grupos[texto]) {
-        grupos[texto] = RW.tpl('tpl-lista-dia-grupo');
+        grupos[texto] = RW.tpl(deMarcar ? 'tpl-lista-dia-grupo-marcar' : 'tpl-lista-dia-grupo');
         grupos[texto].textContent = texto;
       }
       return grupos[texto];
@@ -168,7 +236,7 @@
         if (x.grupo && x.grupo !== grupo) por(tituloDe(x.grupo));
         grupo = x.grupo || null;
         por(it);
-        if (aberta === x.chave && it.querySelector('.lista-dia-hora').classList.contains('oculto')) fechar();
+        if (aberta === x.chave && (deMarcar ? x.menu || x.horarioFixo : it.querySelector('.lista-dia-hora').classList.contains('oculto'))) fechar();
       });
       if (opcoes.umPorVez) {
         el.classList.toggle('lista-dia--escolher', !linhas.length && !RW.celular());

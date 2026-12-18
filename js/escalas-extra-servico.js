@@ -54,7 +54,7 @@
     Object.keys(casos).forEach(function (k) {
       var uid = k.split('|')[0], iso = k.split('|')[1];
       if (unidades.indexOf(uid) < 0 || iso < per.inicio || iso > per.fim) return;
-      if (!RW.sessao || !RW.sessao.acompanha(+uid)) return;
+      if (!RW.sessao || !RW.sessao.acompanha(+uid, 'extra')) return;
       casos[k].forEach(function (p) {
         var chave = p.cpf + '|' + iso, comum = p.extra_servico || [], opVerao = p.extra_op_verao || [];
         if (vistos[chave]) return;

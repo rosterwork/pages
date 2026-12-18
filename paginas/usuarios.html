@@ -242,27 +242,27 @@
   <div class="usuario-vazio">Nenhum militar ativo na sua companhia.</div>
 </template>
 
-<!-- molde (aba Administradores): o militar na linha da árvore, com o papel e onde ele vale; sem papel, as colunas ficam vazias -->
+<!-- molde (aba Administradores): o militar na linha da árvore, com o papel, onde ele vale e o resumo dos
+     avisos que recebe; sem papel, as colunas ficam vazias -->
 <template id="tpl-administradores-linha">
   <div class="linha-militar administradores-linha">
     <span class="linha-militar-pessoa">
       <span class="linha-militar-grad" data-grad></span>
       <span class="linha-militar-nome" data-guerra></span>
     </span>
-    <span class="linha-militar-coluna administradores-papel" data-papel-texto></span>
-    <span class="linha-militar-coluna administradores-vale" data-vale></span>
+    <span class="administradores-papel">
+      <span class="linha-militar-coluna" data-papel-texto></span>
+      <span class="linha-militar-coluna" data-vale></span>
+    </span>
+    <span class="linha-militar-coluna administradores-avisos-resumo" data-avisos-resumo></span>
   </div>
 </template>
 
-<!-- molde (aba Administradores): a caixa que fica no lugar da linha: a própria linha no alto, com o X, e embaixo o Papel;
-     a nota do que o papel faz vem do molde #tpl-administradores-nota -->
+<!-- molde (aba Administradores): o bloco aberto no lugar da linha: a própria linha no alto e embaixo o Papel (só as opções
+     que o banco devolve), a nota do que ele faz, os avisos (#tpl-administradores-avisos) e a nota do que fica sem ninguém -->
 <template id="tpl-administradores-caixa">
   <div class="usuarios-caixa">
-    <div class="usuarios-caixa-topo">
-      <button type="button" class="botao-discreto usuarios-caixa-fechar" aria-label="Fechar" data-dica="Fechar">
-        <svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-fechar"/></svg>
-      </button>
-    </div>
+    <div class="usuarios-caixa-topo"></div>
     <div class="usuarios-caixa-corpo">
       <span class="rotulo-secao">Papel</span>
       <div class="campo administradores-campo-papel">
@@ -272,24 +272,69 @@
             <svg class="icone seletor-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-baixo"/></svg>
           </button>
           <div class="dropdown-menu">
-            <button type="button" class="dropdown-item" data-valor="nenhum">Nenhum</button>
-            <button type="button" class="dropdown-item" data-valor="pelotao">Pelotão</button>
-            <button type="button" class="dropdown-item" data-valor="companhia">Companhia</button>
-            <button type="button" class="dropdown-item" data-valor="geral">Geral</button>
+            <button type="button" class="dropdown-item" data-valor="nenhum">Usuário</button>
+            <button type="button" class="dropdown-item" data-valor="companhia">Administrador de companhia</button>
+            <button type="button" class="dropdown-item" data-valor="bbm">Administrador de BBM</button>
+            <button type="button" class="dropdown-item" data-valor="crbm">Administrador de CRBM</button>
+            <button type="button" class="dropdown-item" data-valor="geral">Administrador geral</button>
           </div>
         </div>
+      </div>
+      <span class="subtela-ajuda oculto" data-papel-proprio>O seu papel só outro administrador muda.</span>
+      <div class="nota oculto" data-papel-nota>
+        <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
+        <span class="nota-texto oculto" data-nota-papel="companhia">Faz todas as ações de administrador na companhia e nos pelotões dela. Termina sozinho na transferência para fora da companhia ou na baixa.</span>
+        <span class="nota-texto oculto" data-nota-papel="bbm">Faz todas as ações de administrador no batalhão e nas companhias e pelotões dele. Termina sozinho na transferência para fora do batalhão ou na baixa.</span>
+        <span class="nota-texto oculto" data-nota-papel="crbm">Faz todas as ações de administrador no CRBM e em todas as unidades dele. Termina sozinho na transferência para fora do CRBM ou na baixa.</span>
+        <span class="nota-texto oculto" data-nota-papel="geral">Faz todas as ações de administrador em todas as unidades. Termina sozinho na baixa.</span>
+      </div>
+      <div data-avisos-lugar></div>
+      <div class="nota nota--alerta oculto" data-avisos-ninguem>
+        <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
+        <span class="nota-texto"></span>
       </div>
     </div>
   </div>
 </template>
 
-<!-- molde (aba Administradores): a nota do que o papel escolhido faz -->
-<template id="tpl-administradores-nota">
-  <div class="nota oculto" data-administracao-nota>
-    <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
-    <span class="nota-texto oculto" data-nota-papel="pelotao">Faz todas as ações de administrador na companhia e nos pelotões dela. Recebe os avisos e as pendências só do pelotão onde está lotado. Termina sozinho na transferência para fora do pelotão ou na baixa.</span>
-    <span class="nota-texto oculto" data-nota-papel="companhia">Faz todas as ações de administrador na companhia e nos pelotões dela e recebe os avisos e as pendências de todos eles. Termina sozinho na transferência para fora da companhia ou na baixa.</span>
-    <span class="nota-texto oculto" data-nota-papel="geral">Faz todas as ações de administrador em todas as unidades e recebe os avisos de todas. Termina sozinho na baixa.</span>
+<!-- molde (aba Administradores): os avisos que o administrador recebe: a árvore das unidades da área do papel (os nós vêm do
+     #tpl-seletor-no) e os assuntos (data-assunto: o nome dele no banco) -->
+<template id="tpl-administradores-avisos">
+  <div class="administradores-avisos">
+    <span class="rotulo-secao">Avisos que recebe</span>
+    <span class="subtela-ajuda">Vale para a Pendências, a faixa do topo, as notas da Escala e o celular. Não muda o que o administrador pode fazer.</span>
+    <div class="administradores-avisos-colunas">
+      <div class="administradores-avisos-unidades" data-avisos-unidades>
+        <span class="campo-rotulo">De quais unidades</span>
+      </div>
+      <div class="administradores-avisos-assuntos">
+        <span class="campo-rotulo">Sobre quais assuntos</span>
+        <button type="button" class="geral-opcao" role="checkbox" aria-checked="false" data-assunto="troca">
+          <span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span>
+          <span data-assunto-nome>Trocas</span>
+        </button>
+        <button type="button" class="geral-opcao" role="checkbox" aria-checked="false" data-assunto="folga">
+          <span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span>
+          <span data-assunto-nome>Folgas</span>
+        </button>
+        <button type="button" class="geral-opcao" role="checkbox" aria-checked="false" data-assunto="dados">
+          <span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span>
+          <span data-assunto-nome>Correções de dados</span>
+        </button>
+        <button type="button" class="geral-opcao" role="checkbox" aria-checked="false" data-assunto="fora_escala">
+          <span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span>
+          <span data-assunto-nome>Militar fora da escala</span>
+        </button>
+        <button type="button" class="geral-opcao" role="checkbox" aria-checked="false" data-assunto="volta">
+          <span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span>
+          <span data-assunto-nome>Volta de férias ou de afastamento</span>
+        </button>
+        <button type="button" class="geral-opcao" role="checkbox" aria-checked="false" data-assunto="extra">
+          <span class="caixa-selecao" aria-hidden="true"><svg class="icone" width="10" height="10" aria-hidden="true"><use href="icones/todos.svg#icone-check"/></svg></span>
+          <span data-assunto-nome>Extrajornada</span>
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 

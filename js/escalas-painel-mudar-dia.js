@@ -49,6 +49,8 @@
    célula e o Remover deste dia: pendurar(tela) põe a tela na página;
    opcoes.mudanca: o Muda para outra data dessa mudança dele;
    opcoes.dentro: sem o título e sem o Quem, dentro de outra sub-tela;
+   opcoes.aoResponder(fn, travado): cada resposta vai para a página, no
+   lugar do rascunho (a lista De serviço junta a de todos);
    devolve { pelaMetade(), marcarFalta() }), podeMudar(cpf) (ele está na
    lista Quem, pelo ciclo ou por troca, ou veio de outro dia),
    podeMudarEstagio(cpf) (o estagiário do dia, com o estágio nesta unidade e só nela),
@@ -184,6 +186,7 @@
     var est = { item: null, janela: null, para: null, horario: null };
     var dias = null;         // a situação dele em cada dia que o banco aceita: AAAA-MM-DD -> resposta (null enquanto lê)
     var metade = false, recusa = false;   // a resposta de agora: escolhido o dia novo, falta resposta; o banco recusa
+    var responder = (opcoes && opcoes.aoResponder) || api.aoVivo;   // para onde vai cada resposta
     var tela = null, el = {}, combo = null, horario = null, conf = null;
     var pedidoDias = 0, carregandoDias = false;
 
@@ -383,7 +386,7 @@
         }
         return false;
       })();
-      if (falta) { api.aoVivo(null, metade); return; }
+      if (falta) { responder(null, metade); return; }
       var v = est.item.veio, estagio = !!est.item.estagio;
       /* no dia novo, o sistema distribui as funções (o estágio vai inteiro: só o dia novo e, para a frase, as horas) */
       var item = estagio ? { cpf: est.item.cpf, para: est.para, periodos: est.item.janelas.map(function (j) { return { hi: j.hi, hf: j.hf }; }) }
@@ -392,7 +395,7 @@
       var chave = JSON.stringify(item);
       var c = conf.resultado(chave);
       recusa = metade = !!c && !!c.erro;
-      api.aoVivo(function () {
+      responder(function () {
         if (estagio) api.mudarEstagio(item);
         /* pelo dia de antes: o outro dia é o dia novo de agora, e as colocações do dia aberto não mudam */
         else if (v) api.remarcarMudanca(v.id, item.para, item.onde, v.paraIso || v.deIso, v.paraIso ? null : item.cpf, v.paraIso ? null : v.periodos);

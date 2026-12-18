@@ -2,8 +2,7 @@
    ESCALAS — as linhas por pessoa do painel do dia, com as peças da
    lista do escalas-painel-editar.js (.sub.lista: a linha, o bloco e
    o lápis):
-   - a aba Militares do painel do dia (só para quem edita o dia; também
-     pelo Militares do dia, no No serviço da caixa do pelotão na grade;
+   - a aba Militares do painel do dia (só para quem edita o dia;
      escalas-painel-editar.js › mostrarMilitares), no lugar das
      funções: quem está
      de serviço no dia, uma caixa por grupo, na ordem dos grupos da
@@ -17,11 +16,10 @@
      não aparece (fica nas caixas da aba Funções, abaixo). O clique no
      nome abre o mesmo menu da aba Funções: o
      dia da pessoa e o Ver as funções (escalas-painel-linha-menu.js,
-     visao 'militares'); o nome do título de cada grupo abre o Adicionar
-     dele, o mesmo item do Editar (menuDoTitulo); o Sobreaviso é o bloco
+     visao 'militares'); o nome do título de cada grupo abre o item do
+     Editar dele (menuDoTitulo); o Sobreaviso é o bloco
      dele (escalas-painel-sobreaviso.js, naLista), com o lápis dele e o
-     Editar o sobreaviso no título.
-     contar(): quantos há (o número do item no menu do dia da grade);
+     Editar o sobreaviso no título;
    - na aba Funções, depois do De folga, uma caixa como a dela: Saiu
      da guarnição (quem saiu da guarnição e não faz mais o serviço
      deste dia, a lista saidas do ler_distribuicao_dia, riscado, com o
@@ -34,7 +32,9 @@
      vermelho ou amarelo e o "Fora da escala" ou "Entra em DD/MM").
    Não cria HTML (clona os moldes) nem escreve estilo.
    API: RosterWork.escalasPainelMilitares.{ doDia(corpo, dados, ctx),
-   contar(), caixaSaidas(dados), caixaSaiuPorTroca(dados),
+   pessoasDoDia(dados) (quem está de serviço no dia, cada um uma vez,
+   também das listas do menu do dia, escalas-celula-servico-dia.js),
+   caixaSaidas(dados), caixaSaiuPorTroca(dados),
    caixaEmOutraUnidade(dados), caixaForaDaEscala() (cada caixa, ou
    null) }
    ============================================================ */
@@ -127,17 +127,6 @@
       por('extra', mil, deJanelas(extra), deOutra);
     });
     return g;
-  }
-
-  /* quantos estão no dia, cada um uma vez (o sobreaviso junto): o número do No serviço no menu do dia */
-  function contar() {
-    var api = ed(), d = api.dados();
-    if (!d || !api.rascunho()) return 0;
-    var cpfs = {};
-    pessoasDoDia(d).forEach(function (mil) { cpfs[mil.cpf] = true; });
-    var S = RosterWork.escalasPainelSobreaviso;
-    if (S && S.doDia) S.doDia(d.sobreaviso, api.iso()).forEach(function (m) { cpfs[m.cpf] = true; });
-    return Object.keys(cpfs).length;
   }
 
   /* ---------- o RW das trocas ---------- */
@@ -407,6 +396,6 @@
     });
   }
 
-  window.RosterWork.escalasPainelMilitares = { doDia: doDia, contar: contar, caixaSaidas: caixaSaidas,
+  window.RosterWork.escalasPainelMilitares = { doDia: doDia, pessoasDoDia: pessoasDoDia, caixaSaidas: caixaSaidas,
     caixaSaiuPorTroca: caixaSaiuPorTroca, caixaEmOutraUnidade: caixaEmOutraUnidade, caixaForaDaEscala: caixaForaDaEscala };
 })();

@@ -953,9 +953,8 @@
         prefDia: { quer: 'Quer este dia', nao: 'Não quer este dia', sem: 'Sem preferência' },
         /* o campo do Adicionar militar na célula: a lista sem ninguém para pôr */
         ninguemParaPor: 'Ninguém mais pode neste dia',
-        /* os títulos da lista do Editar a extra do dia e do Adicionar do painel do dia da Escala (extrajornada-lista-dia.js) */
+        /* o título da lista de quem está de extra no dia (extrajornada-lista-dia.js; na Escala, escala.listasDoDia) */
         noDia: 'De extrajornada',
-        adicionarNoDia: 'Adicionar na extrajornada',
         aindaPodem: function (q, s) {
           var partes = [];
           if (q) partes.push(q + (q === 1 ? ' que quer o dia' : ' que querem o dia'));
@@ -1034,7 +1033,7 @@
         outroAntigo: 'Mais de 7 dias atrás, não muda mais',
         outroFalta: 'Este dia fica com falta de gente',
         outroIdeal: 'Este dia fica abaixo do ideal',
-        /* o Adicionar extrajornada da Escala, num mês que não é o da extrajornada aberta (escalas-celula-extra.js) */
+        /* o Extrajornada do menu do dia da Escala, num mês que não é o da extrajornada aberta (escalas-celula-extra.js) */
         outraCompanhia: 'Esta unidade é de outra companhia.',
         salvarOutroMes: function (mes) { return 'Salve ou cancele as mudanças de ' + mes + ' antes de abrir outro mês.'; },
         so24: 'Só 24 h',
@@ -1110,11 +1109,29 @@
       /* o título da lista do Editar o Oficial de Área (escalas-celula-oficial-caixa.js) e, no alto do menu dele, embaixo do
          nome (escalas-celula-alto.js) */
       oficialNoDia: 'Oficial de Área',
-      /* o menu do dia: os títulos dos Adicionar (escalas-celula-servico-caixa.js, -guarnicao-caixa.js e
-         -estagiario-caixa.js) e as listas Afastados e Autorizações de viagem (o nome vai para quem ouve a tela) */
+      /* o menu do dia: o Quem trabalha no dia (escalas-celula-servico-caixa.js, escalas-celula-extra.js e
+         escalas-celula-estagiario-caixa.js: o título de cada lista, a mensagem do campo e o motivo de quem não está no
+         dia), o Adicionar à guarnição (-guarnicao-caixa.js) e as listas Afastados e Autorizações de viagem (o nome vai para
+         quem ouve a tela) */
       listasDoDia: {
-        adicionarDia: 'Adicionar neste dia',
+        servico: 'De serviço',
+        extra: 'Extrajornada',
+        estagiarios: 'Estagiários',
+        adicionarMilitar: 'Adicionar militar neste dia',
+        adicionarExtra: 'Adicionar na extrajornada',
         adicionarEstagiario: 'Adicionar estagiário',
+        folga: 'Folga',
+        folgaDas: function (horas) { return 'Folga ' + horas; },
+        troca: 'Troca',
+        foiPara: function (unidade) { return 'Foi para ' + artigo(unidade) + ' ' + unidade; },
+        /* quem está no dia de mais de um jeito: "Pela guarnição e por troca" */
+        jeitos: function (origens) {
+          var J = { ciclo: 'pela guarnição', troca: 'por troca', pontual: 'adicionado neste dia', mudanca: 'mudou de dia' };
+          var t = juntarComE(origens.map(function (o) { return J[o]; }).filter(function (x, i, l) { return x && l.indexOf(x) === i; }));
+          return t.charAt(0).toUpperCase() + t.slice(1);
+        },
+        /* o nome do Fora da escala, só com as perguntas de quem entra */
+        adicionarDia: 'Adicionar neste dia',
         guarnicao: function (letra, data) { return 'Guarnição ' + (letra || 'do dia') + ', de ' + data + ' em diante'; },
         /* Fora do serviço (escalas-celula-fora-lista.js): o título, o vazio e a dica do lápis de cada um */
         afastadosDia: function (data) { return 'Afastados em ' + data; },
@@ -1972,12 +1989,12 @@
         sobreaviso: 'Editar o sobreaviso',
         opVerao: 'Editar a Operação Verão',
         observacoes: 'Editar as observações',
-        extra: 'Adicionar extrajornada',
-        estagiarios: 'Adicionar estagiário',
+        extra: 'Editar a extrajornada',
+        estagiarios: 'Editar os estagiários',
         /* os grupos da lista Militares do dia (escalas-painel-militares.js), os mesmos itens do Editar */
         guarnicao: function (letra) { return 'Adicionar militar à guarnição ' + (letra || 'do dia'); },
         troca: 'Registrar troca de serviço',
-        pontual: 'Adicionar militar',
+        pontual: 'Editar quem está de serviço',
         remanejado: 'Remanejar militar'
       },
       /* o nome da função no painel do dia, para quem edita (escalas-painel-editar.js › nomeQueEdita): a dica diz o que o
@@ -2630,6 +2647,28 @@
       confirmarReadmissao: 'Readmitir {pessoa} ao efetivo? Ele volta como ativo, fora da escala automática (você o põe numa guarnição pelo Editar a guarnição do dia, na Escala).',
       falhaReadmissao: 'Não foi possível readmitir. Tente de novo.',
       falhaAdministracao: 'Não foi possível salvar a administração. Tente de novo.',
+      /* os avisos de cada administrador (aba Administradores) */
+      avisos: {
+        /* o resumo na linha: unidades e assuntos = os nomes marcados; null = todos */
+        resumo: function (unidades, assuntos) {
+          if ((unidades && !unidades.length) || (assuntos && !assuntos.length)) return 'Sem avisos';
+          if (!unidades && !assuntos) return 'Todos os avisos';
+          return 'Avisos: ' + (!unidades ? 'todas as unidades' : unidades.length > 2 ? unidades.length + ' unidades' : juntarComE(unidades)) +
+            (!assuntos ? '' : ' · ' + (assuntos.length > 1 ? assuntos.length + ' assuntos' : assuntos[0]));
+        },
+        /* a nota amarela: faltas = [{ nome (a unidade), assuntos: [...] }], o que nenhum administrador da companhia recebe
+           mais (os de BBM, de CRBM e o geral não contam); total = quantos assuntos existem */
+        semNinguem: function (faltas, total) {
+          var nomes = { troca: 'as trocas', folga: 'as folgas', dados: 'as correções de dados', fora_escala: 'os militares fora da escala',
+            volta: 'as voltas de férias ou de afastamento', extra: 'a Extrajornada' };
+          var iguais = faltas.every(function (f) { return f.assuntos.join() === faltas[0].assuntos.join(); });
+          var oQue = !iguais ? 'alguns avisos' : faltas[0].assuntos.length === total ? 'os avisos' :
+            juntarComE(faltas[0].assuntos.map(function (a) { return nomes[a]; }));
+          var deOnde = faltas.length > 4 ? 'de ' + faltas.length + ' unidades' :
+            juntarComE(faltas.map(function (f) { return 'd' + artigo(f.nome) + ' ' + f.nome; }));
+          return 'Ninguém mais na companhia recebe ' + oQue + ' ' + deOnde + '. Esses avisos passam a chegar a todos os administradores dela.';
+        }
+      },
       /* selo único do card na lista (a situação do militar e, para o administrador, a da conta) */
       seloInativo: 'Inativo',
       seloInativoDesde: function (data) { return 'Inativo desde ' + data; },
@@ -3589,7 +3628,11 @@
         pesquisar: 'Pesquisar militar',
         horario: 'Mudar o horário',
         horarioDe: function (nome) { return 'Mudar o horário de ' + nome; },
-        remover: function (nome) { return 'Remover ' + nome; }
+        remover: function (nome) { return 'Remover ' + nome; },
+        /* a lista de marcar (o Quem trabalha no dia): as dicas da caixa e do nome que abre o menu */
+        porNoDia: 'Pôr no dia',
+        tirarDoDia: 'Tirar do dia',
+        editar: function (nome) { return 'Editar ' + nome; }
       },
       /* a seta de voltar dos níveis da caixa 2 (geral-caixa-flutuante.js): o nome de para onde volta fica à vista */
       voltar: 'Voltar',

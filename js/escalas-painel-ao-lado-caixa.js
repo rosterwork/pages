@@ -120,8 +120,8 @@
     c.fecharTudo = function (modo) { fecharTudo(c, modo); };
     /* o que não cabe na caixa: a sub-tela do painel, já com ele (a caixa já fechou, guardando) */
     c.abrirPainel = function (cpf, opcoes) {
-      var pedido = opcoes && opcoes.fazerAcao;
-      if (pedido && cfg) RW.escalasPainelLinhaMenu.naSubtela(cfg, pedido.acao || pedido, pedido.trocaId || null);
+      var pedido = opcoes && opcoes.fazerAcao, dele = cfg || a.cfg;   // a.cfg: o menu de um nome no lugar da lista do dia
+      if (pedido && dele) RW.escalasPainelLinhaMenu.naSubtela(dele, pedido.acao || pedido, pedido.trocaId || null);
     };
     a.caixa = caixaDe(c);
     return c;

@@ -7,7 +7,9 @@
    embaixo do traço, uma linha por pessoa, em grupos quando há: o
    nome, o horário, que abre os campos embaixo dela, e a lixeira; na
    lista em que a linha abre o menu da pessoa (os afastados do dia),
-   o lápis no fim.
+   o lápis no fim. Na lista de marcar (De serviço, Extrajornada e
+   Estagiários), a caixa de marcar no lugar da lixeira, à esquerda, e o
+   nome todo é o botão.
    ============================================================ */
 
 .lista-dia {
@@ -206,10 +208,78 @@
   padding: 4px 8px 8px;
 }
 
+/* ---------- a lista de marcar (De serviço, Extrajornada e Estagiários) ---------- */
+
+.lista-dia--marcar .lista-dia-campo {
+  padding-bottom: 8px;
+}
+
+/* o título do grupo, com o desenho dos títulos dos menus e o traço antes dele (o primeiro já tem o do campo) */
+.lista-dia-item + .lista-dia-grupo-marcar {
+  margin-top: 4px;
+  border-top: 1px solid var(--borda);
+}
+
+.lista-dia-item--marcar > .lista-dia-linha {
+  gap: 0;
+}
+
+/* o quadradinho e o nome: cada um com o cinza do mouse na área dele, como no Quem trabalha no dia da Operação Verão */
+.lista-dia-caixa {
+  flex-shrink: 0;
+  padding: 0 4px 0 8px;
+}
+
+.lista-dia-abre {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px 0 4px;
+  text-align: left;
+}
+
+.lista-dia-abre > .lista-dia-nome {
+  padding-left: 0;
+}
+
+.lista-dia-abre .lista-dia-grad {
+  font-size: var(--fonte-padrao);
+  color: var(--texto);
+}
+
+.lista-dia-abre > .lista-dia-hora {
+  display: inline-flex;
+  gap: 2px;
+  min-height: 0;
+  padding: 0;
+}
+
+.lista-dia-situacao {
+  flex-shrink: 0;
+  color: var(--texto-suave);
+}
+
+/* quem não está no dia (de folga, trocado, afastado): o nome em cinza, como o motivo */
+.lista-dia-item--fora .lista-dia-grad,
+.lista-dia-item--fora .lista-dia-guerra {
+  color: var(--texto-suave);
+}
+
+/* quem foi desmarcado: riscado até salvar */
+.lista-dia-item--marcar.lista-dia-item--sai .lista-dia-grad,
+.lista-dia-item--marcar.lista-dia-item--sai .lista-dia-guerra {
+  color: var(--texto-suave);
+}
+
+/* o que abre embaixo, recuado até o texto do nome */
+.lista-dia-item--marcar > .lista-dia-abaixo {
+  padding: 0 8px 8px 32px;
+}
+
 /* ============================================================
    CELULAR (até 767px; liga só com a marca data-celular no <html>)
-   Na folha, a linha, o horário e a lixeira na altura do dedo; o
-   título sai (a folha tem o dela).
+   Na folha, a linha, o horário e a lixeira na altura do dedo (na de
+   marcar, o quadradinho também na largura dele); o título sai (a folha
+   tem o dela).
    ============================================================ */
 /* quem pediu menos movimento no sistema vê o lápis aparecer sem esmaecer */
 @media (prefers-reduced-motion: reduce) {
@@ -233,6 +303,25 @@
 
   html[data-celular] .lista-dia-tirar {
     width: var(--toque-altura-celular);
+  }
+
+  html[data-celular] .lista-dia-caixa {
+    justify-content: center;
+    min-width: var(--toque-altura-celular);
+    min-height: var(--toque-altura-celular);
+    padding: 0;
+  }
+
+  html[data-celular] .lista-dia-abre {
+    min-height: var(--toque-altura-celular);
+  }
+
+  html[data-celular] .lista-dia-abre > .lista-dia-hora {
+    min-height: 0;
+  }
+
+  html[data-celular] .lista-dia-item--marcar > .lista-dia-abaixo {
+    padding-left: calc(var(--toque-altura-celular) + 4px);
   }
 
   /* no celular, sem o mouse por cima, o lápis fica sempre à vista */

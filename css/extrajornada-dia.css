@@ -546,9 +546,7 @@ button.extrajornada-painel-hora:hover { background-color: var(--fundo-medio); }
   border-radius: var(--raio-medio);
 }
 
-/* o campo de militar da lista do dia: a lista de nomes mais larga que a caixa */
-.extrajornada-adicionar .combo-militar-menu { width: 280px; }
-
+/* o campo de militar da lista do dia: a bolinha de quem quer o dia, antes do nome */
 .extrajornada-adicionar .combo-militar-nome > .extrajornada-painel-ponto {
   flex-shrink: 0;
   margin-right: 4px;

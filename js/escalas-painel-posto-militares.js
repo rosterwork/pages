@@ -200,7 +200,7 @@
     if ((cx.posto.tipo === 'viatura' ? f.viatura_id : f.instalacao_id) !== cx.posto.id) return false;
     return cx.grupos.some(function (g) { return g.funcao === f.funcao && !!g.mexidos[cpf] && !!g.mexidos[cpf].sai; });
   }
-  /* de folga, entra pela Extrajornada (pediu o dia): ele sai da caixa, ela fecha, e o Adicionar extrajornada do Editar
+  /* de folga, entra pela Extrajornada (pediu o dia): ele sai da caixa, ela fecha, e o Extrajornada do Editar
      abre ao lado do menu */
   function irParaExtra(cx, g, e) {
     g.entram.splice(g.entram.indexOf(e), 1);

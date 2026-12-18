@@ -43,10 +43,10 @@
   var leitura = 0;     // a última leitura vence
   var pedido = null;   // a volta pedida pela Pendências: { unidadeId, iso }
 
-  /* as unidades na tela que chegam para ele (o admin de pelotão, só o pelotão dele) */
+  /* as unidades na tela de que ele recebe a volta (os avisos marcados na aba Administradores) */
   function idsNaTela() {
     return nota ? (nota.opcoes.unidades() || []).map(function (u) { return Number(u.id); })
-      .filter(function (id) { return !!RW.sessao && RW.sessao.acompanha(id); }) : [];
+      .filter(function (id) { return !!RW.sessao && RW.sessao.acompanha(id, 'volta'); }) : [];
   }
 
   /* lê as voltas das unidades na tela que ele acompanha (o banco confere de novo a área) */

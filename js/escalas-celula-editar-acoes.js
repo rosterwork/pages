@@ -47,14 +47,14 @@
    - o Editar a extrajornada de quem está de extra no dia: os quatro
      itens da caixa da extra (escalas-celula-extra.js);
    - o pelotão (o menu do dia, o mesmo molde e os mesmos itens do
-     Editar o dia do painel, escalas-painel-editar › menuDoDia), que só
-     adiciona: em Neste dia, Adicionar militar (escalas-celula-servico-
-     caixa.js), Remanejar militar (escalas-painel-remanejar › criar, na
-     caixa 2), Registrar troca de serviço (o formulário da troca no
-     painel do dia, sem militar, com o dia escolhido), Adicionar
-     extrajornada (escalas-celula-extra.js) e Adicionar estagiário
-     (escalas-celula-estagiario-caixa.js), só com as perguntas de quem
-     entra; em Deste dia em diante, Adicionar militar à guarnição
+     Editar o dia do painel, escalas-painel-editar › menuDoDia): em Quem
+     trabalha no dia, as listas de quem está no dia, com a caixa de
+     marcar e o campo de adicionar, De serviço (escalas-celula-servico-
+     caixa.js), Extrajornada (escalas-celula-extra.js) e Estagiários
+     (escalas-celula-estagiario-caixa.js); em Neste dia, Registrar troca
+     de serviço (o formulário da troca no painel do dia, sem militar, com
+     o dia escolhido) e Remanejar militar (escalas-painel-remanejar ›
+     criar, na caixa 2); em Deste dia em diante, Adicionar militar à guarnição
      (escalas-celula-guarnicao-caixa.js; também no nome em vermelho do
      Fora da escala, já com ele, escalas-celula-fora.js), Adicionar
      afastamento e Adicionar autorização de viagem (a caixa 2 da página
@@ -143,11 +143,18 @@
       || acao === 'onde' || !!a.perguntas || !!a.remocao) && pelaMetade(a)));
     a.vivo = false;
     a.acao = null;
-    if (!tinha || !api().diaAberto()) return;   // o dia da célula, ou o do painel aberto nele
+    if (!api().diaAberto()) return;   // o dia da célula, ou o do painel aberto nele
+    /* a lista que terminou com o menu de um nome por cima (escalas-celula-lista-menu.js): o dia se refaz quando a caixa
+       fechar */
+    var guardou = !!a.guardou && modo !== 'guardar';
+    if (guardou) a.guardou = false;
+    if (!tinha) { if (guardou) api().redesenhar(); return; }
     if (modo === 'largar') { api().largarVivo(); return; }
     if (metade) api().aoVivo(null, false);
+    var mudou = api().terminarVivo();
+    if (mudou && modo === 'guardar') a.guardou = true;
     /* no painel, a lista ainda mostra o dia de antes da caixa: o desistir não a refaz (o menu da linha fica aberto) */
-    if ((api().terminarVivo() && modo !== 'guardar') || (desistir && !a.noPainel)) api().redesenhar();
+    if ((mudou && modo !== 'guardar') || guardou || (desistir && !a.noPainel)) api().redesenhar();
   }
 
   /* a caixa fecha (escalas-celula-editar.js › fecharTudo) */
@@ -158,7 +165,12 @@
   function encerrar(c, doVoltar, modo) {
     var a = c.a;
     if (!a) return;
+    if (!doVoltar) a.trocando = true;   // o menu ao lado não se refaz: outro item vai abrir
     terminar(a, modo);
+    if (!doVoltar) {
+      a.trocando = false;
+      if (a.sairDoMenu) a.sairDoMenu();   // o menu de um nome no lugar da lista (escalas-celula-lista-menu.js)
+    }
     a.sessao = null;
     a.remocao = null;
     a.perguntas = null;
@@ -762,6 +774,9 @@
     ACOES[acao](botao, c);
   }
 
+  /* um item do menu do nome que está no lugar da lista do dia (escalas-celula-lista-menu.js, que termina o de antes) */
+  function fazerNoMenu(acao, botao, c) { if (ACOES[acao]) ACOES[acao](botao, c); }
+
   /* o sinal do Remover deste dia: a setinha quando ele abre a caixa 2 (o Dar folga sempre abre; o remanejado e quem veio
      de outro dia, a caixa deles), o ícone do painel quando vai ao painel (quem entrou de mais de um jeito e a troca) e
      nenhum quando sai na hora. O do Editar a troca (trocas: as da linha): com uma troca, o ícone do painel (o painel da
@@ -790,13 +805,18 @@
     if (p) p.classList.toggle('oculto', !painel);
   }
 
-  /* o dia chegou de novo com a caixa 2 aberta: o horário e a pergunta se refazem com ele */
-  function chegou(c) { var a = c.a; if (a && (a.acao === 'horario' || a.acao === 'remover')) desenhar(c); }
+  /* o dia chegou de novo com a caixa 2 aberta: o horário e a pergunta se refazem com ele, e a lista do dia que esperava por
+     ele abre (a.aoChegar, escalas-celula-lista-menu.js) */
+  function chegou(c) {
+    var a = c.a, esperava = a && a.aoChegar;
+    if (esperava) { a.aoChegar = null; esperava(); return; }
+    if (a && (a.acao === 'horario' || a.acao === 'remover')) desenhar(c);
+  }
 
   /* ---------- o pelotão ---------- */
 
-  /* a página Estágios (a página filtrada dos estagiários, RosterWork.paginaFiltrada): a caixa do pelotão só com o Adicionar
-     estagiário e o Abrir o painel do dia */
+  /* a página Estágios (a página filtrada dos estagiários, RosterWork.paginaFiltrada): a caixa do pelotão só com o
+     Estagiários e o Abrir o painel do dia */
   function soEstagiarios() {
     var pf = RW.paginaFiltrada && RW.paginaFiltrada();
     return !!pf && pf.situacao === 'estagio';
@@ -810,7 +830,7 @@
     /* as listas da caixa 2 dos itens à vista já começam a ser lidas (escalas-dados.js guarda): quase sempre chegam antes do
        clique no item */
     var aVista = function (s) { var b = el.querySelector(s); return !!b && !b.classList.contains('oculto'); };
-    /* o Adicionar extrajornada: para o administrador da companhia, no mês lançado */
+    /* o Extrajornada: para o administrador da companhia, no mês lançado */
     var extra = el.querySelector('[data-acao="extra"]');
     if (extra && !extra.classList.contains('oculto')) RW.escalasCelulaExtra.prepararItem(extra, c.dia);
     if (RW.escalasDados && c.a) {
@@ -833,11 +853,11 @@
     if (a.botao === botao && a.acao) return;
     encerrar(c);
     if (acao === 'painel') { c.fecharTudo('guardar'); c.abrirPainel(null); }
-    /* os Adicionar: só as perguntas de quem entra (quem já está no dia se edita pelo nome) */
-    else if (acao === 'neste-dia') RW.escalasCelulaServicoCaixa.adicionar(botao, c);
+    /* Quem trabalha no dia: as listas de quem está no dia */
+    else if (acao === 'neste-dia') RW.escalasCelulaServicoCaixa.abrir(botao, c);
+    else if (acao === 'extra') RW.escalasCelulaExtra.abrirDia(botao, c);
+    else if (acao === 'estagiario') RW.escalasCelulaEstagiarioCaixa.abrir(botao, c);
     else if (acao === 'trazer') trazer(botao, c);
-    else if (acao === 'extra') RW.escalasCelulaExtra.adicionar(botao, c, true);
-    else if (acao === 'estagiario') RW.escalasCelulaEstagiarioCaixa.adicionar(botao, c);
     else if (acao === 'guarnicao') RW.escalasCelulaGuarnicaoCaixa.abrir(botao, c);
     else if (acao === 'sobreaviso') RW.escalasCelulaSobreavisoCaixa.editar(botao, c);
     else if (acao === 'afastamento' || acao === 'viagem') adicionarAfastamento(botao, c, acao);
@@ -845,9 +865,6 @@
     else if (acao === 'afastados' || acao === 'viagens') RW.escalasCelulaForaLista.abrir(botao, c, acao);
     /* o formulário da troca no painel do dia, sem militar, com o dia escolhido (o mesmo Registrar troca de serviço do nome) */
     else if (acao === 'registrar-troca') { c.fecharTudo('guardar'); c.abrirPainel(null, { fazerAcao: 'registrar-troca' }); }
-    /* No serviço: o painel do dia na aba Militares, a lista de quem está no dia e como entrou (escalas-painel-militares.js);
-       com o painel já aberto neste dia, só troca para a aba */
-    else if (acao === 'militares-dia') { c.fecharTudo('guardar'); c.abrirPainel(null, { secao: 'militares' }); }
   }
 
   /* o Adicionar afastamento e o Adicionar autorização de viagem: a caixa 2 da página Afastamentos (afastamentos-celula.js).
@@ -918,7 +935,7 @@
   }
 
   RW.escalasCelulaAcoes = {
-    fazer: fazer, menuDoPelotao: menuDoPelotao, prepararMenu: prepararMenu, sinais: sinais, chegou: chegou,
+    fazer: fazer, fazerNoMenu: fazerNoMenu, menuDoPelotao: menuDoPelotao, prepararMenu: prepararMenu, sinais: sinais, chegou: chegou,
     /* os itens do pelotão no menu Editar do painel do dia e nos menus dos títulos da lista, ao lado deles
        (escalas-painel-ao-lado-caixa.js › fazerNoDia) */
     fazerNoPelotao: fazerNoPelotao,
@@ -934,6 +951,8 @@
     podeAfastar: podeAfastar, temAfastamento: temAfastamento, adicionarAfastamento: adicionarAfastamento,
     /* e o que as listas de quem está no dia usam (escalas-celula-oficial.js e -caixa.js e escalas-celula-lista.js) */
     pergunta: pergunta, vivo: vivo, limparFalta: limparFalta, entradaDe: entradaDe, conferirEntrada: conferirEntrada,
-    cartaoDaEntrada: cartaoDaEntrada, horarioNoCartao: horarioNoCartao
+    cartaoDaEntrada: cartaoDaEntrada, horarioNoCartao: horarioNoCartao,
+    /* a folga de quem é desmarcado na lista De serviço (escalas-celula-servico-sair.js) */
+    comecarFolga: comecarFolga, horarioDaFolga: horarioDaFolga, folgaNoCartao: folgaNoCartao
   };
 })();

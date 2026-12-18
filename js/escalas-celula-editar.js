@@ -159,7 +159,7 @@
     if (!dados && a && a.caixa && a.esperando) { a.caixa.falha(); return; }
     if (!dados) { RW.avisar({ tipo: 'erro', mensagem: RW.falha.frase(msg().falhaCarregar) }); fecharTudo('largar'); return; }
     if (!a || !a.caixa) return;
-    if (a.esperando || !a.acao) mostrar();
+    if (a.esperando || (!a.acao && !a.trocando)) mostrar();
     else A().chegou(contexto());
   }
 
@@ -323,8 +323,7 @@
   /* ---------- o painel ---------- */
 
   /* o painel do dia (cpf: na aba Funções, com o menu da primeira linha dele, ou, com opcoes.fazerAcao, já na tela do item;
-     sem cpf, opcoes.fazerAcao é do dia: o Registrar troca de serviço do pelotão; opcoes.secao: a aba (a Militares, pelo
-     Militares do dia); no mesmo dia, ele
+     sem cpf, opcoes.fazerAcao é do dia: o Registrar troca de serviço do pelotão; opcoes.secao: a aba); no mesmo dia, ele
      continua o que a célula mexeu */
   function abrirPainel(cpf, opcoes) {
     var d = dia;

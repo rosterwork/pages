@@ -87,6 +87,8 @@
     if (RosterWork.opVeraoCelula) RosterWork.opVeraoCelula.guardar(grade);
     /* os estagiários que não são efetivo de cada hora: a dica da faixa os mostra embaixo dos militares (escalas-celula.js) */
     if (RosterWork.escalasCelula) RosterWork.escalasCelula.guardarEstagiarios(grade);
+    /* a ordem dos militares na célula de cada dia: a das listas do menu do dia (escalas-celula-servico-dia.js) */
+    if (RosterWork.escalasCelulaServicoDia) RosterWork.escalasCelulaServicoDia.guardar(grade);
     Object.keys(grade).forEach(function (uid) {
       militares[uid] = {}; fora[uid] = {}; cobertura[uid] = {}; erro[uid] = {};
       var dias = grade[uid] || {};
@@ -652,7 +654,7 @@
      árvore (com a vaga, a buscada primeiro); "assume" = vira o Chefe de Socorro / Oficial de Área. Com a vaga
      ({viatura_id, instalacao_id, funcao, periodos, cpf}, o seletor do nome), também quem está de serviço, com o grupo,
      as funções e o pode/motivo de cada um. oficial: só os subtenentes e oficiais (o Oficial de Área do título).
-     ocupados (o Adicionar militar e o Adicionar estagiário do menu do dia): também quem não tem hora livre e quem já é
+     ocupados (o campo do De serviço e o dos Estagiários do menu do dia): também quem não tem hora livre e quem já é
      pontual nesta unidade ("aqui"), que a lista mostra apagados. null em falha */
   function disponiveis(unidadeId, iso, unidadeBusca, vaga, oficial, adiantar, ocupados) {
     var corpo = { p_unidade_id: Number(unidadeId), p_data: iso, p_unidade_busca: Number(unidadeBusca) };

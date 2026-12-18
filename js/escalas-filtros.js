@@ -218,7 +218,7 @@
   }
 
   /* a situação está escondida pelo filtro? então os filtros voltam ao começo (todos), para quem foi adicionado aparecer
-     (o Adicionar estagiário) */
+     (a lista Estagiários do menu do dia e o Adicionar estagiário do dia vazio) */
   function mostrarSituacao(situacao) {
     if (filtros && filtrosValem() && !passa(situacao)) { filtros.limpar(); aplicar(); }
   }

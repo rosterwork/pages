@@ -37,10 +37,10 @@
     return !filtros || filtros.passa('graus', pessoa.grau_nome);
   }
 
-  /* a correção de dados que espera quem está logado: o pedido em aberto de quem ele acompanha (o admin do pelotão do
-     militar, o da companhia e o geral). A mesma regra no selo e no filtro: a de outro pelotão não aparece em nenhum */
+  /* a correção de dados que espera quem está logado: o pedido em aberto das unidades que ele marcou nas Correções de dados
+     (os avisos da aba Administradores). A mesma regra no selo e no filtro: a de outra unidade não aparece em nenhum */
   function correcaoParaMim(pessoa) {
-    return !!pessoa.correcao_pendente && RosterWork.sessao.acompanha(pessoa.lotacao_atual);
+    return !!pessoa.correcao_pendente && RosterWork.sessao.acompanha(pessoa.lotacao_atual, 'dados');
   }
 
   /* o cadastro: com correção de dados pendente ou em dia (o filtro é só do administrador; nada marcado = todos) */

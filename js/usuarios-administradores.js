@@ -1,14 +1,17 @@
 /* ============================================================
    USUÁRIOS — aba Administradores (RosterWork.usuariosAdministradores)
    A lista completa do efetivo (a mesma árvore do Efetivo) com o papel
-   de cada militar e onde ele vale; quem não tem papel fica em branco.
-   Clicar no militar que se pode mudar troca a linha por uma caixa: a
-   própria linha no alto, com o X, e embaixo o Papel (só as opções que
-   o banco devolve para ele) e a nota do que o papel faz. A escolha
-   fica no rascunho, a lista já mostra o resultado e só o Salvar do
-   rodapé largo grava (administradores_salvar, tudo ou nada), abrindo
-   o resumo. O usuarios.js empresta a árvore, a busca, a ordem, os
-   graus e a contagem do título (ctx); aqui fica só o que é desta aba.
+   de cada militar, onde ele vale e o resumo dos avisos que recebe;
+   quem não tem papel fica em branco. Clicar no militar que se pode
+   mudar abre o bloco no lugar da linha (a própria linha no alto;
+   clicar nela de novo fecha) com o Papel, só as opções que o banco
+   devolve para ele, e os avisos (usuarios-administradores-avisos.js).
+   Na própria linha, o papel fica travado e só os avisos mudam. A
+   escolha fica no rascunho, a lista já mostra o resultado e só o
+   Salvar do rodapé largo grava (administradores_salvar, tudo ou
+   nada), abrindo o resumo. O usuarios.js empresta a árvore, a busca,
+   a ordem, os graus e a contagem do título (ctx); aqui fica só o que
+   é desta aba.
    ============================================================ */
 (function () {
   'use strict';
@@ -19,35 +22,51 @@
   var raiz = null;           // o conteúdo da página Usuários
   var ativa = false;         // esta é a aba à vista
   var filtros = null;
-  var dados = {};            // cpf -> { papel, rotulo, vale_para, pode_definir, opcoes }
+  var dados = {};            // cpf -> { papel, rotulo, unidade_id, vale_para, avisos, proprio, pode_definir, opcoes }
   var lidoTexto = null;      // a última resposta do banco, para não redesenhar à toa
-  var rascunho = {};         // cpf -> papel escolhido e ainda não salvo
-  var aberta = null;         // a caixa aberta: { linha, caixa }
+  var rascunho = {};         // cpf -> { papel, avisos } escolhidos e ainda não salvos
+  var aberta = null;         // o bloco aberto: { linha, caixa }
   var token = 0;             // latest-wins: a resposta de uma leitura antiga é ignorada
 
   function el(seletor) { return raiz ? raiz.querySelector(seletor) : null; }
 
-  /* ---------- o papel de cada militar ---------- */
+  function A() { return RW.usuariosAdministradoresAvisos; }
+
+  /* ---------- o papel e os avisos de cada militar ---------- */
   function papelGravado(cpf) { return (dados[cpf] && dados[cpf].papel) || 'nenhum'; }
 
-  function papelAtual(cpf) {
-    return Object.prototype.hasOwnProperty.call(rascunho, cpf) ? rascunho[cpf] : papelGravado(cpf);
-  }
+  function papelAtual(cpf) { return rascunho[cpf] ? rascunho[cpf].papel : papelGravado(cpf); }
 
-  /* o rótulo e onde vale, do papel gravado ou, no rascunho, da opção escolhida */
-  function textoDoPapel(cpf) {
-    var papel = papelAtual(cpf);
-    if (papel === 'nenhum') return { rotulo: '', vale: '' };
+  /* o papel novo começa com todos os avisos */
+  function todosOsAvisos() { return { unidades: null, assuntos: null }; }
+
+  function avisosGravados(cpf) { return (dados[cpf] && dados[cpf].avisos) || todosOsAvisos(); }
+
+  /* o rótulo, onde vale e a unidade de um papel do militar: o gravado ou uma das opções dele */
+  function descrever(cpf, papel) {
     var d = dados[cpf] || {};
-    if (papel === d.papel) return { rotulo: d.rotulo || '', vale: d.vale_para || '' };
-    var op = (d.opcoes || []).filter(function (o) { return o.papel === papel; })[0];
-    return { rotulo: op ? op.rotulo : '', vale: op ? (op.vale_para || '') : '' };
+    if (papel === 'nenhum') return null;
+    return papel === d.papel ? d : (d.opcoes || []).filter(function (o) { return o.papel === papel; })[0] || null;
   }
 
   function pintarLinha(linha, cpf) {
-    var texto = textoDoPapel(cpf);
-    linha.querySelector('[data-papel-texto]').textContent = texto.rotulo;
-    linha.querySelector('[data-vale]').textContent = texto.vale;
+    var papel = descrever(cpf, papelAtual(cpf));
+    var avisos = rascunho[cpf] ? rascunho[cpf].avisos : avisosGravados(cpf);
+    linha.querySelector('[data-papel-texto]').textContent = papel ? papel.rotulo : '';
+    linha.querySelector('[data-vale]').textContent = papel ? (papel.vale_para || '') : '';
+    linha.querySelector('[data-avisos-resumo]').textContent = papel ? A().resumo(papel.unidade_id, avisos) : '';
+  }
+
+  /* os administradores, com o gravado (antes) e o que está na tela (depois), para saber quem mais recebe cada aviso */
+  function administradores() {
+    function estado(cpf, papel, avisos) {
+      var d = descrever(cpf, papel);
+      return d ? { papel: papel, raiz: d.unidade_id, avisos: avisos } : null;
+    }
+    return Object.keys(dados).map(function (cpf) {
+      var antes = estado(cpf, papelGravado(cpf), avisosGravados(cpf));
+      return { cpf: cpf, antes: antes, depois: rascunho[cpf] ? estado(cpf, rascunho[cpf].papel, rascunho[cpf].avisos) : antes };
+    });
   }
 
   /* ---------- o rodapé largo: aparece só com alteração e só nesta aba ---------- */
@@ -61,34 +80,55 @@
     if (rodape) rodape.classList.toggle('oculto', !n || !ativa);
   }
 
-  /* ---------- a caixa no lugar da linha ---------- */
+  /* ---------- o bloco aberto no lugar da linha ---------- */
   function fechar(devolverFoco) {
     if (!aberta) return;
     var atual = aberta;
     aberta = null;
-    /* a lista pode ter sido redesenhada com a caixa aberta (busca, filtros): aí não há o que devolver */
+    /* a lista pode ter sido redesenhada com o bloco aberto (busca, filtros): aí não há o que devolver */
+    atual.linha.setAttribute('aria-expanded', 'false');
     if (!atual.caixa.isConnected) return;
     atual.caixa.replaceWith(atual.linha);
     if (devolverFoco) atual.linha.focus({ preventScroll: true });
   }
 
-  /* a nota do papel escolhido (Nenhum não tem nota) */
+  /* a nota do papel escolhido (o Usuário não tem nota) */
   function pintarNota(nota, papel) {
-    var temNota = false;
     Array.prototype.forEach.call(nota.querySelectorAll('[data-nota-papel]'), function (texto) {
-      var mostra = texto.getAttribute('data-nota-papel') === papel;
-      texto.classList.toggle('oculto', !mostra);
-      if (mostra) temNota = true;
+      texto.classList.toggle('oculto', texto.getAttribute('data-nota-papel') !== papel);
     });
-    nota.classList.toggle('oculto', !temNota);
+    nota.classList.toggle('oculto', papel === 'nenhum');
   }
 
-  function escolher(linha, nota, cpf, papel) {
-    if (papel === papelGravado(cpf)) delete rascunho[cpf];
-    else rascunho[cpf] = papel;
-    pintarLinha(linha, cpf);
-    pintarNota(nota, papel);
+  /* a escolha vai para o rascunho (igual ao gravado sai dele), e a linha, o rodapé e a nota amarela acompanham */
+  function guardar(cpf, papel, avisos) {
+    if (papel === papelGravado(cpf) && JSON.stringify([avisos.unidades, avisos.assuntos]) ===
+        JSON.stringify([avisosGravados(cpf).unidades, avisosGravados(cpf).assuntos])) delete rascunho[cpf];
+    else rascunho[cpf] = { papel: papel, avisos: avisos };
+    pintarLinha(aberta.linha, cpf);
+    pintarSemNinguem(cpf);
     atualizarRodape();
+  }
+
+  /* o que fica sem ninguém da companhia com a mudança deste militar */
+  function pintarSemNinguem(cpf) {
+    var nota = aberta.caixa.querySelector('[data-avisos-ninguem]');
+    var frase = rascunho[cpf] ? A().semNinguem(cpf, administradores()) : '';
+    nota.querySelector('.nota-texto').textContent = frase;
+    nota.classList.toggle('oculto', !frase);
+  }
+
+  /* o que depende do papel na tela: a nota dele e os avisos, com as unidades da área dele (o Usuário não recebe avisos) */
+  function pintarPapel(cpf) {
+    var papel = papelAtual(cpf), descricao = descrever(cpf, papel);
+    var lugar = aberta.caixa.querySelector('[data-avisos-lugar]');
+    pintarNota(aberta.caixa.querySelector('[data-papel-nota]'), papel);
+    lugar.textContent = '';
+    lugar.classList.toggle('oculto', !descricao);
+    if (!descricao) return;
+    lugar.appendChild(A().montar(descricao.unidade_id, rascunho[cpf] ? rascunho[cpf].avisos : avisosGravados(cpf), function (avisos) {
+      guardar(cpf, papel, avisos);
+    }));
   }
 
   function abrir(linha, cpf) {
@@ -96,29 +136,33 @@
     fechar(mesma);
     if (mesma) return;
     var caixa = RW.tpl('tpl-administradores-caixa');
-    var nota = RW.tpl('tpl-administradores-nota');
-    if (!caixa || !nota) return;
-    caixa.querySelector('.usuarios-caixa-corpo').appendChild(nota);
+    if (!caixa) return;
+    aberta = { linha: linha, caixa: caixa };
 
-    /* só as opções que quem está logado pode dar a este militar; a atual já marcada */
-    var opcoes = (dados[cpf].opcoes || []).map(function (o) { return o.papel; });
-    var papel = papelAtual(cpf);
+    /* só as opções que quem está logado pode dar a este militar; a atual já marcada. Na própria linha, o papel travado */
+    var proprio = !!dados[cpf].proprio;
+    var opcoes = proprio ? [papelAtual(cpf)] : (dados[cpf].opcoes || []).map(function (o) { return o.papel; });
     var campo = caixa.querySelector('.campo-selecao');
     Array.prototype.forEach.call(caixa.querySelectorAll('.dropdown-item'), function (item) {
       if (opcoes.indexOf(item.getAttribute('data-valor')) < 0) item.remove();
     });
-    RW.campos.mostrarSelecao(campo, papel);
-    RW.campos.ligarSelecao(campo, function (valor) {
-      RW.campos.mostrarSelecao(campo, valor);
-      escolher(linha, nota, cpf, valor);
+    RW.campos.mostrarSelecao(campo, papelAtual(cpf));
+    campo.disabled = proprio;
+    caixa.querySelector('[data-papel-proprio]').classList.toggle('oculto', !proprio);
+    RW.campos.ligarSelecao(campo, function (papel) {
+      RW.campos.mostrarSelecao(campo, papel);
+      if (papel === papelAtual(cpf)) return;
+      /* o papel novo começa com todos os avisos; de volta ao gravado, os avisos dele */
+      guardar(cpf, papel, papel === papelGravado(cpf) ? avisosGravados(cpf) : todosOsAvisos());
+      pintarPapel(cpf);
     });
-    pintarNota(nota, papel);
-    caixa.querySelector('.usuarios-caixa-fechar').addEventListener('click', function () { fechar(true); });
+    pintarPapel(cpf);
+    pintarSemNinguem(cpf);
 
     linha.replaceWith(caixa);
     caixa.querySelector('.usuarios-caixa-topo').prepend(linha);
+    linha.setAttribute('aria-expanded', 'true');
     linha.focus({ preventScroll: true });
-    aberta = { linha: linha, caixa: caixa };
   }
 
   /* ---------- a lista ---------- */
@@ -137,11 +181,12 @@
     pintarLinha(linha, cpf);
     if (busca === 'marcar') linha.classList.add('linha-militar--marcada');
     if (busca === 'marcar' || busca === 'casa') linha.classList.add('busca-achado');   // o que o Enter da busca percorre (geral-busca.js)
-    /* só quem se pode mudar abre a caixa: fora da área, acima do nível e a própria linha ficam só para ler */
-    if (dados[cpf] && dados[cpf].pode_definir) {
+    /* só abre quem se pode mudar e a própria linha (os avisos): fora da área e acima do nível ficam só para ler */
+    if (dados[cpf] && (dados[cpf].pode_definir || dados[cpf].proprio)) {
       linha.classList.add('linha-militar--clicavel');
       linha.setAttribute('role', 'button');
       linha.setAttribute('tabindex', '0');
+      linha.setAttribute('aria-expanded', 'false');
       linha.addEventListener('click', function () { abrir(linha, cpf); });   // Enter e Espaço: geral-teclado.js
     }
     return linha;
@@ -178,10 +223,14 @@
   /* lê os papéis; os nomes já estão na tela, e a lista só redesenha se a resposta mudou */
   function carregar() {
     var meu = ++token;
-    return RW.apiFetch('/rest/v1/rpc/administradores_listar', { metodo: 'POST', corpo: {} })
-      .then(function (resp) { return resp.ok ? resp.text() : null; })
-      .then(function (texto) {
+    return Promise.all([
+      RW.apiFetch('/rest/v1/rpc/administradores_listar', { metodo: 'POST', corpo: {} })
+        .then(function (resp) { return resp.ok ? resp.text() : null; }),
+      A().carregar()
+    ])
+      .then(function (respostas) {
         if (meu !== token) return;
+        var texto = respostas[1] ? respostas[0] : null;   // sem as unidades não há como mostrar os avisos
         if (texto == null) {
           if (RW.avisar) RW.avisar({ tipo: 'erro', mensagem: RW.falha.frase(RW.mensagens.geral.falhaCarregar) });
           return;
@@ -198,9 +247,22 @@
       });
   }
 
+  /* os avisos de quem salvou podem ter mudado (os dele ou os que ficaram sem ninguém): a sessão, o sino e o número do menu */
+  function atualizarSessao() {
+    RW.rpc('fn_perfil_usuario', { p_email: '' }).then(function (p) {
+      if (p && p.ok) RW.sessao.guardarAdministracao(p.administracao);
+    }, function () { /* sem conexão: vale a da entrada */ });
+    if (RW.avisosSino) RW.avisosSino.recarregar();
+  }
+
   function salvar() {
     var botao = el('#administradores-salvar');
-    var lista = Object.keys(rascunho).map(function (cpf) { return { cpf: cpf, papel: rascunho[cpf] }; });
+    /* só o que mudou: o papel, os avisos ou os dois */
+    var lista = Object.keys(rascunho).map(function (cpf) {
+      var item = { cpf: cpf, avisos: rascunho[cpf].avisos };
+      if (rascunho[cpf].papel !== papelGravado(cpf)) item.papel = rascunho[cpf].papel;
+      return item;
+    });
     if (!lista.length) return;
     /* os pontinhos no botão na hora e o cartão das etapas só se passar de 1,5 s */
     var espera = RW.etapas.acao('administradoresSalvar', null, { doServidor: 1, botao: botao, atraso: true });
@@ -215,6 +277,7 @@
           atualizarRodape();
           if (r.log && RW.resumo) RW.resumo.abrirModal(r.log, { pagina: 'Usuários' });
           carregar();
+          atualizarSessao();
           return;
         }
         var mensagem = (r && !r._falha && r.error) || RW.mensagens.geral.falhaServidor;
@@ -262,7 +325,7 @@
       guardar: 'usuarios-administradores'
     }) : null;
     if (filtros) {
-      filtros.definir('papel', [{ rotulo: 'Administradores', valor: 'com' }, { rotulo: 'Sem administração', valor: 'sem' }]);
+      filtros.definir('papel', [{ rotulo: 'Administradores', valor: 'com' }, { rotulo: 'Usuários', valor: 'sem' }]);
       filtros.mostrar(false);
     }
     var botaoSalvar = el('#administradores-salvar');
@@ -277,7 +340,7 @@
     }
   }
 
-  /* o navegador avisa ao fechar/recarregar/sair com papel escolhido e não salvo */
+  /* o navegador avisa ao fechar/recarregar/sair com mudança não salva */
   if (RW.guardaSaida && RW.guardaSaida.registrar) {
     RW.guardaSaida.registrar(function () {
       var rodape = el('#administradores-rodape');

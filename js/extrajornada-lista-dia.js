@@ -2,26 +2,25 @@
    EXTRAJORNADA — a lista de quem está de extra no dia
    A caixa 2 do Editar a extra do dia e do Adicionar, no calendário,
    no painel do dia e na lista dos voluntários da Extrajornada
-   (extrajornada-celula.js) e na Escala (escalas-celula-extra.js), com
-   a lista de quem está no dia (geral-lista-dia): no alto, o campo de
-   adicionar (os grupos do painel do dia; sem ninguém no dia, já
-   aberto); embaixo, cada um com o horário, que abre a lista de
-   horários embaixo dele, e a lixeira.
+   (extrajornada-celula.js) e do Extrajornada do menu do dia da Escala
+   (escalas-celula-extra.js), com a lista de marcar de quem está no dia
+   (geral-lista-dia): no alto, o campo de adicionar (os grupos do painel
+   do dia), para quantos forem; embaixo, cada um com a caixa de marcar
+   e o horário, e o nome, que abre a lista de horários embaixo dele.
    - O escolhido no campo entra na lista já com os horários abertos,
-     sem nenhum marcado, e a extra dele só vale com a escolha: até lá,
-     o clique fora espera (os horários ficam com a borda de erro), e
-     escolher outro nome ou abrir o horário de outro o tira. Quem foi
-     tirado e volta pelo campo volta com o horário que estava salvo.
+     sem nenhum marcado, e a extra dele só vale com a escolha. Vários
+     podem esperar o horário ao mesmo tempo: o clique fora espera por
+     todos (o primeiro sem horário abre, com a borda de erro).
+   - Desmarcar tira do dia: quem já estava salvo fica riscado no mesmo
+     lugar até salvar, e marcar (ou escolher no campo) o traz de volta
+     com o horário que estava salvo; quem ainda não foi salvo some.
    - Com o pedido aberto, sem o campo: só dá para tirar e mudar.
-   - O Adicionar extrajornada do menu do dia da Escala (a caixa do
-     pelotão e o Editar do painel, escalas-celula-extra.js): só quem
-     entra, um por vez, com os nomes à vista na caixa até escolher
-     (soNovos).
    Tudo vai ao rascunho do mês (RosterWork.extrajornadaGrade); quem
    abre a caixa faz dela um passo só do Desfazer.
    Não cria HTML (clona moldes) nem escreve estilo (só classList).
-   RosterWork.extrajornadaListaDia.criar(uid, k, soNovos) -> { el, refazer() (pelo rascunho de agora), podeFechar(alvo) (o
-   clique fora) } e .temAlguem(uid, k) (o item do menu diz Editar; sem ninguém, Adicionar)
+   RosterWork.extrajornadaListaDia.criar(uid, k, textos) -> { el, refazer() (pelo rascunho de agora), podeFechar(alvo) (o
+   clique fora) }; textos = { titulo, mensagem (a do campo) }, sem eles, os da página Extrajornada; e .temAlguem(uid, k)
+   (o item do menu diz Editar; sem ninguém, Adicionar)
    ============================================================ */
 (function () {
   'use strict';
@@ -46,12 +45,12 @@
   }
 
   /* os nomes do campo: os grupos do painel do dia (quem já está no dia ou não pode fica fora), todos abertos; em cada
-     grupo, quem ainda tem cota primeiro, depois o pelotão do bloco, depois o nome. fora: quem já está na lista */
+     grupo, quem ainda tem cota primeiro, depois o pelotão do bloco, depois o nome. fora: os que esperam o horário */
   function nomes(uid, k, fora) {
     var alocs = G().efetivas(), grupos = { querem: [], disp: [], naoQuerem: [] }, lista = [];
     G().voluntarios().forEach(function (m) {
       var g = RW.extrajornadaDia.grupoDe(m, uid, k).nome;
-      if (grupos[g] && m.cpf !== fora) grupos[g].push({ cpf: m.cpf, grad: m.grad, nome: m.nome, grupo: g, m: m, usou: G().usadas(m.cpf, alocs) });
+      if (grupos[g] && fora.indexOf(m.cpf) < 0) grupos[g].push({ cpf: m.cpf, grad: m.grad, nome: m.nome, grupo: g, m: m, usou: G().usadas(m.cpf, alocs) });
     });
     ['querem', 'disp', 'naoQuerem'].forEach(function (g) {
       if (!grupos[g].length) return;
@@ -74,27 +73,39 @@
   /* quem está de extra no pelotão no dia, pelo rascunho do mês lido */
   function deExtra(uid, k) { return G().doBloco(+uid, k).filter(function (v) { return G().blocos(v).length > 0; }); }
 
-  /* a linha de cada um, como a geral-lista-dia pede; quem não é mais voluntário, só para ler */
-  function linhaDe(uid, k, cpf, v) {
-    var m = u().militar(cpf), b = G().base(cpf, k), h = v ? RW.extrajornadaHorarios.faixa(v) : null;
-    return { chave: cpf, grad: m ? m.grad : '', nome: m ? m.nome : cpf, novo: !b || !G().naUnidade(b, uid), horas: h ? [h] : [],
-      horarioFixo: !m, semTirar: !m };
-  }
-  function linhasDe(uid, k) { return deExtra(uid, k).map(function (v) { return linhaDe(uid, k, v.cpf, v); }); }
-
-  function criar(uid, k, soNovos) {
+  function criar(uid, k, textos) {
     uid = +uid;
-    var entraram = [];      // no Adicionar, quem entrou por ele (o CPF)
-    var escolhido = null;   // quem veio do campo e ainda não tem horário (o CPF)
+    textos = textos || { titulo: msg().noDia, mensagem: RW.mensagens.geral.listaDia.adicionar };
+    var ordem = [];         // todos os que passaram pela lista, no lugar de cada um (ninguém se mexe ao marcar)
+    var esperam = [];       // quem veio do campo e ainda não tem horário (o CPF)
     var horario = null;     // os horários abertos embaixo de alguém ({ el, refazer })
     var combo = null, noCampo = '';   // o campo e os nomes que estão nele
 
     /* ---------- quem está no dia ---------- */
 
     function temExtra(cpf) { return deExtra(uid, k).some(function (v) { return v.cpf === cpf; }); }
+    /* a extra dele salva no dia neste pelotão, ou null */
+    function salva(cpf) {
+      var b = G().base(cpf, k);
+      return b && G().naUnidade(b, uid) && G().blocos(b).length ? b : null;
+    }
+    /* volta com o horário que estava salvo */
+    function voltar(m, b) { G().mudar(m, k, G().blocos(b), b.unidade, b.inicio || null, G().tambemDe(b)); }
+    /* a linha de cada um, como a geral-lista-dia pede (v: a extra dele agora); quem não é mais voluntário, só para ler */
+    function linhaDe(cpf, v) {
+      var m = u().militar(cpf), h = v ? RW.extrajornadaHorarios.faixa(v) : null, sai = !v && esperam.indexOf(cpf) < 0;
+      return { chave: cpf, grad: m ? m.grad : '', nome: m ? m.nome : cpf, novo: !salva(cpf), horas: h ? [h] : [],
+        marcado: !sai, sai: sai, horarioFixo: !m || sai, travado: !m };
+    }
+    /* quem está de extra, quem espera o horário e quem estava salvo e saiu no rascunho */
     function linhas() {
-      var l = linhasDe(uid, k).filter(function (x) { return !soNovos || entraram.indexOf(x.chave) >= 0; });
-      return escolhido ? l.concat([linhaDe(uid, k, escolhido, null)]) : l;
+      var agora = {}, lista = [];
+      function por(cpf, v) { if (!(cpf in agora)) { agora[cpf] = v; if (ordem.indexOf(cpf) < 0) ordem.push(cpf); } }
+      deExtra(uid, k).forEach(function (v) { por(v.cpf, v); });
+      G().doBloco(uid, k).forEach(function (v) { if (salva(v.cpf)) por(v.cpf, null); });
+      esperam.forEach(function (cpf) { por(cpf, null); });
+      ordem.forEach(function (cpf) { if (cpf in agora) lista.push(linhaDe(cpf, agora[cpf])); });
+      return lista;
     }
 
     /* ---------- o campo ---------- */
@@ -102,7 +113,7 @@
     /* a lista do campo só se refaz quando ela muda (o que se digita nele fica) */
     function preencher() {
       if (!combo) return;
-      var lista = nomes(uid, k, escolhido);
+      var lista = nomes(uid, k, esperam);
       var agora = lista.map(function (x) { return x.titulo || x.cpf + x.info; }).join('|');
       if (agora === noCampo) return;
       noCampo = agora;
@@ -110,27 +121,27 @@
     }
 
     function entrar(x) {
-      var m = u().militar(x.cpf), b = G().base(x.cpf, k);
+      var m = u().militar(x.cpf), b = salva(x.cpf);
       if (!m) return;
       marcarFalta(false);
-      escolhido = null;
-      entraram = [x.cpf];
-      noCampo = '';   // o campo volta ao Adicionar militar
-      if (b && G().naUnidade(b, uid) && G().blocos(b).length) { G().mudar(m, k, G().blocos(b), b.unidade, b.inicio || null, G().tambemDe(b)); refazer(); return; }
-      escolhido = x.cpf;
+      noCampo = '';   // o campo volta à mensagem dele
+      if (b) { voltar(m, b); refazer(); return; }
+      if (esperam.indexOf(x.cpf) < 0) esperam.push(x.cpf);
       refazer();
       lista.abrir(x.cpf);
     }
 
-    function tirar(cpf) {
-      if (cpf === escolhido) escolhido = null;
-      else C().tirar(uid, k, cpf);
+    /* a caixa de marcar */
+    function marcar(cpf, sim) {
+      var m = u().militar(cpf), b = salva(cpf);
+      if (sim && m && b) voltar(m, b);
+      else if (!sim && temExtra(cpf)) C().tirar(uid, k, cpf);
+      if (!sim) esperam = esperam.filter(function (x) { return x !== cpf; });
       refazer();
     }
 
-    /* os horários embaixo do nome; abrindo os de outro, o escolhido sem horário sai */
+    /* os horários embaixo do nome */
     function abrirHorario(cpf, lugar) {
-      if (escolhido && escolhido !== cpf) { escolhido = null; refazer(); }
       horario = C().montarHorario(cpf, uid, k, { naLista: true });
       if (horario) lugar.appendChild(horario.el);
     }
@@ -138,8 +149,8 @@
     /* ---------- a lista ---------- */
 
     function refazer() {
-      if (escolhido && temExtra(escolhido)) escolhido = null;
-      if (!escolhido) marcarFalta(false);
+      esperam = esperam.filter(function (cpf) { return !temExtra(cpf); });
+      marcarFalta(false);
       lista.refazer();
       if (horario && horario.el.isConnected) horario.refazer(); else horario = null;
       preencher();
@@ -158,8 +169,11 @@
       lista.el.appendChild(nota);
     }
 
+    /* o clique fora: com alguém sem horário, o primeiro deles abre (o que já está aberto fica) */
     function podeFechar(alvo) {
-      if (!escolhido || (alvo && alvo.closest && alvo.closest('#p3-cancelar, .escala-painel-cancelar'))) return true;
+      if (!esperam.length || (alvo && alvo.closest && alvo.closest('#p3-cancelar, .escala-painel-cancelar'))) return true;
+      marcarFalta(false);
+      if (esperam.indexOf(lista.aberta()) < 0) lista.abrir(esperam[0]);
       marcarFalta(true);
       return false;
     }
@@ -170,11 +184,10 @@
         atual: function () { return null; },
         aoEscolher: entrar,
         criarItem: item,
-        textos: { semNinguem: msg().ninguemParaPor, filtroVazio: msg().ninguemEncontrado, vazio: soNovos && !RW.celular() ? RW.mensagens.geral.listaDia.pesquisar : RW.mensagens.geral.listaDia.adicionar }
+        textos: { semNinguem: msg().ninguemParaPor, filtroVazio: msg().ninguemEncontrado, vazio: textos.mensagem }
       });
     }
-    var lista = RW.listaDia.criar({ titulo: soNovos ? msg().adicionarNoDia : msg().noDia, campo: campo, linhas: linhas, aoRemover: tirar,
-      aoHorario: abrirHorario, umPorVez: !!soNovos });
+    var lista = RW.listaDia.criar({ titulo: textos.titulo, campo: campo, linhas: linhas, aoMarcar: marcar, aoHorario: abrirHorario });
     if (!lista) return null;
     preencher();
     /* sem ninguém no dia, o cursor fica no campo e os nomes abrem no clique, ao digitar ou com a seta (com a caixa na

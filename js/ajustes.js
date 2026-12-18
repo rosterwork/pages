@@ -5,8 +5,7 @@
    Horário de expediente (um só para a companhia e os pelotões),
    Feriados (o calendário de cada unidade), Estágios (as regras de
    cada estágio da unidade), Sobreaviso e Op. Verão (as regras da
-   companhia; as duas abas para qualquer administrador da companhia,
-   inclusive o de pelotão) e
+   companhia; as duas abas para qualquer administrador da companhia) e
    Extrajornada (as regras das extras da companhia; todo administrador
    vê, o da companhia muda) e Pontuação (o placar da Escala, para
    todas as unidades; todo administrador vê, o geral muda).
@@ -73,7 +72,7 @@
       if (RosterWork.ajustesHorario) RosterWork.ajustesHorario.montar(conteudo);
       if (RosterWork.ajustesFeriados) RosterWork.ajustesFeriados.montar(conteudo);
       if (RosterWork.ajustesEstagios) RosterWork.ajustesEstagios.montar(conteudo);
-      /* o Sobreaviso e a Op. Verão são da companhia: as abas para quem age na companhia (o de pelotão, o de companhia e o geral) */
+      /* o Sobreaviso e a Op. Verão são da companhia: as abas para quem age na companhia (todo administrador) */
       var companhia = !!S.temPapel && S.temPapel('companhia');
       abas.querySelector('[data-aba="sobreaviso"]').classList.toggle('oculto', !companhia);
       abas.querySelector('[data-aba="op-verao"]').classList.toggle('oculto', !companhia);

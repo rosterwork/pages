@@ -454,7 +454,7 @@
   }
 
   /* quem está de sobreaviso no dia (s: o do ler_distribuicao_dia), sem mexer no rascunho: o do rascunho, com o dia dele
-     aberto; senão, o lido (o número do Militares do dia, escalas-painel-militares.js) */
+     aberto; senão, o lido (a aba Militares, escalas-painel-militares.js) */
   function doDia(s, iso) {
     if (!s || !naEscala()) return [];
     return dia && dia.chave === chaveDe(s, iso) ? dia.agora : (s.militares || []);

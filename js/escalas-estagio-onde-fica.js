@@ -1,8 +1,8 @@
 /* ============================================================
-   ESCALAS — o Horário e onde fica do estagiário que entra
-   Embaixo do nome, na lista do Adicionar estagiário
-   (escalas-celula-estagiario-caixa.js), a caixa única do horário e do
-   onde fica dele no dia, com o visual do Mudar o horário e onde fica da
+   ESCALAS — o Horário e onde fica do estagiário no dia
+   Embaixo do nome, na lista Estagiários do menu do dia
+   (escalas-celula-estagiario-caixa.js), de quem entra e de quem já está
+   no dia, a caixa única do horário e do onde fica dele, com o visual do Mudar o horário e onde fica da
    Operação Verão (op-verao-onde-fica.js, as mesmas classes), de cima
    para baixo:
    - o Horário do dia: o nome do turno igual a ele (sem nenhum, também
@@ -11,9 +11,10 @@
      (geral-lista-horarios.js: 24 horas, Dia e Noite e o Personalizado
      com o Adicionar horário, no relógio do dia de serviço, das 08h às
      08h); o turno fora das horas livres dele fica apagado, com a dica;
-     os campos só têm as horas livres dele. Começa nas horas livres;
+     os campos só têm as horas livres dele. Quem entra começa nas horas
+     livres; quem já está, no horário dele;
    - os Postos (escalas-estagio-posto.js › postos, o mesmo molde): O
-     sistema distribui pelo rodízio (o começo) ou Escolher os postos e,
+     sistema distribui pelo rodízio (o começo de quem entra) ou Escolher os postos e,
      só embaixo deste, uma linha por função dos postos do dia (a
      instalação, só o nome da função; a viatura, o prefixo e a função),
      cada uma com a caixa de marcar e o horário dele ali, que abre
@@ -34,19 +35,21 @@
    o clique de novo no horário também, e o Esc desiste só dela (o dia e
    os postos voltam a como estavam quando ela abriu); o clique em outro
    lugar da caixa fecha a lista, guardando, e faz o que foi clicado.
-   O que muda fica no estado de quem entra (a caixa que fecha e abre de
+   O que muda fica no estado dele (a caixa que fecha e abre de
    novo volta igual) e cada escolha avisa a tela (aoMudar), que leva ao
    rascunho: o horário do dia pelo aplicarColocacao e as funções
    escolhidas pelo escalasEstagioPosto.aplicarFuncoes (o rodízio não
    guarda nada).
    Não cria HTML (clona os moldes) nem escreve estilo.
    API: RosterWork.escalasEstagioOndeFica
-     criar(lugar, cfg) -> { el, esc() } ou null. cfg = { estado (o de quem
-       entra: {} na primeira vez), livres ([{ hi, hf }], as horas livres
-       dele), linhas (as funções dos postos do dia), dados, dirige (as
+     criar(lugar, cfg) -> { el, esc() } ou null. cfg = { estado ({} na
+       primeira vez), livres ([{ hi, hf }], as horas livres dele e as do
+       estágio de quem já está), dia (o horário de quem já está),
+       escolhidas (as funções dele já escolhidas: [{ posto (o id), funcao,
+       vaga, periodos }]; null, o rodízio), linhas (as funções dos postos do dia), dados, dirige (as
        viaturas que ele dirige), aoMudar() }
      periodos(estado) (o horário do dia), funcoes(estado) (as funções
-     escolhidas: [{ posto, funcao, periodos }], ou null no rodízio),
+     escolhidas: [{ posto, funcao, vaga, periodos }], ou null no rodízio),
      falta(estado) (o Escolher sem nenhum marcado), desistirDoEscolher
      (estado) (o que ficou pela metade volta ao rodízio)
    ============================================================ */
@@ -86,18 +89,21 @@
   /* as horas do dia dele sem posto (o Sem função) */
   function semPosto(e) { return e.escolher ? H().menos(diaDele(e), nosPostos(e)) : []; }
 
-  /* ---------- o estado de quem entra ---------- */
+  /* ---------- o estado dele ---------- */
 
-  /* na primeira vez: o dia nas horas livres e as funções dos postos do dia, nenhuma marcada (o rodízio) */
+  /* na primeira vez: o dia dele (o de quem entra, nas horas livres) e as funções dos postos do dia, com as escolhidas
+     marcadas (nenhuma: o rodízio) */
   function iniciar(e, cfg) {
     if (e.postos) return;
     e.livres = faixas(cfg.livres);
-    e.base = e.livres.slice();
-    e.escolher = false;
+    e.base = cfg.dia ? faixas(cfg.dia) : e.livres.slice();
+    e.escolher = !!cfg.escolhidas;
     e.postos = (EP().postos(cfg.linhas, cfg.dados) || []).map(function (v) {
       var semCnh = EP().naoDirige(cfg.dirige, v.posto, v.funcao);
-      return { posto: v.posto, funcao: v.funcao, texto: v.texto, desligado: semCnh,
-        dica: semCnh ? msg().seletorMotivo.cnh(v.posto.cnh) : null, marcado: false, periodos: [] };
+      var ja = (cfg.escolhidas || []).filter(function (x) { return String(x.posto) === String(v.posto.id) && x.funcao === v.funcao; })[0];
+      return { posto: v.posto, funcao: v.funcao, texto: v.texto, desligado: semCnh && !ja,
+        dica: semCnh ? msg().seletorMotivo.cnh(v.posto.cnh) : null, marcado: !!ja, vaga: !!ja && !!ja.vaga,
+        periodos: ja ? ja.periodos.map(copiar) : [] };
     });
   }
 
@@ -352,7 +358,7 @@
     periodos: function (e) { return e.postos ? periodosDe(diaDele(e)) : null; },
     funcoes: function (e) {
       if (!e.postos || !e.escolher) return null;
-      return marcados(e).map(function (p) { return { posto: p.posto, funcao: p.funcao, periodos: p.periodos.map(copiar) }; });
+      return marcados(e).map(function (p) { return { posto: p.posto, funcao: p.funcao, vaga: p.vaga, periodos: p.periodos.map(copiar) }; });
     },
     falta: function (e) { return !!e.postos && e.escolher && !marcados(e).length; },
     desistirDoEscolher: function (e) {

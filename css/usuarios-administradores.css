@@ -1,68 +1,94 @@
 /* ============================================================
    USUÁRIOS — aba Administradores
    A linha do militar é a da árvore de unidades. Aqui: as colunas do
-   papel e de onde ele vale, a folga para o X (as colunas não saem do
-   lugar quando a linha vira caixa) e a caixa que fica no lugar da
-   linha, com o nome e os dados no mesmo fundo (.usuarios-caixa, a
-   mesma de Férias, Licenças e Dispensas).
+   papel, de onde ele vale e do resumo dos avisos, e o bloco aberto no
+   lugar da linha (.usuarios-caixa), com o Papel e os avisos: a árvore
+   das unidades (geral-arvore.css) e os assuntos (geral-opcao.css).
    ============================================================ */
 
-.administradores-linha {
-  padding-right: 32px;
-}
-
+/* o papel à esquerda e onde ele vale à direita, e o resumo dos avisos: larguras fixas, para as colunas ficarem alinhadas */
 .administradores-papel {
-  min-width: 176px;
-}
-
-.administradores-vale {
-  min-width: 120px;
-}
-
-/* a caixa no lugar da linha (Administradores, Férias, Licenças e Dispensas) */
-.usuarios-caixa {
-  margin: 4px 0 8px;
-  border: 1px solid var(--borda-forte);
-  border-radius: var(--raio-medio);
-  background-color: var(--fundo-superficie);
-  box-shadow: var(--sombra-bloco);
-}
-
-.usuarios-caixa-topo {
-  position: relative;
   display: flex;
-  align-items: center;
-  min-height: 32px;
+  flex-shrink: 0;
+  justify-content: space-between;
+  gap: 4px;
+  width: 240px;
 }
 
-/* a própria linha no alto da caixa, alinhada com o que vem embaixo; o realce da busca continua */
+/* o resumo comprido quebra a linha */
+.administradores-avisos-resumo {
+  width: 240px;
+  margin-left: 12px;
+  white-space: normal;
+}
+
+/* o bloco aberto no lugar da linha: o cinza, sem borda nem sombra, e dentro dele o mouse por cima um tom acima. Sai 4px
+   para cada lado, e o nome não anda ao abrir */
+.usuarios-caixa {
+  margin: 0 -4px;
+  border-radius: var(--raio-medio);
+  background-color: var(--fundo-medio);
+}
+
+.usuarios-caixa > * {
+  --fundo-medio: var(--fundo-medio-hover);
+}
+
+/* a própria linha no alto do bloco; o realce da busca continua */
 .usuarios-caixa-topo .linha-militar {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding-left: 12px;
+  padding: 2px 8px;
 }
 
-.usuarios-caixa-topo .linha-militar:not(.linha-militar--marcada),
-.usuarios-caixa-topo .linha-militar:not(.linha-militar--marcada):hover {
+.usuarios-caixa-topo .linha-militar:not(.linha-militar--marcada) {
   background-color: transparent;
 }
 
-.usuarios-caixa-fechar {
-  position: absolute;
-  top: 4px;
-  right: 4px;
+.usuarios-caixa-topo .linha-militar:not(.linha-militar--marcada):hover {
+  background-color: var(--fundo-medio);
 }
 
 .usuarios-caixa-corpo {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 4px 12px 12px;
+  padding: 8px 8px 12px;
 }
 
 /* o Papel: o campo que abre a lista, na medida das opções */
 .administradores-campo-papel {
   width: 240px;
+}
+
+/* os avisos: as unidades e os assuntos lado a lado */
+.administradores-avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.administradores-avisos-colunas {
+  display: flex;
+  gap: 24px;
+}
+
+.administradores-avisos-unidades {
+  width: 288px;
+}
+
+.administradores-avisos-unidades,
+.administradores-avisos-assuntos {
+  display: flex;
+  flex-direction: column;
+}
+
+.administradores-avisos-colunas .campo-rotulo {
+  margin-bottom: 4px;
+}
+
+/* o nome comprido quebra a linha sem centralizar */
+.administradores-avisos .geral-opcao {
+  text-align: left;
 }
 
 /* a nota de várias linhas: o ícone no alto */
@@ -90,17 +116,37 @@
     flex-basis: 100%;
   }
 
-  html[data-celular] .administradores-papel,
-  html[data-celular] .administradores-vale {
-    min-width: 0;
+  html[data-celular] .administradores-papel {
+    width: auto;
   }
 
-  html[data-celular] .administradores-papel:empty,
-  html[data-celular] .administradores-vale:empty {
+  html[data-celular] .administradores-papel:has([data-papel-texto]:empty) {
     display: none;
   }
 
   html[data-celular] .administradores-campo-papel {
     width: 100%;
+  }
+
+  html[data-celular] .administradores-avisos-resumo {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  html[data-celular] .administradores-avisos-resumo:empty {
+    display: none;
+  }
+
+  html[data-celular] .administradores-avisos-colunas {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  html[data-celular] .administradores-avisos-unidades {
+    width: auto;
+  }
+
+  html[data-celular] .administradores-avisos .geral-opcao {
+    min-height: var(--toque-altura-celular);
   }
 }
