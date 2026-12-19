@@ -181,7 +181,7 @@
         function outros(x) { return x.cpf !== pm.cpf; }
         function dele(lista) { return JSON.parse(JSON.stringify((lista || []).filter(function (x) { return x.cpf === pm.cpf; }))); }
         agora.pontuais = agora.pontuais.filter(outros)
-          .concat(dele(gravado.pontuais).map(function (x) { return { cpf: x.cpf, periodos: x.periodos || [] }; }));
+          .concat(dele(gravado.pontuais).map(function (x) { return { cpf: x.cpf, periodos: x.periodos || [], estagio_id: x.estagio_id || null }; }));
         agora.ajustes = agora.ajustes.filter(outros).concat(dele(gravado.ajustes_salvos));
         agora.estornar = agora.estornar.filter(function (cpf) { return cpf !== pm.cpf; });
       }));

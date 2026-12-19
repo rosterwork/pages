@@ -80,8 +80,11 @@
     var api = ed();
     return RosterWork.escalasDados.disponiveis(api.unidadeId(), api.iso(), api.unidadeId(), vagaDaLinha(linha, periodos));
   }
-  /* essa lista com quem está aqui e onde, como a tela mostra o dia (dados: escalasPainelQuem.comoNaTela) */
-  function lista(linha, periodos, resp, dados) { return Q().comoNaTela(resp, vagaDaLinha(linha, periodos), dados); }
+  /* essa lista com quem está aqui e onde, como a tela mostra o dia (dados: escalasPainelQuem.comoNaTela); quem está de
+     folga e faz só o estágio não cobre vaga */
+  function lista(linha, periodos, resp, dados) {
+    return Q().comoNaTela(resp, vagaDaLinha(linha, periodos), dados).filter(function (c) { return !(c.so_estagio && c.grupo === 'folga'); });
+  }
   /* o menu da linha vazia abriu: no dia que o rascunho toca, a lista do Pôr um militar aqui começa a ser lida (do ensaio
      com o rascunho, escalas-dados.js › comRascunho), para chegar junto com o clique; nos outros dias, o cartão lê ao abrir */
   function adiantar(linha) {

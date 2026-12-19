@@ -8,9 +8,11 @@
    horas, na linha do tamanho das do menu, sem o cinza do mouse (só os
    campos clicam); onde a pessoa pode ter mais de um horário, os campos
    baixos (.horario--baixo) com o Adicionar horário e os outros
-   horários embaixo, alinhados; sem ele marcado, as horas dos campos em
-   cinza. Apagado (o turno que não pode, ou o Personalizado sem nenhum
-   horário que caiba), o texto e as horas no fraco.
+   horários embaixo, alinhados; sem lugar na linha, os campos descem
+   para a linha de baixo, na direita, inteiros; sem ele marcado, as
+   horas dos campos em cinza. Apagado (o turno que não pode, ou o
+   Personalizado sem nenhum horário que caiba), o texto e as horas no
+   fraco.
    ============================================================ */
 
 .lista-horarios {
@@ -45,13 +47,21 @@
 
 .lista-horarios-personalizado {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 0 8px;
   min-height: 30px;
   padding: 0 8px;
   font-size: var(--fonte-padrao);
   color: var(--texto);
   white-space: nowrap;
+}
+
+/* o nome com a altura da linha: com os campos na linha de baixo, a distância dos turnos não muda */
+.lista-horarios-personalizado > .lista-horarios-nome {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
 }
 
 .lista-horarios-campos {
@@ -79,5 +89,9 @@
   html[data-celular] .lista-horarios-personalizado {
     min-height: var(--toque-altura-celular);
     font-size: var(--fonte-padrao-celular);
+  }
+
+  html[data-celular] .lista-horarios-personalizado > .lista-horarios-nome {
+    min-height: var(--toque-altura-celular);
   }
 }

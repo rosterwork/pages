@@ -118,7 +118,8 @@
   /* os próximos dias dele (os depois do dia da caixa) no fim da caixa do horário (o calendário e a Agenda da
      Extrajornada e a grade da Escala): { el, refazer() }. Cada dia com o quadradinho (marcado: fica; desmarcado:
      sai, com o selo Sai e o horário apagado) e a data com o horário, que abre embaixo do dia a lista de horários daquele dia
-     (extrajornada-horarios.js, a mesma do alto), um dia aberto por vez; o clique de novo fecha. Marcar de novo devolve o
+     (extrajornada-horarios.js, a mesma do alto), um dia aberto por vez; o clique de novo e o clique em outro lugar da
+     caixa fecham (blocoAberto, geral-caixa-flutuante.js). Marcar de novo devolve o
      horário de antes de desmarcar ou, sem ele, o salvo; o horário escolhido no desmarcado também o marca. O dia de mais
      de 7 dias atrás fica todo travado; com o pedido aberto, o dia tirado não volta por aqui (travado também). O refazer
      acerta as linhas (e a lista aberta) pelo rascunho de agora, sem trocar as que já estão ali */
@@ -127,6 +128,7 @@
     var linhas = {};      // 'data|unidade' -> { el, caixa, nome, aberto, lista, data, unidade }
     var guardados = {};   // 'data|unidade' -> a extra de antes de desmarcar { blocos, unidade, inicio }
     var aberta = null;    // a linha com a lista de horários aberta
+    var desligar = null;  // desliga o clique fora dela
 
     function salvo(data) {
       var b = G().base(m.cpf, data);
@@ -166,11 +168,13 @@
       x.aberto.classList.remove('oculto');
       x.nome.setAttribute('aria-expanded', 'true');
       aberta = x;
+      desligar = RW.caixaFlutuante.blocoAberto(x.el, fecharLista);
     }
     function fecharLista() {
       var x = aberta;
       aberta = null;
       if (!x) return;
+      desligar();
       x.aberto.textContent = '';
       x.aberto.classList.add('oculto');
       x.nome.setAttribute('aria-expanded', 'false');

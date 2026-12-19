@@ -4466,19 +4466,13 @@
 
   <!-- ===== Adicionar estagiário já com ele (sub-tela do painel do dia, aberta pelo dia vazio da grade dos estagiários;
        escalas-painel-adicionar.js): as caixas de pergunta (o número vem do CSS), uma depois da outra e só as que valem:
-       o Estágio, Quem entra (só quem participa do estágio escolhido), o horário só com os campos e o Posto (no lugar do
-       onde fica e do banco de horas: as horas do estagiário são só registro). A resposta completa entra no rascunho ao
+       Quem entra (só quem participa de um estágio, separados por estágio), o horário só com os campos e o Posto (no lugar
+       do onde fica e do banco de horas: as horas do estagiário são só registro). A resposta completa entra no rascunho ao
        vivo ===== -->
   <template id="tpl-escala-adicionar">
     <div class="subtela escala-adicionar">
       <div class="subtela-cab">
         <span class="subtela-titulo">Adicionar estagiário</span>
-      </div>
-      <!-- o Estágio (escalas-estagio-posto.js › estagio): as bolinhas ou, com um só, o nome -->
-      <div class="grupo-caixa subtela-pergunta escala-adicionar-estagio">
-        <span class="rotulo-secao">Estágio</span>
-        <span class="escala-estagio-escrito oculto"></span>
-        <div class="escala-marcar-lista escala-estagio-lista"></div>
       </div>
       <div class="grupo-caixa subtela-pergunta">
         <span class="rotulo-secao">Quem entra</span>
@@ -4489,7 +4483,7 @@
             <div class="dropdown-menu combo-militar-menu" role="listbox" aria-label="Militares"></div>
           </div>
         </div>
-        <span class="subtela-ajuda">Quem participa do estágio escolhido e tem horas livres no dia.</span>
+        <span class="subtela-ajuda">Quem participa de um estágio e tem horas livres no dia.</span>
         <div class="nota escala-adicionar-assume oculto">
           <svg class="icone" width="16" height="16" aria-hidden="true"><use href="icones/todos.svg#icone-alerta"/></svg>
           <span class="nota-texto"></span>
@@ -4548,7 +4542,8 @@
   <!-- o Posto do estagiário (escalas-estagio-posto.js; o Adicionar estagiário e o Mudar onde fica, na célula e no painel;
        no Horário e onde fica de quem entra pela lista dos estagiários, escalas-estagio-onde-fica.js): com um posto só, o
        nome escrito; senão, O sistema distribui pelo rodízio ou Escolher os postos e, só embaixo desta, as caixas de marcar
-       dos postos (as do tpl-escala-marcar, o texto vem do JS; no Horário e onde fica, as linhas com o horário de cada um) -->
+       dos postos (as do tpl-escala-marcar, o texto vem do JS; no Horário e onde fica, as linhas com o horário de cada um);
+       no pelotão sem postos no estágio dele, só as caixas (a classe --sem-rodizio, do JS) -->
   <template id="tpl-escala-estagio-posto">
     <div class="escala-estagio-posto">
       <span class="escala-estagio-escrito oculto"></span>
@@ -4558,12 +4553,6 @@
         <div class="escala-marcar-lista escala-estagio-posto-lista oculto"></div>
       </div>
     </div>
-  </template>
-
-  <!-- uma bolinha com o texto (o texto vem do JS): o Estágio do estagiário (escalas-estagio-posto.js › estagio); o selo
-       Recomendado fica escondido -->
-  <template id="tpl-escala-onde-fica-vaga">
-    <label class="geral-opcao"><input type="radio" value="vaga" /><span class="escala-onde-fica-vaga-texto"></span><span class="selo selo--sucesso escala-onde-fica-recomendado oculto">Recomendado</span></label>
   </template>
 
   <!-- uma caixa de marcar das perguntas (De quais funções, os horários da extra, Quais partes saem, Onde ele já está): o

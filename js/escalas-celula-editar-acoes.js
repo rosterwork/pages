@@ -912,11 +912,11 @@
 
   /* ---------- quem entra no dia por uma lista: o horário e o banco de horas ---------- */
 
-  /* a entrada de quem está de folga: nas horas livres dele (sem elas, o dia todo), com o Contabilizar marcado (o
-     estagiário, sem a pergunta). { livres, periodos (o que está nos campos), valido (as mesmas horas, juntas), banco } */
-  function entradaDe(item) {
+  /* a entrada de quem está de folga: nas horas livres dele (sem elas, o dia todo), com o Contabilizar marcado (quem entra
+     pelo estágio, sem a pergunta). { livres, periodos (o que está nos campos), valido (as mesmas horas, juntas), banco } */
+  function entradaDe(item, peloEstagio) {
     var livres = (item.m.livres || []).length ? item.m.livres.map(copiar) : [{ hi: '08:00', hf: '08:00' }];
-    return { livres: livres, periodos: livres.map(copiar), valido: livres.map(copiar), banco: item.m.estagio ? null : 'sim' };
+    return { livres: livres, periodos: livres.map(copiar), valido: livres.map(copiar), banco: peloEstagio ? null : 'sim' };
   }
 
   /* o cartão da entrada: a lista de horários, nas horas livres dele, e a pergunta do banco de horas. mudou(oQue): um horário

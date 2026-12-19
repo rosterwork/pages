@@ -1,7 +1,8 @@
 /* ============================================================
    OP. VERÃO — a lista de quem trabalha no dia (só admin)
-   O Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis extras do Quem trabalha no dia (o menu do título do
-   quadro da Operação Verão do painel do dia e a caixa do clique no dia da página Op. Verão, op-verao-caixa.js) abrem,
+   O Oficial de Praia, o Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis extras do Quem trabalha no dia (o
+   menu do título do quadro da Operação Verão do painel do dia e a caixa do clique no dia da página Op. Verão,
+   op-verao-caixa.js) abrem,
    na caixa 2, quem pode trabalhar no dia (a lista do banco, op_verao_candidatos, no Dia todo), com o visual do Editar
    em quais unidades fica (a linha com horário, #tpl-escala-funcoes-linha, sem o cadeado):
    - Guarda-vidas: os militares, em dois grupos (o título abre e fecha):
@@ -13,7 +14,8 @@
      ou, nos outros militares, a unidade; o Oficial de Praia do dia fica
      apagado, sem marcar, com o Oficial de Praia no dia.
    - marcado é quem está no dia. Só o quadradinho põe e tira; o nome, com o horário dele no dia, é um botão só, que abre
-     embaixo, no bloco aberto, o horário dele, um aberto por vez, e o clique de novo fecha. Abrir o de quem não está no
+     embaixo, no bloco aberto, o horário dele, um aberto por vez; o clique de novo e o clique em outro lugar da caixa
+     fecham (blocoAberto, geral-caixa-flutuante.js). Abrir o de quem não está no
      dia não o põe: ele entra quando o horário ou o posto é escolhido, e o quadradinho marca na hora.
    - No Guarda-vidas e no Guarda-vidas civis, o quadradinho põe no Dia todo, sem posto (quem foi tirado e volta, como
      estava), e tira do dia (o selo Sai em quem estava); o nome, com os pedaços do dia juntos, como o Horário do dia,
@@ -29,7 +31,7 @@
      o turno muda e fecha, os campos mudam a cada horário que vale. O turno que cruza com o dia normal dele fica
      apagado, com a dica, e o horário mudado escolhe o posto de novo pela regra. Quem está em mais de um posto mostra
      cada pedaço, com o nome travado e a dica de mudar pelo Mudar o horário e onde fica.
-   - Oficial de Praia (o Editar o Oficial de Praia e o Adicionar Oficial de Praia do título do dia, op-verao-caixa.js): os
+   - Oficial de Praia (também o Editar o Oficial de Praia e o Adicionar Oficial de Praia do título do dia, op-verao-caixa.js): os
      oficiais e o Sub.Ten. da companhia (a lista do banco com o oficial), do mais antigo ao mais moderno, sem o título do
      grupo; marcado é quem é Oficial de Praia no dia. O quadradinho põe no primeiro horário livre dele (o Dia todo ou, se
      ele já está no dia como guarda-vidas num turno, o outro; quem foi tirado e volta, como estava) e tira do dia (o selo
@@ -269,6 +271,7 @@
     p.pecas.abaixo.classList.remove('oculto');
     p.pecas.nome.setAttribute('aria-expanded', 'true');
     a.aberta = p;
+    a.desligar = RW.caixaFlutuante.blocoAberto(p.pecas.el, function () { fecharEmbaixo(a); });
   }
 
   /* o Mudar o horário e onde fica dele; quem não está no dia vai com as linhas com que entraria, sem nada escolhido */
@@ -298,6 +301,7 @@
     var p = a.aberta;
     a.aberta = null;
     if (!p) return;
+    a.desligar();
     if (p.onde) {
       p.onde.fechar();
       p.onde = null;

@@ -3,14 +3,13 @@
    estagiários (só admin) e a nota da autorização de viagem
    - abrir({ cpf, estagiario: true }): o dia vazio da grade dos
      estagiários (escalas-painel-editar.js › abrirMenuPedido) abre
-     esta sub-tela do painel do dia, já com ele, no estágio dele.
-     Caixas de pergunta, uma depois da outra e só as que valem (Guia
-     visual › Ações e perguntas): o Estágio em cima
-     (escalas-estagio-posto.js › estagio), Quem entra (o campo de
-     militar, geral-combo-militar, só com quem participa do estágio
-     escolhido e tem horas livres no dia), o horário só com os
-     campos e o Posto (o rodízio ou as funções escolhidas, entre todas
-     as dos postos do dia, escalas-estagio-posto.js › criar). Escolhido o estagiário, se o
+     esta sub-tela do painel do dia, já com ele. Caixas de pergunta,
+     uma depois da outra e só as que valem (Guia visual › Ações e
+     perguntas): Quem entra (o campo de militar, geral-combo-militar,
+     só com quem participa de um estágio e tem horas livres no dia,
+     separados por estágio), o horário só com os campos e o Posto (o
+     rodízio ou as funções escolhidas, entre todas as dos postos do
+     dia, escalas-estagio-posto.js › criar). Escolhido o estagiário, se o
      filtro da Escala esconde os estagiários, ele volta a mostrar.
      Sem botão próprio: a resposta completa entra no rascunho ao vivo
      (escalas-painel-editar.js › aoVivo), e o horário em conflito
@@ -46,8 +45,7 @@
     if (caixa) nota(caixa, m && m.viagem ? msg().viagemNoDia(m.viagem.destinos) : '');
   }
 
-  /* o Adicionar estagiário já com ele (o dia vazio da grade dos estagiários): opcoes.cpf = quem vem escolhido, no estágio
-     dele */
+  /* o Adicionar estagiário já com ele (o dia vazio da grade dos estagiários): opcoes.cpf = quem vem escolhido */
   function abrir(opcoes) {
     var api = ed(), H = api.horas;
     if (!api.dados()) return;
@@ -55,35 +53,26 @@
     var est = { item: null, mil: null, periodos: [], linhas: [] };
     var el = {}, pedido = 0, combo = null, livres = null;
     var preset = (opcoes && opcoes.cpf) || null;            // quem já vem escolhido (uma vez só)
-    /* os estágios da unidade no dia, o escolhido (o primeiro) e o Posto de quem entra */
+    /* os estágios da unidade no dia e o Posto de quem entra */
     var estagios = (api.dados() || {}).estagios_unidade || [];
-    est.estagio = estagios.length ? estagios[0].id : null;
     var posto = null;
-    function estagioEscolhido() { return estagios.filter(function (e) { return String(e.id) === String(est.estagio); })[0] || null; }
 
-    /* a lista: só quem participa do estágio escolhido, com o nome dele em cima (de qualquer lotação) */
+    /* a lista: quem participa de cada estágio, com o nome dele em cima (de qualquer lotação) */
     function preencher() {
-      var itens = [], e = estagioEscolhido();
+      var itens = [], lista = [];
       listas().unidadesDia(livres).forEach(function (u) { itens = itens.concat(listas().dia(livres, u.id)); });
-      var deste = e ? itens.filter(function (it) { return String(it.m.estagio_id) === String(e.id); }) : [];
-      combo.preencher(deste.length ? [{ titulo: e.nome }].concat(deste) : []);
-    }
-    /* o Estágio: outro estágio limpa quem já estava escolhido (e o Posto dele) */
-    function desenharEstagio() {
-      RosterWork.escalasEstagioPosto.estagio(el.estagio, { estagios: estagios, escolhido: est.estagio, aoMudar: function (id) {
-        est.estagio = id;
-        est.item = null; est.mil = null; posto = null;
-        combo.mostrarAtual();
-        if (livres) preencher();
-        atualizar();
-      } });
+      estagios.forEach(function (e) {
+        var deste = itens.filter(function (it) { return String(it.m.estagio_id) === String(e.id); });
+        if (deste.length) lista = lista.concat([{ titulo: e.nome }], deste);
+      });
+      combo.preencher(lista);
     }
     /* só quem participa de um estágio desta unidade no dia */
     function doEstagio(r) {
       var ids = estagios.map(function (e) { return String(e.id); });
       return r.filter(function (m) { return !!m.estagio && ids.indexOf(String(m.estagio_id)) >= 0; });
     }
-    /* quem já vem escolhido: o estágio dele e ele no campo, com as horas livres (sem horas livres no dia, nada) */
+    /* quem já vem escolhido: ele no campo, com as horas livres (sem horas livres no dia, nada) */
     function escolherPreset() {
       var cpf = preset;
       preset = null;
@@ -94,8 +83,6 @@
         return !!achado;
       });
       if (!achado) return;
-      if (achado.m.estagio_id != null) { est.estagio = achado.m.estagio_id; desenharEstagio(); }
-      preencher();
       escolher(achado);
       combo.mostrarAtual();   // o campo mostra quem já veio escolhido
     }
@@ -120,10 +107,11 @@
       /* o estagiário escolhido aparece na grade, mesmo com o filtro escondendo os estagiários */
       if (RosterWork.escalasFiltros && RosterWork.escalasFiltros.mostrarSituacao) RosterWork.escalasFiltros.mostrarSituacao('estagio');
       est.periodos = (m.livres || []).length ? m.livres.map(function (l) { return { hi: l.hi, hf: l.hf }; }) : [{ hi: '08:00', hf: '08:00' }];
-      /* o Posto de novo, no rodízio, com todas as funções dos postos do dia (as mesmas até a resposta ir ao rascunho) */
+      /* o Posto de novo, no rodízio (sem postos no estágio dele aqui, só as funções), com todas as funções dos postos do dia
+         (as mesmas até a resposta ir ao rascunho) */
       est.linhas = RosterWork.escalasEstagioPosto.funcoesDoDia(api.dados());
       posto = RosterWork.escalasEstagioPosto.criar(el.postoLugar, { linhas: est.linhas, dados: api.dados(), dirige: m.dirige,
-        inicial: null, aoMudar: atualizar });
+        inicial: null, semRodizio: RosterWork.escalasEstagioPosto.semPostos(m.estagio_id, api.dados()), aoMudar: atualizar });
       atualizar();
     }
 
@@ -152,7 +140,7 @@
       el = {
         combo: q('.escala-adicionar-combo'), assume: q('.escala-adicionar-assume'), viagem: q('.escala-adicionar-viagem'),
         horario: q('.escala-adicionar-horario'), periodos: q('.escala-adicionar-periodos'),
-        estagio: q('.escala-adicionar-estagio'), posto: q('.escala-adicionar-posto'), postoLugar: q('.escala-adicionar-posto-lugar')
+        posto: q('.escala-adicionar-posto'), postoLugar: q('.escala-adicionar-posto-lugar')
       };
       var inp = el.combo.querySelector('input');
       inp.id = 'escala-adicionar-campo-' + (++conta);
@@ -161,8 +149,6 @@
         aoEscolher: escolher,
         textos: { semNinguem: L().ninguemDisponivel, filtroVazio: msg().ninguemEncontrado }
       });
-      /* o Estágio em cima */
-      desenharEstagio();
       corpo.appendChild(tela);
       carregar();
       atualizar();
@@ -214,7 +200,8 @@
       var pronto = !!posto && !posto.falta() && !conflito;
       api.aoVivo(pronto ? function () {
         var indices = posto.indices();
-        api.aplicarColocacao({ cpf: m.cpf, periodos: est.periodos, sistema: true, refazer: true, pontual: { contabilizar: false } });
+        api.aplicarColocacao({ cpf: m.cpf, periodos: est.periodos, sistema: true, refazer: true,
+          pontual: { contabilizar: false, estagio_id: m.estagio_id } });
         RosterWork.escalasEstagioPosto.aplicar(m.cpf, indices, est.linhas, api.dados());
       } : null, !pronto);
     }

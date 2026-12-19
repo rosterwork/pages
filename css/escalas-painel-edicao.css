@@ -608,9 +608,9 @@
   gap: 4px;
 }
 
-/* o Estágio e o Posto do estagiário (escalas-estagio-posto.js; na célula e no painel): a resposta escrita quando não há
-   escolha (um estágio ou um posto só), na altura da bolinha das opções, e as caixas dos postos embaixo do Escolher os
-   postos, recuadas até o texto dele */
+/* o Posto do estagiário (escalas-estagio-posto.js; na célula e no painel): a resposta escrita quando não há escolha (um
+   posto só), na altura da bolinha das opções, e as caixas dos postos embaixo do Escolher os postos, recuadas até o texto
+   dele; no pelotão sem postos no estágio, só as caixas, sem o recuo */
 .escala-estagio-escrito {
   display: block;
   padding: 4px 8px;
@@ -620,6 +620,14 @@
 
 .escala-estagio-posto-lista {
   padding-left: 24px;
+}
+
+.escala-estagio-posto--sem-rodizio .escala-estagio-posto-opcoes > .geral-opcao {
+  display: none;
+}
+
+.escala-estagio-posto--sem-rodizio .escala-estagio-posto-lista {
+  padding-left: 0;
 }
 
 /* ---------- as unidades (o Remanejar militar e o Editar em quais unidades fica, também o da extrajornada) ---------- */

@@ -137,7 +137,7 @@
       a.observador = new MutationObserver(function () { if (aberto === a && !dd.classList.contains('dropdown--aberto')) fechar(); });
       a.observador.observe(dd, { attributes: true, attributeFilter: ['class'] });
     }
-    document.addEventListener('click', aoClicarFora, true);
+    a.pararCliques = RosterWork.caixaFlutuante.ouvirCliques(aoClicarFora);
     window.addEventListener('keydown', aoTeclar, true);
     return true;
   }
@@ -149,7 +149,7 @@
     if (a.op.aoFechar) a.op.aoFechar(modo);
     if (a.desligar) a.desligar();
     if (a.observador) a.observador.disconnect();
-    document.removeEventListener('click', aoClicarFora, true);
+    a.pararCliques();
     window.removeEventListener('keydown', aoTeclar, true);
     /* as listas abertas dos campos fecham (o menu da linha fica) */
     if (RosterWork.fecharDropdowns && a.item.isConnected) RosterWork.fecharDropdowns(a.item);

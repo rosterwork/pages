@@ -1,7 +1,8 @@
 /* ============================================================
-   AJUSTES — aba Estágios: as regras de cada estágio da unidade
-   O desenho é o da Distribuição (a lista à esquerda, o bloco cinza
-   da unidade e os cartões das peças do nova-distribuicao.css). Aqui,
+   AJUSTES — aba Estágios: as regras de cada estágio da companhia
+   O desenho é o da Distribuição (a lista à esquerda, os blocos cinza
+   da companhia e de cada pelotão e os cartões das peças do
+   nova-distribuicao.css). Aqui,
    só o específico: a barra que aparece só na aba, as graduações em
    quatro colunas, a parte de cada função e de cada acúmulo, a linha
    com a lixeira à direita e o traço entre as partes.
@@ -9,7 +10,7 @@
    js/ajustes-estagios-cartoes.js
    ============================================================ */
 
-/* a barra dos Estágios (o Novo estágio e a unidade) some nas outras abas */
+/* a barra dos Estágios (o Adicionar estágio) some nas outras abas */
 .pagina:has([data-aba-painel="estagios"].oculto) #estagios-barra {
   display: none;
 }

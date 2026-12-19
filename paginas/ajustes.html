@@ -72,10 +72,9 @@
     <div class="abas abas--seletor" id="feriados-unidades" role="tablist" aria-label="Unidade"></div>
   </div>
 
-  <!-- barra de controles dos Estágios: o Adicionar estágio e a unidade (só na aba Estágios) -->
+  <!-- barra de controles dos Estágios: o Adicionar estágio (só na aba Estágios) -->
   <div class="pagina-subcabecalho" id="estagios-barra">
     <button type="button" class="botao" id="estagios-novo">Adicionar estágio</button>
-    <div class="abas abas--seletor" id="estagios-unidades" role="tablist" aria-label="Unidade"></div>
   </div>
 
   <!-- barra de controles do Sobreaviso: a companhia, como texto (uma só, nada a escolher; só na aba Sobreaviso) -->
@@ -1966,12 +1965,12 @@
 <template id="tpl-estagios-ajuda">
   <p class="nova-distribuicao-ajuda">As regras do estágio: quem participa, as funções e os postos em que entra e o que fazer quando o posto sai da escala. As regras do estágio valem mais que as Regras por militar e por graduação; a CNH vale sempre. Fora do período, o estágio não vale.</p>
 </template>
-<!-- a unidade sem estágio e a unidade sem distribuição -->
+<!-- a companhia sem estágio e, nas Funções e postos, o pelotão sem distribuição -->
 <template id="tpl-estagios-vazio">
   <p class="nova-distribuicao-ajuda">Nenhum estágio.</p>
 </template>
 <template id="tpl-estagios-sem-postos">
-  <p class="nova-distribuicao-ajuda">A unidade ainda não tem distribuição. Responda os Postos na aba Distribuição primeiro.</p>
+  <p class="nova-distribuicao-ajuda">O pelotão ainda não tem distribuição. Responda os Postos na aba Distribuição primeiro.</p>
 </template>
 <!-- 1. o nome do estágio -->
 <template id="tpl-estagios-nome">
@@ -2025,7 +2024,17 @@
     </button>
   </div>
 </template>
-<!-- 4. a escala dos estagiários: hoje, inseridos pelo administrador, dia a dia (a escala própria virá depois) -->
+<!-- 4. a escala comum: fazem só o estágio ou também participam dela -->
+<template id="tpl-estagios-comum">
+  <div class="nova-distribuicao-cartao-conteudo">
+    <div class="nova-distribuicao-opcoes">
+      <label class="geral-opcao"><input type="radio" data-valor="so_estagio" /><span>Fazem só o estágio</span></label>
+      <label class="geral-opcao"><input type="radio" data-valor="tambem" /><span>Também participam da escala comum</span></label>
+    </div>
+    <p class="nova-distribuicao-ajuda">Só o estágio: entram no dia só pelo Adicionar estagiário. Também na escala comum: aparecem ainda no Adicionar militar, e quem entra por lá conta como efetivo.</p>
+  </div>
+</template>
+<!-- 5. a escala dos estagiários: hoje, inseridos pelo administrador, dia a dia (a escala própria virá depois) -->
 <template id="tpl-estagios-escala">
   <div class="nova-distribuicao-cartao-conteudo">
     <div class="nova-distribuicao-opcoes">
@@ -2033,7 +2042,7 @@
     </div>
   </div>
 </template>
-<!-- 5. uma função do estágio: o posto e a função, como entra (junto ou no lugar) e quantos cabem -->
+<!-- em cada pelotão: 6. uma função do estágio: o posto e a função, como entra (junto ou no lugar) e quantos cabem -->
 <template id="tpl-estagios-funcao">
   <div class="ajustes-estagios-parte">
     <div class="ajustes-estagios-linha">
@@ -2066,7 +2075,7 @@
     <p class="nova-distribuicao-ajuda">Junto: o estagiário fica a mais e não conta no mínimo nem no ideal do posto. No lugar: ele fica com a função e conta como quem estaria ali.</p>
   </div>
 </template>
-<!-- 6. o máximo do posto: os que vão junto contam ou não -->
+<!-- 7. o máximo do posto: os que vão junto contam ou não -->
 <template id="tpl-estagios-maximo">
   <div class="nova-distribuicao-cartao-conteudo">
     <div class="nova-distribuicao-opcoes">
@@ -2075,7 +2084,7 @@
     </div>
   </div>
 </template>
-<!-- 7. se o posto sair da escala -->
+<!-- 8. se o posto sair da escala -->
 <template id="tpl-estagios-fora">
   <div class="nova-distribuicao-cartao-conteudo">
     <div class="nova-distribuicao-opcoes">
@@ -2084,7 +2093,7 @@
     </div>
   </div>
 </template>
-<!-- 8. quando não couber nos postos do estágio: ficam sem função ou vão para um posto e função (sempre junto) -->
+<!-- 9. quando não couber nos postos do estágio: ficam sem função ou vão para um posto e função (sempre junto) -->
 <template id="tpl-estagios-sobra">
   <div class="nova-distribuicao-cartao-conteudo">
     <div class="nova-distribuicao-opcoes">
@@ -2093,7 +2102,7 @@
     </div>
   </div>
 </template>
-<!-- 7. um acúmulo: a função acumulada e quem a faz (quem está numa das funções do estágio) -->
+<!-- 10. um acúmulo: a função acumulada e quem a faz (quem está numa das funções do estágio) -->
 <template id="tpl-estagios-acumulo">
   <div class="ajustes-estagios-parte">
     <div class="ajustes-estagios-linha">

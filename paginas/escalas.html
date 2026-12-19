@@ -941,22 +941,23 @@
 <template id="tpl-op-verao-sem-condutor">
   <div class="linha-escalado linha-escalado--erro op-verao-sem-condutor" data-situacao="op-verao"><span class="linha-escalado-nome">Sem condutor de embarcação</span><span class="linha-escalado-hora"></span></div>
 </template>
-<!-- a caixa 1 do clique no dia: Quem trabalha no dia, com o Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis
-     extras (a lista de quem trabalha, op-verao-quem-trabalha.js; no extra, os turnos extras dos civis, no posto da regra dos
-     Ajustes, op-verao-extras.js); os três também no menu do título do quadro da Operação Verão do painel do dia,
-     escalas-painel-op-verao.js -->
+<!-- a caixa 1 do clique no dia: Quem trabalha no dia, com o Oficial de Praia, o Guarda-vidas, o Guarda-vidas civis e o
+     Guarda-vidas civis extras (a lista de quem trabalha, op-verao-quem-trabalha.js; no extra, os turnos extras dos civis, no
+     posto da regra dos Ajustes, op-verao-extras.js); os quatro também no menu do título do quadro da Operação Verão do
+     painel do dia, escalas-painel-op-verao.js -->
 <template id="tpl-op-verao-caixa-dia">
   <div class="op-verao-caixa">
     <div class="dropdown-titulo">Quem trabalha no dia</div>
     <div class="op-verao-caixa-itens">
+      <button type="button" class="dropdown-item" data-acao="oficial"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span>Oficial de Praia</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
       <button type="button" class="dropdown-item" data-acao="militares"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span>Guarda-vidas</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
       <button type="button" class="dropdown-item" data-acao="civis"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span>Guarda-vidas civis</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
       <button type="button" class="dropdown-item" data-acao="extras"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-usuarios"/></svg><span>Guarda-vidas civis extras</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>
     </div>
   </div>
 </template>
-<!-- a caixa 1 do clique no nome: do guarda-vidas e do Oficial de Praia; e a do "Sem Oficial de Praia" (os itens também no
-     lápis da linha e no menu do título do quadro da Operação Verão do painel do dia, escalas-painel-op-verao.js) -->
+<!-- a caixa 1 do clique no nome: do guarda-vidas e do Oficial de Praia; e a do "Sem Oficial de Praia" (os do
+     nome também no lápis da linha do quadro da Operação Verão do painel do dia, escalas-painel-op-verao.js) -->
 <template id="tpl-op-verao-caixa-nome">
   <div class="op-verao-caixa">
     <button type="button" class="dropdown-item" data-acao="onde"><svg class="icone" width="14" height="14" aria-hidden="true"><use href="icones/todos.svg#icone-mover-funcao"/></svg><span>Mudar o horário e onde fica</span><svg class="icone escala-edicao-opcoes-seta" width="12" height="12" aria-hidden="true"><use href="icones/todos.svg#icone-seta-direita"/></svg></button>

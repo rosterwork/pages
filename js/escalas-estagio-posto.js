@@ -1,13 +1,10 @@
 /* ============================================================
-   ESCALAS — as perguntas do estagiário: o Estágio e o Posto, no
-   Adicionar estagiário do painel do dia (escalas-painel-adicionar.js),
-   e o Posto no Mudar onde fica (a caixa 2 do nome na célula e, no
-   painel, o menu ao lado do menu da linha, aqui), com o mesmo código.
-   A lista dos estagiários do menu do dia usa as funções daqui (postos,
-   naoDirige e aplicarFuncoes) no Horário e onde fica de quem entra
-   (escalas-estagio-onde-fica.js).
-   - Estágio: uma bolinha por estágio da unidade no dia (o primeiro
-     marcado); com um só, o nome escrito, sem escolha.
+   ESCALAS — o Posto do estagiário, no Adicionar estagiário do painel
+   do dia (escalas-painel-adicionar.js) e no Mudar onde fica (a caixa 2
+   do nome na célula e, no painel, o menu ao lado do menu da linha,
+   aqui), com o mesmo código. A lista dos estagiários do menu do dia
+   usa as funções daqui (postos, semPostos, naoDirige e aplicarFuncoes)
+   no Horário e onde fica de quem entra (escalas-estagio-onde-fica.js).
    - Posto: O sistema distribui pelo rodízio OU Escolher os postos, e
      só embaixo desta as caixas de marcar das linhas dadas (no
      Adicionar estagiário e na lista dos estagiários, todas as funções
@@ -18,7 +15,10 @@
      desmarcadas; pelo menos uma (sem nenhuma, a pergunta está pela
      metade). Uma marcada, ele fica nela, junto (a mais); duas ou mais,
      ele fica em todas ao mesmo tempo. Com um posto só, o nome escrito,
-     sem escolha (o sistema distribui pelo estágio).
+     sem escolha (o sistema distribui pelo estágio). No pelotão sem
+     postos no estágio dele (semPostos, Ajustes › Estágios), não há
+     rodízio: só as caixas de marcar e, sem nenhuma, ele fica sem
+     função.
    A escolha vai ao rascunho do Dia na chave estagio_onde ({cpf: as
    linhas marcadas}; o rodízio não guarda nada).
    As funções do estagiário no dia, as do Editar onde fica
@@ -27,11 +27,11 @@
    funcao, vaga (o cadeado fechado: ele fica com a vaga), hi, hf (sem
    eles, o serviço todo) }]; a lista vazia o deixa sem função.
    API: RosterWork.escalasEstagioPosto
-     estagio(lugar, { estagios, escolhido, aoMudar(id) })
      criar(lugar, { linhas, dados, dirige (as viaturas que ele dirige), inicial (null = o rodízio, ou os índices),
-       aoMudar(indices) })
+       semRodizio (o pelotão sem postos no estágio dele), aoMudar(indices) })
        devolve { el, indices() (null = o rodízio), falta() }
-     inicial(cpf, linhas, dados), aplicar(cpf, indices, linhas, dados), funcoesDoDia(dados), abrirMudar(cpf, item)
+     inicial(cpf, linhas, dados), aplicar(cpf, indices, linhas, dados), funcoesDoDia(dados), abrirMudar(cpf, item),
+     semPostos(estagioId, dados)
      noLugar(cpf, posto, funcao), comVaga(cpf, posto, funcao), naoDirige(dirige, posto, funcao),
      aplicarFuncoes(cpf, funcoes, dia), escolhido(cpf), voltarAoAutomatico(cpf), removerFuncao(cpf, posto, funcao, periodos)
    Não cria HTML (clona os moldes) nem escreve estilo.
@@ -92,6 +92,12 @@
       F.nomesDoPosto(po).forEach(function (nome) { r.push({ posto: po.id, funcao: nome }); });
     });
     return r;
+  }
+
+  /* o estágio não tem postos nesta unidade (dados = a leitura do dia)? */
+  function semPostos(estagioId, dados) {
+    var e = ((dados || {}).estagios_unidade || []).filter(function (x) { return String(x.id) === String(estagioId); })[0];
+    return !!e && !(e.funcoes || []).length;
   }
 
   /* ---------- as funções do estagiário no dia (o Editar onde fica e o menu da linha) ---------- */
@@ -169,43 +175,25 @@
     aplicarFuncoes(cpf, funcoes);
   }
 
-  /* ---------- as perguntas ---------- */
+  /* ---------- a pergunta ---------- */
 
-  /* o Estágio: as bolinhas (o escolhido marcado) ou, com um só, o nome escrito */
-  function estagio(lugar, cfg) {
-    var estagios = cfg.estagios || [], escrito = lugar.querySelector('.escala-estagio-escrito'), lista = lugar.querySelector('.escala-estagio-lista');
-    lista.textContent = '';
-    mostra(escrito, estagios.length === 1);
-    mostra(lista, estagios.length > 1);
-    if (estagios.length === 1) { escrito.textContent = estagios[0].nome; return; }
-    var nome = 'escala-estagio-' + (++conta);
-    estagios.forEach(function (e) {
-      var op = RosterWork.tpl('tpl-escala-onde-fica-vaga');
-      if (!op) return;
-      var r = op.querySelector('input');
-      r.name = nome;
-      r.checked = String(e.id) === String(cfg.escolhido);
-      op.querySelector('.escala-onde-fica-vaga-texto').textContent = e.nome;
-      r.addEventListener('change', function () { if (r.checked && cfg.aoMudar) cfg.aoMudar(e.id); });
-      lista.appendChild(op);
-    });
-  }
-
-  /* o Posto, no lugar (molde tpl-escala-estagio-posto): o rodízio ou os postos escolhidos */
+  /* o Posto, no lugar (molde tpl-escala-estagio-posto): o rodízio ou os postos escolhidos; sem rodízio, só os postos */
   function criar(lugar, cfg) {
     var el = RosterWork.tpl('tpl-escala-estagio-posto');
     if (!el) return null;
     lugar.textContent = '';
     lugar.appendChild(el);
     var q = function (s) { return el.querySelector(s); };
-    var lista = postos(cfg.linhas, cfg.dados), indices = cfg.inicial || null, escolher = !!cfg.inicial;
+    var lista = postos(cfg.linhas, cfg.dados), indices = cfg.inicial || null, escolher = !!cfg.inicial || !!cfg.semRodizio;
     var escrito = q('.escala-estagio-escrito'), opcoes = q('.escala-estagio-posto-opcoes'), caixas = q('.escala-estagio-posto-lista');
     var api = { el: el, indices: function () { return escolher ? indices || [] : null; },
-      falta: function () { return escolher && !(indices && indices.length); } };
-    /* um posto só: escrito, sem escolha */
-    mostra(escrito, lista.length <= 1);
-    mostra(opcoes, lista.length > 1);
-    if (lista.length <= 1) { escrito.textContent = lista.length ? lista[0].texto : ''; return api; }
+      falta: function () { return escolher && !cfg.semRodizio && !(indices && indices.length); } };
+    /* um posto só: escrito, sem escolha (sem rodízio, ele também se marca) */
+    var escritoSo = lista.length <= 1 && !cfg.semRodizio;
+    el.classList.toggle('escala-estagio-posto--sem-rodizio', !!cfg.semRodizio);
+    mostra(escrito, escritoSo);
+    mostra(opcoes, !escritoSo);
+    if (escritoSo) { escrito.textContent = lista.length ? lista[0].texto : ''; return api; }
     function mudou() { if (cfg.aoMudar) cfg.aoMudar(api.indices()); }
     /* as caixas dos postos, só embaixo do Escolher os postos; o Condutor da viatura que a CNH dele não dirige (cfg.dirige,
        da leitura de quem pode entrar), desligado, com a dica */
@@ -257,7 +245,7 @@
   }
 
   window.RosterWork.escalasEstagioPosto = {
-    estagio: estagio, criar: criar, inicial: inicial, aplicar: aplicar, postos: postos, funcoesDoDia: funcoesDoDia,
+    criar: criar, inicial: inicial, aplicar: aplicar, postos: postos, semPostos: semPostos, funcoesDoDia: funcoesDoDia,
     noLugar: noLugar, comVaga: comVaga, naoDirige: naoDirige, aplicarFuncoes: aplicarFuncoes, escolhido: escolhido,
     voltarAoAutomatico: voltarAoAutomatico, removerFuncao: removerFuncao
   };

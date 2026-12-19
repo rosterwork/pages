@@ -5,11 +5,12 @@
    (recolhe/expande) e, dentro dela, um militar por linha com a
    faixa de horário do serviço (início e fim) de cada dia do
    mês. Na página Estágios, a mesma grade só com quem participa
-   dos estágios em vigor, um bloco por estágio; o dia sem nada abre,
-   para quem administra, o Adicionar militar do painel do dia, já
-   com ele. Na página Sobreaviso, a mesma grade com a fila e
-   os dias de sobreaviso (escalas-militares-sobreaviso.js); na Op.
-   Verão, a aba Guarda-vidas (op-verao-militares.js). O selo
+   dos estágios em vigor, um bloco por estágio, com os militares de
+   todos os pelotões na tela; o dia sem nada abre, para quem
+   administra, o Adicionar estagiário do painel do dia, já com ele.
+   Na página Sobreaviso, a mesma grade com a fila e os dias de
+   sobreaviso (escalas-militares-sobreaviso.js); na Op. Verão, a aba
+   Guarda-vidas (op-verao-militares.js). O selo
    dos dias de cada militar, o efetivo de cada dia e o filtro ficam
    no escalas-militares-dias.js. Não busca no banco nem escreve
    estilo CSS.
@@ -194,13 +195,14 @@
   }
 
   /* monta o bloco de uma unidade: linha-título + militares + linha de totais. Na aba Estagiários (aba.estagiarios), um
-     bloco por estágio: o nome do estágio e, ao lado, a unidade */
+     bloco por estágio: o nome do estágio e, ao lado, quantos são, quem, o período e a escala comum (aba.detalhe); cada
+     dia de cada militar com o pelotão dele no dia (aba.colunaDe) */
   function montarUnidade(coluna, dadosUnidade, dias, aba) {
     var bloco = RosterWork.tpl('tpl-escala-mil-unidade');
     if (!bloco) return null;
     bloco.querySelector('.escala-mil-unidade-nome').textContent = aba ? aba.titulo : (coluna.nomeCompleto || coluna.nome);
     var cidadeEl = bloco.querySelector('.escala-mil-unidade-cidade');
-    if (cidadeEl) cidadeEl.textContent = aba ? (coluna.nome || '') : (coluna.cidade || '');
+    if (cidadeEl) cidadeEl.textContent = aba ? (aba.detalhe || coluna.nome || '') : (coluna.cidade || '');
     bloco.dataset.unidadeId = coluna.id;
 
     var militares = (dadosUnidade && dadosUnidade.militares) || [];
@@ -235,7 +237,7 @@
         selarViagem(cel, m.viagens, info.iso);
         if (info.fds) cel.classList.add('escala-mil-celula--fds');
         cel.dataset.iso = info.iso;
-        ligarCelula(cel, m, coluna, info.iso, estadoDia, aba);
+        ligarCelula(cel, m, aba && aba.colunaDe ? aba.colunaDe(m, info.iso) : coluna, info.iso, estadoDia, aba);
         linha.appendChild(cel);
       });
       corpoU.appendChild(linha);
@@ -248,6 +250,34 @@
 
     ligarRecolher(bloco);
     return bloco;
+  }
+
+  /* os blocos da aba Estagiários, um por estágio em vigor: quem participa, de todos os pelotões na tela, uma vez cada (o
+     transferido no mês vem nos dois pelotões, com os mesmos dias; desde = o primeiro dia dele em cada um) */
+  function blocosDosEstagios(colunas, dados, dias) {
+    var estagios = [], T = RosterWork.mensagens.escala.estagiarios, emBR = RosterWork.data.isoParaBR;
+    colunas.forEach(function (c) {
+      ((dados[c.id] || {}).estagios || []).forEach(function (e) {
+        if (!estagios.some(function (x) { return x.estagio.id === e.id; })) estagios.push({ estagio: e, coluna: c, militares: [], pelotoes: {} });
+      });
+    });
+    return estagios.map(function (x) {
+      colunas.forEach(function (c) {
+        ((dados[c.id] || {}).militares || []).forEach(function (m) {
+          if (m.estagio_id !== x.estagio.id) return;
+          if (!x.pelotoes[m.cpf]) { x.pelotoes[m.cpf] = []; x.militares.push(m); }
+          x.pelotoes[m.cpf].push({ coluna: c, desde: m.desde || '' });
+        });
+      });
+      var e = x.estagio;
+      return montarUnidade(x.coluna, { militares: x.militares }, dias, { estagiarios: true, titulo: e.nome,
+        detalhe: T.detalhe(x.militares.length, e.graus, emBR(e.inicio), e.fim ? emBR(e.fim) : '', !!e.escala_comum),
+        colunaDe: function (m, iso) {
+          return x.pelotoes[m.cpf].reduce(function (a, b) {
+            return b.desde <= iso && (a.desde > iso || b.desde > a.desde) ? b : a;
+          }).coluna;
+        } });
+    });
   }
 
   /* mostra/esconde o aviso "nenhum militar encontrado" no fim da grade */
@@ -384,16 +414,9 @@
       });
       grade.appendChild(cab);
 
-      /* uma linha-título por unidade selecionada (ordem da hierarquia); na aba Estagiários, por estágio de cada unidade */
-      colunas.forEach(function (c) {
-        if (estagiarios) {
-          estagiosDe(c).forEach(function (e) {
-            var deles = ((dados[c.id] || {}).militares || []).filter(function (m) { return m.estagio_id === e.id; });
-            var blocoE = montarUnidade(c, { militares: deles }, dias, { estagiarios: true, titulo: e.nome });
-            if (blocoE) grade.appendChild(blocoE);
-          });
-          return;
-        }
+      /* uma linha-título por unidade selecionada (ordem da hierarquia); na aba Estagiários, uma por estágio */
+      if (estagiarios) blocosDosEstagios(colunas, dados, dias).forEach(function (b) { if (b) grade.appendChild(b); });
+      else colunas.forEach(function (c) {
         if (sobreaviso && !((dados[c.id] || {}).militares || []).length) return;   // a unidade sem ninguém na fila
         /* a Op. Verão: os blocos Militares e Guarda-vidas civis de cada companhia com ela no mês */
         if (opVerao) {

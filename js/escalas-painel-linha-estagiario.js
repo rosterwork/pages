@@ -140,7 +140,8 @@
        de ser aberto */
     function aplicar() {
       var dados = api.dados(), c = est.c, linhas = c.estagio_funcoes || [];
-      api.aplicarColocacao({ cpf: c.cpf, periodos: cfg.periodos().map(copiar), sistema: true, refazer: true, pontual: { contabilizar: false } });
+      api.aplicarColocacao({ cpf: c.cpf, periodos: cfg.periodos().map(copiar), sistema: true, refazer: true,
+        pontual: { contabilizar: false, estagio_id: c.estagio_id } });
       P().aplicar(c.cpf, indicesDe(P().postos(linhas, dados), linha.posto, []), linhas, dados);
       api.tirarAberta(linha.posto, linha.funcao);
     }

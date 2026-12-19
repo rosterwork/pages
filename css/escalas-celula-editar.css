@@ -180,12 +180,12 @@
 }
 
 /* o Horário e onde fica do estagiário que entra, embaixo do nome na lista dos estagiários (escalas-estagio-onde-fica.js),
-   com o visual do Mudar o horário e onde fica da Operação Verão: a caixa um pouco mais larga que a caixa 2, para os
-   campos baixos do Personalizado com o Adicionar horário caberem na linha (no celular, a folha na largura dela); o
-   horário do dia com mais de um horário, um embaixo do outro, na coluna dos horários; as funções dos postos uma embaixo
-   da outra, como as linhas do Mudar o horário e onde fica */
+   com o visual do Mudar o horário e onde fica da Operação Verão: a caixa mais larga que a caixa 2, para os campos baixos
+   do Personalizado com o Adicionar horário caberem na linha (368px, como a lista de quem trabalha da Operação Verão; no
+   celular, a folha na largura dela); o horário do dia com mais de um horário, um embaixo do outro, na coluna dos
+   horários; as funções dos postos uma embaixo da outra, como as linhas do Mudar o horário e onde fica */
 .caixa-flutuante--segunda:not(.caixa-flutuante--folha):has(.escala-celula-estagiario, .escala-celula-cartao .lista-horarios) {
-  width: 344px;
+  width: 368px;
 }
 
 .escala-celula-estagiario-dia .escala-funcoes-horas {

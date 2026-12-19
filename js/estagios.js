@@ -11,8 +11,9 @@
    - as abas são Mês, Militares e Colunas, com a mesma visão da
      Escala; o Militares é a grade dos estagiários, por estágio
      (escalas-militares.js);
-   - as unidades: só as com estágio (a sessão, estagioUnidades, lida de
-     novo no banco cada vez que a página abre); sem nenhuma, o vazio;
+   - as unidades: os pelotões das companhias com estágio, todos (a
+     sessão, estagioUnidades, lida de novo no banco cada vez que a
+     página abre); sem nenhum, o vazio;
    - o pelotão marcado na célula traz o Editar os estagiários, só com
      quem participa de um estágio (escalas-celula-estagiario-caixa.js);
    - o Imprimir sai com o título Estágios.
@@ -24,7 +25,8 @@
   var RW = window.RosterWork = window.RosterWork || {};
   RW.paginas = RW.paginas || {};
 
-  /* as unidades da grade: só as da tela com estágio em vigor ou marcado (sem nenhuma, o vazio pede a unidade do estágio) */
+  /* as unidades da grade: só as da tela que são pelotões de companhia com estágio em vigor ou marcado (sem nenhuma, o vazio
+     pede a unidade do estágio) */
   function colunas(lista) {
     var com = RW.sessao.estagioUnidades().map(String);
     return lista.filter(function (c) { return com.indexOf(String(c.id)) >= 0; });

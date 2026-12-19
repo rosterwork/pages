@@ -3,9 +3,11 @@
    A lista completa do efetivo (a mesma árvore do Efetivo) com o papel
    de cada militar, onde ele vale e o resumo dos avisos que recebe;
    quem não tem papel fica em branco. Clicar no militar que se pode
-   mudar abre o bloco no lugar da linha (a própria linha no alto;
-   clicar nela de novo fecha) com o Papel, só as opções que o banco
-   devolve para ele, e os avisos (usuarios-administradores-avisos.js).
+   mudar abre o bloco no lugar da linha (a própria linha no alto) com o
+   Papel, só as opções que o banco devolve para ele, e os avisos
+   (usuarios-administradores-avisos.js). Fecham: o clique na linha de
+   novo e o clique fora, com a escolha no rascunho, e o Esc, que desiste
+   do que mudou nele desde que abriu.
    Na própria linha, o papel fica travado e só os avisos mudam. A
    escolha fica no rascunho, a lista já mostra o resultado e só o
    Salvar do rodapé largo grava (administradores_salvar, tudo ou
@@ -25,7 +27,7 @@
   var dados = {};            // cpf -> { papel, rotulo, unidade_id, vale_para, avisos, proprio, pode_definir, opcoes }
   var lidoTexto = null;      // a última resposta do banco, para não redesenhar à toa
   var rascunho = {};         // cpf -> { papel, avisos } escolhidos e ainda não salvos
-  var aberta = null;         // o bloco aberto: { linha, caixa }
+  var aberta = null;         // o bloco aberto: { linha, caixa, cpf, antes (o rascunho dele ao abrir), desligar (o clique fora) }
   var token = 0;             // latest-wins: a resposta de uma leitura antiga é ignorada
 
   function el(seletor) { return raiz ? raiz.querySelector(seletor) : null; }
@@ -85,12 +87,29 @@
     if (!aberta) return;
     var atual = aberta;
     aberta = null;
+    atual.desligar();
     /* a lista pode ter sido redesenhada com o bloco aberto (busca, filtros): aí não há o que devolver */
     atual.linha.setAttribute('aria-expanded', 'false');
     if (!atual.caixa.isConnected) return;
     atual.caixa.replaceWith(atual.linha);
     if (devolverFoco) atual.linha.focus({ preventScroll: true });
   }
+
+  /* o Esc: o que mudou no bloco desde que ele abriu sai do rascunho, e o foco volta à linha */
+  function desistir() {
+    if (aberta.antes) rascunho[aberta.cpf] = aberta.antes;
+    else delete rascunho[aberta.cpf];
+    pintarLinha(aberta.linha, aberta.cpf);
+    atualizarRodape();
+    fechar(true);
+  }
+  /* com a lista de um campo aberta, o Esc fecha só ela (geral-dropdown.js) */
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape' || ev.defaultPrevented || !aberta || !aberta.caixa.isConnected) return;
+    if (document.querySelector('.modal-veu--aberto, .dropdown--aberto')) return;
+    ev.preventDefault();
+    desistir();
+  });
 
   /* a nota do papel escolhido (o Usuário não tem nota) */
   function pintarNota(nota, papel) {
@@ -137,7 +156,8 @@
     if (mesma) return;
     var caixa = RW.tpl('tpl-administradores-caixa');
     if (!caixa) return;
-    aberta = { linha: linha, caixa: caixa };
+    aberta = { linha: linha, caixa: caixa, cpf: cpf, antes: rascunho[cpf],
+      desligar: RW.caixaFlutuante.blocoAberto(caixa, function () { fechar(false); }) };
 
     /* só as opções que quem está logado pode dar a este militar; a atual já marcada. Na própria linha, o papel travado */
     var proprio = !!dados[cpf].proprio;

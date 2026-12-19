@@ -103,12 +103,13 @@
     return H.periodo(dentro);
   }
 
-  /* os nomes do campo: quem saiu na caixa, que volta como estava, e os da leitura, por unidade, fora quem está na lista */
+  /* os nomes do campo: quem saiu na caixa, que volta como estava, e os da leitura, por unidade, fora quem está na lista e
+     quem faz só o estágio */
   function nomes(o) {
     var Ls = RW.escalasPainelAdicionarListas, lista = [];
     o.base.forEach(function (m) { if (o.saem[m.cpf]) lista.push({ cpf: m.cpf, grad: m.grad, nome: m.nome, info: '' }); });
     Ls.unidadesDia(o.lidos).forEach(function (u) {
-      var itens = Ls.dia(o.lidos, u.id).filter(function (it) { return !daBase(o, it.cpf) && !dosNovos(o, it.cpf); });
+      var itens = Ls.dia(o.lidos, u.id).filter(function (it) { return !it.m.so_estagio && !daBase(o, it.cpf) && !dosNovos(o, it.cpf); });
       if (itens.length) lista = lista.concat([{ titulo: u.nome }], itens);
     });
     return lista;

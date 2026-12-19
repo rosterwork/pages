@@ -11,7 +11,10 @@
    leitor de tela o lugar que abre), e a lixeira. A lista não guarda nada: cada clique avisa a página, que
    muda o rascunho dela e chama o refazer. A linha de cada um fica a
    mesma enquanto ele está no dia, então os campos abertos continuam
-   abertos. Na lista em que a pessoa tem o menu dela (os afastados do
+   abertos; eles fecham no clique no nome e no clique em outro lugar da
+   caixa, que segue para o que foi clicado (blocoAberto,
+   geral-caixa-flutuante.js).
+   Na lista em que a pessoa tem o menu dela (os afastados do
    dia, escalas-celula-fora-lista.js), a linha toda abre o menu, com o
    lápis no fim, e sem ninguém, a frase do vazio.
    Na lista de marcar (aoMarcar: De serviço, Extrajornada e
@@ -61,6 +64,7 @@
     var comMenu = {};     // na lista de marcar, quem abre o menu no clique do nome, pela chave
     var grupos = {};      // o título de cada grupo, pelo texto
     var aberta = null;    // a chave de quem está com o horário aberto
+    var desligar = null;  // desliga o clique fora do horário aberto
     el.querySelector('.lista-dia-titulo').textContent = opcoes.titulo || '';
     var vazio = el.querySelector('.lista-dia-vazio');
     vazio.textContent = opcoes.vazio || '';
@@ -91,6 +95,8 @@
     function fechar() {
       var it = aberta && itens[aberta];
       aberta = null;
+      if (desligar) desligar();
+      desligar = null;
       if (!it) return;
       quemAbre(it).setAttribute('aria-expanded', 'false');
       var lugar = it.querySelector('.lista-dia-horario');
@@ -102,6 +108,7 @@
       var it = itens[chave];
       if (!it || !opcoes.aoHorario) return;
       aberta = chave;
+      desligar = RW.caixaFlutuante.blocoAberto(it, fechar);
       quemAbre(it).setAttribute('aria-expanded', 'true');
       var lugar = it.querySelector('.lista-dia-horario');
       lugar.classList.remove('oculto');

@@ -570,6 +570,7 @@
         tituloNome: 'Nome do estágio',
         tituloPeriodo: 'Período',
         tituloQuem: 'Quem participa',
+        tituloComum: 'Escala comum',
         tituloEscala: 'Escala dos estagiários',
         tituloFuncoes: 'Funções e postos',
         tituloMaximo: 'Máximo do posto',
@@ -581,14 +582,18 @@
         rotuloQuemEsta: 'Quem está em',
         periodoDesde: function (inicio) { return 'Desde ' + inicio + ', sem data de fim'; },
         periodoDe: function (inicio, fim) { return 'De ' + inicio + ' a ' + fim; },
-        naUnidade: function (n) { return n === 1 ? '1 militar da unidade nessas graduações hoje.' : n + ' militares da unidade nessas graduações hoje.'; },
+        naCompanhia: function (n) { return n === 1 ? '1 militar da companhia nessas graduações hoje.' : n + ' militares da companhia nessas graduações hoje.'; },
         escolhidos: function (n) { return n === 1 ? '1 militar escolhido.' : n + ' militares escolhidos.'; },
         militarNinguem: 'Nenhum militar com esse nome.',
         militarInativo: 'Militar inativo',
         semUnidade: 'Sem unidade',
         modos: { junto: 'junto', no_lugar: 'no lugar' },
         funcaoLinha: function (funcao, modo, n) { return funcao + ' · ' + modo + ' · até ' + n; },
+        /* o bloco da companhia: a frase ao lado do nome */
+        vale: function (n) { return n === 1 ? 'Vale no pelotão' : 'Vale nos ' + n + ' pelotões'; },
+        comum: { so_estagio: 'Fazem só o estágio', tambem: 'Também participam da escala comum' },
         escala: { administrador: 'Inseridos pelo administrador, dia a dia' },
+        semPostos: 'Sem postos definidos. O administrador escolhe o posto ao adicionar.',
         maximo: { contam: 'Os que vão junto contam no máximo do posto', naoContam: 'Os que vão junto não contam no máximo do posto' },
         fora: { sem_funcao: 'Ficam sem função', outra_viatura: 'Vão para outro posto do estágio, se couber' },
         sobraVaoPara: function (funcao) { return 'Vão para ' + funcao; },
@@ -1081,6 +1086,11 @@
       estagiarios: {
         nenhum: 'Nenhum estágio neste mês.',
         semEstagiario: 'Nenhum estagiário neste estágio.',
+        /* ao lado do nome do estágio: quantos são (n), quem, o período (DD/MM/AAAA) e a escala comum */
+        detalhe: function (n, graus, inicio, fim, escalaComum) {
+          return (n ? [n === 1 ? '1 participante' : n + ' participantes'] : []).concat([graus || 'por nome',
+            fim ? 'de ' + inicio + ' a ' + fim : 'desde ' + inicio, escalaComum ? 'também na escala comum' : 'só o estágio']).join(' · ');
+        },
         semUnidade: 'Nenhum estágio nas unidades escolhidas. Escolha a unidade do estágio no seletor de unidades.',
         impressao: { titulo: 'Estágios', arquivo: 'Estagios' }
       },
@@ -3522,7 +3532,7 @@
       ajustesAgendadaData: { titulo: 'Mudando a data da mudança agendada', passos: ['Gravando a nova data', 'Pondo os dias da escala na fila', 'Atualizando a tela'], pe: 'Os dias seguintes se ajustam sozinhos em seguida.' },
       ajustesAgendadaCancelar: { titulo: 'Cancelando a mudança agendada', passos: ['Gravando o cancelamento', 'Pondo os dias da escala na fila', 'Atualizando a tela'], pe: 'Os dias seguintes se ajustam sozinhos em seguida.' },
       estagiosSalvar: function (v) {
-        return { titulo: 'Salvando os estágios do ' + v.unidade, passos: ['Gravando os estágios', 'Pondo os dias da escala na fila', 'Atualizando a tela'], pe: 'Os dias seguintes se ajustam sozinhos em seguida.' };
+        return { titulo: 'Salvando os estágios da ' + v.unidade, passos: ['Gravando os estágios', 'Pondo os dias da escala na fila', 'Atualizando a tela'], pe: 'Os dias seguintes se ajustam sozinhos em seguida.' };
       },
       /* soOnde: só o Onde aparece mudou (a fila não é refeita) */
       ajustesSobreaviso: function (v) {

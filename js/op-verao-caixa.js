@@ -4,15 +4,15 @@
    abre o painel do dia (a Escala, escalas-painel.js, pergunta aqui
    antes). Para o administrador da companhia, abre a caixa flutuante
    ao lado (componente geral-caixa-flutuante; no celular, a folha):
-   - no dia: Quem trabalha no dia, com o Guarda-vidas, o Guarda-vidas
-     civis e o Guarda-vidas civis extras: a caixa 2 traz a lista de quem
-     pode trabalhar, com a caixa de marcar (op-verao-quem-trabalha.js:
-     marcar põe no dia e desmarcar tira; no Guarda-vidas e no
-     Guarda-vidas civis, o nome abre embaixo o Mudar o horário e onde
-     fica dele, e no extra, o horário; o turno extra do civil, pago à
-     parte, no posto da regra dos Ajustes, op-verao-extras.js, sem
-     perguntar) e, nos civis e nos
-     extras, o Adicionar novo guarda-vidas civil no fim (o painel direito;
+   - no dia: Quem trabalha no dia, com o Oficial de Praia, o
+     Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis extras: a
+     caixa 2 traz a lista de quem pode trabalhar, com a caixa de marcar
+     (op-verao-quem-trabalha.js: marcar põe no dia e desmarcar tira; no
+     Guarda-vidas e no Guarda-vidas civis, o nome abre embaixo o Mudar o
+     horário e onde fica dele, e no Oficial de Praia e no extra, o
+     horário; o turno extra do civil, pago à parte, no posto da regra dos
+     Ajustes, op-verao-extras.js, sem perguntar) e, nos civis e nos extras,
+     o Adicionar novo guarda-vidas civil no fim (o painel direito;
      cadastrado, ele entra no Dia todo, nos extras de turno extra);
    - no nome (o do posto e o do Coordenador de Setor e do Condutor de
      Embarcação, no alto da célula): Mudar o horário e onde fica (a
@@ -21,8 +21,8 @@
      função, op-verao-onde-fica.js) e Remover do dia;
    - no título: no nome do Oficial de Praia, Editar o Oficial de Praia,
      Mudar o horário e Remover do dia; no "Sem Oficial de Praia",
-     Adicionar Oficial de Praia. O Editar e o Adicionar abrem a lista
-     de quem trabalha do Oficial de Praia (op-verao-quem-trabalha.js):
+     Adicionar Oficial de Praia. O Editar e o Adicionar abrem a mesma
+     lista do Oficial de Praia do menu do dia (op-verao-quem-trabalha.js):
      os oficiais e o Sub.Ten. da companhia, com a caixa de marcar que
      põe e tira, e o nome abre embaixo a lista de horários dele.
    O que se escolhe entra no rascunho (op-verao-rascunho.js) e aparece
@@ -176,9 +176,9 @@
 
   /* ---------- a lista de quem trabalha ---------- */
 
-  /* o Guarda-vidas, o Guarda-vidas civis, o Guarda-vidas civis extras e o Oficial de Praia (acao: militares, civis,
-     extras ou oficial; o do Oficial, pelo Editar o Oficial de Praia e o Adicionar Oficial de Praia): quem pode trabalhar
-     no dia, com a caixa de marcar (op-verao-quem-trabalha.js); cada clique vai na hora ao rascunho e a caixa fica, e tudo
+  /* o Oficial de Praia, o Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis extras (acao: oficial, militares,
+     civis ou extras; o do Oficial, também pelo Editar o Oficial de Praia e o Adicionar Oficial de Praia): quem pode
+     trabalhar no dia, com a caixa de marcar (op-verao-quem-trabalha.js); cada clique vai na hora ao rascunho e a caixa fica, e tudo
      o que se faz nela é um passo só. Na página, nos civis e nos extras, o Adicionar novo guarda-vidas civil no fim (no
      painel do dia, não: ele abre no lugar do painel). O Oficial clicado que sai do dia pela lista (ou volta) desliga (ou
      liga) os itens dele na caixa 1 */
@@ -251,7 +251,8 @@
     });
   }
 
-  /* o dia: Quem trabalha no dia (o Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis extras, a lista ao lado) */
+  /* o dia: Quem trabalha no dia (o Oficial de Praia, o Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis extras, a
+     lista ao lado) */
   function caixaDia(a) {
     var el = RW.tpl('tpl-op-verao-caixa-dia');
     if (!el) return;
@@ -384,10 +385,10 @@
   /* ---------- no painel do dia da Escala (escalas-painel-op-verao.js) ---------- */
 
   /* o item do menu do título ou do lápis de uma linha do quadro da Operação Verão: a mesma caixa 2 da grade, ao lado do
-     menu (escalas-painel-ao-lado-caixa.js › fazerNaOpVerao, que dá a caixa); acao: militares, civis ou extras (o
-     Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis extras do título), onde, horario (o do Oficial de Praia),
-     editar ou adicionar (os dois, a lista do Oficial de Praia). o = { cia, iso, s (o dia), chave (a linha do
-     lápis), menu (o do lápis do Oficial de Praia) } */
+     menu (escalas-painel-ao-lado-caixa.js › fazerNaOpVerao, que dá a caixa); acao: oficial, militares, civis ou
+     extras (o Oficial de Praia, o Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis extras do título), onde, horario
+     (o do Oficial de Praia) ou editar (o do lápis dele, a mesma lista do Oficial de Praia). o = { cia, iso, s (o dia),
+     chave (a linha do lápis), menu (o do lápis do Oficial de Praia) } */
   function noPainel(acao, item, caixa, o) {
     fechar();
     var a = { painel: true, caixa: caixa, peca: null, cia: String(o.cia), iso: o.iso, s: o.s, chave: o.chave || null, nome: '',

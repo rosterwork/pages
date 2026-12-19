@@ -237,7 +237,7 @@
 
   function mapaPontuais(lista) {
     var m = {};
-    (lista || []).forEach(function (x) { m[x.cpf] = JSON.stringify(x.periodos || []); });
+    (lista || []).forEach(function (x) { m[x.cpf] = JSON.stringify([x.periodos || [], x.estagio_id || null]); });
     return m;
   }
   function difPontuais() {
@@ -320,7 +320,8 @@
     base = {
       dados: dados,
       ajustes: dados.ajustes_salvos || [],
-      pontuais: (dados.pontuais || []).map(function (x) { return { cpf: x.cpf, periodos: x.periodos || [] }; }),
+      /* estagio_id: o estágio por que ele entrou (Adicionar estagiário); nulo, a escala comum */
+      pontuais: (dados.pontuais || []).map(function (x) { return { cpf: x.cpf, periodos: x.periodos || [], estagio_id: x.estagio_id || null }; }),
       /* o Onde fica dos estagiários (os postos do estágio marcados para cada um; sem ele, o sistema distribui) */
       estagio_onde: dados.estagio_onde || {}
     };
@@ -523,11 +524,14 @@
      lugar deixa de ser aberto.
      c = { cpf, posto, funcao, periodos, sistema, refazer (o sistema refaz o dia do zero; o fixado fica), sai, aberta,
      pontual: { contabilizar, manter (o pontual gravado e contabilizado que muda as horas: o banco de horas fica como
-     estava), periodos (o serviço a mais só nessas horas, as livres, quando ele já trabalha no resto) } | null, dados (a
-     leitura do dia da unidade do posto, quando não é a do painel) } */
+     estava), periodos (o serviço a mais só nessas horas, as livres, quando ele já trabalha no resto), estagio_id (o estágio
+     por que ele entra; sem ele, quem já está no dia continua como entrou e quem entra vai para a escala comum) } | null,
+     dados (a leitura do dia da unidade do posto, quando não é a do painel) } */
   function aplicarColocacao(c) {
     if (c.pontual) {
-      var entra = { cpf: c.cpf, periodos: c.pontual.periodos || c.periodos, contabilizar: !!c.pontual.contabilizar };
+      var ja = rasc.pontuais.filter(function (x) { return x.cpf === c.cpf; })[0];
+      var entra = { cpf: c.cpf, periodos: c.pontual.periodos || c.periodos, contabilizar: !!c.pontual.contabilizar,
+        estagio_id: c.pontual.estagio_id || (ja && ja.estagio_id) || null };
       if (c.pontual.manter) entra.manter_banco = true;
       rasc.pontuais = rasc.pontuais.filter(function (x) { return x.cpf !== c.cpf; }).concat([entra]);
       rasc.estornar = rasc.estornar.filter(function (x) { return x !== c.cpf; });

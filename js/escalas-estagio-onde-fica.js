@@ -23,7 +23,10 @@
      desmarcada, sem nada escolhido: abrir não marca, e o horário
      escolhido marca na hora); o Condutor da viatura que a CNH
      dele não dirige, desligado, com a dica. Com uma função só, o nome
-     escrito, sem escolha (o sistema distribui pelo estágio);
+     escrito, sem escolha (o sistema distribui pelo estágio). No
+     pelotão sem postos no estágio dele (Ajustes › Estágios), não há
+     rodízio: só as linhas das funções e, sem nenhuma marcada, ele
+     fica sem função;
    - no fim, com o Escolher, o Sem função, em amarelo: as horas do dia
      dele sem posto.
    Um manda no outro, na hora: o dia que aumenta põe as horas novas no
@@ -49,8 +52,8 @@
        primeira vez), livres ([{ hi, hf }], as horas livres dele e as do
        estágio de quem já está), dia (o horário de quem já está),
        escolhidas (as funções dele já escolhidas: [{ posto (o id), funcao,
-       vaga, periodos }]; null, o rodízio), linhas (as funções dos postos do dia), dados, dirige (as
-       viaturas que ele dirige), aoMudar() }
+       vaga, periodos }]; null, o rodízio), semRodizio (o pelotão sem postos no estágio dele), linhas (as funções dos postos
+       do dia), dados, dirige (as viaturas que ele dirige), aoMudar() }
      periodos(estado) (o horário do dia), funcoes(estado) (as funções
      escolhidas: [{ posto, funcao, vaga, periodos }], ou null no rodízio),
      falta(estado) (o Escolher sem nenhum marcado), desistirDoEscolher
@@ -102,7 +105,8 @@
     if (e.postos) return;
     e.livres = faixas(cfg.livres);
     e.base = cfg.dia ? faixas(cfg.dia) : e.livres.slice();
-    e.escolher = !!cfg.escolhidas;
+    e.semRodizio = !!cfg.semRodizio;
+    e.escolher = !!cfg.escolhidas || e.semRodizio;
     e.postos = (EP().postos(cfg.linhas, cfg.dados) || []).map(function (v) {
       var semCnh = EP().naoDirige(cfg.dirige, v.posto, v.funcao);
       var ja = (cfg.escolhidas || []).filter(function (x) { return String(x.posto) === String(v.posto.id) && x.funcao === v.funcao; })[0];
@@ -197,13 +201,15 @@
     if (foco && foco.pecas) foco.pecas[parte].focus();
   }
 
-  /* os Postos (o molde do escalasEstagioPosto): com uma função só, o nome escrito; senão, o rodízio ou o Escolher */
+  /* os Postos (o molde do escalasEstagioPosto): com uma função só, o nome escrito; senão, o rodízio ou o Escolher; sem
+     rodízio, só as funções */
   function montarPostos(a) {
     var el = RW.tpl('tpl-escala-estagio-posto'), lugar = a.el.querySelector('.escala-celula-estagiario-posto-lugar');
     if (!el || !lugar) return;
     lugar.appendChild(el);
     var escrito = el.querySelector('.escala-estagio-escrito'), opcoes = el.querySelector('.escala-estagio-posto-opcoes');
-    var uma = a.e.postos.length <= 1;
+    var uma = a.e.postos.length <= 1 && !a.e.semRodizio;
+    el.classList.toggle('escala-estagio-posto--sem-rodizio', a.e.semRodizio);
     escrito.classList.toggle('oculto', !uma);
     opcoes.classList.toggle('oculto', uma);
     if (uma) { escrito.textContent = a.e.postos.length ? a.e.postos[0].texto : ''; return; }
@@ -358,12 +364,12 @@
     criar: criar,
     periodos: function (e) { return e.postos ? periodosDe(diaDele(e)) : null; },
     funcoes: function (e) {
-      if (!e.postos || !e.escolher) return null;
+      if (!e.postos || !e.escolher || (e.semRodizio && !marcados(e).length)) return null;
       return marcados(e).map(function (p) { return { posto: p.posto, funcao: p.funcao, vaga: p.vaga, periodos: p.periodos.map(copiar) }; });
     },
-    falta: function (e) { return !!e.postos && e.escolher && !marcados(e).length; },
+    falta: function (e) { return !!e.postos && e.escolher && !e.semRodizio && !marcados(e).length; },
     desistirDoEscolher: function (e) {
-      if (!e.postos || !e.escolher || marcados(e).length) return;
+      if (!e.postos || !e.escolher || e.semRodizio || marcados(e).length) return;
       e.escolher = false;
     }
   };

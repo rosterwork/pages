@@ -27,7 +27,9 @@
    e o Voltar do navegador. Com a caixa à vista, o clique fora só fecha,
    como num menu: ele não chega ao que está embaixo (outra célula, um botão, um link); o
    rodapé largo da página (.rodape--largo) é a exceção: fecha e faz o
-   que o botão diz no mesmo clique. Com a resposta pela metade, a página
+   que o botão diz no mesmo clique. O clique num botão desligado também
+   é fora (o navegador não manda o clique dele: vale o apertar e o
+   soltar). Com a resposta pela metade, a página
    segura o clique fora (aoClicarFora devolve false): a caixa fica e o
    clique não faz mais nada (no celular, o toque no véu também). A
    caixa 2, no computador, tem o X no alto, que fecha as duas como o
@@ -52,6 +54,13 @@
    dela (o menu da linha do painel do dia), e trocarConteudo(caixa, el).
    quandoParada(el, fn): fn roda com a caixa de el já parada no lugar (o
    campo dela que abre a lista sozinho).
+   O bloco aberto (o que abre embaixo de um nome): blocoAberto(bloco,
+   fechar) chama o fechar no clique fora do bloco, e o clique segue para
+   o que foi clicado. Numa caixa, fora é o resto dela (fora da caixa, quem
+   fecha é ela); na página, qualquer lugar, menos a janela de aviso.
+   Devolve o que desliga, para quando o bloco fecha de outro jeito.
+   ouvirCliques(fn): fn recebe todo clique da página, até o do botão
+   desligado (a caixa ao lado do painel do dia usa); devolve o que desliga.
    Os níveis da caixa 2 (a lista e, nela, o menu de um militar e as
    perguntas dele): aprofundar troca o conteúdo pelo do nível de baixo,
    e o de antes fica guardado; a seta de voltar, no alto, com o nome de
@@ -91,8 +100,10 @@
      das etapas, geral-etapas.js); passando de DESISTE_MS, o aviso de falha */
   var FRASE_MS = 1000;
   var DESISTE_MS = 25000;
-  /* o que é da caixa (o clique ali não fecha): ela, as listas que abrem dentro dela, o aviso e o passo a passo */
-  var DENTRO = '.caixa-flutuante, .dropdown-menu, .modal-veu, .guia-balao, .guia-vidro, .treino-barra';
+  /* o que fica por cima da página: o aviso e o passo a passo (o clique ali não fecha nada) */
+  var POR_CIMA = '.modal-veu, .guia-balao, .guia-vidro, .treino-barra';
+  /* o que é da caixa (o clique ali não fecha): ela, as listas que abrem dentro dela e o que fica por cima */
+  var DENTRO = '.caixa-flutuante, .dropdown-menu, ' + POR_CIMA;
   /* o clique fora que fecha e segue para o botão: o rodapé largo (o Salvar, o Cancelar, o Desfazer e o Refazer) */
   var PASSA = '.rodape--largo';
 
@@ -525,27 +536,61 @@
     if (como && c.opcoes.aoFechar) c.opcoes.aoFechar(como);
   }
 
+  /* chama ouvinte(ev) a cada clique da página, antes de ele chegar ao que foi clicado, e também no botão desligado: dele o
+     navegador só manda o apertar e o soltar (o ev é o do soltar). Devolve o que desliga */
+  function ouvirCliques(ouvinte) {
+    var apertado = null;
+    function desligadoDe(t) { return t && t.closest ? t.closest(':disabled') : null; }
+    function apertou(ev) { apertado = ev.button === 0 ? desligadoDe(ev.target) : null; }
+    function soltou(ev) {
+      var botao = apertado;
+      apertado = null;
+      if (botao && desligadoDe(ev.target) === botao) ouvinte(ev);
+    }
+    document.addEventListener('pointerdown', apertou, true);
+    document.addEventListener('pointerup', soltou, true);
+    document.addEventListener('click', ouvinte, true);
+    return function () {
+      document.removeEventListener('pointerdown', apertou, true);
+      document.removeEventListener('pointerup', soltou, true);
+      document.removeEventListener('click', ouvinte, true);
+    };
+  }
+  /* o clique não faz mais nada (o soltar do botão desligado já não faria) */
+  function segurar(ev) {
+    if (ev.type !== 'click') return;
+    ev.stopPropagation();
+    ev.preventDefault();
+  }
+
+  function blocoAberto(bloco, fechar) {
+    var desligar = ouvirCliques(function (ev) {
+      var t = ev.target;
+      if (!bloco.isConnected) { desligar(); return; }
+      if (!t || !t.closest || bloco.contains(t)) return;
+      var caixa = bloco.closest('.caixa-flutuante');
+      if (caixa ? !caixa.contains(t) : t.closest(POR_CIMA)) return;
+      desligar();
+      fechar();
+    });
+    return desligar;
+  }
+
   function ligar() {
     if (ligado) return;
     ligado = true;
-    document.addEventListener('click', function (ev) {
+    ouvirCliques(function (ev) {
       var c = atual, t = ev.target;
       if (!c || !t || !t.closest) return;
       if (t.closest(DENTRO)) return;
       /* a caixa que ainda não apareceu (esperando o conteúdo): o clique fecha e segue para onde foi */
       if (c.esperando) { fecharDe(c, 'fora'); return; }
       /* a resposta pela metade (a página diz, aoClicarFora): a caixa fica, e o clique não faz mais nada */
-      if (c.opcoes.aoClicarFora && c.opcoes.aoClicarFora(t) === false) {
-        ev.stopPropagation();
-        ev.preventDefault();
-        return;
-      }
+      if (c.opcoes.aoClicarFora && c.opcoes.aoClicarFora(t) === false) { segurar(ev); return; }
       fecharDe(c, 'fora');
       /* o primeiro clique fora só fecha: não chega ao que está embaixo (os outros ouvintes do documento seguem) */
-      if (t.closest(PASSA)) return;
-      ev.stopPropagation();
-      ev.preventDefault();
-    }, true);
+      if (!t.closest(PASSA)) segurar(ev);
+    });
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape' || !atual) return;
       if (document.querySelector('.dropdown--aberto, .modal-veu--aberto')) return;
@@ -631,5 +676,5 @@
   }
 
   RW.caixaFlutuante = { abrir: abrir, aviso: aviso, aberta: function () { return !!atual; }, solta: solta, trocarConteudo: porConteudo,
-    quandoParada: quandoParada, aprofundar: aprofundar, noNivel: noNivel, voltarNivel: voltarNivel };
+    quandoParada: quandoParada, blocoAberto: blocoAberto, ouvirCliques: ouvirCliques, aprofundar: aprofundar, noNivel: noNivel, voltarNivel: voltarNivel };
 })();

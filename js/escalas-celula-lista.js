@@ -145,7 +145,7 @@
 
     /* quem entra: nas horas livres dele, com o Contabilizar marcado, e o horário aberto embaixo */
     function novo(item) {
-      var e = A().entradaDe(item);
+      var e = A().entradaDe(item, !!cfg.estagio);
       e.item = item;
       e.chave = 'novo|' + item.cpf;
       e.cpf = item.cpf;
@@ -160,7 +160,7 @@
        rascunho */
     o.entram = !o.marcar ? [] : (api().rascunho().pontuais || []).filter(function (p) {
       var item = entraram[chaveDe(p.cpf)], mil = api().militarDoDia(p.cpf);
-      return !!item && !!item.m.estagio === !!cfg.estagio && !(mil && mil.janelas.some(function (j) { return j.origem === 'pontual'; }));
+      return !!item && !!p.estagio_id === !!cfg.estagio && !(mil && mil.janelas.some(function (j) { return j.origem === 'pontual'; }));
     }).map(function (p) {
       var e = novo(entraram[chaveDe(p.cpf)]);
       e.periodos = p.periodos.map(copiar);
@@ -288,7 +288,8 @@
       });
       o.entram.forEach(function (e) {
         fns.push(function () {
-          api().aplicarColocacao({ cpf: e.cpf, periodos: e.valido.map(copiar), sistema: true, refazer: true, pontual: { contabilizar: e.banco === 'sim' } });
+          api().aplicarColocacao({ cpf: e.cpf, periodos: e.valido.map(copiar), sistema: true, refazer: true,
+            pontual: { contabilizar: e.banco === 'sim', estagio_id: cfg.estagio ? e.item.m.estagio_id : null } });
         });
         if (cfg.aoRascunho && cfg.aoRascunho(e, fns)) travado = true;
       });
@@ -330,13 +331,14 @@
 
     /* quem já entrou pela caixa sai do campo */
     function naLista(cpf) { return o.entram.some(function (e) { return e.cpf === cpf; }); }
-    /* os nomes do campo, nos grupos dados ([{ titulo, itens, aberto }]): quem pode entrar e, no fim do grupo, apagados,
-       quem não pode (as 24 h ocupadas ou já adicionado aqui); o número do grupo conta só quem pode */
+    /* os nomes do campo, nos grupos dados ([{ titulo, itens, aberto }]): nos estagiários, só quem participa de um estágio;
+       nas outras, todos, menos quem faz só o estágio (so_estagio, Ajustes › Estágios). Quem pode entrar e, no fim do grupo,
+       apagados, quem não pode (as 24 h ocupadas ou já adicionado aqui); o número do grupo conta só quem pode */
     o.nomesDe = function (grupos) {
       var lista = [];
       grupos.forEach(function (g) {
         var itens = g.itens.filter(function (it) {
-          return !!it.m && !!it.m.estagio === !!cfg.estagio && !naLista(it.cpf);
+          return !!it.m && (cfg.estagio ? !!it.m.estagio : !it.m.so_estagio) && !naLista(it.cpf);
         }).map(function (it) {
           var saiu = it.inativo && o.base.some(function (m) { return m.cpf === it.cpf && m.novo && m.sai; });
           return saiu ? Object.assign({}, it, { inativo: false }) : it;

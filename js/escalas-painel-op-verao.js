@@ -25,14 +25,13 @@
    (op-verao-caixa.js), ao lado do menu (escalas-painel-ao-lado-caixa.js
    › fazerNaOpVerao):
    - o nome do título (Editar a Operação Verão): Quem trabalha no dia,
-     com o Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis
-     extras (ao lado, a lista com a caixa de marcar: marcar põe no dia e
-     desmarcar tira, op-verao-quem-trabalha.js) e, sem Oficial de Praia
-     no dia, depois do traço, o Adicionar Oficial de Praia;
+     com o Oficial de Praia, o Guarda-vidas, o Guarda-vidas civis e o
+     Guarda-vidas civis extras (ao lado, a lista com a caixa de marcar:
+     marcar põe no dia e desmarcar tira, op-verao-quem-trabalha.js);
    - o lápis do guarda-vidas: Mudar o horário e onde fica e Remover do
      dia;
    - o lápis do Oficial de Praia: Editar o Oficial de Praia (a lista com
-     a caixa de marcar dos oficiais e do Sub.Ten., a mesma do Adicionar),
+     a caixa de marcar dos oficiais e do Sub.Ten., a mesma do título),
      Mudar o horário e Remover do dia.
    O que se escolhe vai ao rascunho da Operação Verão
    (op-verao-rascunho.js), que entra no rodapé largo da Escala (conta,
@@ -144,7 +143,7 @@
       if (vazio) t.nos.push(vazio);
     }
     t.nos.forEach(function (n) { t.caixa.appendChild(n); });
-    if (t.menu) menuDoTitulo(t, linhas);
+    if (t.menu) menuDoTitulo(t);
   }
 
   /* o quadro se refaz quando o que ele mostra mudou (e nenhuma caixa dele está aberta ao lado) */
@@ -286,10 +285,9 @@
     });
   }
 
-  /* o nome do título (Editar a Operação Verão): Quem trabalha no dia, com o Guarda-vidas e o Guarda-vidas civis (os
-     itens da caixa do dia da página Op. Verão), e, sem Oficial de Praia no dia, depois do traço, o Adicionar Oficial de
-     Praia; cada item abre ao lado do menu */
-  function menuDoTitulo(t, linhas) {
+  /* o nome do título (Editar a Operação Verão): Quem trabalha no dia, com os itens da caixa do dia da página Op. Verão (o
+     Oficial de Praia, o Guarda-vidas, o Guarda-vidas civis e o Guarda-vidas civis extras); cada item abre ao lado do menu */
+  function menuDoTitulo(t) {
     var menu = t.menu, dia = RW.tpl('tpl-op-verao-caixa-dia');
     if (!dia || !K()) return;
     menu.textContent = '';
@@ -298,14 +296,6 @@
       b.addEventListener('click', function () { abrir(b.getAttribute('data-acao'), b); });
       menu.appendChild(b);
     });
-    if (!linhas.some(function (l) { return l.oficial; })) {
-      var traco = RW.tpl('tpl-escala-funcoes-grupo'), oficial = RW.tpl('tpl-op-verao-caixa-titulo');
-      if (traco) { traco.querySelector('.escala-funcoes-grupo-titulo').classList.add('oculto'); menu.appendChild(traco); }
-      Array.prototype.slice.call(oficial ? oficial.querySelectorAll('[data-acao]') : []).forEach(function (b) {
-        b.addEventListener('click', function () { abrir(b.getAttribute('data-acao'), b); });
-        menu.appendChild(b);
-      });
-    }
     Array.prototype.forEach.call(menu.querySelectorAll('.dropdown-item'), aoLado);
   }
 

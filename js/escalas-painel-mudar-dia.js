@@ -158,11 +158,11 @@
       || !!mudancaDe(ed().militarDoDia(cpf));
   }
 
-  /* o estágio do estagiário do dia nesta unidade (as horas dele como pontual), que muda inteiro; vazio: não muda por aqui
-     (nem em outra unidade, pelo Editar em quais unidades fica: ele volta só para esta antes) */
+  /* o estágio do estagiário do dia nesta unidade (as horas dele como pontual), que muda inteiro, seja ele de qual pelotão
+     for; vazio: não muda por aqui (nem em outra unidade, pelo Editar em quais unidades fica: ele volta só para esta antes) */
   function estagioDe(cpf) {
     var dd = ed().dados(), mil = ed().militarDoDia(cpf);
-    if (!dd || !dd.estagios || !dd.estagios[cpf] || !mil || !mil.daUnidade || mil.remanejado || mil.parteFora) return [];
+    if (!dd || !dd.estagios || !dd.estagios[cpf] || !mil || mil.remanejado || mil.parteFora) return [];
     return mil.janelas.filter(function (j) { return j.origem === 'pontual'; });
   }
   function podeMudarEstagio(cpf) { return estagioDe(cpf).length > 0; }

@@ -9,8 +9,9 @@
    nome abre embaixo o Horário e onde fica dele
    (escalas-estagio-onde-fica.js: o Horário do dia e os Postos, o
    rodízio ou as funções escolhidas, entre todas as dos postos do dia,
-   cada uma com o horário dele ali, e o Sem função), o mesmo de quem
-   entra e de quem já está. O horário do dia vai ao rascunho como o de
+   cada uma com o horário dele ali, e o Sem função; no pelotão sem
+   postos no estágio dele, só as funções, sem o rodízio), o mesmo de
+   quem entra e de quem já está. O horário do dia vai ao rascunho como o de
    quem entra (o aplicarColocacao); as funções escolhidas, pelo
    escalasEstagioPosto.aplicarFuncoes; o rodízio de quem já está, pelo
    voltarAoAutomatico. De quem já está, só vai o que mudou. O Escolher
@@ -50,13 +51,15 @@
         return { tipo: 'militar', militar: { cpf: mil.cpf, grad: mil.grad, nome: mil.nome, periodos: periodos }, periodos: periodos, trocas: [],
           deOnde: { origem: 'pontual', estagio: true } };
       };
-      return comPosto(m, m.periodos);
+      return comPosto(m, m.periodos, ((api().dados() || {}).estagio_de || {})[mil.cpf]);
     });
     return SD().emOrdem(lista.concat(sairam));
   }
 
-  /* as funções dos postos do dia (as do Editar onde fica) e as dele já escolhidas; o que muda na caixa fica no estado */
-  function comPosto(x, dia) {
+  /* as funções dos postos do dia (as do Editar onde fica) e as dele já escolhidas; o que muda na caixa fica no estado.
+     estagioId: sem postos nesta unidade, não há rodízio */
+  function comPosto(x, dia, estagioId) {
+    x.semRodizio = EP().semPostos(estagioId, api().dados());
     x.linhas = EP().funcoesDoDia(api().dados());
     x.escolhidas = escolhidasDe(x.cpf, dia);
     x.estado = {};
@@ -104,7 +107,7 @@
   }
   function montar(o, x, lugar) {
     x.caixa = EO().criar(lugar, { estado: x.estado, livres: x.livres, dia: x.item ? x.valido : x.periodos, escolhidas: x.escolhidas,
-      linhas: x.linhas, dados: api().dados(), dirige: x.dirige, aoMudar: function () {
+      semRodizio: x.semRodizio, linhas: x.linhas, dados: api().dados(), dirige: x.dirige, aoMudar: function () {
         var dia = EO().periodos(x.estado);
         if (!dia || !dia.length) return;
         x.valido = dia.map(copiar);
@@ -161,7 +164,7 @@
     };
     CL().doDia(o, {
       estagio: true,
-      novo: function (e) { comPosto(e, e.valido); e.dirige = e.item.m.dirige; },
+      novo: function (e) { comPosto(e, e.valido, e.item.m.estagio_id); e.dirige = e.item.m.dirige; },
       noHorario: function (x, lugar) { desenhar(o, x, lugar); },
       sair: function (m) { if (m.voltar) m.sai = {}; return !!m.voltar; },
       aoRascunho: function (x, fns) {

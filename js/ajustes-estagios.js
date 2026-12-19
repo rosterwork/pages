@@ -1,16 +1,18 @@
 /* ============================================================
-   AJUSTES — aba Estágios: as regras de cada estágio de uma unidade
-   A unidade do seletor da barra (a companhia e os pelotões, como nos
-   Feriados) e os estágios dela (estagios_listar). À esquerda, a
-   lista dos estágios; à direita, as regras do escolhido em cartões
-   que abrem no clique (ajustes-estagios-cartoes.js), editadas na
-   própria tela, como a Distribuição. Tudo fica num rascunho (a lista
-   inteira): o Novo estágio, cada resposta e o Remover estágio. O
-   Desfazer e o Refazer (também Ctrl+Z e Ctrl+Y) andam por ele, e o
-   Salvar do rodapé largo grava a lista inteira (estagios_salvar).
-   A mudança num estágio que já começou pergunta a data (pedirData);
-   a do que ainda não começou vale da data dele.
-   Trocar de unidade ou de aba com mudança pergunta antes.
+   AJUSTES — aba Estágios: as regras de cada estágio da companhia
+   Os estágios da companhia do administrador (estagios_listar): cada
+   um vale nos pelotões dela, com os postos de cada pelotão. À
+   esquerda, a lista dos estágios; à direita, as regras do escolhido
+   em cartões que abrem no clique (ajustes-estagios-cartoes.js),
+   editadas na própria tela, como a Distribuição. Tudo fica num
+   rascunho (a lista inteira): o Novo estágio, cada resposta e o
+   Remover estágio. O Desfazer e o Refazer (também Ctrl+Z e Ctrl+Y)
+   andam por ele, e o Salvar do rodapé largo grava a lista inteira
+   (estagios_salvar).
+   A mudança que refaz a escala (o período, as regras de um pelotão
+   ou o estágio removido) num estágio que já começou pergunta a data
+   (pedirData); a do que ainda não começou vale da data dele.
+   Trocar de aba com mudança pergunta antes.
    Não cria HTML (clona moldes) nem escreve estilo (só classList).
    RosterWork.ajustesEstagios.
    ============================================================ */
@@ -20,13 +22,12 @@
   var RW = window.RosterWork = window.RosterWork || {};
 
   var el = {};
-  var unidadeId = null;   // a unidade do seletor (null: a do administrador, escolhida pelo banco)
   var dados = null;       // a resposta do estagios_listar
   var pedido = 0;         // latest-wins
   var rascunho = [];      // os estágios como estão na tela (cada um com a _chave)
   var inicial = '[]';     // os gravados, para saber se mudou
   var escolhida = null;   // a _chave do estágio aberto à direita
-  var aberto = null;      // o cartão aberto ('nome', 'periodo', 'quem', 'escala', 'funcoes', 'maximo', 'fora', 'sobra', 'acumulos')
+  var aberto = null;      // o cartão aberto ('nome', 'periodo', 'quem', 'comum', 'escala' e, com o pelotão, 'funcoes-143', 'maximo-143'...)
   var antes = [];         // o Desfazer: as fotos do rascunho
   var depois = [];        // o Refazer
   var juntando = null;    // o campo que está sendo digitado: a digitação seguida vira um passo só do Desfazer
@@ -52,7 +53,7 @@
       el.corpo.textContent = '';
       el.corpo.appendChild(P().tpl('carregando'));
     }
-    return RW.rpc('estagios_listar', { p_unidade: unidadeId }).then(function (r) {
+    return RW.rpc('estagios_listar').then(function (r) {
       if (meu !== pedido || !el.corpo.isConnected) return;
       if (r && r.error) {
         el.corpo.textContent = '';
@@ -61,7 +62,6 @@
       }
       if (!r || !r.ok) { falhou(); return; }
       dados = r;
-      unidadeId = r.unidade.id;
       rascunho = copia(r.estagios || []).map(function (e) { e._chave = e.id; return e; });
       inicial = JSON.stringify(limpos(rascunho));
       antes = [];
@@ -71,7 +71,6 @@
       var achado = reescolher ? rascunho.filter(function (e) { return e.nome === reescolher; })[0] : null;
       escolhida = achado ? achado._chave : (rascunho[0] ? rascunho[0]._chave : null);
       aberto = null;
-      desenharBarra();
       desenhar();
     }, function () {
       if (meu !== pedido) return;
@@ -83,23 +82,6 @@
       var aviso = RW.falha.bloco(RW.mensagens.geral.falhaCarregar, function () { carregar(reescolher); });
       if (aviso) el.corpo.appendChild(aviso);
     }
-  }
-
-  /* o seletor da barra: as unidades que o administrador muda, com a da tela marcada (o molde dos Feriados) */
-  function desenharBarra() {
-    el.unidades.textContent = '';
-    dados.unidades.filter(function (u) { return u.pode_editar; }).forEach(function (u) {
-      var aba = RW.tpl('tpl-feriados-unidade');
-      aba.textContent = u.nome;
-      aba.setAttribute('data-unidade', u.id);
-      aba.classList.toggle('aba--ativa', u.id === unidadeId);
-      el.unidades.appendChild(aba);
-    });
-  }
-
-  function trocarUnidade(id) {
-    if (id === unidadeId) return;
-    confirmarDescarte(function () { unidadeId = id; carregar(); }, desenharBarra);
   }
 
   /* ---------- desenhar: a lista, as regras do escolhido e o rodapé ---------- */
@@ -125,10 +107,7 @@
     desenharLista();
     el.corpo.textContent = '';
     var conteudo = P().tpl('conteudo');
-    var semPostos = !(dados.postos || []).length;
-    el.novo.disabled = semPostos;
-    if (semPostos) conteudo.appendChild(RW.tpl('tpl-estagios-sem-postos'));
-    else if (!atual()) conteudo.appendChild(RW.tpl('tpl-estagios-vazio'));
+    if (!atual()) conteudo.appendChild(RW.tpl('tpl-estagios-vazio'));
     else RW.ajustesEstagiosCartoes.montar(conteudo, { estagio: atual(), dados: dados, api: api });
     el.corpo.appendChild(conteudo);
     atualizarRodape();
@@ -197,10 +176,15 @@
 
   /* o Novo estágio: entra no alto da lista, já aberto no nome */
   function novo() {
-    if (!dados || el.novo.disabled) return;
+    if (!dados) return;
     guardarPasso();
-    var e = { id: null, nome: '', inicio: '', fim: null, quem: 'graduacao', graus: [], militares: [], funcoes: [],
-              escala: 'administrador', conta_maximo: true, viatura_fora: 'sem_funcao', sobra: null, acumulos: [], _chave: 'novo-' + (++novos) };
+    /* as regras de cada pelotão começam sem postos */
+    var regras = {};
+    dados.unidades.forEach(function (u) {
+      regras[u.id] = { funcoes: [], conta_maximo: true, viatura_fora: 'sem_funcao', sobra: null, acumulos: [] };
+    });
+    var e = { id: null, nome: '', inicio: '', fim: null, quem: 'graduacao', graus: [], militares: [],
+              escala: 'administrador', escala_comum: false, regras: regras, _chave: 'novo-' + (++novos) };
     rascunho.unshift(e);
     escolhida = e._chave;
     aberto = 'nome';
@@ -231,16 +215,17 @@
     confirmarDescarte(function () { carregar(nome); });
   }
 
-  /* o começo do que mudou em cada estágio (o novo, o mudado e o que saiu): algum já começou? */
+  /* o que refaz a escala em cada estágio (o período, as regras de um pelotão e o que saiu): algum já começou? O nome,
+     quem participa e a escala comum não mexem em quem já está na escala */
+  function daEscala(e) { return JSON.stringify([e.inicio, e.fim, e.regras]); }
   function mudouAlgoQueComecou(lista) {
     var gravados = {};
     limpos(dados.estagios || []).forEach(function (g) { gravados[g.id] = g; });
     var comecos = [];
     lista.forEach(function (e) {
       var g = e.id ? gravados[e.id] : null;
-      if (g && JSON.stringify(g) === JSON.stringify(e)) return;
-      comecos.push(e.inicio);
-      if (g) comecos.push(g.inicio);
+      if (!g || daEscala(g) === daEscala(e)) return;
+      comecos.push(e.inicio, g.inicio);
     });
     Object.keys(gravados).forEach(function (id) {
       if (!lista.some(function (e) { return e.id === id; })) comecos.push(gravados[id].inicio);
@@ -258,12 +243,12 @@
     });
   }
 
-  /* grava a lista inteira; a escala da unidade é refeita (o cartão das etapas enquanto grava e a tela lê de novo; a fila
+  /* grava a lista inteira; a escala dos pelotões que mudam é refeita (o cartão das etapas enquanto grava e a tela lê de novo; a fila
      do recálculo segue depois); no fim, o resumo */
   function enviar(lista, desde) {
     var nome = atual() ? atual().nome.trim() : null;
-    var etapas = RW.etapas.acao('estagiosSalvar', { unidade: (dados && dados.unidade && dados.unidade.nome) || '' }, { doServidor: 2 });
-    RW.rpc('estagios_salvar', { p_unidade: unidadeId, p_estagios: lista, p_desde: desde }).then(function (r) {
+    var etapas = RW.etapas.acao('estagiosSalvar', { unidade: dados.companhia.nome }, { doServidor: 2 });
+    RW.rpc('estagios_salvar', { p_unidade: dados.companhia.id, p_estagios: lista, p_desde: desde }).then(function (r) {
       if (!r || !r.success) {
         etapas.parar();
         RW.avisar({ tipo: 'erro', mensagem: (r && r.error) || RW.mensagens.geral.falhaServidor });
@@ -294,11 +279,10 @@
     else if (tecla === 'y' || (tecla === 'z' && ev.shiftKey)) { ev.preventDefault(); refazer(); }
   }
 
-  /* ---------- entrada (a cada visita à página; a unidade escolhida fica para a próxima) ---------- */
+  /* ---------- entrada (a cada visita à página) ---------- */
   function montar(cont) {
     el.layout = cont.querySelector('#estagios-layout');
     el.novo = cont.querySelector('#estagios-novo');
-    el.unidades = cont.querySelector('#estagios-unidades');
     el.lista = cont.querySelector('#estagios-lista');
     el.contagem = cont.querySelector('#estagios-contagem');
     el.corpo = cont.querySelector('#estagios-corpo');
@@ -314,7 +298,6 @@
     antes = [];
     depois = [];
     el.novo.addEventListener('click', novo);
-    RW.abas.ligar(el.unidades, function (aba) { trocarUnidade(Number(aba.getAttribute('data-unidade'))); });
     el.desfazer.addEventListener('click', desfazer);
     el.refazer.addEventListener('click', refazer);
     el.cancelar.addEventListener('click', cancelar);

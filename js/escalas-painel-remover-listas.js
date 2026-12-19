@@ -166,7 +166,7 @@
     if (!pont) return;
     var salvo2 = pontualSalvo(cpf);
     var sai = periodos.map(H.faixa), ficam = H.menos(H.uniao((pont.periodos || []).map(H.faixa)), sai);
-    var entra = { cpf: cpf, periodos: ficam.map(H.periodo), contabilizar: !!(salvo2 && salvo2.contabilizado) };
+    var entra = { cpf: cpf, periodos: ficam.map(H.periodo), contabilizar: !!(salvo2 && salvo2.contabilizado), estagio_id: pont.estagio_id || null };
     if (manter) entra.manter_banco = true;
     r.pontuais = r.pontuais.filter(function (x) { return x.cpf !== cpf; }).concat([entra]);
     api.cortarAjustes(cpf, sai);

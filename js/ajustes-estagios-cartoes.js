@@ -1,19 +1,22 @@
 /* ============================================================
    AJUSTES — aba Estágios: as regras do estágio escolhido, em cartões
    Os cartões da Distribuição (nova-distribuicao-pecas.js): fechados,
-   a resposta embaixo; abertos, as perguntas. Na ordem: Nome do
-   estágio · Período (De e Até; sem Até, vale até alguém pôr) · Quem
-   participa (nas bolinhas, Por graduação, com as caixas das
-   graduações, ou Por nome, com o campo de militar e os escolhidos)
-   · Escala dos estagiários (hoje, inseridos pelo administrador, dia
-   a dia) · Funções e postos (uma parte por função: o posto e a função,
-   Junto com ou No lugar de quem está na função, e quantos cabem) ·
-   Máximo do posto (os que vão junto contam ou não no máximo do
-   posto) · Se o posto sair da escala · Quando não couber nos postos
-   (ficam sem função ou vão para um posto e função, sempre junto) ·
-   Acúmulo de função (a função acumulada e quem a faz) e, no fim, o
-   Remover estágio. Cada
-   resposta vai para o rascunho da aba (api.mudar, ajustes-estagios.js).
+   a resposta embaixo; abertos, as perguntas.
+   No bloco da companhia, na ordem: Nome do estágio · Período (De e
+   Até; sem Até, vale até alguém pôr) · Quem participa (nas bolinhas,
+   Por graduação, com as caixas das graduações, ou Por nome, com o
+   campo de militar e os escolhidos) · Escala comum (fazem só o
+   estágio ou também participam dela) · Escala dos estagiários (hoje,
+   inseridos pelo administrador, dia a dia).
+   Num bloco por pelotão: Funções e postos (uma parte por função: o
+   posto e a função, Junto com ou No lugar de quem está na função, e
+   quantos cabem; sem nenhuma, o administrador escolhe o posto ao
+   adicionar, e os outros cartões não aparecem) · Máximo do posto (os
+   que vão junto contam ou não no máximo do posto) · Se o posto sair
+   da escala · Quando não couber nos postos (ficam sem função ou vão
+   para um posto e função, sempre junto) · Acúmulo de função (a função
+   acumulada e quem a faz). No fim, o Remover estágio. Cada resposta vai para o rascunho da aba
+   (api.mudar, ajustes-estagios.js).
    RosterWork.ajustesEstagiosCartoes.
    ============================================================ */
 (function () {
@@ -39,6 +42,7 @@
   }
 
   function nomeMilitar(m) { return (m.grad ? m.grad + ' ' : '') + m.nome; }
+  function comUnidade(m) { return m.unidade ? ' · ' + m.unidade : ''; }
   function militarDe(dados, cpf) { return (dados.militares || []).filter(function (m) { return m.cpf === cpf; })[0] || null; }
 
   /* quem participa: as graduações marcadas (da mais moderna para a mais antiga) ou os nomes */
@@ -49,17 +53,17 @@
     }
     var nomes = e.militares.map(function (cpf) {
       var m = militarDe(dados, cpf);
-      return m ? nomeMilitar(m) + (m.unidade_id !== dados.unidade.id ? ' · ' + m.unidade : '') : '';
+      return m ? nomeMilitar(m) + comUnidade(m) : '';
     }).filter(Boolean);
     return nomes.length ? nomes.join(', ') : null;
   }
 
-  /* a contagem embaixo das escolhas: os militares da unidade nas graduações marcadas, ou os escolhidos pelo nome */
+  /* a contagem embaixo das escolhas: os militares da companhia nas graduações marcadas, ou os escolhidos pelo nome */
   function textoContagem(dados, e) {
     if (e.quem === 'nome') return msg().escolhidos(e.militares.length);
     var n = (dados.graus || []).filter(function (g) { return e.graus.indexOf(g.nivel) >= 0; })
       .reduce(function (s, g) { return s + g.na_unidade; }, 0);
-    return msg().naUnidade(n);
+    return msg().naCompanhia(n);
   }
 
   function textoUmaFuncao(dados, f) {
@@ -71,7 +75,7 @@
   /* a resposta que ainda falta (o que falta só é acusado pelo Salvar, como na regra nova da Distribuição) */
   function falta() { return RW.mensagens.novaDistribuicao.faltaResponder; }
 
-  /* todas as funções da unidade, como "Posto · Função" (o valor é "posto|função") */
+  /* todas as funções do pelotão, como "Posto · Função" (o valor é "posto|função") */
   function opcoesFuncoes(dados) {
     var itens = [];
     (dados.postos || []).forEach(function (p) {
@@ -153,7 +157,7 @@
     });
   }
 
-  /* o campo de militar (geral-combo-militar): os militares ativos por unidade, a do estágio primeiro e aberta; o
+  /* o campo de militar (geral-combo-militar): os militares ativos por unidade, as da companhia primeiro e abertas; o
      escolhido entra na lista embaixo, com a lixeira */
   function campoMilitar(nomes, ctx) {
     var e = ctx.estagio, dados = ctx.dados;
@@ -170,7 +174,7 @@
     });
     var lista = [], unidade = null;
     (dados.militares || []).forEach(function (m) {
-      if (m.unidade !== unidade) { unidade = m.unidade; lista.push({ titulo: m.unidade || msg().semUnidade, aberto: m.unidade_id === dados.unidade.id }); }
+      if (m.unidade !== unidade) { unidade = m.unidade; lista.push({ titulo: m.unidade || msg().semUnidade, aberto: m.da_companhia }); }
       lista.push(m);
     });
     combo.preencher(lista);
@@ -179,7 +183,7 @@
       var m = militarDe(dados, cpf);
       var linha = RW.tpl('tpl-estagios-escolhido');
       linha.querySelector('.ajustes-estagios-escolhido-nome').textContent = m
-        ? nomeMilitar(m) + (m.unidade_id !== dados.unidade.id ? ' · ' + m.unidade : '') : msg().militarInativo;
+        ? nomeMilitar(m) + comUnidade(m) : msg().militarInativo;
       linha.querySelector('.nova-distribuicao-remover').addEventListener('click', function () {
         ctx.api.mudar(function (x) { x.militares.splice(i, 1); });
       });
@@ -187,12 +191,41 @@
     });
   }
 
-  /* ---------- 5. Funções e postos ---------- */
+  /* ---------- 4. Escala comum: fazem só o estágio ou também participam dela ---------- */
+  function cartaoComum(u, ctx) {
+    var atual = ctx.estagio.escala_comum ? 'tambem' : 'so_estagio';
+    P().cartao(u, ctx.api, { lado: 'e' }, 'comum', msg().tituloComum, [msg().comum[atual]], function (lugar) {
+      var c = RW.tpl('tpl-estagios-comum');
+      P().bolinhas(c.querySelector('.nova-distribuicao-opcoes'), 'estagios-comum', function (v) { return v === atual; }, function (v) {
+        ctx.api.mudar(function (x) { x.escala_comum = v === 'tambem'; });
+      });
+      lugar.appendChild(c);
+    });
+  }
+
+  /* ---------- os cartões de um pelotão: o ctx com as regras do estágio nele (estagio), os postos dele (dados) e o
+     cartão de cada um (id: 'funcoes' vira 'funcoes-143') ---------- */
+  function doPelotao(ctx, un) {
+    return {
+      estagio: ctx.estagio.regras[un.id],
+      dados: { postos: un.postos },
+      id: function (nome) { return nome + '-' + un.id; },
+      api: {
+        aberto: ctx.api.aberto,
+        abrir: ctx.api.abrir,
+        mudar: function (fn, op) { ctx.api.mudar(function (x) { fn(x.regras[un.id]); }, op); }
+      }
+    };
+  }
+
+  /* ---------- 6. Funções e postos ---------- */
   function cartaoFuncoes(u, ctx) {
     var e = ctx.estagio, dados = ctx.dados;
     var linhas = e.funcoes.filter(completa).map(function (f) { return textoUmaFuncao(dados, f); });
-    P().cartao(u, ctx.api, { lado: 'e' }, 'funcoes', msg().tituloFuncoes, linhas.length ? linhas : [falta()], function (lugar) {
+    var resposta = linhas.length ? linhas : [e.funcoes.length ? falta() : msg().semPostos];
+    P().cartao(u, ctx.api, { lado: 'e' }, ctx.id('funcoes'), msg().tituloFuncoes, resposta, function (lugar) {
       var itens = opcoesFuncoes(dados);
+      if (!itens.length && !e.funcoes.length) { lugar.appendChild(RW.tpl('tpl-estagios-sem-postos')); return; }
       e.funcoes.forEach(function (f, i) {
         if (i) traco(lugar);
         var parte = RW.tpl('tpl-estagios-funcao');
@@ -208,6 +241,8 @@
             var saiu = x.funcoes.splice(i, 1)[0];
             /* o acúmulo de quem estava nessa função sai junto */
             x.acumulos = x.acumulos.filter(function (a) { return !(a.quem_posto === saiu.posto && a.quem_funcao === saiu.funcao); });
+            /* sem nenhuma função, a sobra também não vale */
+            if (!x.funcoes.length) x.sobra = null;
           });
         });
         P().bolinhas(parte.querySelector('.nova-distribuicao-opcoes'), 'estagios-como-' + i, function (v) { return v === f.modo; }, function (v) {
@@ -226,7 +261,7 @@
     });
   }
 
-  /* ---------- 4. Escala dos estagiários: hoje, inseridos pelo administrador, dia a dia (uma resposta só) ---------- */
+  /* ---------- 5. Escala dos estagiários: hoje, inseridos pelo administrador, dia a dia (uma resposta só) ---------- */
   function cartaoEscala(u, ctx) {
     var e = ctx.estagio, escala = e.escala || 'administrador';
     P().cartao(u, ctx.api, { lado: 'e' }, 'escala', msg().tituloEscala, [msg().escala[escala] || msg().escala.administrador], function (lugar) {
@@ -238,10 +273,10 @@
     });
   }
 
-  /* ---------- 6. Máximo do posto: os que vão junto contam ou não no máximo do posto (sem a resposta, contam) ---------- */
+  /* ---------- 7. Máximo do posto: os que vão junto contam ou não no máximo do posto (sem a resposta, contam) ---------- */
   function cartaoMaximo(u, ctx) {
     var e = ctx.estagio, conta = e.conta_maximo !== false;
-    P().cartao(u, ctx.api, { lado: 'e' }, 'maximo', msg().tituloMaximo, [conta ? msg().maximo.contam : msg().maximo.naoContam], function (lugar) {
+    P().cartao(u, ctx.api, { lado: 'e' }, ctx.id('maximo'), msg().tituloMaximo, [conta ? msg().maximo.contam : msg().maximo.naoContam], function (lugar) {
       var c = RW.tpl('tpl-estagios-maximo');
       P().bolinhas(c.querySelector('.nova-distribuicao-opcoes'), 'estagios-maximo', function (v) { return v === (conta ? 'contam' : 'nao_contam'); }, function (v) {
         ctx.api.mudar(function (x) { x.conta_maximo = v === 'contam'; });
@@ -250,10 +285,10 @@
     });
   }
 
-  /* ---------- 7. Se o posto sair da escala ---------- */
+  /* ---------- 8. Se o posto sair da escala ---------- */
   function cartaoFora(u, ctx) {
     var e = ctx.estagio;
-    P().cartao(u, ctx.api, { lado: 'e' }, 'fora', msg().tituloFora, [msg().fora[e.viatura_fora]], function (lugar) {
+    P().cartao(u, ctx.api, { lado: 'e' }, ctx.id('fora'), msg().tituloFora, [msg().fora[e.viatura_fora]], function (lugar) {
       var c = RW.tpl('tpl-estagios-fora');
       P().bolinhas(c.querySelector('.nova-distribuicao-opcoes'), 'estagios-fora', function (v) { return v === e.viatura_fora; }, function (v) {
         ctx.api.mudar(function (x) { x.viatura_fora = v; });
@@ -262,13 +297,13 @@
     });
   }
 
-  /* ---------- 8. Quando não couber nos postos: ficam sem função ou vão para um posto e função ---------- */
+  /* ---------- 9. Quando não couber nos postos: ficam sem função ou vão para um posto e função ---------- */
   function cartaoSobra(u, ctx) {
     var e = ctx.estagio, dados = ctx.dados;
     var escolhida = e.sobra && e.sobra.posto && e.sobra.funcao ? e.sobra.posto + '|' + e.sobra.funcao : null;
     var resposta = !e.sobra ? msg().fora.sem_funcao
       : (escolhida ? msg().sobraVaoPara(textoFuncao(dados, e.sobra.posto, e.sobra.funcao)) : falta());
-    P().cartao(u, ctx.api, { lado: 'e' }, 'sobra', msg().tituloSobra, [resposta], function (lugar) {
+    P().cartao(u, ctx.api, { lado: 'e' }, ctx.id('sobra'), msg().tituloSobra, [resposta], function (lugar) {
       var c = RW.tpl('tpl-estagios-sobra');
       c.querySelector('[data-espaco="sobra"]').appendChild(P().selecao(opcoesFuncoes(dados), escolhida, function (v) {
         ctx.api.mudar(function (x) { var p = partir(v); x.sobra = { posto: p.posto, funcao: p.funcao }; });
@@ -282,14 +317,14 @@
     });
   }
 
-  /* ---------- 9. Acúmulo de função ---------- */
+  /* ---------- 10. Acúmulo de função ---------- */
   function cartaoAcumulos(u, ctx) {
     var e = ctx.estagio, dados = ctx.dados;
     var linhas = e.acumulos.filter(completo).map(function (a) {
       return msg().acumuloLinha(textoFuncao(dados, a.posto, a.funcao), textoFuncao(dados, a.quem_posto, a.quem_funcao));
     });
     var faltando = e.acumulos.some(function (a) { return !completo(a); });
-    P().cartao(u, ctx.api, { lado: 'e' }, 'acumulos', msg().tituloAcumulos, linhas.length ? linhas : [faltando ? falta() : msg().nenhumAcumulo], function (lugar) {
+    P().cartao(u, ctx.api, { lado: 'e' }, ctx.id('acumulos'), msg().tituloAcumulos, linhas.length ? linhas : [faltando ? falta() : msg().nenhumAcumulo], function (lugar) {
       var todas = opcoesFuncoes(dados);
       /* quem acumula: quem está numa das funções do estágio */
       var doEstagio = e.funcoes.filter(completa).map(function (f) { return { valor: f.posto + '|' + f.funcao, texto: textoFuncao(dados, f.posto, f.funcao) }; });
@@ -318,22 +353,28 @@
     });
   }
 
-  /* ---------- tudo: a frase do alto, o bloco cinza da unidade com os cartões e o Remover estágio ---------- */
+  /* ---------- tudo: a frase do alto, o bloco cinza da companhia, o de cada pelotão e o Remover estágio ---------- */
   function montar(conteudo, ctx) {
     conteudo.appendChild(RW.tpl('tpl-estagios-ajuda'));
-    var u = P().unidade(conteudo, { nome: ctx.dados.unidade.nome }, ctx.dados.unidade.cidade);
+    var u = P().unidade(conteudo, { nome: ctx.dados.companhia.nome }, msg().vale(ctx.dados.unidades.length));
     cartaoNome(u, ctx);
     cartaoPeriodo(u, ctx);
     cartaoQuem(u, ctx);
+    cartaoComum(u, ctx);
     cartaoEscala(u, ctx);
-    cartaoFuncoes(u, ctx);
-    cartaoMaximo(u, ctx);
-    cartaoFora(u, ctx);
-    cartaoSobra(u, ctx);
-    cartaoAcumulos(u, ctx);
+    ctx.dados.unidades.forEach(function (un) {
+      var bloco = P().unidade(conteudo, { nome: un.nome }, un.cidade);
+      var cp = doPelotao(ctx, un);
+      cartaoFuncoes(bloco, cp);
+      if (!cp.estagio.funcoes.length) return;
+      cartaoMaximo(bloco, cp);
+      cartaoFora(bloco, cp);
+      cartaoSobra(bloco, cp);
+      cartaoAcumulos(bloco, cp);
+    });
     var remover = RW.tpl('tpl-estagios-remover');
     remover.querySelector('.ajustes-estagios-remover').addEventListener('click', function () { ctx.api.remover(); });
-    u.appendChild(remover);
+    conteudo.appendChild(remover);
   }
 
   RW.ajustesEstagiosCartoes = { montar: montar };
